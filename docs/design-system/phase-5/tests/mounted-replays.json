@@ -1,0 +1,122 @@
+{
+  "homeAppSha256": "28e7dc223553ff54c2cf10352aaec1763f18845f7f467d12189d9256da3d141b",
+  "runs": [
+    {
+      "log": "stories-controls.txt",
+      "name": "den-stories-controls",
+      "run": "run-1796425551176",
+      "receiptSha256": "15af0292a99f5a4f81fce0cdb105135178b48b7633952908ef7586e1e28adc07",
+      "renderer": true,
+      "physicalCommands": 0,
+      "liveCamera": false,
+      "modelSession": false,
+      "forbidden": [],
+      "errors": [],
+      "ok": true
+    },
+    {
+      "log": "stories-details.txt",
+      "name": "den-stories-details",
+      "run": "run-1796425489207",
+      "receiptSha256": "0bef946d3f192faacf2e225278489819fa73e73828972fb031ddf41038af079d",
+      "renderer": true,
+      "physicalCommands": 0,
+      "liveCamera": false,
+      "modelSession": false,
+      "forbidden": [],
+      "errors": [],
+      "ok": true
+    },
+    {
+      "log": "stories-phone.txt",
+      "name": "den-stories-phone",
+      "run": "run-1796425608643",
+      "receiptSha256": "21b7cb889eb8daaa00916bc41810531fa9c96cd5ac11538788238fb5b5fd7857",
+      "renderer": true,
+      "physicalCommands": 0,
+      "liveCamera": false,
+      "modelSession": false,
+      "forbidden": [],
+      "errors": [],
+      "ok": true
+    },
+    {
+      "log": "chat-story.txt",
+      "name": "den-chat-story-08",
+      "run": "run-1796425652740",
+      "receiptSha256": "ea515dcc1bf1530b9dfc4c93d86757d77abd11a7caeac8a99f1163501cc1d4c7",
+      "renderer": true,
+      "physicalCommands": 0,
+      "liveCamera": false,
+      "modelSession": false,
+      "forbidden": [],
+      "errors": [],
+      "ok": true
+    },
+    {
+      "log": "frames-arrive.txt",
+      "name": "den-scan-arrive",
+      "run": "run-1796425688430",
+      "receiptSha256": "667c26a18233325a7e59d159d6263ebbf8be39d55ed8738e7814aca6999855d3",
+      "renderer": true,
+      "physicalCommands": 0,
+      "liveCamera": false,
+      "modelSession": false,
+      "forbidden": [],
+      "errors": [],
+      "ok": true
+    },
+    {
+      "log": "frames-level.txt",
+      "name": "den-scan-level",
+      "run": "run-1796425733634",
+      "receiptSha256": "48acfe45101f32e993afb7feec56c2b7d4125e770cf9c7bc7080bef3a669ab5f",
+      "renderer": true,
+      "physicalCommands": 0,
+      "liveCamera": false,
+      "modelSession": false,
+      "forbidden": [],
+      "errors": [],
+      "ok": true
+    },
+    {
+      "log": "frames-scene.txt",
+      "name": "den-scan-scene",
+      "run": "run-1796425780195",
+      "receiptSha256": "18ac06acea43644bb9782abcfe217b23404d5146d513a194b1b5c606724477b0",
+      "renderer": true,
+      "physicalCommands": 0,
+      "liveCamera": false,
+      "modelSession": false,
+      "forbidden": [],
+      "errors": [],
+      "ok": true
+    },
+    {
+      "log": "frames-phone.txt",
+      "name": "den-scan-phone",
+      "run": "run-1796425828889",
+      "receiptSha256": "f804ab73291c5435115ae60067e6a588dc41964fdda5dc51fc42737194226d07",
+      "renderer": true,
+      "physicalCommands": 0,
+      "liveCamera": false,
+      "modelSession": false,
+      "forbidden": [],
+      "errors": [],
+      "ok": true
+    },
+    {
+      "log": "frames-carry.txt",
+      "name": "den-scan-carry",
+      "run": "run-1796425866450",
+      "receiptSha256": "78f8b1b89c17a320a1f5489c84734a3f345800684124de759735a117a597d144",
+      "renderer": true,
+      "physicalCommands": 0,
+      "liveCamera": false,
+      "modelSession": false,
+      "forbidden": [],
+      "errors": [],
+      "ok": true
+    }
+  ]
+}

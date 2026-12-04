@@ -1,0 +1,345 @@
+{
+  "viewport": [
+    1440,
+    900
+  ],
+  "reducedMotion": true,
+  "samples": [
+    {
+      "id": "Occupancy: waiting for data",
+      "tag": "BUTTON",
+      "color": "rgb(255, 255, 255)",
+      "hit": [
+        156,
+        52
+      ]
+    },
+    {
+      "id": "Occupancy",
+      "tag": "SPAN",
+      "font": "12px",
+      "color": "rgb(161, 161, 161)"
+    },
+    {
+      "id": "Camera: waiting for data",
+      "tag": "BUTTON",
+      "color": "rgb(255, 255, 255)",
+      "hit": [
+        156,
+        52
+      ]
+    },
+    {
+      "id": "Camera",
+      "tag": "SPAN",
+      "font": "12px",
+      "color": "rgb(161, 161, 161)"
+    },
+    {
+      "id": "Perception: waiting for data",
+      "tag": "BUTTON",
+      "color": "rgb(255, 255, 255)",
+      "hit": [
+        156,
+        52
+      ]
+    },
+    {
+      "id": "Perception",
+      "tag": "SPAN",
+      "font": "12px",
+      "color": "rgb(161, 161, 161)"
+    },
+    {
+      "id": "Activity: waiting for data",
+      "tag": "BUTTON",
+      "color": "rgb(255, 255, 255)",
+      "hit": [
+        156,
+        52
+      ]
+    },
+    {
+      "id": "Activity",
+      "tag": "SPAN",
+      "font": "12px",
+      "color": "rgb(161, 161, 161)"
+    },
+    {
+      "id": "Light: No change",
+      "tag": "BUTTON",
+      "color": "rgb(255, 255, 255)",
+      "hit": [
+        156,
+        52
+      ]
+    },
+    {
+      "id": "Light",
+      "tag": "SPAN",
+      "font": "12px",
+      "color": "rgb(161, 161, 161)"
+    },
+    {
+      "id": "View",
+      "tag": "BUTTON",
+      "color": "rgb(237, 237, 237)",
+      "hit": [
+        80,
+        32
+      ]
+    },
+    {
+      "id": "View",
+      "tag": "SPAN",
+      "font": "13px",
+      "color": "rgb(237, 237, 237)"
+    },
+    {
+      "id": "Victoria Den",
+      "tag": "BUTTON",
+      "color": "rgb(255, 255, 255)",
+      "hit": [
+        115,
+        32
+      ]
+    },
+    {
+      "id": "Victoria",
+      "tag": "SPAN",
+      "font": "13px",
+      "color": "rgb(255, 255, 255)"
+    },
+    {
+      "id": "Den",
+      "tag": "SMALL",
+      "font": "13px",
+      "color": "rgb(161, 161, 161)"
+    },
+    {
+      "id": "Installed",
+      "tag": "BUTTON",
+      "color": "rgb(255, 255, 255)",
+      "hit": [
+        72,
+        28
+      ]
+    },
+    {
+      "id": "Installed",
+      "tag": "SPAN",
+      "font": "13px",
+      "color": "rgb(255, 255, 255)"
+    },
+    {
+      "id": "Virtual",
+      "tag": "BUTTON",
+      "color": "rgb(161, 161, 161)",
+      "hit": [
+        72,
+        28
+      ]
+    },
+    {
+      "id": "Virtual",
+      "tag": "SPAN",
+      "font": "13px",
+      "color": "rgb(161, 161, 161)"
+    },
+    {
+      "id": "Controls",
+      "tag": "BUTTON",
+      "color": "rgb(161, 161, 161)",
+      "hit": [
+        71,
+        28
+      ]
+    },
+    {
+      "id": "Controls",
+      "tag": "SPAN",
+      "font": "13px",
+      "color": "rgb(161, 161, 161)"
+    },
+    {
+      "id": "Chat",
+      "tag": "BUTTON",
+      "color": "rgb(255, 255, 255)",
+      "hit": [
+        71,
+        28
+      ]
+    },
+    {
+      "id": "Chat",
+      "tag": "SPAN",
+      "font": "13px",
+      "color": "rgb(255, 255, 255)"
+    },
+    {
+      "id": "Close controls",
+      "tag": "BUTTON",
+      "color": "rgb(237, 237, 237)",
+      "hit": [
+        32,
+        32
+      ]
+    },
+    {
+      "id": "Chat, back",
+      "tag": "BUTTON",
+      "color": "rgb(237, 237, 237)",
+      "hit": [
+        43,
+        18
+      ]
+    },
+    {
+      "id": "Chat",
+      "tag": "SPAN",
+      "font": "13px",
+      "color": "rgb(237, 237, 237)"
+    },
+    {
+      "id": "Commands",
+      "tag": "H2",
+      "font": "20px",
+      "color": "rgb(255, 255, 255)"
+    },
+    {
+      "id": "In the list",
+      "tag": "H3",
+      "font": "12px",
+      "color": "rgb(161, 161, 161)"
+    },
+    {
+      "id": "/recapWhat happened lately",
+      "tag": "BUTTON",
+      "color": "rgb(237, 237, 237)",
+      "hit": [
+        364,
+        32
+      ]
+    },
+    {
+      "id": "/recap",
+      "tag": "SPAN",
+      "font": "13px",
+      "color": "rgb(237, 237, 237)"
+    },
+    {
+      "id": "What happened lately",
+      "tag": "SPAN",
+      "font": "12px",
+      "color": "rgb(161, 161, 161)"
+    },
+    {
+      "id": "/whyHow the last reply was routed",
+      "tag": "BUTTON",
+      "color": "rgb(237, 237, 237)",
+      "hit": [
+        364,
+        32
+      ]
+    },
+    {
+      "id": "/why",
+      "tag": "SPAN",
+      "font": "13px",
+      "color": "rgb(237, 237, 237)"
+    },
+    {
+      "id": "How the last reply was routed",
+      "tag": "SPAN",
+      "font": "12px",
+      "color": "rgb(161, 161, 161)"
+    },
+    {
+      "id": "/camerasA snapshot from each camera",
+      "tag": "BUTTON",
+      "color": "rgb(237, 237, 237)",
+      "hit": [
+        364,
+        32
+      ]
+    },
+    {
+      "id": "/cameras",
+      "tag": "SPAN",
+      "font": "13px",
+      "color": "rgb(237, 237, 237)"
+    },
+    {
+      "id": "A snapshot from each camera",
+      "tag": "SPAN",
+      "font": "12px",
+      "color": "rgb(161, 161, 161)"
+    },
+    {
+      "id": "/muteQuiet for a while",
+      "tag": "BUTTON",
+      "color": "rgb(237, 237, 237)",
+      "hit": [
+        364,
+        32
+      ]
+    },
+    {
+      "id": "/mute",
+      "tag": "SPAN",
+      "font": "13px",
+      "color": "rgb(237, 237, 237)"
+    },
+    {
+      "id": "Quiet for a while",
+      "tag": "SPAN",
+      "font": "12px",
+      "color": "rgb(161, 161, 161)"
+    },
+    {
+      "id": "/clearClear the conversation",
+      "tag": "BUTTON",
+      "color": "rgb(237, 237, 237)",
+      "hit": [
+        364,
+        32
+      ]
+    },
+    {
+      "id": "/clear",
+      "tag": "SPAN",
+      "font": "13px",
+      "color": "rgb(237, 237, 237)"
+    },
+    {
+      "id": "Clear the conversation",
+      "tag": "SPAN",
+      "font": "12px",
+      "color": "rgb(161, 161, 161)"
+    },
+    {
+      "id": "/helpEvery command",
+      "tag": "BUTTON",
+      "color": "rgb(237, 237, 237)",
+      "hit": [
+        364,
+        32
+      ]
+    },
+    {
+      "id": "/help",
+      "tag": "SPAN",
+      "font": "13px",
+      "color": "rgb(237, 237, 237)"
+    },
+    {
+      "id": "Every command",
+      "tag": "SPAN",
+      "font": "12px",
+      "color": "rgb(161, 161, 161)"
+    }
+  ],
+  "findings": [],
+  "horizontalOverflow": [],
+  "visibleScrollbars": []
+}

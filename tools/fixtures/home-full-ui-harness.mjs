@@ -15,7 +15,7 @@ const SESSION = Object.freeze({ id: 'authored-full-ui-session', name: 'Authored 
   site_id: 'victoria', camera_id: 'authored-camera', experiment_id: 'detection', state: 'stopped',
   started_at: 1792411200, stopped_at: 1792411260, duration_s: 60, bookmark_count: 2, generation: 1 });
 
-export async function runFullUiShell(name, steps) {
+export async function runFullUiShell(name, steps, {chatReplay}={}) {
   return runM2Shell(name, async shell => {
     const { page, origin, receipt, checks } = shell, context = page.context();
     const state = { people: 'populated', intelligence: 'populated', metrics: 'populated', lab: 'populated', detailError: false };
@@ -29,6 +29,9 @@ export async function runFullUiShell(name, steps) {
     const sourceHashes = () => Object.fromEntries(sourceFiles.map(name => [name,
       createHash('sha256').update(fs.readFileSync(new URL('../../app/src/' + name, import.meta.url))).digest('hex')]));
     receipt.full_ui = { authored_services: true, source_components_replaced: false, source_sha256: sourceHashes(), calls, writes, sockets };
+    if(chatReplay)await page.route(origin+'/auth/status',route=>route.request().method()==='GET'?
+      route.fulfill({json:{authenticated:true,authorityTag:createHash('sha256').update('authored-den-chat-session').digest('hex')}}):
+      route.abort());
     await context.addInitScript(({ origin }) => {
       window.HG_WEB_MODE = true;
       const defaults = { HA: 'ha', METRICS: 'metrics', INTELLIGENCE: 'intelligence', VISION: 'vision',
@@ -118,6 +121,7 @@ export async function runFullUiShell(name, steps) {
         sockets.push({ type: msg.type });
         if (msg.type === 'auth') return socket.send(JSON.stringify({ type: 'auth_ok', ha_version: 'authored' }));
         if (msg.type === 'ping') return socket.send(JSON.stringify({ type: 'pong', id: msg.id }));
+        if(chatReplay && msg.type==='assist_pipeline/run' && chatReplay.accept(msg,socket))return;
         const allowed = ['get_states', 'get_config', 'subscribe_events', 'unsubscribe_events',
           'config/entity_registry/list', 'config/device_registry/list', 'config/area_registry/list', 'conversation/agent/list'];
         if (!allowed.includes(msg.type)) {

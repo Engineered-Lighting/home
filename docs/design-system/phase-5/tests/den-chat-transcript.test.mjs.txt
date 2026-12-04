@@ -1,0 +1,10 @@
+den-chat-transcript evidence: C:\Claude\home-den-stack-5\.tmp\den-chat-transcript\run-1796424548940\receipt.json
+✔ scoped transcript opens blank, retains streamed words on Stop, and delegates earlier interactive turns (52481.1089ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 53642.6075

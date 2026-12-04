@@ -34,7 +34,7 @@ function callbackOf(name) {
   });
   assert.equal(found.length, 1, "one actual " + name); return text(found[0]);
 }
-const sendInputSource = callbackOf("sendInput"), stopSource = callbackOf("stopStreaming");
+const sendInputSource = callbackOf("dispatchInput"), submitSource=callbackOf("sendInput"),stopSource = callbackOf("stopStreaming");
 const instantiate = (code, bindings) => new Function(...Object.keys(bindings), "return (" + code + ");")(...Object.values(bindings));
 const loadApi = () => { const window = {}; new Function("window", moduleSource)(window); return window.HomeApartmentChatContext; };
 
@@ -70,14 +70,15 @@ function harness({ input, siteId = "victoria", chip = true, api = loadApi(), bri
   const client = { callService: (...args) => transport.callService.push(args), runPipeline: (...args) => transport.runPipeline.push(args),
     sendMessage: (...args) => transport.sendMessage.push(args) };
   const reply = instantiate(declaration("apartmentChatAboutReply"), { window });
-  const sendInput = instantiate(sendInputSource, {
+  const dispatchInput = instantiate(sendInputSource, {
     input, canonicalChatText: value => value.toLowerCase(), lastSubmittedTextRef: { current: { text: "", ts: 0 } }, window,
-    handleCommand: spy("slash"), setInput: () => {}, chatAboutRef: { current: about }, addEvent: event => events.push(event),
+    handleCommand: spy("slash"), setInput: () => {}, chatAboutRef: { current: about }, legacyChatOutput:{addEvent: event => events.push(event)},
     apartmentChatAboutReply: reply, chatRoomRef: { current: { room, bridge } }, haClientRef: { current: client },
     cameraQueryGenerationRef: { current: 1 }, homeChoiceRef: { current: "auto" }, viewSiteRef: { current: siteId || null }, sim: { active: false }, clearPrivateCameraContext: () => {},
     answerDirectLightStateQuestion: spy("direct"), runNaturalDeepLook: spy("natural"),
     localStorage: { getItem: () => "on" }, dispatchExternal: spy("external"), sendToHA: spy("sendToHA"),
   });
+  const sendInput=instantiate(submitSource,{input,dispatchInput,denScopeEnabled:false});
   return { log, events, transport, bridge, run: async () => {
     const saved = { WebSocket: globalThis.WebSocket, fetch: globalThis.fetch };
     globalThis.WebSocket = function AuthoredSocket(url) { transport.websockets.push(url); };
@@ -144,7 +145,7 @@ test("without the chip the existing routes run in their existing order", async (
   const slash = harness({ input: "/look desk" });
   await slash.run();
   assert.deepEqual(slash.log.filter(entry => ROUTES.includes(entry)), ["slash"], "slash commands keep their existing handler");
-  const order = ["chatAboutRef.current", "window.HomePersonalMemory?.run", "window.HomeLightingControl?.run", "sendToHA(text)"]
+  const order = ["chatAboutRef.current", "window.HomePersonalMemory?.run", "window.HomeLightingControl?.run", "return sendToHA(text,"]
     .map(needle => sendInputSource.indexOf(needle));
   assert.ok(order.every(index => index > 0) && order.every((index, i) => !i || index > order[i - 1]), "the resolver comes first");
 });

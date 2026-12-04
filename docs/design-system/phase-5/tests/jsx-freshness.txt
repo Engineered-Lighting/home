@@ -1,0 +1,1 @@
+checked app/src/precompiled: every JSX file is precompiled and fresh

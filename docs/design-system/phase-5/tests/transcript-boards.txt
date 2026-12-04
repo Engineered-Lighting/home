@@ -1,0 +1,3 @@
+chat-transcript-plate-1440 evidence: C:\Claude\home-den-stack-5\.tmp\chat-transcript-plate-1440\run-1796425473698\receipt.json
+chat-transcript-plate-1180 evidence: C:\Claude\home-den-stack-5\.tmp\chat-transcript-plate-1180\run-1796425492176\receipt.json
+chat-transcript-plate-390 evidence: C:\Claude\home-den-stack-5\.tmp\chat-transcript-plate-390\run-1796425512630\receipt.json

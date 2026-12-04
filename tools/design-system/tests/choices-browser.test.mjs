@@ -9,7 +9,7 @@ test('Choices supports required activity, offline focus, mixed layer checks and 
   await withSpecimen(async ({page})=>{
     const activity=page.getByRole('group',{name:'Activity'});
     const reading=activity.getByRole('button',{name:'Reading'}); await reading.click();
-    assert.equal(await reading.getAttribute('aria-pressed'),'true');
+    await activity.getByRole('button',{name:'Reading',pressed:true}).waitFor();
     const offline=page.locator('.ds-choice-strip [aria-describedby]').first();
     assert.ok(await offline.getAttribute('aria-describedby'));
     const chip=offline.getByRole('button',{name:'Too dim'});
@@ -17,12 +17,16 @@ test('Choices supports required activity, offline focus, mixed layer checks and 
     assert.equal((await chip.boundingBox()).height,44);
     const mixed=page.getByRole('checkbox',{name:'Mixed layers'});
     assert.equal(await mixed.getAttribute('aria-checked'),'mixed'); await mixed.press('Space');
-    assert.equal(await mixed.getAttribute('aria-checked'),'true');
+    await page.getByRole('checkbox',{name:'Mixed layers',checked:true}).waitFor();
     const home=page.getByRole('combobox',{name:'Home',exact:true});
     await home.focus(); await page.keyboard.press('ArrowDown'); await page.getByRole('listbox').waitFor();
-    await page.keyboard.press('e'); await page.keyboard.press('Enter');
+    await page.waitForFunction(()=>document.activeElement.matches('[role=option]'));
+    await page.keyboard.press('e');
+    await page.waitForFunction(()=>document.activeElement.matches('[role=option]') && document.activeElement.textContent.includes('Echo Park'));
+    await page.keyboard.press('Enter');
+    await page.getByRole('listbox').waitFor({state:'hidden'});
     assert.match(await home.innerText(),/Echo Park/); await page.waitForFunction(()=>document.activeElement.matches('.ds-choice-trigger'));
-    await home.press('ArrowDown'); await page.getByRole('listbox').waitFor();
+    await home.press('ArrowDown'); await page.waitForFunction(()=>document.activeElement.matches('[role=option]'));
     await page.keyboard.press('Escape'); await page.waitForFunction(()=>document.activeElement.matches('.ds-choice-trigger'));
     await home.press('ArrowDown'); await page.waitForFunction(()=>document.activeElement.matches('[role=option]'));
     await page.keyboard.press('Tab'); await page.getByRole('listbox').waitFor({state:'hidden'});

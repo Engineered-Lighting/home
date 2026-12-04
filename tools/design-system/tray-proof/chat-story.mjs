@@ -1,0 +1,54 @@
+import assert from 'node:assert/strict';
+import {mkdir,writeFile} from 'node:fs/promises';
+import path from 'node:path';
+import {withDen} from './app-shell.mjs';
+import {ownerRules} from './owner-rules.mjs';
+
+const dir=path.resolve('docs/design-system/phase-5/stories');
+await mkdir(dir,{recursive:true});
+const frames=[];
+await withDen('den-chat-story-08',async({page,tray,chatReplay,replay})=>{
+  const question='Describe this afternoon in one sentence.';
+  const answer='The afternoon has been quiet.';
+  const draft='Would that change if I were reading?';
+  chatReplay.respond(question,answer,{hold:true});
+  const chat=tray.getByRole('tab',{name:'Chat',exact:true});
+  const composer=tray.locator('[data-den-chat-composer] textarea');
+  const log=tray.getByRole('log',{name:'Conversation'});
+  async function frame(id,result) {
+    await page.screenshot({path:path.join(dir,id+'.png'),animations:'disabled',caret:'hide'});
+    frames.push({frame:id,result,ownerRules:await ownerRules(page),received:chatReplay.runs.length,fixtureWrites:replay.commands.length});
+    await writeFile(path.join(dir,'chat.json'),JSON.stringify(frames,null,2)+'\n');console.log(id,result);
+  }
+  await chat.click();await composer.waitFor({timeout:45000});await log.waitFor();
+  assert.equal((await log.innerText()).trim(),'');
+  await frame('s08-1','Fresh Victoria conversation opens with a blank transcript and an editable composer');
+  await composer.fill(question);await tray.getByRole('button',{name:'Send message'}).click();
+  await tray.getByRole('button',{name:'Stop',exact:true}).waitFor();
+  for(let i=0;i<100 && !chatReplay.runs.length;i++)await page.waitForTimeout(100);
+  assert.equal(chatReplay.runs.length,1);
+  await frame('s08-wait','Submitted a question through the existing local text pipeline');
+  chatReplay.runs[0].chunk('The afternoon');await log.getByText('The afternoon',{exact:true}).waitFor();
+  chatReplay.runs[0].finish();
+  await log.getByText(answer,{exact:true}).waitFor();
+  const debug=await page.evaluate(()=>JSON.stringify([window.__INFLIGHT_LAST_STUB,window.__hav_labTurnsRef?.current]));
+  assert.ok(!debug.includes(question),'A scoped question must stay out of shared Lab history');
+  await composer.fill(draft);await frame('s08-2','Real reply and unsent draft before opening the decision');
+  const scroll=await log.evaluate(el=>el.scrollTop);
+  const station=page.locator('.ds-scan-card[data-role="light"]');
+  await station.click();
+  await tray.getByRole('button',{name:'Why',exact:true}).waitFor();
+  assert.equal(await chat.getAttribute('aria-selected'),'true');assert.ok(!await composer.isVisible());
+  await frame('s08-3','Opened Light from the inference graph while Chat remains the selected tab');
+  await tray.getByRole('button',{name:'Chat, back'}).click();
+  await composer.waitFor();
+  assert.equal(await composer.inputValue(),draft);assert.equal((await log.evaluate(el=>el.scrollTop)),scroll);
+  await log.getByText(answer,{exact:true}).waitFor();assert.equal(chatReplay.runs.length,1);
+  await frame('s08-4','Back restored the reply, reading position and draft without resubmission');
+  await tray.getByRole('button',{name:'Close controls'}).click();
+  await page.getByRole('button',{name:'Controls',exact:true}).click();
+  await chat.click();
+  await composer.waitFor();assert.equal(await composer.inputValue(),draft);
+  assert.equal(replay.commands.length,0);
+  await frame('s08-return','Returned to Chat after reopening Controls; the draft survived and no lighting commands were issued');
+},{width:1440,height:900,scene:true,chat:true});

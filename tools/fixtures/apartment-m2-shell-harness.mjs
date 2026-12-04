@@ -193,7 +193,8 @@ export async function runM2Shell(name, steps) {
     const engineMode = () => page.evaluate(() => window.__APT_ENGINE.modes.mode);
     const openShell = async (query = '?apartmentRedesign=1&worldZoom=off') => {
       await page.goto(origin + '/' + query, { waitUntil: 'domcontentloaded' });
-      await page.locator('.apt-home-shell[data-home-layout="unified"]').waitFor({ timeout: 45000 });
+      const startupTimeout = process.platform === 'win32' && process.env.M2_SWIFTSHADER === '1' ? 90000 : 45000;
+      await page.locator('.apt-home-shell[data-home-layout="unified"]').waitFor({ timeout: startupTimeout });
     };
     const tab = name => page.locator('.apt-home-tabs').getByRole('tab', { name, exact: true }).click();
     const menu = async label => {

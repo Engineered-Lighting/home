@@ -1,0 +1,416 @@
+{
+  "name": "chat-transcript-1440",
+  "reference": "UiChat",
+  "probe": {
+    "width": 379,
+    "props": {
+      "part": "view",
+      "size": "desktop",
+      "height": 836,
+      "inset-start": 15,
+      "messages": [
+        {
+          "id": "clock",
+          "from": "time",
+          "time": "15:04",
+          "text": "15:04"
+        },
+        {
+          "id": "owner",
+          "from": "you",
+          "time": "15:04",
+          "text": "What did the last room report say?"
+        },
+        {
+          "id": "reply",
+          "from": "qwen",
+          "time": "15:04",
+          "text": "The rear right is at 60%.",
+          "links": [],
+          "thoughtSeconds": 0,
+          "evidence": "Authored local HA reply."
+        }
+      ]
+    }
+  },
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "authoredFiles": {
+    "UiChat.dc.html": "9a1f00ef2c8c6ceebc10941f7c39bb4556959e51ce3e91023d801690acd4e1b2",
+    "UiTextField.dc.html": "a72d73662c1840614fb3f39ee0e3b028ec2773a9c14d4b9f03319c7a320b6f7e"
+  },
+  "crops": {
+    "board": ".ch-log",
+    "live": ".den-chat-viewport"
+  },
+  "sha256": {
+    "board": "9ec26f04d36bccb582231053390d00b53cdd921d1c159a3f9f235e131cd66e55",
+    "live": "44bf4ced9d9e66d1d0049c89d03b54197052758aff9edd39e6bf039a3085929f"
+  },
+  "measurements": [
+    {
+      "label": "Scroll surface",
+      "property": "width",
+      "board": 379,
+      "live": 379,
+      "match": true,
+      "boardSelector": ".ch-log",
+      "liveSelector": ".den-chat-viewport"
+    },
+    {
+      "label": "Scroll surface",
+      "property": "height",
+      "board": 772,
+      "live": 772,
+      "match": true,
+      "boardSelector": ".ch-log",
+      "liveSelector": ".den-chat-viewport"
+    },
+    {
+      "label": "Scroll surface",
+      "property": "overflow-y",
+      "board": "auto",
+      "live": "auto",
+      "match": true,
+      "boardSelector": ".ch-log",
+      "liveSelector": ".den-chat-viewport"
+    },
+    {
+      "label": "Scroll surface",
+      "property": "scrollbar-width",
+      "board": "none",
+      "live": "none",
+      "match": true,
+      "boardSelector": ".ch-log",
+      "liveSelector": ".den-chat-viewport"
+    },
+    {
+      "label": "Text gutter",
+      "property": "padding-left",
+      "board": "15px",
+      "live": "15px",
+      "match": true,
+      "boardSelector": ".ch-in",
+      "liveSelector": ".den-chat-content"
+    },
+    {
+      "label": "Text gutter",
+      "property": "padding-right",
+      "board": "16px",
+      "live": "16px",
+      "match": true,
+      "boardSelector": ".ch-in",
+      "liveSelector": ".den-chat-content"
+    },
+    {
+      "label": "Text gutter",
+      "property": "padding-top",
+      "board": "16px",
+      "live": "16px",
+      "match": true,
+      "boardSelector": ".ch-in",
+      "liveSelector": ".den-chat-content"
+    },
+    {
+      "label": "Text gutter",
+      "property": "padding-bottom",
+      "board": "16px",
+      "live": "16px",
+      "match": true,
+      "boardSelector": ".ch-in",
+      "liveSelector": ".den-chat-content"
+    },
+    {
+      "label": "Time line",
+      "property": "x",
+      "board": 15,
+      "live": 15,
+      "match": true,
+      "boardSelector": ".ch-time",
+      "liveSelector": ".den-chat-clock"
+    },
+    {
+      "label": "Time line",
+      "property": "width",
+      "board": 348,
+      "live": 348,
+      "match": true,
+      "boardSelector": ".ch-time",
+      "liveSelector": ".den-chat-clock"
+    },
+    {
+      "label": "Time line",
+      "property": "height",
+      "board": 16,
+      "live": 16,
+      "match": true,
+      "boardSelector": ".ch-time",
+      "liveSelector": ".den-chat-clock"
+    },
+    {
+      "label": "Time line",
+      "property": "font-size",
+      "board": "12px",
+      "live": "12px",
+      "match": true,
+      "boardSelector": ".ch-time",
+      "liveSelector": ".den-chat-clock"
+    },
+    {
+      "label": "Time line",
+      "property": "font-weight",
+      "board": "400",
+      "live": "400",
+      "match": true,
+      "boardSelector": ".ch-time",
+      "liveSelector": ".den-chat-clock"
+    },
+    {
+      "label": "Time line",
+      "property": "line-height",
+      "board": "16px",
+      "live": "16px",
+      "match": true,
+      "boardSelector": ".ch-time",
+      "liveSelector": ".den-chat-clock"
+    },
+    {
+      "label": "Time line",
+      "property": "letter-spacing",
+      "board": "normal",
+      "live": "normal",
+      "match": true,
+      "boardSelector": ".ch-time",
+      "liveSelector": ".den-chat-clock"
+    },
+    {
+      "label": "Time line",
+      "property": "color",
+      "board": "rgb(161, 161, 161)",
+      "live": "rgb(161, 161, 161)",
+      "match": true,
+      "boardSelector": ".ch-time",
+      "liveSelector": ".den-chat-clock"
+    },
+    {
+      "label": "Owner bubble",
+      "property": "x",
+      "board": 136.59375,
+      "live": 136.59375,
+      "match": true,
+      "boardSelector": ".ch-you",
+      "liveSelector": ".den-chat-owner"
+    },
+    {
+      "label": "Owner bubble",
+      "property": "width",
+      "board": 226.40625,
+      "live": 226.40625,
+      "match": true,
+      "boardSelector": ".ch-you",
+      "liveSelector": ".den-chat-owner"
+    },
+    {
+      "label": "Owner bubble",
+      "property": "height",
+      "board": 34,
+      "live": 34,
+      "match": true,
+      "boardSelector": ".ch-you",
+      "liveSelector": ".den-chat-owner"
+    },
+    {
+      "label": "Owner bubble",
+      "property": "background-color",
+      "board": "rgb(25, 25, 25)",
+      "live": "rgb(25, 25, 25)",
+      "match": true,
+      "boardSelector": ".ch-you",
+      "liveSelector": ".den-chat-owner"
+    },
+    {
+      "label": "Owner bubble",
+      "property": "border-radius",
+      "board": "12px",
+      "live": "12px",
+      "match": true,
+      "boardSelector": ".ch-you",
+      "liveSelector": ".den-chat-owner"
+    },
+    {
+      "label": "Owner bubble",
+      "property": "padding-top",
+      "board": "8px",
+      "live": "8px",
+      "match": true,
+      "boardSelector": ".ch-you",
+      "liveSelector": ".den-chat-owner"
+    },
+    {
+      "label": "Owner bubble",
+      "property": "padding-right",
+      "board": "12px",
+      "live": "12px",
+      "match": true,
+      "boardSelector": ".ch-you",
+      "liveSelector": ".den-chat-owner"
+    },
+    {
+      "label": "Owner bubble",
+      "property": "padding-bottom",
+      "board": "8px",
+      "live": "8px",
+      "match": true,
+      "boardSelector": ".ch-you",
+      "liveSelector": ".den-chat-owner"
+    },
+    {
+      "label": "Owner bubble",
+      "property": "padding-left",
+      "board": "12px",
+      "live": "12px",
+      "match": true,
+      "boardSelector": ".ch-you",
+      "liveSelector": ".den-chat-owner"
+    },
+    {
+      "label": "Owner bubble",
+      "property": "font-size",
+      "board": "13px",
+      "live": "13px",
+      "match": true,
+      "boardSelector": ".ch-you",
+      "liveSelector": ".den-chat-owner"
+    },
+    {
+      "label": "Owner bubble",
+      "property": "font-weight",
+      "board": "400",
+      "live": "400",
+      "match": true,
+      "boardSelector": ".ch-you",
+      "liveSelector": ".den-chat-owner"
+    },
+    {
+      "label": "Owner bubble",
+      "property": "line-height",
+      "board": "18px",
+      "live": "18px",
+      "match": true,
+      "boardSelector": ".ch-you",
+      "liveSelector": ".den-chat-owner"
+    },
+    {
+      "label": "Owner bubble",
+      "property": "letter-spacing",
+      "board": "-0.065px",
+      "live": "-0.065px",
+      "match": true,
+      "boardSelector": ".ch-you",
+      "liveSelector": ".den-chat-owner"
+    },
+    {
+      "label": "Owner bubble",
+      "property": "color",
+      "board": "rgb(237, 237, 237)",
+      "live": "rgb(237, 237, 237)",
+      "match": true,
+      "boardSelector": ".ch-you",
+      "liveSelector": ".den-chat-owner"
+    },
+    {
+      "label": "Reply",
+      "property": "x",
+      "board": 15,
+      "live": 15,
+      "match": true,
+      "boardSelector": ".ch-qt",
+      "liveSelector": ".den-chat-reply-text"
+    },
+    {
+      "label": "Reply",
+      "property": "width",
+      "board": 348,
+      "live": 348,
+      "match": true,
+      "boardSelector": ".ch-qt",
+      "liveSelector": ".den-chat-reply-text"
+    },
+    {
+      "label": "Reply",
+      "property": "height",
+      "board": 18,
+      "live": 18,
+      "match": true,
+      "boardSelector": ".ch-qt",
+      "liveSelector": ".den-chat-reply-text"
+    },
+    {
+      "label": "Reply",
+      "property": "font-size",
+      "board": "13px",
+      "live": "13px",
+      "match": true,
+      "boardSelector": ".ch-qt",
+      "liveSelector": ".den-chat-reply-text"
+    },
+    {
+      "label": "Reply",
+      "property": "font-weight",
+      "board": "400",
+      "live": "400",
+      "match": true,
+      "boardSelector": ".ch-qt",
+      "liveSelector": ".den-chat-reply-text"
+    },
+    {
+      "label": "Reply",
+      "property": "line-height",
+      "board": "18px",
+      "live": "18px",
+      "match": true,
+      "boardSelector": ".ch-qt",
+      "liveSelector": ".den-chat-reply-text"
+    },
+    {
+      "label": "Reply",
+      "property": "letter-spacing",
+      "board": "-0.065px",
+      "live": "-0.065px",
+      "match": true,
+      "boardSelector": ".ch-qt",
+      "liveSelector": ".den-chat-reply-text"
+    },
+    {
+      "label": "Reply",
+      "property": "color",
+      "board": "rgb(237, 237, 237)",
+      "live": "rgb(237, 237, 237)",
+      "match": true,
+      "boardSelector": ".ch-qt",
+      "liveSelector": ".den-chat-reply-text"
+    }
+  ],
+  "differences": [],
+  "pixels": {
+    "boardSize": [
+      379,
+      772
+    ],
+    "liveSize": [
+      379,
+      772
+    ],
+    "changedPixels": 381,
+    "comparedPixels": 292588,
+    "changedBounds": {
+      "left": 41,
+      "top": 743,
+      "right": 106,
+      "bottom": 753
+    },
+    "samples": []
+  }
+}

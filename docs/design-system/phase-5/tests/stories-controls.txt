@@ -1,0 +1,11 @@
+s01-1 Four readbacks visible
+s01-2 Front left switched off
+s01-3 Rear right confirmed
+s01-4 Desk warmth confirmed
+s02-1 Confirmed manual change offered under the corrected activity
+s02-3 Saved reading preference
+s02-4 Preference removed; the fixture retained its level
+s03-3 Front-right reading brightness persisted
+s12-1 Unconfirmed change left prior readback in place
+s12-retry Retry received an independent confirmation
+den-stories-controls evidence: C:\Claude\home-den-stack-5\.tmp\den-stories-controls\run-1796425551176\receipt.json

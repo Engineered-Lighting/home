@@ -1,0 +1,18 @@
+
+> home@0.1.1 test:home2
+> npm --workspace apps/home-2 run test
+
+
+> @home/home-2@0.1.0 test
+> vitest run
+
+
+ RUN  v2.1.9 C:/Claude/home-den-stack-5/apps/home-2
+
+ ✓ src/scene/ply.test.ts (1 test) 2ms
+ ✓ src/lib/home-core/config.test.ts (3 tests) 3ms
+
+ Test Files  2 passed (2)
+      Tests  4 passed (4)
+   Start at  15:05:38
+   Duration  3.22s (transform 244ms, setup 75ms, collect 162ms, tests 6ms, environment 2.81s, prepare 463ms)

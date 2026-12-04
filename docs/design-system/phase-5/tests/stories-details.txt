@@ -1,0 +1,13 @@
+s05-1 Rear-left hardware facts from the mapping
+s05-2 Entity copied from the current map
+s06-1 Four currently supported Hue targets
+s06-4 EL-1 installed head channels unavailable under current installed contract
+s07-2 Latest lighting decision
+s07-3 Why and reported evidence
+s07-history Earlier decision in this visit
+s07-technical Technical facts behind a separate page
+s10-2 Original camera and analysis panel, with its source availability
+s14-1 Old mapping removed
+s14-3 First optical witness required
+s14-4 Second optical witness verified the mapping. Receiver still requires operator approval.
+den-stories-details evidence: C:\Claude\home-den-stack-5\.tmp\den-stories-details\run-1796425489207\receipt.json

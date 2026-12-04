@@ -43,6 +43,10 @@
 .ds-den-list-group { padding-inline:0; }
 .ds-den-list-group h3 { padding-inline:var(--den-detail-start) var(--ds-space-16); }
 .ds-den-peer-actions { display:flex; flex-wrap:wrap; gap:var(--ds-space-8); }
+/* Optical identification becomes available as soon as its witness finishes. */
+.ds-den-peer-actions .ds-button, .ds-den-peer-actions .ds-button-label {
+  transition-property: background-color, border-color, opacity;
+}
 .ds-den-device-block p:empty { display:none; }
 .ds-den-disclose { margin-inline:var(--den-detail-start) var(--ds-space-16); border-top:var(--ds-elevation-hairline) solid var(--ds-color-line-subtle); }
 .ds-den-disclose > summary { display:flex; justify-content:space-between; align-items:center; gap:var(--ds-space-8); cursor:pointer; min-height:var(--ds-size-row-list-mouse); }

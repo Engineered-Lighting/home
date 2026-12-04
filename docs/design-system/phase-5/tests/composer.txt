@@ -1,0 +1,17 @@
+✔ mounted Commands preserves draft contents, exposes six completions and the complete app catalogue (3990.4851ms)
+✔ voice uses its supplied toggle, mobile return adds a line and offline slash commands still dispatch (4912.8123ms)
+✔ unverified session withholds its draft and controls until Home verifies it, including while offline (19882.2784ms)
+✔ Composer retains a timed-out draft, retries its client id and owns the reply Undo (910.7886ms)
+✔ Composer exposes listbox completion and focus, ignores composition, and associates field validation (1009.133ms)
+✔ Phone return inserts a line, Send and Voice own separate 44px hits, offline preserves editable words (977.1361ms)
+✔ Name validates edits, retries transport errors on Enter and skips unchanged blur commits (2057.3179ms)
+✔ slash completion accepts a single command token and preserves host descriptions (267.1322ms)
+✔ failed drafts persist, pending saves suppress stale errors, and validation wins over save failure (238.4183ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 29711.4359

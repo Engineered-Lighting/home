@@ -162,6 +162,14 @@ export function generateCss(tokens) {
   for (const [name, timing] of entries(motion.timing)) put('motion.' + name, timing.value);
   recipe('motion.push.enter', /enters (\d+)px from the right/, 'motion.push.offset');
   recipe('motion.press', /with a (\d+) ms transition/, 'motion.press.duration', v => v + 'ms');
+  for (const channel of ['transform', 'spin', 'opacity']) {
+    for (const key of ['duration', 'easing']) {
+      recipe('motion.numberFlow.' + channel + 'Timing', /^((?:spring|fade)\.\w+)/,
+        'motion.numberFlow.' + channel + '.' + key, target => ref('motion.' + target + '.' + key));
+    }
+  }
+  recipe('motion.reducedMotion', /opacity pulse \(([\d.]+) to ([\d.]+), ([\d.]+ (?:ms|s)) each way\)/,
+    'motion.reduced.busy.from motion.reduced.busy.to motion.reduced.busy.duration', v => v.replace(' ', ''));
 
   // A state's prose includes when to apply these layers. Emit the actual CSS paints.
   for (const kind of ['neutral', 'virtual', 'red']) {

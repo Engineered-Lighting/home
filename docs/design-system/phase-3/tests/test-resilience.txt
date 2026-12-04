@@ -1,0 +1,66 @@
+
+> home@0.1.1 test:resilience
+> node tools/run-resilience-tests.js
+
+
+fetch_with_retry_test
+  PASS  200 first try returns the response
+  PASS  200 first try makes exactly one fetch
+  PASS  502x2 then 200 eventually succeeds
+  PASS  502x2 then 200 makes three fetches
+  PASS  backoff is observed for two retries
+  PASS  backoff grows between attempts
+  PASS  HTTP 400 makes exactly one fetch
+  PASS  HTTP 400 throws reason "http"
+  PASS  HTTP 400 reports lastStatus
+  PASS  HTTP 401 makes exactly one fetch
+  PASS  HTTP 401 throws reason "http"
+  PASS  HTTP 401 reports lastStatus
+  PASS  HTTP 403 makes exactly one fetch
+  PASS  HTTP 403 throws reason "http"
+  PASS  HTTP 403 reports lastStatus
+  PASS  HTTP 404 makes exactly one fetch
+  PASS  HTTP 404 throws reason "http"
+  PASS  HTTP 404 reports lastStatus
+  PASS  HTTP 409 makes exactly one fetch
+  PASS  HTTP 409 throws reason "http"
+  PASS  HTTP 409 reports lastStatus
+  PASS  all-timeout throws reason "abort"
+  PASS  all-timeout reports attempts === maxAttempts
+  PASS  all-timeout makes maxAttempts fetches
+  PASS  Retry-After eventually succeeds
+  PASS  Retry-After: 2 schedules a 2000ms delay
+  PASS  Retry-After: 2 actually waits >= ~2s
+  PASS  jitter produces more than one distinct delay
+
+service_worker_precache_test
+  PASS  install handler is registered
+  PASS  install skips waiting
+  PASS  install passes a promise to waitUntil
+  PASS  install opens the per-deploy cache
+  PASS  install addAll receives the expected shell list
+  PASS  precache list does not include the service worker itself
+  PASS  precache list excludes heavy apartment assets
+  PASS  precache list excludes executable app code
+  PASS  addAll failure is swallowed and install does not reject
+
+gateway_healthz_test
+  PASS  GET /healthz returns 200
+  PASS  GET /healthz sets Cache-Control: no-store
+  PASS  GET /healthz is application/json
+  PASS  GET /healthz body has status: ok
+  PASS  GET /healthz body has a non-empty commit string
+  PASS  GET /healthz body has a numeric uptime
+  PASS  HEAD /healthz returns 200
+  PASS  HEAD /healthz sets Cache-Control: no-store
+  PASS  HEAD /healthz has an empty body
+  PASS  GET /reset-cache returns 200
+  PASS  GET /reset-cache sets Cache-Control: no-store
+  PASS  GET /reset-cache unregisters service workers
+  PASS  GET /reset-cache clears home web static caches
+  PASS  GET /reset-cache reloads a fresh build URL
+  PASS  unresponsive proxy upstreams return 504
+  PASS  unresponsive proxy upstreams release the request promptly
+  PASS  proxy timeout response is explicit JSON
+
+54 pass . 0 fail

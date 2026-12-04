@@ -93,7 +93,7 @@
   }
 
   DS.DenWorkspace = function DenWorkspace({room, tab, onTabChange, open, onOpenChange, legacyHostRef, cameraHostRef, chatHostRef,
-      unread, onFeature, theme, recordingBanner, simulation, videoLabelerAvailable}) {
+      unread, onFeature, theme, recordingBanner, simulation, videoLabelerAvailable, chatMenuItems}) {
     const [stack, setStack] = useState([]);
     const [mode, setMode] = useState('installed');
     const [correction, setCorrection] = useState(null);
@@ -124,6 +124,10 @@
       requestAnimationFrame(() => { if (prev?.isConnected && prev.getClientRects().length) prev.focus({preventScroll:true}); });
     }
     function switchMode(next) { setMode(next); setStack([]); priorFocus.current = []; }
+    function selectTab(next) {
+      setStack([]); priorFocus.current = [];
+      onTabChange(next);
+    }
     const previous = stack.at(-2);
     const titles = {'room-tools':'Room tools',fixture:'Fixture',activity:'Activity',light:'Light',why:'Why',history:'History',technical:'Technical details',device:'Device',setup:'Setup',camera:'Den camera',aim:'Aim'};
     const pages = [
@@ -165,9 +169,9 @@
         pages={pages} onPlace={place => { if (place.home !== 'victoria') room.selectHome?.(place.home); }} onPage={onPage} offline={offline}/>{recordingBanner}</div>
       <div className="den-mode"><DS.Segmented options={[{value:'installed',label:'Installed'},{value:'virtual',label:'Virtual'}]}
         value={mode} onValueChange={switchMode} ariaLabel="Fixture view" surface="glass"/></div>
-      <DS.DenTray tab={tab === 'camera' ? 'controls' : tab} onTabChange={onTabChange} open={open} onOpenChange={onOpenChange}
+      <DS.DenTray tab={tab === 'camera' ? 'controls' : tab} onTabChange={selectTab} open={open} onOpenChange={onOpenChange}
         page={tab === 'camera' ? {kind:'camera'} : page} backLabel={titles[previous?.kind] || 'Controls'} onBack={tab === 'camera' ? () => onTabChange('controls') : back}
-        unread={unread} portalContainer={document.querySelector('.apt-home-shell')} legacyHostRef={legacyHostRef} cameraHostRef={cameraHostRef} chatHostRef={chatHostRef}
+        unread={unread} chatMenuItems={chatMenuItems} portalContainer={document.querySelector('.apt-home-shell')} legacyHostRef={legacyHostRef} cameraHostRef={cameraHostRef} chatHostRef={chatHostRef}
         offline={offline} offlineSince={offlineSince} retrying={checking || coordinator.retrying} onLayout={positionRoom} onRetry={reconnect} showTrigger>
         {tab === 'camera' ? <h2 className="den-room-tools-title">Den camera</h2> : page ? (page.kind === 'room-tools' ? <h2 className="den-room-tools-title">Room tools</h2> : <DS.DenDetail key={[page.kind,page.fixtureId].join('/')}
           page={page} data={data} fixtures={fixtures} onNavigate={next => navigate(typeof next === 'string' ? {kind:next,fixtureId:page.fixtureId} : {...page,...next})}

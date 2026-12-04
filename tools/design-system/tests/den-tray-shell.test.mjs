@@ -33,7 +33,9 @@ const host = `(() => {
       h(HomeDS.DenTray,{open,onOpenChange:setOpen,tab,onTabChange:value=>{setTab(value);setPage(null);},showTrigger:true,
         page,onBack:()=>setPage(page?.kind==='why'?{kind:'light'}:null),backLabel:page?.kind==='why'?'Light':'Controls',
         legacyHostRef:host('legacy'),cameraHostRef:host('camera'),chatHostRef:host('chat'),chat:h('textarea',{'aria-label':'Chat draft'}),
-        offline:true,offlineSince:'10:44',onRetry:()=>{},unread:true,onChatMenu:()=>{}},
+        offline:true,offlineSince:'10:44',onRetry:()=>{},unread:true,chatMenuItems:[
+          {id:'why',label:'Explain the last answer',onPress:()=>{window.__chatAction='why';}},
+          {id:'copy',label:'Copy transcript',disabled:true,description:'No messages yet',onPress:()=>{window.__chatAction='copy';}}]},
         page?.kind==='light'?h('button',{onClick:()=>setPage({kind:'why'})},'Why'):page?.kind==='why'?h('p',null,'One reading'):
           h('div',null,h('button',{onClick:()=>setPage({kind:'light'})},'Light detail'),h('button',{onClick:()=>setPage({kind:'room-tools'})},'Room tools'))));
   }
@@ -149,6 +151,21 @@ test('Escape closes the innermost menu first and a held Escape pops only once',(
   await page.keyboard.down('Escape');await page.keyboard.down('Escape');await page.keyboard.up('Escape');
   await drawer.getByRole('button',{name:'Why',exact:true}).waitFor();
   assert.equal(await drawer.getByRole('button',{name:'Controls, back'}).isVisible(),true);
+}));
+
+test('Chat header menu exposes the existing actions, disabled reason and return focus',()=>fixture(390,844,async page=>{
+  const drawer=page.getByRole('dialog',{name:'Controls'});
+  await page.getByRole('button',{name:'Controls',exact:true}).click();
+  assert.equal(await drawer.getByRole('button',{name:'Chat menu'}).count(),0);
+  await drawer.getByRole('tab',{name:/Chat/}).click();
+  const trigger=drawer.getByRole('button',{name:'Chat menu'});
+  await trigger.focus();await trigger.press('Enter');
+  const menu=page.getByRole('menu',{name:'Chat menu'});await menu.waitFor();
+  assert.equal(await menu.getByRole('menuitem',{name:'Copy transcript'}).getAttribute('aria-disabled'),'true');
+  assert.equal(await menu.getByRole('menuitem',{name:'Copy transcript'}).getAttribute('aria-description'),'No messages yet');
+  await menu.getByRole('menuitem',{name:'Explain the last answer'}).click();
+  await menu.waitFor({state:'hidden'});assert.equal(await page.evaluate(()=>window.__chatAction),'why');
+  assert.equal(await trigger.evaluate(el=>document.activeElement===el),true);
 }));
 
 test('native touch list pull from its top and sidecar swipe dismiss',async ()=>{

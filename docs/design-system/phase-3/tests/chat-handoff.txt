@@ -1,0 +1,2 @@
+Original conversation actions reachable, composer receives hits, draft survives the tab round trip.
+den-shell-chat evidence: C:\Claude\home-den-stack-3\.tmp\den-shell-chat\run-1796420688545\receipt.json

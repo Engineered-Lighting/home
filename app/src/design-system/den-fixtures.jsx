@@ -142,12 +142,14 @@
         {channel === selectedZone && <DS.Segmented size={fixtures.size} options={zones.map(z => ({value: z, label: z.slice(5)}))}
           ariaLabel="Zone" role="virtual" value={selectedZone} onValueChange={setZone}/>}
         <div data-fixture-channel={channel}><DS.Slider size={fixtures.size} kind={channel === 'kelvin' ? 'warmth' : 'level'} fill
-          label={channelName(channel)} role={virtual ? 'virtual' : 'neutral'} power={row.on ? 'on' : 'off'}
+          label={channel === 'ring' && row.mixedRing ? 'Ring (avg.)' : channelName(channel)}
+          role={virtual ? 'virtual' : 'neutral'} power={row.on ? 'on' : 'off'}
           disabled={!row.available} min={channel === 'kelvin' ? row.minKelvin : virtual ? 0 : 1}
           max={channel === 'kelvin' ? row.maxKelvin : 100}
           value={virtual ? row.values[channel] ?? 0 : row[channel] ?? (channel === 'kelvin' ? row.minKelvin : 0)}
           pending={pending?.phase === 'sending' && receipt.channel === channel ? receipt.value : undefined}
-          ariaLabel={channelName(channel)} describedBy={status ? lineId : undefined}
+          ariaLabel={channel === 'ring' && row.mixedRing ? 'Ring, average of zone levels' : channelName(channel)}
+          describedBy={status ? lineId : undefined}
           onValueChange={() => fixtures.preview(id)} onValueCommitted={v => fixtures.change(id,channel,v)}/></div>
       </React.Fragment>)}
       {offer && <div className="ds-den-fixture-lesson" onFocus={() => fixtures.hold(id,true)} onBlur={() => fixtures.hold(id,false)}>

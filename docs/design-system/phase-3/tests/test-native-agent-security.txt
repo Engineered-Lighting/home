@@ -1,0 +1,122 @@
+
+> home@0.1.1 test:native-agent-security
+> node tools/build-home-agent-panel.js && node tools/run-native-agent-security-tests.js && node tools/run-agent-origin-boundary-tests.mjs && node tools/run-native-agent-gateway-tests.js && node tools/run-web-gateway-path-security-tests.mjs
+
+built app\src\home-agent\panel.js
+
+native_agent_desktop_security_test
+  PASS  broad Tauri HTTP and default core capabilities are removed
+  PASS  refresh tokens use Windows Credential Manager
+  PASS  per-install ES256 key is generated natively and persisted only through Credential Manager
+  PASS  access tokens are kept in zeroizing Rust memory
+  PASS  OAuth uses exact metadata and one-time loopback binding without ignored PKCE parameters
+  PASS  OAuth callback is locked to loopback port 43821
+  PASS  logout enters durable revocation-pending state before active deletion
+  PASS  invalid refresh is a terminal local logout
+  PASS  off-Windows and missing configuration fail closed
+  PASS  main legacy window is explicitly denied native authority
+  PASS  every remaining auth/mutation command is guarded by caller window label
+  PASS  Tauri creates a separate hidden local Agent window
+  PASS  Agent capability is scoped only to local auth-event observation
+  PASS  Agent document has a script-strict local CSP
+  PASS  Agent document has no runtime compiler, inline script, inline style, or native navigation link
+  PASS  only the browser linking card can navigate to its provisioned Victoria origin
+  PASS  Agent document has no parent-origin asset dependency
+  PASS  Agent source and generated bundle remain clean UTF-8 without mojibake canaries
+  PASS  legacy app opens Agent through Rust instead of navigating its own webview
+  PASS  native command surface cannot navigate or evaluate the Agent window
+  PASS  Agent close hides the fixed authority window and main close destroys it
+  PASS  native Rust has no generic network command or privileged excluded mutation
+  PASS  login refuses to overwrite an active refresh credential
+  PASS  logout and account changes clear every principal-private panel state
+  PASS  browser and native panels retain only disable-only state outside canary
+  PASS  private greeting presentation is native-attested and doubly consent-gated
+  PASS  browser identity preview is fixed, explicit, and keeps confirmation disabled
+  PASS  principal-operation tickets expire on reset, logout, and account switch
+  PASS  enrollment card selects only public native material and stays hidden in browsers
+  PASS  contained preference state retains only revocable booleans and rollout status
+  PASS  every private async panel handler discards stale principal results
+  PASS  sign-out invalidates private authority before network revocation
+  PASS  native client rejects browser-only principal binding authority
+  PASS  native client rejects browser-only principal binding authority
+  PASS  native client rejects browser-only principal binding authority
+  PASS  native client rejects browser-only principal binding authority
+  PASS  native client rejects browser-only parent relationship authority
+  PASS  native client rejects browser-only parent relationship authority
+  PASS  native client rejects browser-only parent relationship authority
+  PASS  native webview uses typed Rust invokes and never fetch
+  PASS  native rollback opt-out is direction-fixed
+  PASS  native client exposes only typed initiative, locality, and place operations
+  PASS  every api.js export is reachable from a separate browser script
+  PASS  the panel's cross-script dependencies exist in a browser
+  PASS  browser binding API uses only the four exact semantic routes
+  PASS  browser binding writes carry CSRF and no client-supplied identity IDs
+  PASS  browser rollback opt-out is a CSRF-bound direction-fixed PUT
+
+47 pass · 0 fail
+agent_origin_boundary_unit_test: 18 pass · 0 fail
+
+native_agent_gateway_security_test
+  PASS  gateway bounds native bodies and global header/socket resources
+  authored gateway ready after 218 ms
+  PASS  stale HA target cannot enable the quarantined broad proxy
+  PASS  legacy Home UI explains that its HA proxy is quarantined
+  PASS  OAuth client metadata is public and small
+  PASS  metadata contains the exact locked redirect link
+  PASS  metadata has a deny-all CSP
+  PASS  OAuth metadata is absent from the legacy origin
+  PASS  dedicated Agent origin serves only its local app without gateway Basic
+  PASS  browser Agent session route is available on the exact Agent origin
+  PASS  OAuth start is routed only through the exact Agent origin
+  PASS  OAuth callback remains reachable on the Agent origin
+  PASS  legacy-origin XSS is rejected before BFF even on the Agent host
+  PASS  Agent origin denies legacy surface: /
+  PASS  Agent origin denies legacy surface: /auth
+  PASS  Agent origin denies legacy surface: /healthz
+  PASS  Agent origin denies legacy surface: /native-oauth-client
+  PASS  Agent origin denies legacy surface: /proxy/ha/api/states
+  PASS  native origin denies browser/legacy surface: /
+  PASS  native origin denies browser/legacy surface: /home-agent/index.html
+  PASS  native origin denies browser/legacy surface: /api/agent/auth/session
+  PASS  browser Agent origin rejects websocket upgrades before legacy proxying
+  PASS  native Agent origin rejects websocket upgrades before legacy proxying
+  PASS  legacy origin denies browser Agent surface: /home-agent/index.html
+  PASS  legacy origin denies browser Agent surface: /api/agent/auth/session
+  PASS  legacy origin denies browser Agent surface: /api/agent/v1/snapshot
+  PASS  exact native route bypasses Basic but BFF rejects missing HA bearer
+  PASS  missing-bearer request reaches only the BFF
+  PASS  exact native route accepts HA bearer
+  PASS  gateway preserves native HA bearer
+  PASS  gateway preserves only the native proof header needed by the BFF
+  PASS  native ingress strips cookies and all client identity assertions
+  PASS  native responses cannot set browser cookies
+  PASS  exact private native route is allowed: /api/agent/native/v1/attestation/challenge
+  PASS  exact private native route is allowed: /api/agent/native/v1/initiatives
+  PASS  exact private native route is allowed: /api/agent/native/v1/initiatives/01900000-0000-7000-8000-000000000001/claim
+  PASS  exact private native route is allowed: /api/agent/native/v1/private-localities
+  PASS  exact private native route is allowed: /api/agent/native/v1/private-localities/preview
+  PASS  exact private native route is allowed: /api/agent/native/v1/private-localities/confirm
+  PASS  exact private native route is allowed: /api/agent/native/v1/places/01900000-0000-7000-8000-000000000002/descriptor-relationship
+  PASS  exact private native route is allowed: /api/agent/native/v1/places/01900000-0000-7000-8000-000000000002/parents/current-presence
+  PASS  browser Agent host cannot relay a native proof
+  PASS  native proof cannot traverse a noncanonical gateway alias
+  PASS  native ingress rejects an oversized body before the BFF
+  PASS  gateway Basic is never forwarded through native ingress
+  PASS  native upstream redirects are converted to a contained 502
+  PASS  legacy origin cannot reach browser Agent routes with an HA bearer
+  PASS  legacy-origin browser route never reaches BFF
+  PASS  browser Agent route reaches BFF only on the Agent origin
+  PASS  gateway Basic credential is stripped at the Agent boundary
+  PASS  non-allowlisted native path is denied: /api/agent/native/v1/initiatives/claim
+  PASS  non-allowlisted native path is denied: /api/agent/native/v1/initiatives/01900000-0000-7000-8000-000000000001/claim
+  PASS  non-allowlisted native path is denied: /api/agent/native/v1/private-localities/unknown
+  PASS  non-allowlisted native path is denied: /api/agent/native/v1/places
+  PASS  non-allowlisted native path is denied: /api/agent/native/v1/parent-confirmations
+  PASS  non-allowlisted native path is denied: /api/agent/native/v1/relationships/parent-confirmations
+  PASS  non-allowlisted native path is denied: /api/agent/native/v1/operator-rollout/phase3-readiness
+  PASS  non-allowlisted native path is denied: /api/agent/native/v1/operator-rollout/phase3-readiness?debug=1
+  PASS  non-allowlisted native path is denied: /api/agent/native/v1/snapshot?url=https://attacker.invalid
+  PASS  non-allowlisted native path is denied: /api/agent/native/v1/memory-transactions/not-a-uuid
+
+59 pass · 0 fail
+web_gateway_path_security_test: 10 pass · 0 fail

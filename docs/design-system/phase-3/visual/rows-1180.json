@@ -1,0 +1,368 @@
+{
+  "name": "rows-1180",
+  "reference": "sf1-3",
+  "viewport": {
+    "width": 1180,
+    "height": 820
+  },
+  "authoredFiles": {
+    "sf1-3.dc.html": "2e5c6ade08f2619fdada4cf78b5826bce77169d55e0b5faa0d97a73df8e8407d",
+    "ScanFirst.dc.html": "9b19bc0375938df312d4e3396cb4a3156944fdc653066221dffa8ff9290d9d94",
+    "UiScanCamera.dc.html": "34bba5e8a3f9eaef2ad5423c94c90a6f3cc36bc10d09d7c791f51ed83e5edb9c",
+    "UiScanAim.dc.html": "1795d33b7dc015fddb0fe9fd11e6d99300138cc271c6aa2af68fabc87e0aacb5",
+    "UiScanSensing.dc.html": "991ac3aed74c211f73fbb607d30f314163311cb0749611e6566acc1938efece6",
+    "UiNavigation.dc.html": "58e4898775e6604d905cd038f7fcd5f4c28e7a5bf99ef0eac9f581f6f43f3262",
+    "UiGraph.dc.html": "86e7d83a5d3e4fb3b3daab71fe9df158709d2775736a694844f81c9ae5988578",
+    "UiViewMenu.dc.html": "50395197ac19ea90ceebb7d62e4022d9c0849b2f71a0bf9cbc362bc4624791cf",
+    "UiScanFixture.dc.html": "6d143af143030604e064cc535a6c99528d3b663ae7505be337e1df1be30c9535",
+    "UiSegmented.dc.html": "58424ddda2db7c278ccb90d668fe6c49e73fe2715519664725fa198cd4eb928b",
+    "UiButton.dc.html": "e21b94e1f2cca65f5cdf32febf94c6d87e6428af774e5a7e4a0278d81cd23028",
+    "UiTray.dc.html": "66eb1d9826a5c3a326152a47ac8c1d112799a9d3bd5f27fc3e545d1aab9caec9",
+    "UiFixtureRow.dc.html": "5a99e71eba7f837ca78d6b3ddd25e3859a7f2b7275b09a63a0c7d455e047ef39",
+    "UiChat.dc.html": "9a1f00ef2c8c6ceebc10941f7c39bb4556959e51ce3e91023d801690acd4e1b2",
+    "UiRows.dc.html": "73aacd56f8cf651a43e1b1e41cd7ed6145929a7ba51dc30bc19198e79ac13721",
+    "UiSwitch.dc.html": "19f57179b7f02e43436d7f9d3c4e60109855d32c3008deca5a54490707a377c6",
+    "UiTextField.dc.html": "a72d73662c1840614fb3f39ee0e3b028ec2773a9c14d4b9f03319c7a320b6f7e",
+    "UiSlider.dc.html": "292db480ffd8e0c9acc919deb6483b85586239ffa46d67dbc9d350efb4611576"
+  },
+  "crops": {
+    "board": ".sf-drawer button[aria-label^=\"Den camera\"]",
+    "live": ":nth-match(.ds-den-tray[data-open=true] button:visible:has-text(\"Den camera\"),1)"
+  },
+  "sha256": {
+    "board": "fedb38bc1337b7ea7c26ea6ded62bddc88d1f15e925645ed05d6f43614922dd7",
+    "live": "09555382e3e27bf1d8be76e597d1b003f3eddc80d2cc1ab51f84d3acd3dd44a2"
+  },
+  "measurements": [
+    {
+      "label": "Camera link",
+      "property": "width",
+      "board": 339,
+      "live": 339,
+      "match": true,
+      "boardSelector": ".sf-drawer button[aria-label^=\"Den camera\"]",
+      "liveSelector": ":nth-match(.ds-den-tray[data-open=true] button:visible:has-text(\"Den camera\"),1)"
+    },
+    {
+      "label": "Camera link",
+      "property": "height",
+      "board": 48,
+      "live": 48,
+      "match": true,
+      "boardSelector": ".sf-drawer button[aria-label^=\"Den camera\"]",
+      "liveSelector": ":nth-match(.ds-den-tray[data-open=true] button:visible:has-text(\"Den camera\"),1)"
+    },
+    {
+      "label": "Camera link",
+      "property": "color",
+      "board": "rgb(237, 237, 237)",
+      "live": "rgb(237, 237, 237)",
+      "match": true,
+      "boardSelector": ".sf-drawer button[aria-label^=\"Den camera\"]",
+      "liveSelector": ":nth-match(.ds-den-tray[data-open=true] button:visible:has-text(\"Den camera\"),1)"
+    },
+    {
+      "label": "Camera link",
+      "property": "background-color",
+      "board": "rgba(0, 0, 0, 0)",
+      "live": "rgba(0, 0, 0, 0)",
+      "match": true,
+      "boardSelector": ".sf-drawer button[aria-label^=\"Den camera\"]",
+      "liveSelector": ":nth-match(.ds-den-tray[data-open=true] button:visible:has-text(\"Den camera\"),1)"
+    },
+    {
+      "label": "Camera link",
+      "property": "font-family",
+      "board": "Geist, ui-sans-serif, system-ui, sans-serif",
+      "live": "Geist, ui-sans-serif, system-ui, sans-serif",
+      "match": true,
+      "boardSelector": ".sf-drawer button[aria-label^=\"Den camera\"]",
+      "liveSelector": ":nth-match(.ds-den-tray[data-open=true] button:visible:has-text(\"Den camera\"),1)"
+    },
+    {
+      "label": "Camera link",
+      "property": "font-size",
+      "board": "13.3333px",
+      "live": "13px",
+      "match": false,
+      "boardSelector": ".sf-drawer button[aria-label^=\"Den camera\"]",
+      "liveSelector": ":nth-match(.ds-den-tray[data-open=true] button:visible:has-text(\"Den camera\"),1)"
+    },
+    {
+      "label": "Camera link",
+      "property": "font-weight",
+      "board": "400",
+      "live": "500",
+      "match": false,
+      "boardSelector": ".sf-drawer button[aria-label^=\"Den camera\"]",
+      "liveSelector": ":nth-match(.ds-den-tray[data-open=true] button:visible:has-text(\"Den camera\"),1)"
+    },
+    {
+      "label": "Camera link",
+      "property": "line-height",
+      "board": "normal",
+      "live": "18px",
+      "match": false,
+      "boardSelector": ".sf-drawer button[aria-label^=\"Den camera\"]",
+      "liveSelector": ":nth-match(.ds-den-tray[data-open=true] button:visible:has-text(\"Den camera\"),1)"
+    },
+    {
+      "label": "Camera link",
+      "property": "letter-spacing",
+      "board": "normal",
+      "live": "-0.065px",
+      "match": false,
+      "boardSelector": ".sf-drawer button[aria-label^=\"Den camera\"]",
+      "liveSelector": ":nth-match(.ds-den-tray[data-open=true] button:visible:has-text(\"Den camera\"),1)"
+    },
+    {
+      "label": "Camera link",
+      "property": "padding-top",
+      "board": "12px",
+      "live": "12px",
+      "match": true,
+      "boardSelector": ".sf-drawer button[aria-label^=\"Den camera\"]",
+      "liveSelector": ":nth-match(.ds-den-tray[data-open=true] button:visible:has-text(\"Den camera\"),1)"
+    },
+    {
+      "label": "Camera link",
+      "property": "padding-bottom",
+      "board": "12px",
+      "live": "12px",
+      "match": true,
+      "boardSelector": ".sf-drawer button[aria-label^=\"Den camera\"]",
+      "liveSelector": ":nth-match(.ds-den-tray[data-open=true] button:visible:has-text(\"Den camera\"),1)"
+    },
+    {
+      "label": "Camera link",
+      "property": "padding-left",
+      "board": "15px",
+      "live": "15px",
+      "match": true,
+      "boardSelector": ".sf-drawer button[aria-label^=\"Den camera\"]",
+      "liveSelector": ":nth-match(.ds-den-tray[data-open=true] button:visible:has-text(\"Den camera\"),1)"
+    },
+    {
+      "label": "Camera link",
+      "property": "padding-right",
+      "board": "16px",
+      "live": "16px",
+      "match": true,
+      "boardSelector": ".sf-drawer button[aria-label^=\"Den camera\"]",
+      "liveSelector": ":nth-match(.ds-den-tray[data-open=true] button:visible:has-text(\"Den camera\"),1)"
+    },
+    {
+      "label": "Camera link",
+      "property": "border-top-width",
+      "board": "1px",
+      "live": "1px",
+      "match": true,
+      "boardSelector": ".sf-drawer button[aria-label^=\"Den camera\"]",
+      "liveSelector": ":nth-match(.ds-den-tray[data-open=true] button:visible:has-text(\"Den camera\"),1)"
+    },
+    {
+      "label": "Camera link",
+      "property": "border-top-color",
+      "board": "rgba(255, 255, 255, 0.06)",
+      "live": "rgba(255, 255, 255, 0.06)",
+      "match": true,
+      "boardSelector": ".sf-drawer button[aria-label^=\"Den camera\"]",
+      "liveSelector": ":nth-match(.ds-den-tray[data-open=true] button:visible:has-text(\"Den camera\"),1)"
+    },
+    {
+      "label": "Camera link",
+      "property": "border-radius",
+      "board": "0px",
+      "live": "0px",
+      "match": true,
+      "boardSelector": ".sf-drawer button[aria-label^=\"Den camera\"]",
+      "liveSelector": ":nth-match(.ds-den-tray[data-open=true] button:visible:has-text(\"Den camera\"),1)"
+    },
+    {
+      "label": "Camera label",
+      "property": "font-family",
+      "board": "Geist, ui-sans-serif, system-ui, sans-serif",
+      "live": "Geist, ui-sans-serif, system-ui, sans-serif",
+      "match": true,
+      "boardSelector": ".sf-drawer button[aria-label^=\"Den camera\"] .hb-rt",
+      "liveSelector": ":nth-match(.ds-den-tray[data-open=true] button:visible:has-text(\"Den camera\"),1) .ds-button-words > span:first-child"
+    },
+    {
+      "label": "Camera label",
+      "property": "font-size",
+      "board": "13px",
+      "live": "13px",
+      "match": true,
+      "boardSelector": ".sf-drawer button[aria-label^=\"Den camera\"] .hb-rt",
+      "liveSelector": ":nth-match(.ds-den-tray[data-open=true] button:visible:has-text(\"Den camera\"),1) .ds-button-words > span:first-child"
+    },
+    {
+      "label": "Camera label",
+      "property": "font-weight",
+      "board": "560",
+      "live": "560",
+      "match": true,
+      "boardSelector": ".sf-drawer button[aria-label^=\"Den camera\"] .hb-rt",
+      "liveSelector": ":nth-match(.ds-den-tray[data-open=true] button:visible:has-text(\"Den camera\"),1) .ds-button-words > span:first-child"
+    },
+    {
+      "label": "Camera label",
+      "property": "line-height",
+      "board": "18px",
+      "live": "18px",
+      "match": true,
+      "boardSelector": ".sf-drawer button[aria-label^=\"Den camera\"] .hb-rt",
+      "liveSelector": ":nth-match(.ds-den-tray[data-open=true] button:visible:has-text(\"Den camera\"),1) .ds-button-words > span:first-child"
+    },
+    {
+      "label": "Camera label",
+      "property": "letter-spacing",
+      "board": "-0.065px",
+      "live": "-0.065px",
+      "match": true,
+      "boardSelector": ".sf-drawer button[aria-label^=\"Den camera\"] .hb-rt",
+      "liveSelector": ":nth-match(.ds-den-tray[data-open=true] button:visible:has-text(\"Den camera\"),1) .ds-button-words > span:first-child"
+    },
+    {
+      "label": "Camera label",
+      "property": "color",
+      "board": "rgb(255, 255, 255)",
+      "live": "rgb(255, 255, 255)",
+      "match": true,
+      "boardSelector": ".sf-drawer button[aria-label^=\"Den camera\"] .hb-rt",
+      "liveSelector": ":nth-match(.ds-den-tray[data-open=true] button:visible:has-text(\"Den camera\"),1) .ds-button-words > span:first-child"
+    },
+    {
+      "label": "Camera metadata",
+      "property": "font-family",
+      "board": "Geist, ui-sans-serif, system-ui, sans-serif",
+      "live": "Geist, ui-sans-serif, system-ui, sans-serif",
+      "match": true,
+      "boardSelector": ".sf-drawer button[aria-label^=\"Den camera\"] .hb-rm",
+      "liveSelector": ":nth-match(.ds-den-tray[data-open=true] button:visible:has-text(\"Den camera\"),1) .ds-button-meta"
+    },
+    {
+      "label": "Camera metadata",
+      "property": "font-size",
+      "board": "12px",
+      "live": "12px",
+      "match": true,
+      "boardSelector": ".sf-drawer button[aria-label^=\"Den camera\"] .hb-rm",
+      "liveSelector": ":nth-match(.ds-den-tray[data-open=true] button:visible:has-text(\"Den camera\"),1) .ds-button-meta"
+    },
+    {
+      "label": "Camera metadata",
+      "property": "font-weight",
+      "board": "400",
+      "live": "400",
+      "match": true,
+      "boardSelector": ".sf-drawer button[aria-label^=\"Den camera\"] .hb-rm",
+      "liveSelector": ":nth-match(.ds-den-tray[data-open=true] button:visible:has-text(\"Den camera\"),1) .ds-button-meta"
+    },
+    {
+      "label": "Camera metadata",
+      "property": "line-height",
+      "board": "16px",
+      "live": "16px",
+      "match": true,
+      "boardSelector": ".sf-drawer button[aria-label^=\"Den camera\"] .hb-rm",
+      "liveSelector": ":nth-match(.ds-den-tray[data-open=true] button:visible:has-text(\"Den camera\"),1) .ds-button-meta"
+    },
+    {
+      "label": "Camera metadata",
+      "property": "letter-spacing",
+      "board": "normal",
+      "live": "normal",
+      "match": true,
+      "boardSelector": ".sf-drawer button[aria-label^=\"Den camera\"] .hb-rm",
+      "liveSelector": ":nth-match(.ds-den-tray[data-open=true] button:visible:has-text(\"Den camera\"),1) .ds-button-meta"
+    },
+    {
+      "label": "Camera metadata",
+      "property": "color",
+      "board": "rgb(161, 161, 161)",
+      "live": "rgb(161, 161, 161)",
+      "match": true,
+      "boardSelector": ".sf-drawer button[aria-label^=\"Den camera\"] .hb-rm",
+      "liveSelector": ":nth-match(.ds-den-tray[data-open=true] button:visible:has-text(\"Den camera\"),1) .ds-button-meta"
+    }
+  ],
+  "differences": [
+    {
+      "label": "Camera link",
+      "property": "font-size",
+      "board": "13.3333px",
+      "live": "13px",
+      "match": false,
+      "boardSelector": ".sf-drawer button[aria-label^=\"Den camera\"]",
+      "liveSelector": ":nth-match(.ds-den-tray[data-open=true] button:visible:has-text(\"Den camera\"),1)"
+    },
+    {
+      "label": "Camera link",
+      "property": "font-weight",
+      "board": "400",
+      "live": "500",
+      "match": false,
+      "boardSelector": ".sf-drawer button[aria-label^=\"Den camera\"]",
+      "liveSelector": ":nth-match(.ds-den-tray[data-open=true] button:visible:has-text(\"Den camera\"),1)"
+    },
+    {
+      "label": "Camera link",
+      "property": "line-height",
+      "board": "normal",
+      "live": "18px",
+      "match": false,
+      "boardSelector": ".sf-drawer button[aria-label^=\"Den camera\"]",
+      "liveSelector": ":nth-match(.ds-den-tray[data-open=true] button:visible:has-text(\"Den camera\"),1)"
+    },
+    {
+      "label": "Camera link",
+      "property": "letter-spacing",
+      "board": "normal",
+      "live": "-0.065px",
+      "match": false,
+      "boardSelector": ".sf-drawer button[aria-label^=\"Den camera\"]",
+      "liveSelector": ":nth-match(.ds-den-tray[data-open=true] button:visible:has-text(\"Den camera\"),1)"
+    }
+  ],
+  "pixels": {
+    "boardSize": [
+      339,
+      48
+    ],
+    "liveSize": [
+      339,
+      48
+    ],
+    "changedPixels": 1173,
+    "comparedPixels": 16272,
+    "changedBounds": {
+      "left": 15,
+      "top": 19,
+      "right": 210,
+      "bottom": 30
+    },
+    "samples": [
+      {
+        "label": "row edge",
+        "x": 4,
+        "y": 0,
+        "liveX": 4,
+        "liveY": 0,
+        "board": [
+          24,
+          24,
+          24,
+          255
+        ],
+        "live": [
+          24,
+          24,
+          24,
+          255
+        ],
+        "match": true
+      }
+    ]
+  }
+}

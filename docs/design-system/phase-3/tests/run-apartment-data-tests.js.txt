@@ -1,0 +1,94 @@
+
+apartment_data_exports_test
+  PASS  HomeApartmentData exported
+  PASS  model helpers exported
+  PASS  HA helpers exported
+  PASS  tracker helper exported
+  PASS  EMPTY_MODEL has stable shape
+  PASS  target/fixture helpers exported
+  PASS  source and fixture-mapping helpers exported
+
+apartment_fixture_calibration_helpers_test
+  PASS  model normalization adds targets array
+  PASS  every ceiling light gets a proposed fixture-bottom worksheet
+  PASS  default wall references are the closest perpendicular pair
+  PASS  switch-backed lamps are not ceiling fixtures
+  PASS  tape parser accepts feet/inches and metric
+  PASS  tape formatter emits feet and inches
+  PASS  two wall tapes solve fixture x/y
+  PASS  fixture bottom is the derived practical aiming height
+  PASS  fixture drops larger than the ceiling height stay measured/incomplete and do not move z
+
+apartment_model_load_test
+  PASS  sim getModel returns isolated fixture
+  PASS  sim getModel preserves named targets
+  PASS  sim getModel defaults to existing empty model
+  PASS  remote getModel uses tauriFetch when available
+  PASS  remote getModel trims endpoint and uses auth/no-store
+  PASS  remote getModel returns revisioned live HA model
+  PASS  remote getModel caches last good remote doc
+  PASS  recovery draft survives reload and reconnect
+  PASS  recovery draft is not replaced by an automatic live read
+  PASS  authoritative read bypasses draft precedence without replacing the draft
+  PASS  model comparison reports revision safety and per-collection changes
+  PASS  model comparison blocks publish when authoritative revision changed
+  PASS  empty remote model overlays generated seed
+  PASS  recovery draft outranks cached live data
+  PASS  offline fallback uses draft before seed
+  PASS  offline fallback uses generated seed when no cache/draft
+
+apartment_model_save_test
+  PASS  saveModel always stores sanitized draft
+  PASS  saveModel without endpoint/token reports offline
+  PASS  saveModel sim mode does not report live success
+  PASS  saveModel sim mode cannot replace the non-simulation draft
+  PASS  saveModel posts remote document
+  PASS  saveModel remote request has auth and json body
+  PASS  saveModel returns revision on success
+  PASS  successful save refreshes live cache and clears recovery draft
+  PASS  saveModel maps 409 to conflict
+  PASS  saveModel maps HTTP errors
+  PASS  saveModel maps thrown errors
+
+apartment_registry_palette_test
+  PASS  getRegistry calls all HA registry/state endpoints
+  PASS  getRegistry maps states by entity id
+  PASS  getRegistry null client returns empty registry
+  PASS  buildPalette groups by entity area
+  PASS  buildPalette groups by device area and friendly name
+  PASS  buildPalette excludes bound, hidden, and unsupported entities
+  PASS  fixture mapping separates mapped fixtures, unplaced HA lights, and non-fixture lights
+  PASS  fixture mapping resolves seed fixtures by stable id/entity and leaves unmatched fixtures for review
+  PASS  fixture mapping flags unlinked and missing live entity links for manual review
+  PASS  fixture mapping reports duplicate HA entity links
+  PASS  link-only reconciliation preserves every spatial and tape field
+  PASS  spatial comparison detects coordinate drift independently from identity links
+  PASS  link-only reconciliation rejects duplicates without returning a mutated model
+
+apartment_state_binding_and_service_test
+  PASS  bindStates emits initial bound states only
+  PASS  readStates can read all HA states
+  PASS  readStates filters requested HA ids
+  PASS  bindStates filters state_changed events to bound ids
+  PASS  bindStates cleanup calls subscription unsubscribe
+  PASS  callService shapes entity target and service_data
+  PASS  callService maps HA target data out of service_data
+
+apartment_tracks_test
+  PASS  openTracks sim mode reports sim status
+  PASS  openTracks sim mode uses 5Hz interval
+  PASS  openTracks sim interval emits fixture tracks
+  PASS  openTracks sim cleanup clears interval
+  PASS  openTracks sim without fixture reports sim-empty
+  PASS  openTracks connects to stored tracker base with replay query
+  PASS  openTracks live status and tracks are emitted
+  PASS  openTracks schedules reconnect with initial backoff
+  PASS  openTracks cleanup closes websocket
+  PASS  openTracks uses default tracker base when unset
+  PASS  openTracks maps web tracker default to same-origin wss
+  PASS  dirtySites is empty before any parked work
+  PASS  dirtySites names a home with parked unsaved work
+  PASS  a clean parked workspace drops the mark
+  PASS  a new authority clears every mark
+
+78 pass . 0 fail

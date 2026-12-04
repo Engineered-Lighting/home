@@ -12110,6 +12110,11 @@ function HomeNormalApp({ density = "airy", metricsStyle = "ticker", initialEvent
           open={denDrawerOpen} onOpenChange={setDenDrawerOpen}
           legacyHostRef={setShellControlsHost} cameraHostRef={setShellCameraHost} chatHostRef={setDenChatHost}
           unread={shellChatUnread} simulation={!!sim.active} videoLabelerAvailable={videoLabelerAvailable} theme={theme}
+          chatMenuItems={[
+            {id:'why',label:'Explain the last answer',onPress:() => handleCommand('/why')},
+            {id:'copy',label:'Copy transcript',onPress:copyConversationTranscript,disabled:!!conversationCopyDisabledReason,description:conversationCopyDisabledReason},
+            {id:'new',label:'New conversation',onPress:requestClearConfirm},
+          ]}
           recordingBanner={window.HomePerceptionLabRecordingBanner && <window.HomePerceptionLabRecordingBanner inline labOpen={perceptionLabOpen} onOpen={openPerceptionLabFeature} />}
           onFeature={key => {
             if (key === "classic") { chooseHomeLayout("classic"); return; }

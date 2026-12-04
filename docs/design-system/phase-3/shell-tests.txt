@@ -1,0 +1,18 @@
+✔ drawer geometry and projected sequential detents match the handoff (304.4507ms)
+✔ drawer focus, Back, tabs, private panel mounts and geometry at 1440 (1873.42ms)
+✔ drawer focus, Back, tabs, private panel mounts and geometry at 1180 (990.1106ms)
+✔ drawer focus, Back, tabs, private panel mounts and geometry at 390 (1343.3882ms)
+✔ place menu supports keyboard radio selection and Previous Home (461.5144ms)
+✔ phone drags one detent per release and survives a portrait tablet rotation (1062.4746ms)
+✔ system Back consumes each detail and finally the open drawer (607.8731ms)
+✔ Escape closes the innermost menu first and a held Escape pops only once (517.5783ms)
+✔ Chat header menu exposes the existing actions, disabled reason and return focus (713.0529ms)
+✔ native touch list pull from its top and sidecar swipe dismiss (1694.3477ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 11215.7461

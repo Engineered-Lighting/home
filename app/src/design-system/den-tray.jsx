@@ -72,7 +72,7 @@
 
   function DenTray({ open, onOpenChange, tab = 'controls', onTabChange, page, backLabel = 'Controls', onBack,
     children, chatHostRef, legacyHostRef, cameraHostRef, triggerRef, showTrigger, offline, offlineSince, retrying,
-    onRetry, unread, onChatMenu, id = 'den-ds-tray', onLayout, chat, detail, onEscapeInner, openedFrom, portalContainer }) {
+    onRetry, unread, onChatMenu, chatMenuItems, id = 'den-ds-tray', onLayout, chat, detail, onEscapeInner, openedFrom, portalContainer }) {
     const [dims,setDims] = useState(()=>layout(window.innerWidth,window.innerHeight));
     const [detent,setDetent] = useState('half');
     const [dragTop,setDragTop] = useState(null);
@@ -274,8 +274,19 @@
                       {value==='chat' && unread && (!isChat || isDetail) && <span aria-hidden="true" className="ds-den-unread"/>}</span>
                   </Tabs.Tab>)}
                 </Tabs.List>
-                <div className="ds-den-head-actions">{isChat && !isDetail && onChatMenu &&
-                  <DS.Button kind="ghost" iconOnly icon="menu" label="Chat menu" haspopup="menu" layout={sheet?'phone':'desktop'} onPress={onChatMenu}/>}
+                <div className="ds-den-head-actions">{isChat && !isDetail && (chatMenuItems?.length ?
+                  <Menu.Root modal>
+                    <DS.Button kind="ghost" iconOnly icon="menu" label="Chat menu" haspopup="menu"
+                      layout={sheet?'phone':'desktop'} render={<Menu.Trigger/>}/>
+                    <Menu.Portal><Menu.Positioner side="bottom" align="end" sideOffset={8} className="ds-den-menu-position">
+                      <Menu.Popup className="ds-den-menu" aria-label="Chat menu">
+                        {chatMenuItems.map(item=><Menu.Item key={item.id} className="ds-den-menu-row"
+                          disabled={item.disabled || !item.onPress} aria-description={item.description}
+                          onClick={item.disabled ? undefined : item.onPress}>{item.label}</Menu.Item>)}
+                      </Menu.Popup>
+                    </Menu.Positioner></Menu.Portal>
+                  </Menu.Root> : onChatMenu && <DS.Button kind="ghost" iconOnly icon="menu" label="Chat menu"
+                    haspopup="menu" layout={sheet?'phone':'desktop'} onPress={onChatMenu}/>)}
                   <DS.Button kind="ghost" icon="close" iconOnly label="Close controls" layout={sheet?'phone':'desktop'}
                     shortcut={isDetail?undefined:'Escape'} onPress={()=>onOpenChange?.(false)}/></div></div>
               </header>
@@ -287,9 +298,9 @@
                 ariaLabel={backLabel+', back'} buttonRef={back} shortcut="Escape" onPress={onBack}/></div>}
               <div className="ds-den-panel-frame" data-scroll-top={edges[0]} data-scroll-bottom={edges[1]} ref={scroll} onScrollCapture={readEdges}>
                 <Tabs.Panel className="ds-den-panel" value="controls" keepMounted tabIndex={-1}>
-                  <div data-den-panel-body><div ref={cameraHostRef} hidden={!camera}/>
+                  <div data-den-panel-body><div data-den-existing-camera ref={cameraHostRef} hidden={!camera}/>
                     {(!isChat || !isDetail) && children}
-                    <div ref={legacyHostRef} hidden={!legacy}/>
+                    <div data-den-existing-tools ref={legacyHostRef} hidden={!legacy}/>
                   </div>
                 </Tabs.Panel>
                 <Tabs.Panel className="ds-den-panel" value="chat" keepMounted tabIndex={-1}>

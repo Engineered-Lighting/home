@@ -1,0 +1,12 @@
+[BABEL] Note: The code generator has deoptimised the styling of /home-apartment.jsx as it exceeds the max of 500KB.
+[BABEL] Note: The code generator has deoptimised the styling of /home-app.jsx as it exceeds the max of 500KB.
+{"receipt":"C:\\Claude\\home-den-stack-3\\.tmp\\gateway-apartment-browser-run-h042eF\\receipt.json","result":"passed","checks":8}
+✔ authenticated production gateway executes Apartment modules, renders both authored homes and loads its private manifest (17646.2771ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 19655.0717

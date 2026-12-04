@@ -1,0 +1,680 @@
+{
+  "name": "detail-1440",
+  "reference": "sf7-2",
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "authoredFiles": {
+    "sf7-2.dc.html": "19ab8c968822b63dd42ed35a8fd53598ae8985222c07ecd02cef31ac7920ed94",
+    "ScanFirst.dc.html": "9b19bc0375938df312d4e3396cb4a3156944fdc653066221dffa8ff9290d9d94",
+    "UiScanCamera.dc.html": "34bba5e8a3f9eaef2ad5423c94c90a6f3cc36bc10d09d7c791f51ed83e5edb9c",
+    "UiScanAim.dc.html": "1795d33b7dc015fddb0fe9fd11e6d99300138cc271c6aa2af68fabc87e0aacb5",
+    "UiScanSensing.dc.html": "991ac3aed74c211f73fbb607d30f314163311cb0749611e6566acc1938efece6",
+    "UiScanFixture.dc.html": "6d143af143030604e064cc535a6c99528d3b663ae7505be337e1df1be30c9535",
+    "UiTray.dc.html": "66eb1d9826a5c3a326152a47ac8c1d112799a9d3bd5f27fc3e545d1aab9caec9",
+    "UiViewMenu.dc.html": "50395197ac19ea90ceebb7d62e4022d9c0849b2f71a0bf9cbc362bc4624791cf",
+    "UiGraph.dc.html": "86e7d83a5d3e4fb3b3daab71fe9df158709d2775736a694844f81c9ae5988578",
+    "UiNavigation.dc.html": "58e4898775e6604d905cd038f7fcd5f4c28e7a5bf99ef0eac9f581f6f43f3262",
+    "UiButton.dc.html": "e21b94e1f2cca65f5cdf32febf94c6d87e6428af774e5a7e4a0278d81cd23028",
+    "UiSegmented.dc.html": "58424ddda2db7c278ccb90d668fe6c49e73fe2715519664725fa198cd4eb928b",
+    "UiChat.dc.html": "9a1f00ef2c8c6ceebc10941f7c39bb4556959e51ce3e91023d801690acd4e1b2",
+    "UiDetail.dc.html": "4dac9a0a15c08a7f4b4e3e36c5bcabcc5cb878bd21e54ba72d19dfdf3173ace6",
+    "UiTextField.dc.html": "a72d73662c1840614fb3f39ee0e3b028ec2773a9c14d4b9f03319c7a320b6f7e"
+  },
+  "crops": {
+    "board": ".sf-drawer .ut-dr",
+    "live": ".ds-den-tray[data-open=true]"
+  },
+  "sha256": {
+    "board": "46644b3e948c4a65dbfe7468a85d420fe8978e2923486edc88d58d864588bf8e",
+    "live": "087e1549c3485025ffeae54f82e902df05f02cc6123ecfaaba31dead9a93b31f"
+  },
+  "measurements": [
+    {
+      "label": "heading container",
+      "property": "width",
+      "board": 379,
+      "live": 379,
+      "match": true,
+      "boardSelector": ".sf-drawer .ud-head",
+      "liveSelector": ".ds-den-detail[data-page=light] .ds-den-detail-head"
+    },
+    {
+      "label": "heading container",
+      "property": "height",
+      "board": 74,
+      "live": 74,
+      "match": true,
+      "boardSelector": ".sf-drawer .ud-head",
+      "liveSelector": ".ds-den-detail[data-page=light] .ds-den-detail-head"
+    },
+    {
+      "label": "heading container",
+      "property": "color",
+      "board": "rgb(237, 237, 237)",
+      "live": "rgb(237, 237, 237)",
+      "match": true,
+      "boardSelector": ".sf-drawer .ud-head",
+      "liveSelector": ".ds-den-detail[data-page=light] .ds-den-detail-head"
+    },
+    {
+      "label": "heading container",
+      "property": "background-color",
+      "board": "rgba(0, 0, 0, 0)",
+      "live": "rgba(0, 0, 0, 0)",
+      "match": true,
+      "boardSelector": ".sf-drawer .ud-head",
+      "liveSelector": ".ds-den-detail[data-page=light] .ds-den-detail-head"
+    },
+    {
+      "label": "heading container",
+      "property": "font-family",
+      "board": "Geist, ui-sans-serif, system-ui, sans-serif",
+      "live": "Geist, ui-sans-serif, system-ui, sans-serif",
+      "match": true,
+      "boardSelector": ".sf-drawer .ud-head",
+      "liveSelector": ".ds-den-detail[data-page=light] .ds-den-detail-head"
+    },
+    {
+      "label": "heading container",
+      "property": "font-size",
+      "board": "13px",
+      "live": "13px",
+      "match": true,
+      "boardSelector": ".sf-drawer .ud-head",
+      "liveSelector": ".ds-den-detail[data-page=light] .ds-den-detail-head"
+    },
+    {
+      "label": "heading container",
+      "property": "font-weight",
+      "board": "400",
+      "live": "400",
+      "match": true,
+      "boardSelector": ".sf-drawer .ud-head",
+      "liveSelector": ".ds-den-detail[data-page=light] .ds-den-detail-head"
+    },
+    {
+      "label": "heading container",
+      "property": "line-height",
+      "board": "18px",
+      "live": "18px",
+      "match": true,
+      "boardSelector": ".sf-drawer .ud-head",
+      "liveSelector": ".ds-den-detail[data-page=light] .ds-den-detail-head"
+    },
+    {
+      "label": "heading container",
+      "property": "letter-spacing",
+      "board": "-0.065px",
+      "live": "-0.065px",
+      "match": true,
+      "boardSelector": ".sf-drawer .ud-head",
+      "liveSelector": ".ds-den-detail[data-page=light] .ds-den-detail-head"
+    },
+    {
+      "label": "heading container",
+      "property": "padding-top",
+      "board": "8px",
+      "live": "8px",
+      "match": true,
+      "boardSelector": ".sf-drawer .ud-head",
+      "liveSelector": ".ds-den-detail[data-page=light] .ds-den-detail-head"
+    },
+    {
+      "label": "heading container",
+      "property": "padding-bottom",
+      "board": "0px",
+      "live": "0px",
+      "match": true,
+      "boardSelector": ".sf-drawer .ud-head",
+      "liveSelector": ".ds-den-detail[data-page=light] .ds-den-detail-head"
+    },
+    {
+      "label": "heading container",
+      "property": "padding-left",
+      "board": "15px",
+      "live": "15px",
+      "match": true,
+      "boardSelector": ".sf-drawer .ud-head",
+      "liveSelector": ".ds-den-detail[data-page=light] .ds-den-detail-head"
+    },
+    {
+      "label": "heading container",
+      "property": "padding-right",
+      "board": "16px",
+      "live": "16px",
+      "match": true,
+      "boardSelector": ".sf-drawer .ud-head",
+      "liveSelector": ".ds-den-detail[data-page=light] .ds-den-detail-head"
+    },
+    {
+      "label": "heading container",
+      "property": "border-top-width",
+      "board": "0px",
+      "live": "0px",
+      "match": true,
+      "boardSelector": ".sf-drawer .ud-head",
+      "liveSelector": ".ds-den-detail[data-page=light] .ds-den-detail-head"
+    },
+    {
+      "label": "heading container",
+      "property": "border-top-color",
+      "board": "rgb(237, 237, 237)",
+      "live": "rgb(237, 237, 237)",
+      "match": true,
+      "boardSelector": ".sf-drawer .ud-head",
+      "liveSelector": ".ds-den-detail[data-page=light] .ds-den-detail-head"
+    },
+    {
+      "label": "heading container",
+      "property": "border-radius",
+      "board": "0px",
+      "live": "0px",
+      "match": true,
+      "boardSelector": ".sf-drawer .ud-head",
+      "liveSelector": ".ds-den-detail[data-page=light] .ds-den-detail-head"
+    },
+    {
+      "label": "eyebrow",
+      "property": "width",
+      "board": 35.703125,
+      "live": 40.8125,
+      "match": false,
+      "boardSelector": ".sf-drawer .ud-role",
+      "liveSelector": ".ds-den-detail[data-page=light] .ds-den-eyebrow > span"
+    },
+    {
+      "label": "eyebrow",
+      "property": "height",
+      "board": 16,
+      "live": 16,
+      "match": true,
+      "boardSelector": ".sf-drawer .ud-role",
+      "liveSelector": ".ds-den-detail[data-page=light] .ds-den-eyebrow > span"
+    },
+    {
+      "label": "eyebrow",
+      "property": "color",
+      "board": "rgb(161, 161, 161)",
+      "live": "rgb(161, 161, 161)",
+      "match": true,
+      "boardSelector": ".sf-drawer .ud-role",
+      "liveSelector": ".ds-den-detail[data-page=light] .ds-den-eyebrow > span"
+    },
+    {
+      "label": "eyebrow",
+      "property": "background-color",
+      "board": "rgba(0, 0, 0, 0)",
+      "live": "rgba(0, 0, 0, 0)",
+      "match": true,
+      "boardSelector": ".sf-drawer .ud-role",
+      "liveSelector": ".ds-den-detail[data-page=light] .ds-den-eyebrow > span"
+    },
+    {
+      "label": "eyebrow",
+      "property": "font-family",
+      "board": "\"Geist Mono\", ui-monospace, monospace",
+      "live": "\"Geist Mono\", ui-monospace, monospace",
+      "match": true,
+      "boardSelector": ".sf-drawer .ud-role",
+      "liveSelector": ".ds-den-detail[data-page=light] .ds-den-eyebrow > span"
+    },
+    {
+      "label": "eyebrow",
+      "property": "font-size",
+      "board": "10.5px",
+      "live": "12px",
+      "match": false,
+      "boardSelector": ".sf-drawer .ud-role",
+      "liveSelector": ".ds-den-detail[data-page=light] .ds-den-eyebrow > span"
+    },
+    {
+      "label": "eyebrow",
+      "property": "font-weight",
+      "board": "500",
+      "live": "500",
+      "match": true,
+      "boardSelector": ".sf-drawer .ud-role",
+      "liveSelector": ".ds-den-detail[data-page=light] .ds-den-eyebrow > span"
+    },
+    {
+      "label": "eyebrow",
+      "property": "line-height",
+      "board": "16px",
+      "live": "16px",
+      "match": true,
+      "boardSelector": ".sf-drawer .ud-role",
+      "liveSelector": ".ds-den-detail[data-page=light] .ds-den-eyebrow > span"
+    },
+    {
+      "label": "eyebrow",
+      "property": "letter-spacing",
+      "board": "0.84px",
+      "live": "0.96px",
+      "match": false,
+      "boardSelector": ".sf-drawer .ud-role",
+      "liveSelector": ".ds-den-detail[data-page=light] .ds-den-eyebrow > span"
+    },
+    {
+      "label": "eyebrow",
+      "property": "padding-top",
+      "board": "0px",
+      "live": "0px",
+      "match": true,
+      "boardSelector": ".sf-drawer .ud-role",
+      "liveSelector": ".ds-den-detail[data-page=light] .ds-den-eyebrow > span"
+    },
+    {
+      "label": "eyebrow",
+      "property": "padding-bottom",
+      "board": "0px",
+      "live": "0px",
+      "match": true,
+      "boardSelector": ".sf-drawer .ud-role",
+      "liveSelector": ".ds-den-detail[data-page=light] .ds-den-eyebrow > span"
+    },
+    {
+      "label": "eyebrow",
+      "property": "padding-left",
+      "board": "0px",
+      "live": "0px",
+      "match": true,
+      "boardSelector": ".sf-drawer .ud-role",
+      "liveSelector": ".ds-den-detail[data-page=light] .ds-den-eyebrow > span"
+    },
+    {
+      "label": "eyebrow",
+      "property": "padding-right",
+      "board": "0px",
+      "live": "0px",
+      "match": true,
+      "boardSelector": ".sf-drawer .ud-role",
+      "liveSelector": ".ds-den-detail[data-page=light] .ds-den-eyebrow > span"
+    },
+    {
+      "label": "eyebrow",
+      "property": "border-top-width",
+      "board": "0px",
+      "live": "0px",
+      "match": true,
+      "boardSelector": ".sf-drawer .ud-role",
+      "liveSelector": ".ds-den-detail[data-page=light] .ds-den-eyebrow > span"
+    },
+    {
+      "label": "eyebrow",
+      "property": "border-top-color",
+      "board": "rgb(161, 161, 161)",
+      "live": "rgb(161, 161, 161)",
+      "match": true,
+      "boardSelector": ".sf-drawer .ud-role",
+      "liveSelector": ".ds-den-detail[data-page=light] .ds-den-eyebrow > span"
+    },
+    {
+      "label": "eyebrow",
+      "property": "border-radius",
+      "board": "0px",
+      "live": "0px",
+      "match": true,
+      "boardSelector": ".sf-drawer .ud-role",
+      "liveSelector": ".ds-den-detail[data-page=light] .ds-den-eyebrow > span"
+    },
+    {
+      "label": "title",
+      "property": "width",
+      "board": 348,
+      "live": 348,
+      "match": true,
+      "boardSelector": ".sf-drawer .ud-ti",
+      "liveSelector": ".ds-den-detail[data-page=light] h2"
+    },
+    {
+      "label": "title",
+      "property": "height",
+      "board": 24,
+      "live": 24,
+      "match": true,
+      "boardSelector": ".sf-drawer .ud-ti",
+      "liveSelector": ".ds-den-detail[data-page=light] h2"
+    },
+    {
+      "label": "title",
+      "property": "color",
+      "board": "rgb(255, 255, 255)",
+      "live": "rgb(255, 255, 255)",
+      "match": true,
+      "boardSelector": ".sf-drawer .ud-ti",
+      "liveSelector": ".ds-den-detail[data-page=light] h2"
+    },
+    {
+      "label": "title",
+      "property": "background-color",
+      "board": "rgba(0, 0, 0, 0)",
+      "live": "rgba(0, 0, 0, 0)",
+      "match": true,
+      "boardSelector": ".sf-drawer .ud-ti",
+      "liveSelector": ".ds-den-detail[data-page=light] h2"
+    },
+    {
+      "label": "title",
+      "property": "font-family",
+      "board": "Geist, ui-sans-serif, system-ui, sans-serif",
+      "live": "Geist, ui-sans-serif, system-ui, sans-serif",
+      "match": true,
+      "boardSelector": ".sf-drawer .ud-ti",
+      "liveSelector": ".ds-den-detail[data-page=light] h2"
+    },
+    {
+      "label": "title",
+      "property": "font-size",
+      "board": "20px",
+      "live": "20px",
+      "match": true,
+      "boardSelector": ".sf-drawer .ud-ti",
+      "liveSelector": ".ds-den-detail[data-page=light] h2"
+    },
+    {
+      "label": "title",
+      "property": "font-weight",
+      "board": "560",
+      "live": "560",
+      "match": true,
+      "boardSelector": ".sf-drawer .ud-ti",
+      "liveSelector": ".ds-den-detail[data-page=light] h2"
+    },
+    {
+      "label": "title",
+      "property": "line-height",
+      "board": "24px",
+      "live": "24px",
+      "match": true,
+      "boardSelector": ".sf-drawer .ud-ti",
+      "liveSelector": ".ds-den-detail[data-page=light] h2"
+    },
+    {
+      "label": "title",
+      "property": "letter-spacing",
+      "board": "-0.4px",
+      "live": "-0.4px",
+      "match": true,
+      "boardSelector": ".sf-drawer .ud-ti",
+      "liveSelector": ".ds-den-detail[data-page=light] h2"
+    },
+    {
+      "label": "title",
+      "property": "padding-top",
+      "board": "0px",
+      "live": "0px",
+      "match": true,
+      "boardSelector": ".sf-drawer .ud-ti",
+      "liveSelector": ".ds-den-detail[data-page=light] h2"
+    },
+    {
+      "label": "title",
+      "property": "padding-bottom",
+      "board": "0px",
+      "live": "0px",
+      "match": true,
+      "boardSelector": ".sf-drawer .ud-ti",
+      "liveSelector": ".ds-den-detail[data-page=light] h2"
+    },
+    {
+      "label": "title",
+      "property": "padding-left",
+      "board": "0px",
+      "live": "0px",
+      "match": true,
+      "boardSelector": ".sf-drawer .ud-ti",
+      "liveSelector": ".ds-den-detail[data-page=light] h2"
+    },
+    {
+      "label": "title",
+      "property": "padding-right",
+      "board": "0px",
+      "live": "0px",
+      "match": true,
+      "boardSelector": ".sf-drawer .ud-ti",
+      "liveSelector": ".ds-den-detail[data-page=light] h2"
+    },
+    {
+      "label": "title",
+      "property": "border-top-width",
+      "board": "0px",
+      "live": "0px",
+      "match": true,
+      "boardSelector": ".sf-drawer .ud-ti",
+      "liveSelector": ".ds-den-detail[data-page=light] h2"
+    },
+    {
+      "label": "title",
+      "property": "border-top-color",
+      "board": "rgb(255, 255, 255)",
+      "live": "rgb(255, 255, 255)",
+      "match": true,
+      "boardSelector": ".sf-drawer .ud-ti",
+      "liveSelector": ".ds-den-detail[data-page=light] h2"
+    },
+    {
+      "label": "title",
+      "property": "border-radius",
+      "board": "0px",
+      "live": "0px",
+      "match": true,
+      "boardSelector": ".sf-drawer .ud-ti",
+      "liveSelector": ".ds-den-detail[data-page=light] h2"
+    },
+    {
+      "label": "Why link",
+      "property": "width",
+      "board": 379,
+      "live": 379,
+      "match": true,
+      "boardSelector": ":nth-match(.sf-drawer .ud-row,1)",
+      "liveSelector": ".ds-den-detail[data-page=light] button:has-text(\"Why\")"
+    },
+    {
+      "label": "Why link",
+      "property": "height",
+      "board": 48,
+      "live": 48,
+      "match": true,
+      "boardSelector": ":nth-match(.sf-drawer .ud-row,1)",
+      "liveSelector": ".ds-den-detail[data-page=light] button:has-text(\"Why\")"
+    },
+    {
+      "label": "Why link",
+      "property": "color",
+      "board": "rgb(237, 237, 237)",
+      "live": "rgb(237, 237, 237)",
+      "match": true,
+      "boardSelector": ":nth-match(.sf-drawer .ud-row,1)",
+      "liveSelector": ".ds-den-detail[data-page=light] button:has-text(\"Why\")"
+    },
+    {
+      "label": "Why link",
+      "property": "background-color",
+      "board": "rgba(0, 0, 0, 0)",
+      "live": "rgba(0, 0, 0, 0)",
+      "match": true,
+      "boardSelector": ":nth-match(.sf-drawer .ud-row,1)",
+      "liveSelector": ".ds-den-detail[data-page=light] button:has-text(\"Why\")"
+    },
+    {
+      "label": "Why link",
+      "property": "font-family",
+      "board": "Geist, ui-sans-serif, system-ui, sans-serif",
+      "live": "Geist, ui-sans-serif, system-ui, sans-serif",
+      "match": true,
+      "boardSelector": ":nth-match(.sf-drawer .ud-row,1)",
+      "liveSelector": ".ds-den-detail[data-page=light] button:has-text(\"Why\")"
+    },
+    {
+      "label": "Why link",
+      "property": "font-size",
+      "board": "13px",
+      "live": "13px",
+      "match": true,
+      "boardSelector": ":nth-match(.sf-drawer .ud-row,1)",
+      "liveSelector": ".ds-den-detail[data-page=light] button:has-text(\"Why\")"
+    },
+    {
+      "label": "Why link",
+      "property": "font-weight",
+      "board": "500",
+      "live": "500",
+      "match": true,
+      "boardSelector": ":nth-match(.sf-drawer .ud-row,1)",
+      "liveSelector": ".ds-den-detail[data-page=light] button:has-text(\"Why\")"
+    },
+    {
+      "label": "Why link",
+      "property": "line-height",
+      "board": "18px",
+      "live": "18px",
+      "match": true,
+      "boardSelector": ":nth-match(.sf-drawer .ud-row,1)",
+      "liveSelector": ".ds-den-detail[data-page=light] button:has-text(\"Why\")"
+    },
+    {
+      "label": "Why link",
+      "property": "letter-spacing",
+      "board": "-0.065px",
+      "live": "-0.065px",
+      "match": true,
+      "boardSelector": ":nth-match(.sf-drawer .ud-row,1)",
+      "liveSelector": ".ds-den-detail[data-page=light] button:has-text(\"Why\")"
+    },
+    {
+      "label": "Why link",
+      "property": "padding-top",
+      "board": "12px",
+      "live": "12px",
+      "match": true,
+      "boardSelector": ":nth-match(.sf-drawer .ud-row,1)",
+      "liveSelector": ".ds-den-detail[data-page=light] button:has-text(\"Why\")"
+    },
+    {
+      "label": "Why link",
+      "property": "padding-bottom",
+      "board": "12px",
+      "live": "12px",
+      "match": true,
+      "boardSelector": ":nth-match(.sf-drawer .ud-row,1)",
+      "liveSelector": ".ds-den-detail[data-page=light] button:has-text(\"Why\")"
+    },
+    {
+      "label": "Why link",
+      "property": "padding-left",
+      "board": "15px",
+      "live": "15px",
+      "match": true,
+      "boardSelector": ":nth-match(.sf-drawer .ud-row,1)",
+      "liveSelector": ".ds-den-detail[data-page=light] button:has-text(\"Why\")"
+    },
+    {
+      "label": "Why link",
+      "property": "padding-right",
+      "board": "16px",
+      "live": "16px",
+      "match": true,
+      "boardSelector": ":nth-match(.sf-drawer .ud-row,1)",
+      "liveSelector": ".ds-den-detail[data-page=light] button:has-text(\"Why\")"
+    },
+    {
+      "label": "Why link",
+      "property": "border-top-width",
+      "board": "0px",
+      "live": "0px",
+      "match": true,
+      "boardSelector": ":nth-match(.sf-drawer .ud-row,1)",
+      "liveSelector": ".ds-den-detail[data-page=light] button:has-text(\"Why\")"
+    },
+    {
+      "label": "Why link",
+      "property": "border-top-color",
+      "board": "rgb(237, 237, 237)",
+      "live": "rgb(237, 237, 237)",
+      "match": true,
+      "boardSelector": ":nth-match(.sf-drawer .ud-row,1)",
+      "liveSelector": ".ds-den-detail[data-page=light] button:has-text(\"Why\")"
+    },
+    {
+      "label": "Why link",
+      "property": "border-radius",
+      "board": "0px",
+      "live": "0px",
+      "match": true,
+      "boardSelector": ":nth-match(.sf-drawer .ud-row,1)",
+      "liveSelector": ".ds-den-detail[data-page=light] button:has-text(\"Why\")"
+    }
+  ],
+  "differences": [
+    {
+      "label": "eyebrow",
+      "property": "width",
+      "board": 35.703125,
+      "live": 40.8125,
+      "match": false,
+      "boardSelector": ".sf-drawer .ud-role",
+      "liveSelector": ".ds-den-detail[data-page=light] .ds-den-eyebrow > span"
+    },
+    {
+      "label": "eyebrow",
+      "property": "font-size",
+      "board": "10.5px",
+      "live": "12px",
+      "match": false,
+      "boardSelector": ".sf-drawer .ud-role",
+      "liveSelector": ".ds-den-detail[data-page=light] .ds-den-eyebrow > span"
+    },
+    {
+      "label": "eyebrow",
+      "property": "letter-spacing",
+      "board": "0.84px",
+      "live": "0.96px",
+      "match": false,
+      "boardSelector": ".sf-drawer .ud-role",
+      "liveSelector": ".ds-den-detail[data-page=light] .ds-den-eyebrow > span"
+    }
+  ],
+  "pixels": {
+    "boardSize": [
+      380,
+      900
+    ],
+    "liveSize": [
+      380,
+      900
+    ],
+    "changedPixels": 9963,
+    "comparedPixels": 342000,
+    "changedBounds": {
+      "left": 1,
+      "top": 16,
+      "right": 379,
+      "bottom": 896
+    },
+    "samples": [
+      {
+        "label": "drawer background",
+        "x": 3,
+        "y": 4,
+        "liveX": 3,
+        "liveY": 4,
+        "board": [
+          10,
+          10,
+          10,
+          255
+        ],
+        "live": [
+          10,
+          10,
+          10,
+          255
+        ],
+        "match": true
+      }
+    ]
+  }
+}

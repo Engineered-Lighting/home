@@ -1,0 +1,23 @@
+
+> home@0.1.1 stack:upgrade:test
+> node tools/run-stack-upgrade-plan-tests.js
+
+
+stack_upgrade_candidate_matrix
+  PASS  schema is current
+  PASS  production rule forbids broad travel upgrades
+  PASS  candidate tracks exist
+  PASS  track ids are unique
+  PASS  each track has gates and rollback
+  PASS  runtime is maintenance-window-only
+  PASS  frontend is lower priority than AI tracks
+
+stack_upgrade_inventory_contract
+  PASS  inventory emits parseable json
+  PASS  inventory captures vllm model
+  PASS  inventory captures served model name
+  PASS  inventory flags compose model mismatch or unpinned image
+  PASS  inventory captures torch pins
+  PASS  inventory includes production rule
+
+stack upgrade plan tests: 13 passed, 0 failed

@@ -23,7 +23,7 @@
   }
 
   function DenDisclosure({label, children}) {
-    return <details className="ds-den-disclose"><summary><DS.ControlIcon name="chevron-right" small/>{label}</summary>{children}</details>;
+    return <details className="ds-den-disclose"><summary>{label}<DS.ControlIcon name="chevron-right" small/></summary>{children}</details>;
   }
 
   function Heading({role, source, title, line, hidden = false}) {
@@ -42,9 +42,9 @@
   const evidence = entry => entry?.decision || entry;
   function decisionTitle(decision) {
     if (!decision) return 'No decision yet';
+    if (decision.actuation === 'shadow' || decision.mode === 'shadow') return 'Previewed a lighting decision';
     if (text(decision.summary)) return decision.summary;
     if (text(decision.why)) return decision.why;
-    if (decision.actuation === 'shadow' || decision.mode === 'shadow') return 'Previewed a lighting decision';
     if (decision.decision === 'keep') return 'Kept the lighting scene';
     if (decision.decision === 'adjust') return 'Proposed a lighting change';
     return 'Latest lighting decision';
@@ -62,9 +62,14 @@
       {key:'Where',value:words(situation?.zone)},
       {key:'People',value:scalar(situation?.people)},
       {key:'Reason',value:text(decision?.why) || words(decision?.reason)},
-      ...(Array.isArray(decision?.notes) ? decision.notes.filter(note => text(note?.reason)).map((note,i) =>
-        ({key:'Observation ' + (i+1),value:[text(note.fixture),words(note.reason)].filter(Boolean).join(' · ')})) : []),
     ];
+  }
+
+  function Observations({decision}) {
+    const notes=Array.isArray(decision?.notes) ? decision.notes.filter(note=>text(note?.reason)) : [];
+    if (!notes.length) return null;
+    return <DenDisclosure label="Fixture observations"><DenFacts items={notes.map((note,i)=>({
+      key:'Observation '+(i+1),value:[text(note.fixture),words(note.reason)].filter(Boolean).join(' · ')}))}/></DenDisclosure>;
   }
 
   function technicalFacts(decision, state, row, source) {
@@ -120,7 +125,6 @@
     const [replace,setReplace] = React.useState(false);
     const [busy,setBusy] = React.useState(false);
     const [message,setMessage] = React.useState('');
-    const [witnessed,setWitnessed] = React.useState(false);
     const [signalling,setSignalling] = React.useState(false);
     const timer = React.useRef(null);
     const lock = React.useRef(false);
@@ -145,7 +149,7 @@
         } else {
           setTicket(null); setReplace(false);
           if (action==='confirm' && result.verified===true) {
-            setWitnessed(true); setMessage('Socket verified.');
+            setMessage('Socket verified.');
           } else if (action==='confirm') setMessage('Assignment saved. Identify the socket once more to verify it.');
           else setMessage('Old socket assignment removed.');
         }
@@ -171,8 +175,7 @@
       <p role="status">{message}</p>
       {device && (!socket?.verified || row?.reason==='receiver_operator_approval_required') &&
         <DenLinkRow label="Set up socket" onPress={onSetup}/>}
-      {(row?.reason==='receiver_operator_approval_required' && (row.verified || socket?.verified) ||
-        witnessed && socket?.verified && row?.available!==true) &&
+      {row?.reason==='receiver_operator_approval_required' && (row.verified || socket?.verified) &&
         <p>Waiting for operator approval. The receiver must approve this bulb before its controls become available.</p>}
     </section>;
   }
@@ -210,7 +213,7 @@
       {renderLesson?.() || (offer && <div className="ds-den-detail-action"><DS.Button label={'Save for '+offer.task}
         kind="secondary" disabled={!held.row.available || fixtures.busy} onPress={()=>fixtures.save(held.row.id)}/></div>)}
       {links([decision && ['Why','why'],['Lights','lights'],['History','history'],tech],open)}</>);
-    if (kind==='why') return pane('Why',<><Heading title="Why"/><DenFacts items={decisionFacts(decision,state,data.activity)}/>
+    if (kind==='why') return pane('Why',<><Heading title="Why"/><DenFacts items={decisionFacts(decision,state,data.activity)}/><Observations decision={decision}/>
       {!decision && status('No decision yet.')}
       {data.renderFeedback?.(decision) || (decision && status('Decision feedback is unavailable.'))}</>);
     if (kind==='lights') return pane('Lights',<><Heading title="Lights"/>{['installed','virtual'].map(mode=>{
@@ -225,7 +228,7 @@
         label={decisionTitle(evidence(item))} meta={timeOf(item)} onPress={()=>open('decision',{entry:item})}/>)}</div>
       : status('No earlier decisions recorded.')}</>);
     if (kind==='decision') return pane('Earlier decision',<><Heading title={decisionTitle(evidence(page.entry))}/>
-      <DenFacts items={[{key:'Time',value:timeOf(page.entry)},...decisionFacts(evidence(page.entry),page.entry)]}/></>);
+      <DenFacts items={[{key:'Time',value:timeOf(page.entry)},...decisionFacts(evidence(page.entry),page.entry)]}/><Observations decision={evidence(page.entry)}/></>);
     if (kind==='technical') {
       const facts=technicalFacts(decision,state,row,page.source || 'light').filter(f=>scalar(f.value));
       return pane('Technical details',<><Heading title="Technical details"/><DenFacts items={facts} size={size}/>

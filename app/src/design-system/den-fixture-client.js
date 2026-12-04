@@ -55,11 +55,15 @@
     });
   }
   function roomRef(room, id) { return {siteId: room.siteId, key: room.key, kind: 'light', id}; }
+  function activeRadials(state, channels) {
+    return (state.radials || []).filter(r => channels.includes('ring') || channels.includes('zone-' + r.number));
+  }
   function modeledRows(room) {
     if (!room || room.siteId !== 'victoria') return [];
     return (room.lights || []).map(light => {
       const number = numberOf(light.id), state = room.readLayoutModeledLight?.(roomRef(room, light.id))?.state;
       const channels = [], values = {};
+      let mixedRing = false;
       function add(channel, data) {
         if (!data || typeof data.on !== 'boolean' || !Number.isFinite(data.brightness)) return;
         channels.push(channel);
@@ -72,23 +76,29 @@
         else if (state.radials.every(r => typeof r.on === 'boolean' && Number.isFinite(r.brightness))) {
           channels.push('ring');
           const levels = state.radials.map(r => r.on ? Math.round(r.brightness * 100) : 0);
-          values.ring = levels.every(n => n === levels[0]) ? levels[0] : null;
+          mixedRing = levels.some(n => n !== levels[0]);
+          values.ring = Math.round(levels.reduce((a,b) => a + b, 0) / levels.length);
         }
       }
-      const on = state ? [state.downward, state.spotlight, ...(state.radials || [])].some(part => part?.on) : null;
-      return {id: light.id, number, name: names[number] || light.label, mode: 'virtual', available: !!state,
-        reason: state ? null : 'model_unavailable', readback: !!state, channels: state ? ['power', ...channels] : [],
+      const available = channels.length > 0;
+      const on = available ? (channels.includes('down') && state.downward.on) ||
+        (channels.includes('spot') && state.spotlight.on) || activeRadials(state, channels).some(r => r.on) : null;
+      return {id: light.id, number, name: names[number] || light.label, mode: 'virtual', available,
+        reason: available ? null : 'model_unavailable', readback: available, channels: available ? ['power', ...channels] : [],
         model: state ? (channels.includes('spot') ? 'Modeled spot' : 'Modeled ring') : undefined,
-        on, brightness: values.down, values, state};
+        on, brightness: values.down, values, mixedRing, state};
     });
   }
   function modeledPatch(row, channel, value) {
     const state = row.state;
     if (!state || !row.channels.includes(channel)) return null;
     if (channel === 'power') {
+      if (typeof value !== 'boolean') return null;
       const patch = {};
-      for (const name of ['downward', 'spotlight']) if (state[name]) patch[name] = {on: value};
-      if (state.radials?.length) patch.radials = state.radials.map(r => ({number: r.number, on: value}));
+      if (row.channels.includes('down')) patch.downward = {on: value};
+      if (row.channels.includes('spot')) patch.spotlight = {on: value};
+      const radials = activeRadials(state, row.channels);
+      if (radials.length) patch.radials = radials.map(r => ({number: r.number, on: value}));
       return patch;
     }
     if (!Number.isInteger(value) || value < 0 || value > 100) return null;
@@ -172,9 +182,10 @@
         const state = await this.client.read(abort.signal);
         if (sequence !== this.readId) return false;
         const rows = installedRows(state, this.client.writable);
-        if (this.state && (state.mapping_revision !== this.state.mapping_revision || state.epoch !== this.state.epoch)) {
+        if (this.state && (state.mapping_revision !== this.state.mapping_revision || state.epoch !== this.state.epoch ||
+            state.visit_id !== this.state.visit_id)) {
           for (const entry of this.entries.values()) entry.delivery.reset();
-          this.lessons.clear(); this.repeats.clear(); this.groupUndo = [];
+          this.entries.clear(); this.lessons.clear(); this.repeats.clear(); this.groupUndo = []; this.groupFailures = [];
         }
         const latest = state.last_receipt;
         for (const row of rows) {
@@ -215,17 +226,20 @@
       if (this.groupUndo?.length) this.groupUndo = this.groupUndo.filter(item => item.id !== id);
       this.emit();
     }
+    async post(packet) {
+      const controller = new AbortController();
+      const timeout = this.clock.setTimeout(() => controller.abort(), this.timing.fail);
+      try { return await this.client.post(packet, controller.signal); }
+      finally { this.clock.clearTimeout(timeout); }
+    }
     async physical(target, channel, value, previousPacket) {
       const packet = previousPacket || {action: 'apply', event_id: this.uuid(), target, channel, value,
         ...Object.fromEntries(fenceKeys.map(key => [key, this.state[key]]))};
-      const controller = new AbortController();
-      const timeout = this.clock.setTimeout(() => controller.abort(), this.timing.fail);
       try {
-        const receipt = await this.client.post(packet, controller.signal);
+        const receipt = await this.post(packet);
         if (receipt?.event_id !== packet.event_id || !Array.isArray(receipt.receipts)) throw new Error('Invalid receipt');
         return {receipt, packet};
       } catch (error) { return {receipt: null, packet: error.rejected ? null : packet}; }
-      finally { this.clock.clearTimeout(timeout); }
     }
     recordConfirmed(id, entry, receipt) {
       entry.at = this.now(); entry.actual = receipt;
@@ -304,7 +318,7 @@
       const req = entry.delivery.send(task, null, remove ? 'withdraw' : 'save');
       this.busy = true; const gen = this.generation; this.emit();
       try {
-        const answer = await this.client.post(remove ? {action: 'undo', preference_id: savedId} :
+        const answer = await this.post(remove ? {action: 'undo', preference_id: savedId} :
           {action: 'remember', event_id: offer.event, scope: 'household', activity: task});
         if (gen !== this.generation) return false;
         const ok = remove ? answer?.status === 'removed' : answer?.status === 'saved' && typeof answer.preference_id === 'string';

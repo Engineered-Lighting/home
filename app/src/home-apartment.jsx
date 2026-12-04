@@ -9446,10 +9446,26 @@ function HomeApartmentLiveView({ open, onClose, endpoint, token, sim, connection
     const fixture = getVirtualFixtureSelectionContext()?.preview.fixtures.find(item => item.fixture_id === ref.id);
     return fixture ? { state: fixture.state, color_temp_ranges: fixture.color_temp_ranges } : null;
   };
+  // Scan-first edits belong to the local preview. A pending classic hand-change report
+  // must finish before the preview can change the same fixture beneath its readback.
+  const readLayoutModeledLight = ref => {
+    if (window.HomeDenLayout?.read() !== true || selectedSiteId !== "victoria" ||
+        !chatRoomIsCurrent(ref) || ref.kind !== "light") return null;
+    const context = getVirtualFixtureSelectionContext();
+    if (!context || context.engine.overlay.virtualFixtureHandHolds?.().some(hold => hold.fixture_id === ref.id)) return null;
+    const fixture = context.preview.fixtures.find(item => item.fixture_id === ref.id);
+    return fixture ? { state: fixture.state, color_temp_ranges: fixture.color_temp_ranges } : null;
+  };
+  const applyLayoutModeledPatch = (ref, patch) => {
+    if (!readLayoutModeledLight(ref) || changeVirtualFixture(patch, ref.id) !== true) return null;
+    const after = readLayoutModeledLight(ref);
+    return after ? { ok: true, state: after.state } : null;
+  };
   chatRoomActionsRef.current = {
     hover: chatRoomHover,
     select: chatRoomSelect,
     readModeledLight: chatRoomModeledLight,
+    readLayoutModeledLight, applyLayoutModeledPatch,
     applyModeledPatch: (ref, patch) => {
       // A Chat-originated write is a hand change too (Den sign-off, 2026-10-19).
       if (!chatRoomModeledLight(ref) || changeVirtualFixtureByHand(patch, ref.id) !== true) return null;
@@ -9465,7 +9481,8 @@ function HomeApartmentLiveView({ open, onClose, endpoint, token, sim, connection
     };
     return Object.freeze({ schema: "home-apartment-chat-room-1", siteId, key, lights, namedAims, selection,
       hover: call("hover", false), select: call("select", false), adjust: call("select", false),
-      readModeledLight: call("readModeledLight", null), applyModeledPatch: call("applyModeledPatch", null) });
+      readModeledLight: call("readModeledLight", null), applyModeledPatch: call("applyModeledPatch", null),
+      readLayoutModeledLight: call("readLayoutModeledLight", null), applyLayoutModeledPatch: call("applyLayoutModeledPatch", null) });
   }, [chatRoomSignature]);
   useEffect(() => {
     if (!unifiedShell || !onShellState) return;

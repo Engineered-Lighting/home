@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Den layout · Home</title>
+<link rel="stylesheet" href="design-system-tokens.css">
+<style>
+:root{color-scheme:dark}body{background:#090909;color:#ededed;font:400 15px/1.5 Geist,system-ui,sans-serif;margin:0}
+main{max-width:32rem;margin:12vh auto;padding:0 24px}h1{font-size:20px}label,a{display:flex;align-items:center;gap:12px;min-height:44px}input{accent-color:white;width:20px;height:20px}a{color:inherit}p{color:#a1a1a1}
+</style>
+<script src="design-system/den-layout-setting.js"></script>
+</head><body><main><h1>Den layout</h1>
+<label><input type="checkbox" id="enabled">Use the scan-first Den layout</label>
+<p>Applies to the Victoria den in this browser.</p>
+<a href="./">Return to Home</a><p role="status" id="status"></p>
+</main><script>
+const box=document.getElementById('enabled');
+box.checked=window.HomeDenLayout.read();
+box.addEventListener('change',()=>{
+  try{window.HomeDenLayout.set(box.checked);document.getElementById('status').textContent='Layout saved.'}
+  catch{box.checked=window.HomeDenLayout.read();document.getElementById('status').textContent='This browser could not save the layout.'}
+});
+</script></body></html>

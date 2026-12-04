@@ -14,6 +14,7 @@
 Only the listener's own Host (127.0.0.1:<port>) is accepted. The people stream carries virtual spot snapshots as well
 as markers. The body stream has its own clients and bounded queue.
 """
+import hmac
 import json
 import socket
 import socketserver
@@ -63,6 +64,7 @@ class PeopleStream:
         self.body_time_offset = wall_clock() - body_clock()
         self.served = self.refused = 0
         self.routes = {}   # {(method, "/suffix"): handler(body) -> (status, json)}
+        self.installed_gateway_key = None
         stream = self
 
         class Server(ThreadingHTTPServer):
@@ -97,11 +99,25 @@ class PeopleStream:
             def do_HEAD(self):
                 self.do_GET()
 
+            def installed_access(self, path):
+                if path != BASE + stream.home + "/coordinator/installed-control":
+                    return True
+                keys = self.headers.get_all("x-home-sofa-key", [])
+                ok = (stream.home == "den" and host == "127.0.0.1" and self.client_address[0] == host
+                      and self.path == path and self.command in ("GET", "POST")
+                      and self.headers.get("Origin") is None and bool(stream.installed_gateway_key)
+                      and len(keys) == 1 and keys[0].isascii() and hmac.compare_digest(keys[0], stream.installed_gateway_key))
+                if not ok:
+                    self.answer(403, {"error": "household_gateway_required"})
+                return ok
+
             def do_GET(self):
                 if self.headers.get("Host") != "%s:%d" % (host, stream.port):
                     stream.refused += 1
                     return self.answer(403, {"ok": False, "error": "host"})
                 path = self.path.split("?", 1)[0]
+                if not self.installed_access(path):
+                    return
                 route = stream.routes.get(("GET", path[len(BASE + stream.home):])) if path.startswith(BASE + stream.home + "/") else None
                 if route is not None:
                     return self.routed(route, None)
@@ -156,6 +172,8 @@ class PeopleStream:
                     stream.refused += 1
                     return self.answer(403, {"ok": False, "error": "host"})
                 path = self.path.split("?", 1)[0]
+                if not self.installed_access(path):
+                    return
                 route = stream.routes.get(("POST", path[len(BASE + stream.home):])) if path.startswith(BASE + stream.home + "/") else None
                 try:
                     size = int(self.headers.get("Content-Length") or 0)

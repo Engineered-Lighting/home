@@ -23,14 +23,20 @@ import { createContentPackHandler } from "./content-pack-route.mjs";
 import { createLightingLayerHandler } from "./lighting-layer.mjs";
 import { createEquipmentRegistrationGateway } from "./equipment-registration.mjs";
 import { createPerceptionLabReadHandler, PERCEPTION_LAB_PREFIX } from "./perception-lab-route.mjs";
-import { DEN_LIVE_BODY_PATH, DEN_LIVE_BODY_SCHEMA, DEN_LIVE_BODY_SCHEMA_HEADER, DEN_LIVE_PREFIX, DEN_SITE, denLabelsRuntime,
+import { DEN_INSTALLED_CONTROL, DEN_LIVE_BODY_PATH, DEN_LIVE_BODY_SCHEMA, DEN_LIVE_BODY_SCHEMA_HEADER, DEN_LIVE_PREFIX, DEN_SITE, denLabelsRuntime,
   denLabelsSaveProblem, denLiveEnabled, denLiveHeaders, denLiveRouteKind, denLiveRuntime, denLiveUpstreamSuffix,
-  denLiveWriteRefusal } from "./den-live-route.mjs";
+  denLiveWriteRefusal, installedGatewayAllowed } from "./den-live-route.mjs";
 import { createServeLightingRelay, readServeCredential, SERVE_LIGHTING_PREFIX, serveHomeAdmission, serveHomeOrigin } from "./serve-home.mjs";
+import { readInstalledSystemdKey } from "./den-sofa-credential.mjs";
 import { REDACTED, hasBody, lookOnlyClient, lookOnlyEnabled, lookOnlyKind, lookOnlyPackIndex, lookOnlyRuntime } from "./look-only.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DEN_LIVE_ENABLED = denLiveEnabled(process.env);
+const installedControls = DEN_LIVE_ENABLED && envEnabled("HOME_WEB_DEN_INSTALLED_CONTROLS");
+const credentialDirectory = process.env.CREDENTIALS_DIRECTORY;
+const installedKey = installedControls && credentialDirectory && (readServeCredential(
+  path.join(credentialDirectory, "den-sofa-gateway-key.txt"), /^[a-f0-9]{64}$/) || readInstalledSystemdKey(credentialDirectory));
+const installedWrites = !!installedKey && envEnabled("HOME_WEB_DEN_INSTALLED_WRITES");
 const DEN_BODY_V2 = DEN_LIVE_ENABLED && envEnabled("HOME_WEB_DEN_BODY_V2");
 const DEN_VIRTUAL = DEN_LIVE_ENABLED && envEnabled("HOME_WEB_DEN_VIRTUAL");
 const DEN_CAPTION = DEN_LIVE_ENABLED && envEnabled("HOME_WEB_DEN_CAPTION");   // the live caption (docs/design/den-inference)
@@ -1292,7 +1298,8 @@ function sendIndex(req, res, filePath, { lookOnly = false } = {}) {
     const serve = req[SERVE_ADMITTED] === true;
     const den = DEN_LIVE_ENABLED
       ? denLiveRuntime({ bodyV2: DEN_BODY_V2 && denBodyIngress(req), virtual: DEN_VIRTUAL,
-        coordinator: !serve || DEN_VIRTUAL, caption: DEN_CAPTION, pipeline: DEN_PIPELINE }) + denLabelsRuntime()
+        coordinator: !serve || DEN_VIRTUAL, caption: DEN_CAPTION, pipeline: DEN_PIPELINE,
+        installedControls: !!installedKey && authState.enabled && sessionOk(req), installedWrites }) + denLabelsRuntime()
       : "";
     const serveRuntime = serve
       ? `window.HomeServe=Object.freeze({active:true,bridgeManaged:${!!serveBridgeCredential && envEnabled("HOME_WEB_ENABLE_LEGACY_BRIDGE_PROXY")}});`
@@ -1699,9 +1706,18 @@ function proxyHttp(req, res, route) {
   const client = targetUrl.protocol === "https:" ? https : http;
   let receivedResponse = false;
   let responseTimer = null;
+  const headers = proxyHeaders(req.headers, route, suffix, req.method);
+  if (denKind && suffix === DEN_INSTALLED_CONTROL) {
+    if (!installedGatewayAllowed({ authenticated: authState.enabled && sessionOk(req), sameOrigin: browserOriginAllowed(req),
+      key: installedKey, writes: installedWrites, method: req.method, target: targetUrl })) {
+      req.resume();
+      return sendJson(res, 403, { ok: false, error: "owner_control_unavailable" });
+    }
+    headers["x-home-sofa-key"] = installedKey;
+  }
   const upstream = client.request(targetUrl, {
     method: req.method,
-    headers: proxyHeaders(req.headers, route, suffix, req.method),
+    headers,
   }, (upstreamRes) => {
     receivedResponse = true;
     if (responseTimer) clearTimeout(responseTimer);
@@ -1993,7 +2009,7 @@ const perceptionLabReadHandler = createPerceptionLabReadHandler({
   credential: () => readLabConfigFile(process.env.HOME_WEB_DEN_LAB_READ_TOKEN_FILE, 1024, true).toString("utf8").trim(),
   authenticate: browserAdmitted, timeoutMs: 5000, maxConcurrent: 4,
 });
-function labReadOriginAllowed(req) {
+function browserOriginAllowed(req) {
   if (["same-site", "cross-site"].includes(req.headers["sec-fetch-site"])) return false;
   if (!req.headers.origin) return true;
   try {
@@ -2199,7 +2215,7 @@ const server = http.createServer({
 
   if (!requireAuth(req, res)) return;
   if ((parsed.pathname === PERCEPTION_LAB_PREFIX || parsed.pathname.startsWith(PERCEPTION_LAB_PREFIX + "/"))
-    && !labReadOriginAllowed(req)) {
+    && !browserOriginAllowed(req)) {
     sendJson(res, 403, { error: { code: "lab_origin_denied" } }); return;
   }
   if (perceptionLabReadHandler(req, res)) return;

@@ -124,6 +124,17 @@ test('all spring durations and linear stops, curve presets, fades, delays and ho
   }
 });
 
+test('NumberFlow shares the source transitions and the reduced busy glyph pulses in place', () => {
+  for (const [channel, timing] of [['transform', 'spring-control'], ['spin', 'spring-control'], ['opacity', 'fade-quick']]) {
+    for (const key of ['duration', 'easing']) {
+      assert.equal(declarations.get('--ds-motion-number-flow-' + channel + '-' + key), 'var(--ds-motion-' + timing + '-' + key + ')');
+    }
+  }
+  assert.equal(value('motion-reduced-busy-from'), '0.4');
+  assert.equal(value('motion-reduced-busy-to'), '1');
+  assert.equal(value('motion-reduced-busy-duration'), '1s');
+});
+
 test('custom properties preserve the units and aliases of common composition recipes', () => {
   assert.equal(value('size-control-inline-phone'), '44px');
   assert.equal(value('size-field-max-lines-phone'), '4');

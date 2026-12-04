@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {mkdir, writeFile} from 'node:fs/promises';
 import path from 'node:path';
 import {withDen} from './app-shell.mjs';
+import {ownerRules} from './owner-rules.mjs';
 
 const batch = process.argv[2] || 'controls';
 const output = path.resolve(process.env.DEN_PROOF_DIR || 'docs/design-system/phase-3/stories');
@@ -17,7 +18,7 @@ await withDen('den-stories-'+batch, async ({page,tray,replay,origin}) => {
   async function snap(frame, result) {
     await paint();
     await page.screenshot({path:path.join(output,frame+'.png'),animations:'disabled',caret:'hide'});
-    trace.push({frame,result,commands:replay.commands.map(({action,channel,target,value,activity})=>({action,channel,target,value,activity}))});
+    trace.push({frame,result,ownerRules:await ownerRules(page),commands:replay.commands.map(({action,channel,target,value,activity})=>({action,channel,target,value,activity}))});
     await writeFile(path.join(output,batch+'.json'),JSON.stringify(trace,null,2)+'\n');
     console.log(frame+' '+result);
   }
@@ -75,11 +76,13 @@ await withDen('den-stories-'+batch, async ({page,tray,replay,origin}) => {
     await back(); await back(); await button('Technical details').click(); await snap('s07-technical','Technical facts behind a separate page');
     await back(); await back();
     await specific('Den camera,').click(); await snap('s10-2','Original camera and analysis panel, with its source availability'); await back();
-    replay.simulateReplacement(); await detail(4); await button('Device').click(); await button('Set up socket').click();
+    const replacement = replay.simulateReplacement(); await detail(4); await button('Device').click(); await button('Set up socket').click();
     await button('Replace device').click(); await button('Remove old assignment').click(); await snap('s14-1','Old mapping removed');
     await button('Identify Rear left').click(); await snap('s14-3','First optical witness required');
     await button("Yes, it's blinking").click(); await button('Identify socket 04').click(); await button("Yes, it's blinking").click();
     await tray.getByText(/Waiting for operator approval/).first().waitFor();
+    assert.notEqual(replacement.identity,replacement.previousIdentity);
+    assert.equal(replay.map.sockets[3].entity,replacement.entity);
     assert.equal(replay.map.sockets[3].verified,true); assert.equal(replay.lights[3].available,false);
     await snap('s14-4','Second optical witness verified the mapping. Receiver still requires operator approval.');
     assert.deepEqual(replay.commands.filter(c=>c.path.endsWith('hue-sockets')).map(c=>c.action),['remove','identify','confirm','verify','confirm']);

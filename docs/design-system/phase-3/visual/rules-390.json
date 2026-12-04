@@ -1,0 +1,90 @@
+[
+  {
+    "name": "Tray 3.1 and 6.3",
+    "selector": ".ds-den-tray[data-open=true]",
+    "property": "width",
+    "expected": 390,
+    "actual": 390,
+    "pass": true
+  },
+  {
+    "name": "Tray 3.1 and 6.3",
+    "selector": ".ds-den-tray[data-open=true]",
+    "property": "height",
+    "expected": 481,
+    "actual": 481,
+    "pass": true
+  },
+  {
+    "name": "Tray 3.1 and 6.3",
+    "selector": ".ds-den-tray[data-open=true]",
+    "property": "x",
+    "expected": 0,
+    "actual": 0,
+    "pass": true
+  },
+  {
+    "name": "Tray 3.1 and 6.3",
+    "selector": ".ds-den-tray[data-open=true]",
+    "property": "y",
+    "expected": 363,
+    "actual": 363,
+    "pass": true
+  },
+  {
+    "name": "D47 scrolling foot",
+    "selector": ".ds-den-tray[data-open=true] [role=tabpanel]:visible > [data-den-panel-body]",
+    "property": "padding-bottom",
+    "expected": "24px",
+    "actual": "24px",
+    "pass": true
+  },
+  {
+    "name": "D48 fixture inset",
+    "selector": "[data-fixture-id=\"victoria-den-mount-01\"]",
+    "property": "padding-left",
+    "expected": "16px",
+    "actual": "16px",
+    "pass": true
+  },
+  {
+    "name": "D50 grabber band",
+    "selector": ".ds-den-tray[data-open=true] .ds-den-grab",
+    "property": "height",
+    "expected": 20,
+    "actual": 20,
+    "pass": true
+  },
+  {
+    "name": "D50 grabber ink",
+    "selector": ".ds-den-tray[data-open=true] .ds-den-grab span",
+    "property": "background-color",
+    "expected": "rgba(255, 255, 255, 0.45)",
+    "actual": "rgba(255, 255, 255, 0.45)",
+    "pass": true
+  },
+  {
+    "name": "D44 one host Back row",
+    "selector": ".ds-den-tray[data-open=true] .ds-den-back",
+    "property": "height",
+    "expected": 44,
+    "actual": 44,
+    "pass": true
+  },
+  {
+    "name": "D48 detail inset",
+    "selector": ".ds-den-detail[data-page=light] .ds-den-detail-head",
+    "property": "padding-left",
+    "expected": "16px",
+    "actual": "16px",
+    "pass": true
+  },
+  {
+    "name": "D57 notice slot",
+    "selector": ".ds-den-notice",
+    "property": "height",
+    "expected": 41,
+    "actual": 41,
+    "pass": true
+  }
+]

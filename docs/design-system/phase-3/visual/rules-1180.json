@@ -1,0 +1,74 @@
+[
+  {
+    "name": "Tray 3.1 and 6.3",
+    "selector": ".ds-den-tray[data-open=true]",
+    "property": "width",
+    "expected": 340,
+    "actual": 340,
+    "pass": true
+  },
+  {
+    "name": "Tray 3.1 and 6.3",
+    "selector": ".ds-den-tray[data-open=true]",
+    "property": "height",
+    "expected": 820,
+    "actual": 820,
+    "pass": true
+  },
+  {
+    "name": "Tray 3.1 and 6.3",
+    "selector": ".ds-den-tray[data-open=true]",
+    "property": "x",
+    "expected": 840,
+    "actual": 840,
+    "pass": true
+  },
+  {
+    "name": "Tray 3.1 and 6.3",
+    "selector": ".ds-den-tray[data-open=true]",
+    "property": "y",
+    "expected": 0,
+    "actual": 0,
+    "pass": true
+  },
+  {
+    "name": "D47 scrolling foot",
+    "selector": ".ds-den-tray[data-open=true] [role=tabpanel]:visible > [data-den-panel-body]",
+    "property": "padding-bottom",
+    "expected": "24px",
+    "actual": "24px",
+    "pass": true
+  },
+  {
+    "name": "D48 fixture inset",
+    "selector": "[data-fixture-id=\"victoria-den-mount-01\"]",
+    "property": "padding-left",
+    "expected": "15px",
+    "actual": "15px",
+    "pass": true
+  },
+  {
+    "name": "D44 one host Back row",
+    "selector": ".ds-den-tray[data-open=true] .ds-den-back",
+    "property": "height",
+    "expected": 40,
+    "actual": 40,
+    "pass": true
+  },
+  {
+    "name": "D48 detail inset",
+    "selector": ".ds-den-detail[data-page=light] .ds-den-detail-head",
+    "property": "padding-left",
+    "expected": "15px",
+    "actual": "15px",
+    "pass": true
+  },
+  {
+    "name": "D57 notice slot",
+    "selector": ".ds-den-notice",
+    "property": "height",
+    "expected": 41,
+    "actual": 41,
+    "pass": true
+  }
+]

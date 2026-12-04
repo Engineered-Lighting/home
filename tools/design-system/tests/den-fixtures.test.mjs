@@ -4,10 +4,57 @@ import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import api from '../../../app/src/design-system/den-fixture-client.js';
 import delivery from '../../../app/src/design-system/delivery.js';
+import {installReplay} from '../tray-proof/fixture-replay.mjs';
 
 const timing = {busyDelay:200,busyHold:500,receipt:8000,note:4000,fail:4000};
 const clock = {performance:{now:()=>0},setTimeout:()=>1,clearTimeout:()=>{}};
 const socket = n => 'victoria-den-mount-0' + n;
+test('two optical witnesses bind replacement hardware; only a matching receiver pin admits commands',async()=>{
+  let routeHandler;
+  const replay = await installReplay({addInitScript:async()=>{},route:async(_,run)=>{routeHandler=run;}});
+  const base = replay.runtime.coordinator;
+  async function request(path,body) {
+    const req={url:()=>new URL(base+path,'https://fixture.invalid').href,method:()=>body?'POST':'GET',
+      headers:()=>({'x-home-den-live-csrf':'1'}),postDataJSON:()=>body};
+    return routeHandler({request:()=>req,fulfill:async({status,body:json})=>({status,data:JSON.parse(json)})});
+  }
+  const socketId=socket(4);
+  const mapping=(action,extra={})=>request('/hue-sockets',{action,socket:socketId,revision:replay.map.revision,...extra});
+  const state=async()=>(await request('/installed-control')).data;
+  const readTarget=async()=>(await state()).targets.find(t=>t.id===socketId);
+  async function turnOff(event_id) {
+    const {visit_id,mapping_revision,epoch,control_revision}=await state();
+    return request('/installed-control',{action:'apply',event_id,target:socketId,channel:'power',value:false,
+      visit_id,mapping_revision,epoch,control_revision});
+  }
+  const replacement=replay.simulateReplacement(socketId);
+  assert.notEqual(replacement.identity,replacement.previousIdentity);
+  assert.notEqual(replacement.entity,replacement.previousEntity);
+  assert.equal((await mapping('remove')).status,200);
+  assert.equal(replay.map.entities[replacement.previousEntity],undefined);
+  assert.equal(replay.map.entities[replacement.entity],'Rear left');
+  const identify=await mapping('identify',{entity:replacement.entity,request_id:'first'});
+  assert.equal((await mapping('confirm',{token:identify.data.token})).data.verified,false);
+  assert.equal((await readTarget()).available,false);
+  const verify=await mapping('verify',{request_id:'second'});
+  assert.equal((await mapping('confirm',{token:verify.data.token})).data.verified,true);
+  assert.equal(replay.map.sockets[3].entity,replacement.entity);
+  assert.equal((await readTarget()).reason,'receiver_operator_approval_required');
+  assert.equal((await turnOff('waiting')).status,409);
+  assert.equal(replay.lights[3].on,true);
+  assert.deepEqual(replay.commands.filter(c=>c.path.endsWith('/hue-sockets')).map(c=>c.action),
+    ['remove','identify','confirm','verify','confirm']);
+  const requestsBeforeConfig=replay.network.length;
+  replay.configureOperatorPin(replacement.entity,replacement.previousIdentity);
+  assert.equal(replay.network.length,requestsBeforeConfig);
+  assert.equal((await readTarget()).reason,'receiver_operator_approval_required');
+  const beforeApproval=replay.network.length;
+  replay.configureOperatorPin(replacement.entity,replacement.identity);
+  assert.equal(replay.network.length,beforeApproval);
+  assert.equal((await readTarget()).available,true);
+  assert.equal((await turnOff('after-approval')).data.status,'confirmed');
+  assert.equal(replay.lights[3].on,false);
+});
 async function setup(opts = {}) {
   const commands = [], failures = new Set(), lights = [1,2,3,4].map(n => ({
     id:socket(n), sockets:[socket(n)], label:'Socket 0' + n, available:true, channels:['power','brightness','kelvin'],
@@ -113,6 +160,21 @@ test('a lost HTTP response is reconciled against the exact receiver event withou
   assert.equal(store.lessons.get(socket(2)).event,state.last_receipt.event_id);
   store.stop();
 });
+test('a new visit retires the previous visit’s offers, retry packets, and Undo',async()=>{
+  const {store,state,commands} = await setup();
+  const id = socket(2);
+  await store.change(id,'brightness',50);
+  await store.change(id,'brightness',65);
+  assert.equal(store.lessons.get(id).inRow,true);
+  state.visit_id = 'new-visit';
+  await store.refresh();
+  assert.equal(store.lessons.has(id),false);
+  assert.equal(store.line(id),null);
+  assert.equal(await store.lesson(id),false);
+  assert.equal(await store.undo(id),false);
+  assert.equal(commands.length,2);
+  store.stop();
+});
 test('virtual selection, level, Undo and Redo use only the modeled room bridge',async()=>{
   const id='victoria-den-mount-03-virtual-fixture'; let selected=null;
   const model={downward:{on:true,brightness:.25},spotlight:{on:true,brightness:.3}};
@@ -132,6 +194,38 @@ test('virtual selection, level, Undo and Redo use only the modeled room bridge',
   await store.undo(id); assert.equal(model.spotlight.brightness,.3);
   store.stepModel(id,true); assert.equal(model.spotlight.brightness,.65);
   assert.equal(store.lessons.size,0); assert.equal(commands.length,0);
+  store.stop();
+});
+test('modeled power changes only the outputs supported on each socket',async()=>{
+  const lights = [1,2,3,4].map(n=>({id:socket(n)+'-virtual-fixture'}));
+  const states = new Map(lights.map(({id},index)=>[id,{
+    downward:{on:false,brightness:.4},spotlight:{on:index!==2,brightness:.35},
+    radials:[{number:1,on:index===2,brightness:.2},{number:2,on:index===2,brightness:.75}]
+  }]));
+  const writes = [];
+  const room = {siteId:'victoria',key:'model-v1',lights,
+    readLayoutModeledLight:({id})=>({state:structuredClone(states.get(id))}),
+    applyLayoutModeledPatch:({id},patch)=>{
+      writes.push(patch);
+      const model = states.get(id);
+      for (const [part,delta] of Object.entries(patch)) {
+        if (part==='radials') for (const update of delta) Object.assign(model.radials.find(r=>r.number===update.number),update);
+        else Object.assign(model[part],delta);
+      }
+      return {ok:true,state:structuredClone(model)};
+    }};
+  const {store,commands} = await setup({room:()=>room});
+  store.setMode('virtual');
+  for (const [index,{id}] of lights.entries()) {
+    assert.equal(store.byId(id).on,false);
+    const previous = structuredClone(states.get(id));
+    assert.equal(await store.change(id,'power',true),true);
+    assert.deepEqual(Object.keys(writes.at(-1)),index===2 ? ['downward','spotlight'] : ['downward','radials']);
+    assert.equal(store.byId(id).on,true);
+    await store.undo(id);
+    assert.deepEqual(states.get(id),previous);
+  }
+  assert.equal(commands.length,0);
   store.stop();
 });
 test('apartment local bridge reads the bound fixture and applies only the local overlay edit',()=>{

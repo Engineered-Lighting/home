@@ -14,8 +14,18 @@ export async function installReplay(page) {
   const sockets = lights.map((l,i)=>({id:l.id,number:i+1,entity:entities[i],verified:true}));
   const map = {ready:true,revision:1,sockets,entities:Object.fromEntries(entities.map((e,i)=>[e,names[i]]))};
   const commands=[], network=[], failures=new Set(), prefs=new Map(), receipts=new Map(), withdrawn=new Set(), tickets=new Map();
-  const replacements = new Set();
+  const discovered = new Map(entities.map((entity,i)=>[entity,'synthetic-hue-'+(i+1)]));
+  const operatorPins = new Map(discovered);
+  const witnessed = new Map(sockets.map(s=>[s.id,discovered.get(s.entity)]));
+  const replacements = new Map();
+  let replacementNumber=0;
   let revision=1,offline=false,pending=null,task='resting';
+  function readBinding(socket) {
+    const light=lights.find(l=>l.id===socket.id), identity=discovered.get(socket.entity);
+    light.verified=!!identity && socket.verified && witnessed.get(socket.id)===identity;
+    light.available=light.verified && operatorPins.get(socket.entity)===identity;
+    light.reason=!light.verified?'verified_readbacks_required':!light.available?'receiver_operator_approval_required':null;
+  }
   const fence = () => ({visit_id:'synthetic-visit',mapping_revision:String(map.revision),epoch:'synthetic-receiver',control_revision:revision});
   function aggregate(id, targets) {
     const same=key=>targets.every(x=>x[key]===targets[0][key])?targets[0][key]:null;
@@ -75,22 +85,33 @@ export async function installReplay(page) {
     if (body.revision!==map.revision) return [409,{error:'map_changed_refresh'}];
     const socket=sockets.find(s=>s.id===body.socket);
     if (body.action==='remove' && socket?.entity) {
+      const replacement=replacements.get(socket.id);
+      if (replacement && socket.entity===replacement.previousEntity) {
+        delete map.entities[socket.entity];
+        discovered.delete(socket.entity);
+        map.entities[replacement.entity]=replacement.label;
+        discovered.set(replacement.entity,replacement.identity);
+        replacements.delete(socket.id);
+      }
       socket.entity=null;socket.verified=false;map.revision++;tickets.clear();
-      const light=lights.find(l=>l.id===socket.id);light.available=false;light.verified=false;light.reason='verified_readbacks_required';
+      witnessed.delete(socket.id);readBinding(socket);
       return [200,{ok:true,revision:map.revision}];
     }
     if ((body.action==='identify' && Object.hasOwn(map.entities,body.entity)) || (body.action==='verify' && socket?.entity)) {
       tickets.clear();const token='witness-'+body.request_id;
-      tickets.set(token,{action:body.action,entity:body.entity||socket.entity,socket:socket?.id});
-      return [200,{ok:true,token,entity:body.entity||socket.entity,revision:map.revision}];
+      const entity=body.action==='identify'?body.entity:socket.entity;
+      tickets.set(token,{action:body.action,entity,identity:discovered.get(entity),socket:socket?.id});
+      return [200,{ok:true,token,entity,revision:map.revision}];
     }
     if (body.action==='confirm' && socket && tickets.has(body.token)) {
       const t=tickets.get(body.token);
-      if ((t.socket && t.socket!==socket.id) || (sockets.some(s=>s!==socket && s.entity===t.entity))) return [409,{error:'wrong_socket_identify_again'}];
+      if (!t.identity || t.identity!==discovered.get(t.entity) || (t.socket && t.socket!==socket.id) ||
+          (t.action==='verify' && socket.entity!==t.entity) ||
+          sockets.some(s=>s!==socket && s.entity===t.entity)) return [409,{error:'wrong_socket_identify_again'}];
       tickets.clear();socket.entity=t.entity;socket.verified=t.action==='verify';map.revision++;
-      const light=lights.find(l=>l.id===socket.id);
-      light.verified=socket.verified;light.available=socket.verified && !replacements.has(socket.id);
-      light.reason=!socket.verified?'verified_readbacks_required':!light.available?'receiver_operator_approval_required':null;
+      if (socket.verified) witnessed.set(socket.id,t.identity);
+      else witnessed.delete(socket.id);
+      readBinding(socket);
       return [200,{ok:true,verified:socket.verified,revision:map.revision}];
     }
     return [409,{error:'identify_again_before_saving'}];
@@ -119,9 +140,17 @@ export async function installReplay(page) {
   });
   return {lights,commands,failures,network,preferences:prefs,map,runtime,setOffline(value){offline=!!value;},
     setActivity(value){task=value;},simulateReplacement(id=lights[3].id) {
-      const light=lights.find(l=>l.id===id),s=sockets.find(s=>s.id===id);
-      if (!light||!s) throw Error('Unknown fixture '+id);
-      replacements.add(id);light.verified=false;light.available=false;light.reason='verified_readbacks_required';
-      s.verified=false;map.revision++;revision++;
+      const s=sockets.find(s=>s.id===id);
+      if (!s?.entity || replacements.has(id)) throw Error('Fixture is unassigned or replacement is pending');
+      const n=++replacementNumber;
+      const replacement={previousEntity:s.entity,previousIdentity:discovered.get(s.entity),label:map.entities[s.entity],
+        entity:s.entity+'_replacement_'+n,identity:'synthetic-replacement-hue-'+n};
+      replacements.set(id,replacement);witnessed.delete(id);s.verified=false;
+      readBinding(s);tickets.clear();map.revision++;revision++;
+      return {...replacement};
+    },configureOperatorPin(entity,identity) {
+      // Direct test input for a preconfigured receiver. No page route can change a pin.
+      operatorPins.set(entity,identity);
+      sockets.forEach(readBinding);revision++;
     }};
 }

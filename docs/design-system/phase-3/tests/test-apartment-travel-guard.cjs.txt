@@ -1,0 +1,33 @@
+✔ all Apartment lighting output families require an actual off helper before either transport (12.3643ms)
+✔ confirmed off dispatches once and cached on cannot substitute for live confirmation (1.1596ms)
+✔ missing, unavailable, unknown, malformed and failed helper reads refuse without output (3.3321ms)
+✔ off operations and unrelated media controls remain available without a Travel helper (3.6395ms)
+✔ lighting output needs a current caller context and an actual get_states reader (0.6936ms)
+✔ site, client, authority and generation changes during the helper read cannot dispatch (2.5465ms)
+✔ on received while a helper read is pending stays blocked even if a later off event arrives (0.6487ms)
+✔ cross-tab on during a pending read blocks and cannot be renewed by the returned old off (0.5104ms)
+✔ the pending-on latch remains installed until the final transport boundary (0.5025ms)
+✔ a pending helper read cannot replace the submitted target or brightness (1.0848ms)
+✔ a timed-out read releases listeners and late off cannot dispatch (0.5816ms)
+✔ reconnect requires a fresh off read and never replays a refused command (0.5502ms)
+✔ incumbent Victoria and rehearsal refusal applies before any state or service call (0.4725ms)
+✔ actual Aim sender uses the final guard for radial, spotlight, identify and copy-all output (4.006ms)
+✔ actual Aim sender preserves explicit off while avoiding stale accepted/readback state (1.4406ms)
+✔ superseded Aim refusals do not write failed status or notices into a newer fixture context (3.5398ms)
+✔ actual host accepts legacy ready context without an interior-session object (1.519ms)
+✔ actual host Travel refusal preserves a newer subscribed device state without optimistic rollback (1.0829ms)
+✔ actual host rejects pending on and immediate off when its current connection or authority changes (1.9481ms)
+✔ actual host renews future command context after a canceled or unchanged spatial intent (1.1212ms)
+✔ actual bound-state owner publishes Travel helper observations even with zero mapped devices (2.2742ms)
+✔ actual bound helper on from another HA client blocks an already pending lighting check (0.8605ms)
+✔ helper withdrawal while a read is pending cannot be replaced by its returned old off (1.8372ms)
+✔ stale, foreign-site, replaced-client and disposed helper subscriptions cannot publish (2.1037ms)
+✔ missing snapshot helper withdraws old off and late foreign-site snapshots cannot publish (1.1634ms)
+ℹ tests 25
+ℹ suites 0
+ℹ pass 25
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 54.7072

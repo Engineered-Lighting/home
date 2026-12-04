@@ -62,7 +62,10 @@ for(const width of (process.argv[2]?[Number(process.argv[2])]:[1440,1180,390])) 
         sizeChecks('power switch',':nth-match(.sf-list [role=switch],1)',fixture+' [role=switch]')],
         boardRow,fixture,[{label:'row surface',x:3,y:3}]);
       const liveCamera=':nth-match('+drawer+' button:visible:has-text("Den camera"),1)';
-      await compare(controls,'rows',[sizeChecks('Camera link',boardCamera,liveCamera)],boardCamera,liveCamera,
+      const type=['font-family','font-size','font-weight','line-height','letter-spacing','color'];
+      await compare(controls,'rows',[sizeChecks('Camera link',boardCamera,liveCamera),
+        sizeChecks('Camera label',boardCamera+' .hb-rt',liveCamera+' .ds-button-words > span:first-child',type),
+        sizeChecks('Camera metadata',boardCamera+' .hb-rm',liveCamera+' .ds-button-meta',type)],boardCamera,liveCamera,
         [{label:'row edge',x:4,y:0}]);
     } finally {await controls.close();}
     await tray.getByRole('button',{name:/^Light(?:,|$| )/}).first().click();
@@ -120,6 +123,7 @@ for(const width of (process.argv[2]?[Number(process.argv[2])]:[1440,1180,390])) 
       await rule('D57 notice slot','.ds-den-notice','height',41);
     } finally {await refNotice.close();}
     await writeFile(path.join(outputDir,'rules-'+width+'.json'),JSON.stringify(rules,null,2)+'\n');
+    assert.deepEqual(rules.filter(rule=>!rule.pass),[], 'Owner geometry at '+width+'px');
     console.log('Completed seven production comparisons',width);
   },{width,height});
 }

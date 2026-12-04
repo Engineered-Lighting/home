@@ -1,6 +1,6 @@
 # Phase 3 · Den controls
 
-This branch stacks on the two owner-lighting contracts. It includes the existing phase-one foundations and phase-two controls from PRs [467](https://github.com/Engineered-Lighting/home/pull/467) and [468](https://github.com/Engineered-Lighting/home/pull/468) because neither is in the backend base. The production change applies to the Victoria Den in the unified Home layout.
+[Pull request #470](https://github.com/Engineered-Lighting/home/pull/470) targets [backend PR #469](https://github.com/Engineered-Lighting/home/pull/469). This branch stacks on the two owner-lighting contracts. It includes the existing phase-one foundations and phase-two controls from PRs [467](https://github.com/Engineered-Lighting/home/pull/467) and [468](https://github.com/Engineered-Lighting/home/pull/468) because neither is in the backend base. The production change applies to the Victoria Den in the unified Home layout.
 
 ## Try the setting
 
@@ -17,6 +17,8 @@ Open `/den-layout.html` on the app’s own origin, enable **Use the scan-first D
 | Accessible operation | Browser tests exercise tab and arrow keys, Back, Escape, return focus, displacement of action buttons, live status, pointer gestures, phone detents and reduced motion. [Tests and output](docs/design-system/phase-3/tests/) |
 | Existing suites | [Package scripts](docs/design-system/phase-3/tests/suites.txt) and [additional offline suites](docs/design-system/phase-3/tests/offline-contracts.txt) include the separate result for each command. Physical and live-model diagnostics were excluded. |
 | Self-review | Fixed a modeled edit that could release the existing follower over the network, prevented stale reads from confirming writes, preserved separate operator approval and corrected phone target and drawer geometry. Re-ran the production replay and baseline comparison. |
+
+The final browser and unit controls suite passed 73 of 73. All 27 recorded screen states passed the computed type, semantic ink, phone-hit and overflow checks. The board comparisons found 993 of 1,023 measured CSS values equal and passed 29 geometry assertions. Every measured difference has a linked image and explanation. [Board comparison table](docs/design-system/phase-3/visual/README.md) · [Owner-rule results](docs/design-system/phase-3/tests/owner-rules.txt) · [Chat draft and focus check](docs/design-system/phase-3/tests/chat-handoff.txt)
 
 ## Owner stories
 

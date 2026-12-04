@@ -1,0 +1,169 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
+import api from '../../../app/src/design-system/den-fixture-client.js';
+import delivery from '../../../app/src/design-system/delivery.js';
+
+const timing = {busyDelay:200,busyHold:500,receipt:8000,note:4000,fail:4000};
+const clock = {performance:{now:()=>0},setTimeout:()=>1,clearTimeout:()=>{}};
+const socket = n => 'victoria-den-mount-0' + n;
+async function setup(opts = {}) {
+  const commands = [], failures = new Set(), lights = [1,2,3,4].map(n => ({
+    id:socket(n), sockets:[socket(n)], label:'Socket 0' + n, available:true, channels:['power','brightness','kelvin'],
+    on:true,brightness_pct:40,kelvin:3000,min_kelvin:2200,max_kelvin:6500
+  }));
+  const state = {schema:'den-installed-control-1', epoch:'a', visit_id:'v',mapping_revision:'m', control_revision:1,
+    available:true,targets:[...lights,{id:'area:all',available:true,sockets:lights.map(r=>r.id),channels:['power']}]};
+  const client = {writable:true, read:async()=>structuredClone(state), post:async body => {
+    commands.push({...body});
+    if (body.action === 'remember') return {status:'saved',preference_id:'p-' + body.event_id};
+    if (body.action === 'undo') return {status:'removed'};
+    const matched = lights.filter(l=>body.target === 'area:all' || l.id === body.target);
+    assert.equal(body.control_revision,state.control_revision);
+    state.control_revision++;
+    const receipts = matched.map(l=>{
+      if (failures.has(l.id)) return {socket:l.id,status:'unconfirmed',actual:null};
+      if (body.channel === 'power') l.on = body.value;
+      if (body.channel === 'brightness') {l.on=true;l.brightness_pct=body.value;}
+      if (body.channel === 'kelvin') l.kelvin = Math.floor(1000000 / Math.round(1000000 / body.value));
+      return {socket:l.id,status:'confirmed',actual:{on:l.on,brightness:Math.min(254,Math.round(l.brightness_pct * 255 / 100)),kelvin:l.kelvin}};
+    });
+    const ok = receipts.filter(r=>r.status==='confirmed').length;
+    return {event_id:body.event_id,receipts,status:ok===matched.length?'confirmed':ok?'partial':'unconfirmed',
+      lesson:ok && matched.length===1 && body.channel!=='power'?{activity:'resting',scopes:['household']}:null};
+  }};
+  let seq = 0;
+  const store = new api.FixtureStore({client,room:()=>null, clock, delivery:delivery.createDelivery,timing,
+    now:()=>Date.UTC(2026,11,4,10,41),uuid:()=>String(++seq),...opts});
+  store.setMode('installed'); await store.refresh();
+  return {store,lights,client,state,commands,failures};
+}
+test('one real readback enables the row; repeat -> corrected activity save -> targeted undo', async()=>{
+  const {store,commands} = await setup();
+  const id=socket(3);
+  assert.equal(store.byId(id).name,'Rear right');
+  await store.change(id,'brightness',50);
+  assert.equal(store.lessons.get(id).inRow,false);
+  await store.change(id,'brightness',60);
+  assert.equal(store.lessons.get(id).inRow,true);
+  store.activity='reading';
+  assert.equal(await store.lesson(id),true);
+  assert.match(store.line(id).text,/Saved for reading/);
+  assert.deepEqual(commands[2],{action:'remember',scope:'household',activity:'reading',event_id:commands[1].event_id});
+  await store.undo(id);
+  assert.deepEqual(commands[3],{action:'undo',preference_id:'p-' + commands[1].event_id});
+  assert.equal(store.byId(id).brightness,60);
+  assert.equal(store.line(id).text,'Removed');
+  store.stop();
+});
+test('unconfirmed physical result retains readback; Try again refreshes fences; source owns the receipt',async()=>{
+  const {store,commands,failures}=await setup();
+  failures.add(socket(2));
+  assert.equal(await store.change(socket(2),'kelvin',2700,'room'),false);
+  assert.equal(store.line(socket(2)),null);
+  assert.equal(store.line(socket(2),'room').action,'retry');
+  assert.equal(store.byId(socket(2)).kelvin,3000);
+  failures.clear();
+  await store.retry(socket(2));
+  assert.notEqual(commands[0].event_id,commands[1].event_id);
+  assert.equal(store.byId(socket(2)).kelvin,2702);
+  await store.undo(socket(2));
+  assert.equal(commands[2].value,3000);
+  assert.equal(store.byId(socket(2)).kelvin,3003);
+  store.stop();
+});
+test('partial group uses the group endpoint, retries only failed lights and undoes only still-owned changes',async()=>{
+  const {store,commands,failures}=await setup();
+  failures.add(socket(4)); await store.group(false);
+  assert.equal(commands[0].target,'area:all');
+  assert.match(store.line('group').text,/3 of 4 off/);
+  assert.deepEqual(store.groupFailures.map(r=>r.id),[socket(4)]);
+  assert.equal(store.line(socket(1)),null);
+  failures.clear(); await store.group(false,false,socket(4));
+  assert.equal(commands[1].target,socket(4));
+  await store.change(socket(1),'power',true);
+  const prior = commands.length;
+  await store.undo('group');
+  assert.deepEqual(commands.slice(prior).map(c=>[c.target,c.value]),[[socket(2),true],[socket(3),true],[socket(4),true]]);
+  assert.equal(store.rows.every(r=>r.on),true);
+  store.stop();
+});
+test('already-on group sends zero commands, offline sockets receive no writes, external opposing readback retires Undo',async()=>{
+  const {store,commands,lights}=await setup();
+  await store.group(true); assert.equal(commands.length,0); assert.equal(store.line('group').text,'Already on');
+  await store.change(socket(1),'brightness',55); lights[0].brightness_pct=30; await store.refresh();
+  assert.equal(store.line(socket(1)),null);
+  lights[1].available=false; await store.refresh(); await store.group(false);
+  assert(!commands.some(c=>c.target===socket(2)));
+  assert.deepEqual(store.groupFailures.map(r=>r.id),[socket(2)]);
+  store.stop();
+});
+test('a lost HTTP response is reconciled against the exact receiver event without a second command',async()=>{
+  const {store,client,state,commands}=await setup();
+  const post=client.post.bind(client);
+  client.post=async body=>{
+    state.last_receipt=await post(body);
+    throw new Error('Synthetic transport disconnected after completion');
+  };
+  assert.equal(await store.change(socket(2),'brightness',75),true);
+  assert.equal(commands.length,1);
+  assert.equal(store.line(socket(2)).action,'undo');
+  assert.equal(store.byId(socket(2)).brightness,75);
+  assert.equal(store.lessons.get(socket(2)).event,state.last_receipt.event_id);
+  store.stop();
+});
+test('virtual selection, level, Undo and Redo use only the modeled room bridge',async()=>{
+  const id='victoria-den-mount-03-virtual-fixture'; let selected=null;
+  const model={downward:{on:true,brightness:.25},spotlight:{on:true,brightness:.3}};
+  const room={siteId:'victoria',key:'model-v1',lights:[{id,label:'Rear right'}],
+    select:ref=>{selected=ref.id;}, readLayoutModeledLight:ref=>ref.id===selected?{state:structuredClone(model)}:null,
+    applyModeledPatch:()=>assert.fail('classic coordinator hand-change seam was called'),
+    applyLayoutModeledPatch:(ref,patch)=>{
+      assert.equal(ref.id,selected); for(const [part,delta] of Object.entries(patch)) Object.assign(model[part],delta);
+      return {ok:true,state:structuredClone(model)};
+    }};
+  const {store,commands}=await setup({room:()=>room});
+  store.setMode('virtual');
+  assert.equal(store.byId(id).available,false);
+  assert.equal(await store.change(id,'spot',65),false);
+  store.activate(id); store.syncModel(); assert.equal(await store.change(id,'spot',65),true);
+  assert.equal(model.spotlight.brightness,.65); assert.equal(store.byId(id).channels.includes('kelvin'),false);
+  await store.undo(id); assert.equal(model.spotlight.brightness,.3);
+  store.stepModel(id,true); assert.equal(model.spotlight.brightness,.65);
+  assert.equal(store.lessons.size,0); assert.equal(commands.length,0);
+  store.stop();
+});
+test('apartment local bridge reads the bound fixture and applies only the local overlay edit',()=>{
+  const source=readFileSync(new URL('../../../app/src/home-apartment.jsx',import.meta.url),'utf8');
+  const actual=source.slice(source.indexOf('  const readLayoutModeledLight = ref =>'),source.indexOf('  chatRoomActionsRef.current = {'));
+  assert.match(actual,/applyLayoutModeledPatch/);
+  const room={siteId:'victoria',key:'room',kind:'light',id:'spot'};
+  const fixture={fixture_id:'spot',state:{spotlight:{on:true,brightness:.1}}};
+  let active=true,contextReady=true,held=false;
+  const edits=[];
+  const sandbox={window:{HomeDenLayout:{read:()=>active}},selectedSiteId:'victoria',
+    chatRoomIsCurrent:ref=>ref.siteId==='victoria'&&ref.key==='room',
+    getVirtualFixtureSelectionContext:()=>contextReady?{preview:{fixtures:[fixture]},engine:{overlay:{
+      virtualFixtureHandHolds:()=>held?[{fixture_id:'spot'}]:[]}}}:null,
+    changeVirtualFixture:(patch,id)=>{edits.push(id);Object.assign(fixture.state.spotlight,patch.spotlight);return true;},
+    changeVirtualFixtureByHand:()=>assert.fail('classic writer entered'),fetch:()=>assert.fail('unexpected network request')};
+  const apply=vm.runInNewContext(actual+'\napplyLayoutModeledPatch',sandbox);
+  const patch={spotlight:{brightness:.7}};
+  assert.equal(apply(room,patch).state.spotlight.brightness,.7);
+  for(const wrong of [{...room,key:'old'},{...room,siteId:'echo'},{...room,id:'new'},{...room,kind:'aim'}]) assert.equal(apply(wrong,patch),null);
+  active=false;assert.equal(apply(room,patch),null);
+  active=true;held=true;assert.equal(apply(room,patch),null);
+  held=false;contextReady=false;assert.equal(apply(room,patch),null);
+  assert.deepEqual(edits,['spot']);
+  assert.match(source,/applyModeledPatch: \(ref, patch\) => \{[\s\S]*?changeVirtualFixtureByHand\(patch, ref.id\)/);
+});
+test('owner client accepts only the injected same-origin installed route and requires write capability',async()=>{
+  for(const url of ['https://elsewhere.invalid/api','/api/den-live/v1/homes/den/coordinator/virtual/installed-control']) {
+    assert.equal(api.installedClient({installedControls:true,installedControl:url},()=>assert.fail()),null);
+  }
+  const captured=[];
+  const client=api.installedClient({installedControls:true,installedControl:api.installedPath,installedWrites:false},
+    async(...args)=>{captured.push(args);return {ok:true,json:async()=>({schema:'den-installed-control-1',targets:[]})};});
+  await client.read(); await assert.rejects(client.post({action:'apply'})); assert.equal(captured.length,1);
+});

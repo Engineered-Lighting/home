@@ -11,6 +11,10 @@ import { Popover } from '@base-ui/react/popover';
 import { Menu } from '@base-ui/react/menu';
 import { Tooltip } from '@base-ui/react/tooltip';
 import { Toast } from '@base-ui/react/toast';
+import { Button } from '@base-ui/react/button';
+import { Checkbox } from '@base-ui/react/checkbox';
+import { Select } from '@base-ui/react/select';
+import { Field } from '@base-ui/react/field';
 
 // An explicit assignment, not esbuild's globalName `var`, so the global exists
 // however the classic script is executed (tag, indirect eval or Function).
@@ -26,4 +30,8 @@ globalThis.BaseUI = Object.freeze({
   Menu,
   Tooltip,
   Toast,
+  Button,
+  Checkbox,
+  Select,
+  Field,
 });

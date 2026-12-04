@@ -1,0 +1,74 @@
+.ds-status {
+  --ds-status-hit: var(--ds-size-control-inline-desktop);
+  display: inline-flex; align-items: center; gap: var(--ds-space-4);
+  height: var(--ds-type-styles-meta-line-height); max-width: 100%; min-width: 0;
+  white-space: nowrap; vertical-align: top;
+  font: var(--ds-type-weights-regular) var(--ds-type-styles-meta-size) / var(--ds-type-styles-meta-line-height) var(--ds-type-family-sans);
+  font-variant-numeric: tabular-nums; letter-spacing: var(--ds-type-styles-meta-tracking);
+  color: var(--ds-color-text-default);
+}
+.ds-status[data-tone="you"] { color: var(--ds-color-role-you) }
+.ds-status[data-tone="wrong"] { color: var(--ds-color-role-wrong) }
+.ds-status[data-tone="muted"] { color: var(--ds-color-text-muted) }
+.ds-status-slot, .ds-status-glyph {
+  display: inline-grid; place-items: center; flex: none; width: var(--ds-icon-sizes-inline); height: var(--ds-icon-sizes-inline);
+}
+.ds-status-glyph > svg { width: 100%; height: 100% }
+.ds-status-words { overflow: hidden; text-overflow: ellipsis; }
+.ds-status-action {
+  position: relative; isolation:isolate; display: inline-flex; align-items: center; justify-content: center; flex: none;
+  margin-inline-start: var(--ds-space-4); height: var(--ds-status-hit); padding: 0; border: 0;
+  background: transparent; color: var(--ds-color-text-default); border-radius: var(--ds-radius-mark);
+  font: inherit; font-weight: var(--ds-type-weights-medium); letter-spacing: inherit; cursor: pointer;
+  touch-action: manipulation; text-decoration: underline; text-underline-offset: calc(var(--ds-space-4) - var(--ds-elevation-hairline));
+  text-decoration-color: var(--ds-color-line-boundary); transition: color var(--ds-motion-fade-quick-duration) var(--ds-motion-fade-quick-easing);
+}
+.ds-status-action[data-action="retry"] { color: var(--ds-color-role-wrong); text-decoration-color: var(--ds-color-role-wrong-step-7-alpha) }
+.ds-status-action::before { content: ''; position:absolute; z-index:-1; inset:0 calc(-1 * var(--ds-space-4)); }
+.ds-status-action:focus-visible { outline: var(--ds-state-neutral-focus-visible-outline); outline-offset: calc(-1 * var(--ds-space-2)) }
+.ds-status-action:active::before { background: var(--ds-color-fill-active); border-radius:var(--ds-radius-mark) }
+@media (hover:hover) { .ds-status-action:hover { text-decoration-color: currentColor } }
+.ds-status[data-size="phone"] { --ds-status-hit: var(--ds-size-hit-coarse) }
+.ds-status[data-size="phone"] .ds-status-action::before { inset-inline: 50% auto; min-width: var(--ds-size-hit-coarse); width: calc(100% + var(--ds-space-8)); transform: translateX(-50%); }
+@media (pointer:coarse) {
+  .ds-status { --ds-status-hit: var(--ds-size-hit-coarse) }
+  .ds-status-action::before { inset-inline: 50% auto; min-width: var(--ds-size-hit-coarse); width: calc(100% + var(--ds-space-8)); transform: translateX(-50%); }
+}
+.ds-status:not([data-surface="panel"]) { text-shadow: var(--ds-color-black-outline), var(--ds-color-black-halo) }
+.ds-status:not([data-surface="panel"]) .ds-status-glyph svg { grid-area:1/1; filter:var(--ds-color-black-keyline-filter); overflow:visible }
+.ds-status .ds-status-glyph .ds-status-understroke { color:var(--ds-color-black-keyline-color); stroke-width:var(--ds-color-black-keyline-width) }
+.ds-status:not([data-surface="panel"]) .ds-status-action { text-shadow: inherit }
+.ds-status:not([data-surface="panel"]) .ds-status-action:active { background: transparent; text-decoration-thickness: var(--ds-space-2) }
+.ds-status:not([data-surface="panel"]) .ds-status-action:active::before { background:transparent }
+.ds-status:not([data-surface="panel"]) .ds-status-action:focus-visible { outline-offset: var(--ds-space-2); box-shadow: var(--ds-state-neutral-focus-visible-box-shadow) }
+.ds-status[data-surface="picture"][data-tone="wrong"] :is(.ds-status-words,.ds-status-action) { color: var(--ds-color-text-default) }
+.ds-status-glyph[data-glyph="busy"] svg { animation: ds-status-spin var(--ds-control-busy-turn) linear infinite }
+.ds-status-glyph[data-glyph="check"][data-draw] path { stroke-dasharray: 16 18; animation: ds-status-draw var(--ds-motion-spring-confirm-duration) var(--ds-motion-spring-confirm-easing) both }
+@keyframes ds-status-spin { to { transform: rotate(1turn) } }
+@keyframes ds-status-draw { from { stroke-dashoffset: 16 } to { stroke-dashoffset: 0 } }
+@keyframes ds-status-fade { from { opacity: 0 } to { opacity: 1 } }
+@keyframes ds-status-pulse { from { opacity: var(--ds-motion-reduced-busy-from) } to { opacity: var(--ds-motion-reduced-busy-to) } }
+.ds-status-glyph[data-reduced][data-glyph="busy"] svg { animation: ds-status-pulse var(--ds-motion-reduced-busy-duration) ease-in-out infinite alternate }
+.ds-status-glyph[data-reduced][data-glyph="check"][data-draw] path { animation: ds-status-fade var(--ds-motion-fade-quick-duration) var(--ds-motion-fade-quick-easing) }
+@media (prefers-reduced-motion:reduce) {
+  .ds-status-glyph[data-glyph="busy"] svg { animation: ds-status-pulse var(--ds-motion-reduced-busy-duration) ease-in-out infinite alternate }
+  .ds-status-glyph[data-glyph="check"][data-draw] path { animation: ds-status-fade var(--ds-motion-fade-quick-duration) var(--ds-motion-fade-quick-easing) }
+}
+@media (prefers-contrast:more) {
+  .ds-status:not([data-surface="panel"]) {
+    --ds-status-outline:var(--ds-color-black-outline-axis-more);
+    text-shadow:var(--ds-status-outline) 0 var(--ds-color-black-keyline-color),
+      calc(-1 * var(--ds-status-outline)) 0 var(--ds-color-black-keyline-color),
+      0 var(--ds-status-outline) var(--ds-color-black-keyline-color),
+      0 calc(-1 * var(--ds-status-outline)) var(--ds-color-black-keyline-color),
+      var(--ds-color-black-outline),var(--ds-color-black-halo);
+  }
+  .ds-status:not([data-surface="panel"]) .ds-status-action { text-decoration-color:currentColor }
+}
+@media (forced-colors:active) {
+  .ds-status[data-tone],.ds-status:not([data-surface="panel"]),.ds-status[data-surface] .ds-status-words { color:CanvasText; text-shadow:none }
+  .ds-status:not([data-surface="panel"]) .ds-status-glyph svg { filter:none }
+  .ds-status-understroke { display:none }
+  .ds-status[data-surface] .ds-status-action[data-action] { color:LinkText; text-decoration-color:currentColor }
+  .ds-status-action:focus-visible { outline-color: Highlight }
+}

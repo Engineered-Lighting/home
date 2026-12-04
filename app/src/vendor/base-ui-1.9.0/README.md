@@ -3,13 +3,13 @@
 `base-ui.min.js` is one minified IIFE of the Base UI parts Home uses. It sets
 one global, `window.BaseUI`, and runs on Home's React 18.3.1 UMD globals.
 Home loads the classic script immediately after React DOM in
-`app/src/index.html`. The interaction proof exercises the exported parts.
+`app/src/index.html`. The vendor proof and the core control specimens exercise the exported parts.
 
 - **Package:** `@base-ui/react` 1.9.0, pinned exactly. The package was
   previously called `@base-ui-components/react`.
 - **Global:** a frozen `window.BaseUI` holding `version`, plus `Slider`,
   `Switch`, `Toggle` (the items of a Toggle Group), `ToggleGroup`, `Tabs`,
-  `Drawer`, `Popover`, `Menu`, `Tooltip` and `Toast`.
+  `Drawer`, `Popover`, `Menu`, `Tooltip`, `Toast`, `Button`, `Checkbox`, `Select` and `Field`.
 - **Licence:** MIT, Copyright (c) 2019 Material-UI SAS (see `LICENSE`). The
   bundle also contains MIT-licensed code from `@base-ui/utils`,
   `@floating-ui/*`, `reselect` and `use-sync-external-store`. Their texts are in
@@ -38,13 +38,13 @@ Window-global JSX uses the parts directly, for example
 
 | Build | Raw | gzip -9 | brotli 11 |
 | --- | --- | --- | --- |
-| This subset | 315,549 B | **106,770 B (106.8 kB)** | 90,756 B |
+| This subset | 360,606 B | **121,755 B (121.8 kB)** | 102,782 B |
 | Whole library, same build | 549,270 B | 182,271 B (182.3 kB) | 148,014 B |
 
-- **sha256:** `19a96703bb51485d18e683171971148cbc570d38d2cf418521664bef7e663c6d`.
-- **Modules:** 484 in the subset, against 880 in the whole library.
+- **sha256:** `14c3987ee03447e269ee14466f5db5a087b3a15978c9e87332f04696974f8d69`.
+- **Modules:** 564 in the subset, against 880 in the whole library.
 
-What each part adds to the subset (gzip):
+What each part added to the original phase-one subset (gzip):
 
 | Part | Adds |
 | --- | --- |
@@ -116,5 +116,5 @@ React, Babel or `home-overlay.js` change.
 - **React 19-only APIs:** the built bundle references none. It uses
   `React.forwardRef` throughout, so refs work on React 18. It reads
   `React.version` to choose its React 18 paths for `inert` and element refs.
-  `ScrollArea` and `Select` render a React 19 `<style precedence>`, so recheck
-  this before adding either part.
+  The phase-two Select proof exercises its portal on this React 18 runtime. Recheck
+  style insertion before adding ScrollArea.

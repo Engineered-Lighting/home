@@ -7,7 +7,8 @@ import { fileURLToPath } from 'node:url';
 import { runFullUiShell } from '../fixtures/home-full-ui-harness.mjs';
 
 const repo = fileURLToPath(new URL('../../', import.meta.url));
-const evidence = path.join(repo, 'docs/design-system/phase-1');
+const phaseTwo = process.argv.includes('--phase-2');
+const evidence = path.join(repo, 'docs/design-system', phaseTwo ? 'phase-2' : 'phase-1');
 const baseline = process.argv[2];
 assert.ok(baseline && fs.statSync(path.join(baseline, 'index.html')).isFile(), 'Provide an extracted, unmodified app/src directory');
 fs.mkdirSync(evidence, { recursive: true });
@@ -41,10 +42,16 @@ for (const revision of ['before', 'after']) {
     await page.evaluate(() => document.fonts.ready);
     const runtime = await page.evaluate(() => ({
       baseUI: window.BaseUI?.version || null,
+      coreExports: ['Button','Checkbox','Select','Field'].filter(key => window.BaseUI?.[key]),
+      controlSpecimens: document.querySelectorAll('#controls-root').length,
       tokens: [...document.styleSheets].some(sheet => sheet.href?.endsWith('/design-system-tokens.css') && sheet.cssRules.length > 0)
     }));
-    assert.equal(runtime.baseUI, revision === 'after' ? '1.9.0' : null);
-    assert.equal(runtime.tokens, revision === 'after');
+    assert.equal(runtime.baseUI, phaseTwo || revision === 'after' ? '1.9.0' : null);
+    assert.equal(runtime.tokens, phaseTwo || revision === 'after');
+    if (phaseTwo) {
+      assert.equal(runtime.controlSpecimens, 0);
+      assert.equal(runtime.coreExports.length, revision === 'after' ? 4 : 0);
+    }
     async function capture(state, size) {
       await page.setViewportSize(size);
       await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));

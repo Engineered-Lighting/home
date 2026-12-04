@@ -29,7 +29,7 @@ export function loadPrecompiledRuntime(srcDir = APP_SRC) {
   return sandbox.HomePrecompiledJsx;
 }
 
-function loadBabel(srcDir, runtime) {
+export function loadBabel(srcDir, runtime) {
   const file = path.join(srcDir, runtime.BABEL_SRC);
   const mod = { exports: {} };
   new Function("module", "exports", fs.readFileSync(file, "utf8"))(mod, mod.exports);
@@ -41,16 +41,19 @@ function loadBabel(srcDir, runtime) {
   return Babel;
 }
 
-// The loaders request JSX by bare file name, so only top-level files qualify.
+// The app uses top-level files. The optional control library has its own directory.
 export function listJsx(srcDir = APP_SRC) {
-  return fs.readdirSync(srcDir, { withFileTypes: true })
-    .filter((entry) => entry.isFile() && entry.name.endsWith(".jsx"))
-    .map((entry) => entry.name)
-    .sort();
+  const jsx = (dir) => fs.readdirSync(dir, { withFileTypes: true })
+    .filter(entry => entry.isFile() && entry.name.endsWith(".jsx")).map(entry => entry.name);
+  const files = jsx(srcDir);
+  const controls = path.join(srcDir, "design-system");
+  if (fs.existsSync(controls)) files.push(...jsx(controls).map(name => "design-system/" + name));
+  if (new Set(files.map(outputName)).size !== files.length) throw new Error("Duplicate precompiled JSX output name");
+  return files.sort();
 }
 
 function outputName(name) {
-  return `${OUT_DIR_NAME}/${name.replace(/\.jsx$/, ".js")}`;
+  return `${OUT_DIR_NAME}/${name.replace("/", "__").replace(/\.jsx$/, ".js")}`;
 }
 
 function readManifest(file) {
@@ -63,9 +66,10 @@ export function compileJsx(Babel, runtime, name, source) {
   // JSON round trip: plain objects from this realm, not the runtime's vm context.
   const options = JSON.parse(JSON.stringify(runtime.babelOptions(name, true)));
   const result = Babel.transform(runtime.sourceText(source), options);
-  const map = { ...result.map, sources: result.map.sources.map((s) => `../${s}`) };
+  const map = { ...result.map, sources: result.map.sources.map(() => `../${name}`) };
+  const mapName = path.posix.relative(path.posix.dirname(name), outputName(name) + ".map");
   return {
-    code: `${result.code}\n//# sourceMappingURL=${outputName(name)}.map\n`,
+    code: `${result.code}\n//# sourceMappingURL=${mapName}\n`,
     map: `${JSON.stringify(map)}\n`,
   };
 }

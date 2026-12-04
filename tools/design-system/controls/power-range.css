@@ -1,0 +1,20 @@
+.ds-power-demo,.ds-range-demo { max-width: 100%; width: calc(var(--ds-layout-tray-wide) - var(--ds-layout-tray-gutter) * 2); background: var(--ds-color-surface-panel); }
+.ds-power-row,.ds-power-gallery>div { display: flex; align-items: center; justify-content: space-between; gap: var(--ds-space-8); }
+.ds-power-gallery,.ds-range-gallery { display: grid; gap: var(--ds-space-12) var(--ds-space-32); align-items:start; }
+.ds-power-gallery { grid-template-columns:repeat(auto-fit,minmax(min(100%, 224px),1fr)); }
+.ds-range-gallery { grid-template-columns:repeat(auto-fit,minmax(min(100%, 348px),1fr)); }
+.ds-power-gallery>div,.ds-range-gallery>div { background:var(--ds-color-surface-panel); min-width:0; }
+.ds-power-gallery>div { min-height:var(--ds-space-48); padding-inline:var(--ds-space-12); flex-wrap:wrap; }
+.ds-range-gallery>div>span { display:block; color:var(--ds-color-text-muted); margin-bottom:var(--ds-space-4); }
+.ds-range-demo>.ds-slider+.ds-slider { margin-top:var(--ds-space-8); }
+.ds-range-gallery>div,.ds-power-gallery>div { font:var(--ds-type-styles-meta-size)/var(--ds-type-styles-meta-line-height) var(--ds-type-styles-meta-family); }
+@media(max-width:600px) {
+  .ds-power-demo,.ds-range-demo { width:100%; }
+  .ds-power-gallery,.ds-range-gallery {grid-template-columns:minmax(0,1fr);}
+}
+.ds-range-status { min-height: var(--ds-type-styles-meta-line-height); }
+.ds-power-range-status { opacity: 1; transition: opacity var(--ds-motion-fade-quick-duration) var(--ds-motion-fade-quick-easing); }
+.ds-power-range-status[data-open=false] { opacity: 0; pointer-events: none; }
+.ds-fixture-options { display: inline-flex; align-items: center; gap: var(--ds-space-8); margin-bottom: var(--ds-space-12); }
+.ds-fixture-options select { min-height: var(--ds-size-control-default-desktop); color: var(--ds-color-text-default); background: var(--ds-color-surface-panel); border: var(--ds-elevation-hairline) solid var(--ds-color-text-muted); border-radius: var(--ds-radius-control); font: inherit; }
+@media (max-width:600px) { .ds-fixture-options select { min-height: var(--ds-size-control-default-phone); } }

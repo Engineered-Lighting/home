@@ -1,0 +1,24 @@
+
+> home@0.1.1 test:security
+> node tools/run-home-security-tests.js
+
+ok 1 - sanitizes credential fields and credential-bearing URLs
+ok 2 - sanitizes every persisted service URL store
+ok 3 - purges legacy secrets, conversations, and debug traces
+ok 4 - purges legacy private spatial and media drafts
+ok 5 - malformed legacy preferences cannot bypass fail-closed flags
+ok 6 - application sources no longer write browser token keys
+ok 7 - legacy Intelligence deployment is quarantined by default
+ok 8 - model-adjacent legacy voice bridge has no HA action credential
+ok 9 - untrusted legacy vision adapter has no HA bearer
+ok 10 - spatial research adapter is loopback-only and receives no shared HA token
+ok 11 - legacy Intelligence mutation paths are disabled across both boundaries
+ok 12 - legacy web gateway fails closed unless local development opts out
+ok 13 - generic legacy sensor, model, media, and admin proxies are opt-in
+ok 14 - Video Labeler is loopback-only and bearer-protected
+ok 15 - contentful metrics conversation tracing is absent and cannot be env-enabled
+ok 16 - LA's live integration refuses model HA actions and guards legacy private views
+ok 17 - LA keeps its tool catalog and private context by recorded owner decision
+ok 18 - the reviewed containment design keeps model tools and private context locked off
+ok 19 - the reference copy is an overlay whose relative imports resolve
+# 19 security containment tests passed

@@ -54,7 +54,13 @@ test('View exposes five actual layers, keyboard help, navigation, and the four p
     await page.keyboard.press('End');assert.match(await page.evaluate(()=>document.activeElement.getAttribute('aria-label')),/^Light:/);
     await page.keyboard.press('Home');await page.keyboard.press('ArrowRight');
     await page.keyboard.press('ArrowRight');await page.keyboard.press('Enter');
-    await tray.waitFor();await page.keyboard.press('Escape');
+    await tray.waitFor();
+    await page.waitForFunction(()=>window.HomeDS.DenScanBus.get().page?.kind==='perception');
+    await page.keyboard.press('Escape');
+    // Back restores focus on the next frame. Start the next owner's keyboard
+    // action after that transition has actually returned to the station.
+    await page.waitForFunction(()=>!window.HomeDS.DenScanBus.get().page &&
+      document.activeElement?.getAttribute('aria-label')?.startsWith('Perception:'));
     const trigger=page.getByRole('button',{name:'View',exact:true});
     await trigger.focus();await trigger.press('Enter');
     const menu=page.getByRole('dialog',{name:'View',exact:true});

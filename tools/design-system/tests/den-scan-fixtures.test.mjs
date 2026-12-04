@@ -35,6 +35,14 @@ test('mounted room controls select, preview, cancel, send, recover focus, and re
     await slider.focus();
     assert.equal(await page.locator('.ds-den-tray[data-open=true]').count(),0);
     const initial=replay.commands.length;
+    // A confirmed or failed receipt can render before its authoritative
+    // readback refresh releases the fixture store for the next owner action.
+    async function waitForNextAction(level) {
+      await page.waitForFunction(({socket,level})=>{
+        const fixtures=window.HomeDS.DenScanBus.get().fixtures;
+        return !fixtures.busy && fixtures.byId(socket)?.brightness===level;
+      },{socket,level});
+    }
     async function changeMappingWhileHeld(input,key) {
       await input.focus();await page.keyboard.down(key);
       replay.map.revision++;
@@ -57,12 +65,17 @@ test('mounted room controls select, preview, cancel, send, recover focus, and re
     assert.equal(replay.commands.length,initial);
     await slider.press('ArrowUp');await line.getByText('Confirmed 45%').waitFor();
     assert.equal(replay.commands.at(-1).target,socket);
+    await waitForNextAction(45);
     await fixture.getByRole('button',{name:'Undo Rear right'}).click();
     await line.getByText('Restored 40%').waitFor();
     assert.equal(await slider.evaluate(el=>document.activeElement===el),true);
+    await waitForNextAction(40);
     replay.failures.add(socket);
-    await slider.press('ArrowUp');const retry=fixture.getByRole('button',{name:'Try again Rear right'});
+    await slider.focus();await page.keyboard.down('ArrowUp');
+    await line.getByText('40 → 45%').waitFor();await page.keyboard.up('ArrowUp');
+    const retry=fixture.getByRole('button',{name:'Try again Rear right'});
     await retry.waitFor();assert.equal(replay.lights[2].brightness_pct,40);
+    await waitForNextAction(40);
     replay.failures.delete(socket);await retry.click();await line.getByText('Confirmed 45%').waitFor();
     assert.equal(await slider.evaluate(el=>document.activeElement===el),true);
     const stage=page.locator('[data-den-scan-room]');
@@ -85,6 +98,7 @@ test('mounted room controls select, preview, cancel, send, recover focus, and re
     await trayRow.getByRole('slider',{name:'Brightness'}).press('ArrowRight');
     await trayRow.getByRole('button',{name:/Try again/}).waitFor();assert.equal(await retry.count(),0);
     await tray.getByRole('button',{name:'Close controls'}).click();await retry.waitFor();
+    await waitForNextAction(45);
     replay.failures.delete(socket);await retry.click();await line.getByText('Confirmed 46%').waitFor();
     assert.equal(await slider.evaluate(el=>document.activeElement===el),true);
     await page.setViewportSize({width:390,height:844});

@@ -1,0 +1,18 @@
+
+> home@0.1.1 test:design-tokens
+> node --test tools/test-design-tokens.mjs
+
+✔ committed properties match the canonical JSON and do not style an app element (9.3948ms)
+✔ CLI check detects a stale sheet and preserves the file (289.9865ms)
+✔ four colour roles, every defined ladder step and contrast pair match revision 5 (0.9906ms)
+✔ all spring durations and linear stops, curve presets, fades, delays and holds match (0.3051ms)
+✔ NumberFlow shares the source transitions and the reduced busy glyph pulses in place (0.1334ms)
+✔ custom properties preserve the units and aliases of common composition recipes (0.096ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 527.9877

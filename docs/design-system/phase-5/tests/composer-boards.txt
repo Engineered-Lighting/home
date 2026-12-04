@@ -1,0 +1,6 @@
+Mounted chat controls and authored boards 1440 [ [ 'view', 1 ], [ 'menu', 0 ], [ 'commands', 0 ] ]
+den-chat-composer-plates-1440 evidence: C:\Claude\home-den-stack-5\.tmp\den-chat-composer-plates-1440\run-1796425371240\receipt.json
+Mounted chat controls and authored boards 1180 [ [ 'view', 1 ], [ 'menu', 0 ], [ 'commands', 0 ] ]
+den-chat-composer-plates-1180 evidence: C:\Claude\home-den-stack-5\.tmp\den-chat-composer-plates-1180\run-1796425420789\receipt.json
+Mounted chat controls and authored boards 390 [ [ 'view', 3 ], [ 'menu', 0 ], [ 'commands', 0 ] ]
+den-chat-composer-plates-390 evidence: C:\Claude\home-den-stack-5\.tmp\den-chat-composer-plates-390\run-1796425449456\receipt.json

@@ -1,0 +1,36 @@
+
+> home@0.1.1 test:frigate-perception
+> node tools/run-frigate-perception-tests.js
+
+
+frigate_perception_normalizer_tests
+  PASS  normalizes frigate/reviews payload
+  PASS  review event has required fresh window
+  PASS  indoor identity is allowed
+  PASS  thumbnail URL is preserved
+  PASS  semantic event source is detected
+  PASS  driveway identity is never allowed
+  PASS  semantic hint is preserved
+  PASS  confidence is numeric
+  PASS  malformed payload without camera is ignored
+
+frigate_perception_dedupe_tests
+  PASS  feed event is passive perception only
+  PASS  feed event does not look like assistant text
+  PASS  duplicate review is detected by perception key
+  PASS  distinct camera/event is not deduped
+  PASS  Frigate event id derives thumbnail URL for perception card
+  PASS  raw object events still normalize for routing hints
+  PASS  raw object events do not render as perception feed cards
+  PASS  automatic HA perception subscription stores hidden hints instead of appending feed cards
+
+frigate_perception_freshness_tests
+  PASS  fresh hints include current events
+  PASS  stale hints are excluded
+
+frigate_live_shape_contract_tests
+  PASS  live Frigate API-style zones are preserved
+  PASS  live Frigate API-style nested score is preserved
+  PASS  live driveway person remains identity-disallowed
+
+22 pass . 0 fail

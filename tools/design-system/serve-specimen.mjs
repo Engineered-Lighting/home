@@ -1,6 +1,7 @@
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { serveControls } from './controls-page.mjs';
 
 const root = new URL('../../', import.meta.url);
 const routes = new Map([
@@ -16,6 +17,20 @@ const routes = new Map([
 export function serveSpecimen(port = 5181) {
   if (process.env.NODE_ENV === 'production') throw new Error('The foundations specimen is available only in development');
   const server = createServer(async (req, res) => {
+    const url = new URL(req.url, 'http://127.0.0.1');
+    if (url.pathname === '/controls' || url.pathname.startsWith('/controls/')) {
+      if (!['GET', 'HEAD'].includes(req.method)) { res.writeHead(405).end(); return; }
+      try {
+        const resource = await serveControls(url);
+        if (!resource) { res.writeHead(404).end(); return; }
+        res.writeHead(200, { 'Content-Type': resource.type + '; charset=utf-8', 'Cache-Control': 'no-store' });
+        res.end(req.method === 'HEAD' ? undefined : resource.body);
+      } catch (error) {
+        console.error(error.message);
+        res.writeHead(500).end('Unable to read control specimen');
+      }
+      return;
+    }
     const route = routes.get(req.url.split('?')[0]);
     if (!route || !['GET', 'HEAD'].includes(req.method)) {
       res.writeHead(route ? 405 : 404).end();

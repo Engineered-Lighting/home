@@ -93,6 +93,29 @@ test("build is incremental, drops failures and stale outputs, and the gateway se
   }
 });
 
+test("the regular build and gateway agree on control paths, source maps and freshness", () => {
+  const src = miniApp();
+  try {
+    const name = "design-system/button.jsx";
+    const output = "precompiled/design-system__button.js";
+    fs.mkdirSync(path.join(src, "design-system"));
+    fs.writeFileSync(path.join(src, name), "const Button = () => <button/>;");
+    const build = buildPrecompiledJsx({srcDir:src});
+    assert.equal(build.manifest.files[name].output, output);
+    assert.ok(fs.readFileSync(path.join(src, output), "utf8").endsWith("../" + output + ".map\n"));
+    assert.deepEqual(JSON.parse(fs.readFileSync(path.join(src, output + ".map"))).sources, ["../" + name]);
+    const verifier = createPrecompiledManifestVerifier(src);
+    assert.deepEqual(verifier.verifiedManifest().files[name], build.manifest.files[name]);
+    assert.match(verifier.describe(), /^3 of 4 JSX files precompiled/);
+    fs.appendFileSync(path.join(src, name), "\n// new source");
+    assert.equal(verifier.verifiedManifest().files[name], undefined);
+    fs.writeFileSync(path.join(src, "design-system__button.jsx"), "const Different = 1;");
+    assert.throws(() => listJsx(src), /Duplicate precompiled JSX output/);
+  } finally {
+    fs.rmSync(src, {recursive:true, force:true});
+  }
+});
+
 const CONTENT_TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".mjs": "text/javascript",
   ".jsx": "text/plain; charset=utf-8", ".css": "text/css", ".json": "application/json", ".map": "application/json",
   ".svg": "image/svg+xml", ".png": "image/png", ".woff2": "font/woff2", ".wasm": "application/wasm" };

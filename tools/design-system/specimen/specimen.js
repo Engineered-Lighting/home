@@ -209,4 +209,47 @@ for (const name of Object.keys(tokens.motion.fade)) {
 for (const name of Object.keys(tokens.motion.timing)) {
   byId('timings').append(motionRow(name, name.split('.')[0], 'motion-' + kebab(name)));
 }
+const pushStage = byId('push-stage');
+byId('push-sample').addEventListener('click', event => {
+  const open = pushStage.classList.toggle('open');
+  pushStage.querySelector('.push-list').setAttribute('aria-hidden', String(open));
+  pushStage.querySelector('.push-detail').setAttribute('aria-hidden', String(!open));
+  event.currentTarget.textContent = open ? 'Back' : 'Open detail';
+});
+
+// This specimen illustrates the timing contract without loading a number component.
+const output = byId('number-sample');
+const digits = output.querySelector('.digits');
+let level = 9;
+output.setAttribute('aria-label', level + '%');
+byId('number-change').addEventListener('click', () => {
+  const previous = level;
+  level = previous === 9 ? 10 : 9;
+  const oldWidth = digits.getBoundingClientRect().width;
+  for (const animation of digits.getAnimations({subtree:true})) animation.cancel();
+  const incoming = element('span', String(level));
+  digits.replaceChildren(incoming);
+  digits.style.width = String(level).length + 'ch';
+  output.setAttribute('aria-label', level + '%');
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const timing = name => ({
+    duration: parseFloat(read('motion-number-flow-' + name + '-duration')),
+    easing: read('motion-number-flow-' + name + '-easing'),
+  });
+  const outgoing = element('span', String(previous));
+  digits.append(outgoing);
+  const direction = level > previous ? 1 : -1;
+  digits.animate([{width:oldWidth+'px'},{width:getComputedStyle(digits).width}], timing('transform'));
+  incoming.animate([{transform:'translateY('+direction+'em)'},{transform:'none'}], timing('spin'));
+  incoming.animate([{opacity:0},{opacity:1}], timing('opacity'));
+  outgoing.animate([{opacity:1},{opacity:0}], {...timing('opacity'), fill:'forwards'});
+  const leave = outgoing.animate([{transform:'none'},{transform:'translateY('+(-direction)+'em)'}], timing('spin'));
+  leave.onfinish = () => outgoing.remove();
+});
+
+byId('busy-change').addEventListener('click', event => {
+  const playing = byId('busy-sample').classList.toggle('playing');
+  event.currentTarget.setAttribute('aria-pressed', String(playing));
+  event.currentTarget.textContent = playing ? 'Stop pulse' : 'Play pulse';
+});
 document.documentElement.dataset.ready = 'true';

@@ -1,0 +1,129 @@
+Phase 1 local test output
+Windows · Node v24.22.3 · npm 10.9.2 · Playwright 1.61.1
+
+Commands below use the repository root unless otherwise noted.
+The gateway suites used loopback fixture upstreams. Chat UI ran in its default static mode.
+
+> npm run test:services   [exit 0]
+33 passed, 0 failed
+
+> npm run test:security   [exit 0]
+# 19 security containment tests passed
+
+> npm run test:lighting-brain-gateway   [exit 0]
+59 pass . 0 fail
+
+> npm run test:native-agent-security   [exit 0]
+47 pass · 0 fail
+agent_origin_boundary_unit_test: 18 pass · 0 fail
+59 pass · 0 fail
+web_gateway_path_security_test: 10 pass · 0 fail
+
+> npm run test:resilience   [exit 0]
+54 pass . 0 fail
+
+> npm run test:apartment3d   [exit 0]
+174 pass . 0 fail
+
+> npm run test:apartment-aiming   [exit 0]
+1..33
+
+> npm run test:chat-dedupe   [exit 0]
+46 pass . 0 fail
+
+> npm run test:natural-look   [exit 0]
+86 pass . 0 fail
+
+> npm run test:frigate-perception   [exit 0]
+22 pass . 0 fail
+
+> npm run stack:upgrade:test   [exit 0]
+stack upgrade plan tests: 13 passed, 0 failed
+
+> npm run llm:test:deterministic   [exit 0]
+46 pass . 0 fail
+13 pass . 0 fail
+
+> npm run llm:test:ui   [exit 0]
+PASS live browser regression skipped - set HOME_APP_URL and HOME_LLM_UI_PROMPT to drive the rendered app
+16 pass . 0 fail
+
+> npm run test:home2   [exit 0]
+ Test Files  2 passed (2)
+      Tests  4 passed (4)
+
+> npm ci --prefix tools/vendor-base-ui --no-fund --no-audit   [exit 0]
+added 16 packages in 4s
+
+> node tools/vendor-base-ui/build.mjs --check   [exit 0]
+build-base-ui: vendored files match a fresh build of @base-ui/react 1.9.0
+base-ui.min.js: 315549 B (315.5 kB) raw, 106770 B (106.8 kB) gzip -9, 90756 B (90.8 kB) brotli 11
+sha256: 19a96703bb51485d18e683171971148cbc570d38d2cf418521664bef7e663c6d
+modules bundled: 484
+
+> node --test tools/test-base-ui-vendor-browser.mjs   [exit 0]
+1 test passed, 18 browser checks
+6 local fixture requests, 0 foreign requests, 0 WebSocket attempts, 0 page errors, 0 console errors
+  PASS  the IIFE adds exactly one global, BaseUI, and fails clearly without React
+  PASS  the page runs window.BaseUI 1.9.0 on React 18.3.1 and forwards refs
+  PASS  a slider drag fires onValueChange on every move and onValueCommitted once, on release
+  PASS  a track press commits once, and each arrow key commits once
+  PASS  the non-modal tray opens from the keyboard and moves focus into itself
+  PASS  while open, the rest of the page stays usable: no inert, no aria-hidden, no scroll lock
+  PASS  focus is not trapped: Tab from the last control leaves the tray, which stays open
+  PASS  Escape inside the tray closes it and returns focus to its trigger
+  PASS  a pointer-opened tray closes from its Close button
+  PASS  without HomeOverlay registration, Home's capture-phase manager takes Escape from an open Base UI tray
+  PASS  registered as a passive pass-through HomeOverlay layer, one Escape closes only the tray
+  PASS  portals: isolation on #root keeps its z-indexes under Base UI popups; body-level Home overlays still win
+  PASS  Switch, Toggle Group and Tabs respond to presses
+  PASS  Popover opens, then Escape closes it and returns focus to its trigger
+  PASS  Menu opens from the keyboard on Home's own element, arrows move, Enter picks, Escape closes, focus returns
+  PASS  Tooltip opens on hover and Escape closes it
+  PASS  Toast renders through the toast manager
+  PASS  no page errors, console errors, foreign requests or sockets
+
+> node tools/run-touched-harnesses.mjs --files design-system/tokens.json,tools/generate-design-tokens.mjs,tools/test-design-tokens.mjs,tools/vendor-base-ui/build.mjs --list   [exit 0]
+[touched-harnesses] 4 changed files → 2 harnesses
+  PLAN test-base-ui-vendor-browser.mjs
+  PLAN test-design-tokens.mjs
+
+[touched-harnesses] plan complete (no harnesses executed)
+
+> npm run check:design-tokens
+Design tokens match the generated CSS (485 properties).
+
+> npm run test:design-tokens
+✔ committed properties match the canonical JSON and do not style an app element (4.0408ms)
+✔ CLI check detects a stale sheet and preserves the file (117.8038ms)
+✔ four colour roles, every defined ladder step and contrast pair match revision 5 (1.3139ms)
+✔ all spring durations and linear stops, curve presets, fades, delays and holds match (0.3869ms)
+✔ NumberFlow shares the source transitions and the reduced busy glyph pulses in place (0.1752ms)
+✔ custom properties preserve the units and aliases of common composition recipes (0.1292ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 187.9341
+
+> node tools/run-bootstrap-tests.js
+153 pass . 0 fail
+
+> node --test tools/test-home-app-source-contracts.cjs
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 746.2325
+
+> node tools/check-jsx.js
+115 ok, 0 error(s)
+
+> node tools/release/check-change-notes.mjs
+Release note fragment found.

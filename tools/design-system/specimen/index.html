@@ -33,6 +33,36 @@
       <h3>Springs</h3><div id="springs"></div>
       <h3>Reference curves</h3><div id="curves"></div>
       <h3 id="fade-heading">Fades</h3><div id="fades"></div>
+      <h3 id="recipe-heading">Motion recipes</h3>
+      <div class="recipes">
+        <article>
+          <h4>Press and release</h4><p>The fill responds on press and fades back on release.</p>
+          <button id="press-sample" type="button">Hold to press</button>
+        </article>
+        <article>
+          <h4>Push and back</h4><p>A detail travels 32 px. Its sibling fades in place.</p>
+          <div class="recipe-line">
+            <div class="push-stage" id="push-stage">
+              <span class="push-list">Den lights</span><span class="push-detail" aria-hidden="true">Rear right</span>
+            </div>
+            <button id="push-sample" type="button">Open detail</button>
+          </div>
+        </article>
+        <article>
+          <h4>NumberFlow timings</h4><p>The digits roll on the control spring and cross-fade on the quick fade.</p>
+          <div class="recipe-line">
+            <output id="number-sample" aria-live="polite"><span class="digits" aria-hidden="true"><span>9</span></span><span aria-hidden="true">%</span></output>
+            <button id="number-change" type="button">Change level</button>
+          </div>
+        </article>
+        <article>
+          <h4>Reduced busy glyph</h4><p>The stroke pulses in place for one second each way.</p>
+          <div class="recipe-line">
+            <span class="busy-glyph" id="busy-sample" aria-hidden="true"></span>
+            <button id="busy-change" type="button" aria-pressed="false">Play pulse</button>
+          </div>
+        </article>
+      </div>
       <h3 id="timing-heading">Delays and holds</h3><div id="timings"></div>
     </section>
   </main>

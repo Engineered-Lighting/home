@@ -450,6 +450,15 @@
   --ds-motion-delay-no-reply: 30000ms;
   --ds-motion-push-offset: 32px;
   --ds-motion-press-duration: 0ms;
+  --ds-motion-number-flow-transform-duration: var(--ds-motion-spring-control-duration);
+  --ds-motion-number-flow-transform-easing: var(--ds-motion-spring-control-easing);
+  --ds-motion-number-flow-spin-duration: var(--ds-motion-spring-control-duration);
+  --ds-motion-number-flow-spin-easing: var(--ds-motion-spring-control-easing);
+  --ds-motion-number-flow-opacity-duration: var(--ds-motion-fade-quick-duration);
+  --ds-motion-number-flow-opacity-easing: var(--ds-motion-fade-quick-easing);
+  --ds-motion-reduced-busy-from: 0.4;
+  --ds-motion-reduced-busy-to: 1;
+  --ds-motion-reduced-busy-duration: 1s;
 
   /* state */
   --ds-state-neutral-rest-fill: transparent;

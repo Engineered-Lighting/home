@@ -21,6 +21,7 @@
     const required = question === 'Activity' || flag(props.required);
     const items = optionsFrom(options, required ? activities : feedback, 6);
     const [chosen, choose] = useChoice(value ?? (required ? items[0]?.value : ''), onValueChange);
+    const focus = DS.controlInputs.useGroupFocus(items,chosen);
     const [localLine, setLocalLine] = React.useState(line);
     React.useEffect(() => setLocalLine(line), [line, value]);
     const status = chipLine({ ...props, question, line: onValueChange ? line : localLine });
@@ -70,10 +71,10 @@
       </div>
       <ToggleGroup className="ds-choice-chips" ref={group} aria-label={question} aria-describedby={line === 'offline' ? id : undefined}
         aria-busy={!!busyOn || line === 'saving' || flag(props.undoBusy) || flag(props.retryBusy) || undefined}
-        onKeyDownCapture={preventRepeat} value={chosen ? [chosen] : []} onValueChange={change}>
+        {...focus.events} onKeyDownCapture={preventRepeat} value={chosen ? [chosen] : []} onValueChange={change}>
         {items.map(item => <Toggle className="ds-choice-chip" value={item.value} key={item.value}
           disabled={flag(item.disabled)} aria-disabled={offline || undefined} aria-label={item.ariaLabel}
-          data-value={item.value} data-busy={busyOn === item.value || undefined}
+          data-value={item.value} tabIndex={focus.tabIndex(item.value)} data-busy={busyOn === item.value || undefined}
           data-state={(stateOn || chosen || items[0]?.value) === item.value ? state : undefined}>
           <span className="ds-value-content">{busyOn === item.value && <DS.ControlIcon name="busy" small/>}{item.label}</span>
         </Toggle>)}

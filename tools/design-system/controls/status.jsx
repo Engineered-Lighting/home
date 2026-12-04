@@ -56,9 +56,10 @@
     } else if (state.phase === 'note') words = String(state.value);
     useEffect(() => {
       setAnnouncement(state.phase === 'sending' ? (state.busy ? words : '') : !words ? '' :
+        partial && state.phase==='confirmed' ? words + (groupCase==='partial' ? ". Couldn't turn rear left on." : '. Rear left offline.') :
         lesson || isGroup ? words : state.phase === 'confirmed' ? 'Confirmed 60%.' :
           state.phase === 'restored' ? 'Restored 40%.' : state.phase === 'failed' ? "Rear right couldn't confirm " + state.value + '%.' : words);
-    },[state.phase,state.busy,sample,words]);
+    },[state.phase,state.busy,sample,words,partial,groupCase]);
     return <>
       <div data-live="" style={{display:'grid',gap:'var(--ds-space-12)',justifyItems:'start'}}>
         <label>Example <select value={sample} onChange={event => { setSample(event.target.value); host.reset(); }}>

@@ -2,7 +2,6 @@
   --sl-cap: var(--ds-space-16);
   --sl-height: var(--ds-size-control-default-desktop);
   --sl-grip: var(--ds-space-16);
-  --sl-press: var(--ds-space-20);
   --sl-bg: var(--ds-color-fill-track);
   --sl-hover: var(--ds-color-fill-hover);
   --sl-held: var(--ds-color-fill-active);
@@ -34,7 +33,7 @@
 .ds-slider[data-empty=true] { grid-template-columns: minmax(0,1fr) var(--ds-space-48); }
 .ds-slider[data-size=phone] {
   --sl-cap: var(--ds-space-20); --sl-height: var(--ds-size-control-default-phone);
-  --sl-grip: var(--ds-space-24); --sl-press: var(--ds-size-control-inner-desktop);
+  --sl-grip: var(--ds-space-24);
   width: calc(100vw - 2 * var(--ds-layout-tray-gutter));
 }
 .ds-slider[data-size=narrow] { width: calc(var(--ds-layout-tray-narrow) - 2 * var(--ds-layout-tray-gutter)); }

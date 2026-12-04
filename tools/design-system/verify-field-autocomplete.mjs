@@ -1,7 +1,7 @@
 
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
-import {readFile,writeFile} from 'node:fs/promises';
+import {mkdir,readFile,writeFile} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
 import {withSpecimen,evidenceDir} from './proof-helpers.mjs';
@@ -45,5 +45,8 @@ await withSpecimen(async({page})=>{
     manualScreenReader:'VoiceOver and NVDA listening sessions were not run.'
   };
   console.log(JSON.stringify(evidence,null,2));
-  if(process.env.DS_RECORD==='1') await writeFile(path.join(evidenceDir,'text-field-autocomplete.json'),JSON.stringify(evidence,null,2)+'\n');
+  if(process.env.DS_RECORD==='1') {
+    await mkdir(evidenceDir,{recursive:true});
+    await writeFile(path.join(evidenceDir,'text-field-autocomplete.json'),JSON.stringify(evidence,null,2)+'\n');
+  }
 },{name:'text-field'});

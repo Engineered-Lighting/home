@@ -54,3 +54,23 @@ test('Status inline action has a 44 by 44 phone target and legible picture fault
     assert.equal(await page.locator('[data-glyph=busy] svg').first().evaluate(e=>getComputedStyle(e).animationName),'ds-status-pulse');
   },{name:'status',width:390});
 });
+test('Group readback speaks once, retries only the failed bulb, and leaves offline rows without a retry',async()=>{
+  await withSpecimen(async({page})=>{
+    const {live,timing,tick,phase}=await recordClock(page,'status');
+    await live.getByLabel('Example').selectOption('Group');
+    const scenario=live.getByLabel('Group readback'), send=live.getByRole('button',{name:'All on'});
+    await scenario.selectOption('partial');await send.press('Enter');await tick(timing.busyDelay+timing.busyHold);
+    await phase('confirmed');
+    assert.match(await live.getByRole('status').innerText(),/3 of 4 on/);
+    await tick(timing.receipt);await phase('idle');
+    const retry=live.getByRole('button',{name:'Try again'});
+    await retry.press('Enter');assert.ok(await send.evaluate(el=>el===document.activeElement));
+    await tick(timing.busyDelay+timing.busyHold);await phase('confirmed');
+    const packet=await page.evaluate(()=>HomeDSPreviewTrace.at(-1).value);
+    assert.deepEqual(packet.requested,['rear left']);assert.equal(packet.lights.length,4);
+    await scenario.selectOption('offline');await send.press('Enter');await tick(timing.busyDelay+timing.busyHold);
+    assert.equal(await retry.count(),0);assert.equal(await live.getByText('Offline since 10:12').count(),1);
+    await scenario.selectOption('already');await send.press('Enter');await phase('note');
+    assert.equal(await live.getByRole('button',{name:/Undo/}).count(),0);
+  },{name:'status',width:1180});
+});

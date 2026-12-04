@@ -10,10 +10,11 @@
     const autoId = useId();
     const buttonId = id || autoId;
     const change = onCheckedChange || boardChange;
+    label = typeof label === 'string' ? label.trim() : label;
     const [local, setLocal] = useState(checked);
     useEffect(() => { setLocal(checked); }, [checked]);
     const { knob, track, busy } = DS.powerRangeModel.switchView(change ? checked : local, confirmed, state, tone);
-    const offLimits = Boolean(disabled || state === 'disabled');
+    const offLimits = DS.powerRangeModel.booleanProp(disabled) || state === 'disabled';
     const control = <Root ref={ref} id={buttonId} render={<button type="button" />} nativeButton
       checked={knob} disabled={offLimits} onCheckedChange={value => change ? change(value) : setLocal(value)}
       className="ds-switch" data-size={size} data-tone={tone} data-state={state} data-on={knob} data-filled={track}
@@ -30,6 +31,6 @@
       </span>
     </Root>;
     return label ? <label className="ds-switch-label" htmlFor={buttonId} data-size={size}
-      data-stretch={Boolean(stretch)} data-disabled={offLimits}><span>{label}</span>{control}</label> : control;
+      data-stretch={DS.powerRangeModel.booleanProp(stretch)} data-disabled={offLimits}><span>{label}</span>{control}</label> : control;
   });
 })(window.HomeDS ||= {});

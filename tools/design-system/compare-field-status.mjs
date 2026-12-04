@@ -11,7 +11,7 @@ const text = (name,cls='box') => sample(name,'.ds-field-'+cls);
 compare('Composer',sizes('.tf-box'),text('Rest'),'height padding-top padding-left column-gap background-color border-top-width border-top-color border-top-left-radius background-clip transition-duration');
 compare('Draft',sizes('.tf-in'),text('Rest','area'),'height padding-left padding-top color font-size font-weight line-height letter-spacing caret-color transition-duration transition-timing-function');
 compare('Placeholder',sizes('.tf-in'),text('Rest','area'),'color',{pseudo:'::placeholder'});
-compare('Voice',sizes('.tf-btn.tf-gh'),text('Rest','tool'),'width height color border-radius');
+compare('Voice',sizes('.tf-btn.tf-gh'),text('Rest','tool'),'width height color border-radius transition-duration transition-timing-function');
 compare('Empty Send',sizes('.tf-sd'),text('Rest','send'),'width height color background-color border-top-color border-top-left-radius');
 compare('Hover','.tf-box.is-hover',text('Hovered'),'background-color');
 compare('Focus','.tf-box.is-ring',text('Focused'),'outline-width outline-color outline-offset box-shadow');
@@ -42,4 +42,12 @@ compare('Try again','.st-t.st-ir .st-tx','[data-states] .ds-status-action[data-a
 compare('Stale','.st-line:has-text("Updated 12 min ago") .st-w','[data-states] .ds-status[data-tone="muted"] .ds-status-words','color');
 compare('Scan','.st-line.st-scan .st-w','[data-states] .ds-status[data-surface="scan"] .ds-status-words','text-shadow');
 compare('Scan glyph','.st-line.st-scan .st-g svg','[data-states] .ds-status[data-surface="scan"] .ds-status-glyph .ds-control-icon:not(.ds-status-understroke)','filter');
-await boardComparison({name:'status',board:'UiStatus',boardSelector:{desktop:'h3:has-text("In a switch row")',phone:'.st-line:has(.st-t.st-p)'},specimenSelector:'[data-states]',checks});
+compare('Busy glyph','.st-g svg.st-sp:not(.is-static)','[data-states] .ds-status-glyph[data-glyph=busy] svg','width height animation-duration animation-timing-function');
+await boardComparison({name:'status',board:'UiStatus',boardSelector:{desktop:'h3:has-text("In a switch row")',phone:'.st-line:has(.st-t.st-p)'},specimenSelector:'[data-states]',checks,
+  async prepare({page,board}) {
+    // Compare the 12px glyph at the same angle; a rotated square's bounding box grows.
+    for (const surface of [board,page]) await surface.evaluate(()=>{
+      for (const animation of document.getAnimations()) { animation.pause(); animation.currentTime=0; }
+    });
+  },
+  notes:['The scan words use the phase 1 black.outline token. Its eight opaque black strokes and five halo layers are the same as the board. The two negative-X diagonal terms appear in a different order.']});

@@ -1,0 +1,956 @@
+{
+  "name": "slider",
+  "board": "UiSlider.dc.html",
+  "notes": [
+    "The matrix at native phone size uses the board’s 390px sheet. The color-mix for the requested cap uses ladder-7 alpha over the empty track, including its panel backdrop. Both sources rasterize to RGBA [124,124,124,255] in both viewport comparisons, verified from the two element screenshots."
+  ],
+  "measurements": [
+    {
+      "width": 1440,
+      "label": "Row and columns",
+      "property": "width",
+      "board": "348px",
+      "specimen": "348px",
+      "match": true,
+      "boardSelector": ".hsl.hsl-n.hsl-d",
+      "specimenSelector": "#slider [data-live] .ds-slider[data-kind=level]"
+    },
+    {
+      "width": 1440,
+      "label": "Row and columns",
+      "property": "height",
+      "board": "32px",
+      "specimen": "32px",
+      "match": true,
+      "boardSelector": ".hsl.hsl-n.hsl-d",
+      "specimenSelector": "#slider [data-live] .ds-slider[data-kind=level]"
+    },
+    {
+      "width": 1440,
+      "label": "Row and columns",
+      "property": "grid-template-columns",
+      "board": "72px 212px 48px",
+      "specimen": "72px 212px 48px",
+      "match": true,
+      "boardSelector": ".hsl.hsl-n.hsl-d",
+      "specimenSelector": "#slider [data-live] .ds-slider[data-kind=level]"
+    },
+    {
+      "width": 1440,
+      "label": "Row and columns",
+      "property": "column-gap",
+      "board": "8px",
+      "specimen": "8px",
+      "match": true,
+      "boardSelector": ".hsl.hsl-n.hsl-d",
+      "specimenSelector": "#slider [data-live] .ds-slider[data-kind=level]"
+    },
+    {
+      "width": 1440,
+      "label": "Visible label",
+      "property": "color",
+      "board": "rgb(161, 161, 161)",
+      "specimen": "rgb(161, 161, 161)",
+      "match": true,
+      "boardSelector": ".hsl.hsl-n.hsl-d .hsl-lab",
+      "specimenSelector": "#slider [data-live] .ds-slider[data-kind=level] .ds-slider-label"
+    },
+    {
+      "width": 1440,
+      "label": "Visible label",
+      "property": "font-size",
+      "board": "12px",
+      "specimen": "12px",
+      "match": true,
+      "boardSelector": ".hsl.hsl-n.hsl-d .hsl-lab",
+      "specimenSelector": "#slider [data-live] .ds-slider[data-kind=level] .ds-slider-label"
+    },
+    {
+      "width": 1440,
+      "label": "Visible label",
+      "property": "font-weight",
+      "board": "400",
+      "specimen": "400",
+      "match": true,
+      "boardSelector": ".hsl.hsl-n.hsl-d .hsl-lab",
+      "specimenSelector": "#slider [data-live] .ds-slider[data-kind=level] .ds-slider-label"
+    },
+    {
+      "width": 1440,
+      "label": "Visible label",
+      "property": "font-family",
+      "board": "Geist, ui-sans-serif, system-ui, sans-serif",
+      "specimen": "Geist, ui-sans-serif, system-ui, sans-serif",
+      "match": true,
+      "boardSelector": ".hsl.hsl-n.hsl-d .hsl-lab",
+      "specimenSelector": "#slider [data-live] .ds-slider[data-kind=level] .ds-slider-label"
+    },
+    {
+      "width": 1440,
+      "label": "Visible label",
+      "property": "letter-spacing",
+      "board": "normal",
+      "specimen": "normal",
+      "match": true,
+      "boardSelector": ".hsl.hsl-n.hsl-d .hsl-lab",
+      "specimenSelector": "#slider [data-live] .ds-slider[data-kind=level] .ds-slider-label"
+    },
+    {
+      "width": 1440,
+      "label": "Visible label",
+      "property": "line-height",
+      "board": "16px",
+      "specimen": "16px",
+      "match": true,
+      "boardSelector": ".hsl.hsl-n.hsl-d .hsl-lab",
+      "specimenSelector": "#slider [data-live] .ds-slider[data-kind=level] .ds-slider-label"
+    },
+    {
+      "width": 1440,
+      "label": "Value type",
+      "property": "color",
+      "board": "rgb(237, 237, 237)",
+      "specimen": "rgb(237, 237, 237)",
+      "match": true,
+      "boardSelector": ".hsl.hsl-n.hsl-d .hsl-val",
+      "specimenSelector": "#slider [data-live] .ds-slider[data-kind=level] .ds-slider-readout"
+    },
+    {
+      "width": 1440,
+      "label": "Value type",
+      "property": "font-size",
+      "board": "12px",
+      "specimen": "12px",
+      "match": true,
+      "boardSelector": ".hsl.hsl-n.hsl-d .hsl-val",
+      "specimenSelector": "#slider [data-live] .ds-slider[data-kind=level] .ds-slider-readout"
+    },
+    {
+      "width": 1440,
+      "label": "Value type",
+      "property": "line-height",
+      "board": "16px",
+      "specimen": "16px",
+      "match": true,
+      "boardSelector": ".hsl.hsl-n.hsl-d .hsl-val",
+      "specimenSelector": "#slider [data-live] .ds-slider[data-kind=level] .ds-slider-readout"
+    },
+    {
+      "width": 1440,
+      "label": "Value type",
+      "property": "font-variant-numeric",
+      "board": "tabular-nums",
+      "specimen": "tabular-nums",
+      "match": true,
+      "boardSelector": ".hsl.hsl-n.hsl-d .hsl-val",
+      "specimenSelector": "#slider [data-live] .ds-slider[data-kind=level] .ds-slider-readout"
+    },
+    {
+      "width": 1440,
+      "label": "Track",
+      "property": "width",
+      "board": "212px",
+      "specimen": "212px",
+      "match": true,
+      "boardSelector": ".hsl.hsl-n.hsl-d .hsl-face",
+      "specimenSelector": "#slider [data-live] .ds-slider[data-kind=level] .ds-slider-control"
+    },
+    {
+      "width": 1440,
+      "label": "Track",
+      "property": "height",
+      "board": "32px",
+      "specimen": "32px",
+      "match": true,
+      "boardSelector": ".hsl.hsl-n.hsl-d .hsl-face",
+      "specimenSelector": "#slider [data-live] .ds-slider[data-kind=level] .ds-slider-control"
+    },
+    {
+      "width": 1440,
+      "label": "Track",
+      "property": "padding-left",
+      "board": "1px",
+      "specimen": "1px",
+      "match": true,
+      "boardSelector": ".hsl.hsl-n.hsl-d .hsl-face",
+      "specimenSelector": "#slider [data-live] .ds-slider[data-kind=level] .ds-slider-control"
+    },
+    {
+      "width": 1440,
+      "label": "Track",
+      "property": "border-left-width",
+      "board": "1px",
+      "specimen": "1px",
+      "match": true,
+      "boardSelector": ".hsl.hsl-n.hsl-d .hsl-face",
+      "specimenSelector": "#slider [data-live] .ds-slider[data-kind=level] .ds-slider-control"
+    },
+    {
+      "width": 1440,
+      "label": "Track",
+      "property": "border-left-color",
+      "board": "rgba(255, 255, 255, 0.06)",
+      "specimen": "rgba(255, 255, 255, 0.06)",
+      "match": true,
+      "boardSelector": ".hsl.hsl-n.hsl-d .hsl-face",
+      "specimenSelector": "#slider [data-live] .ds-slider[data-kind=level] .ds-slider-control"
+    },
+    {
+      "width": 1440,
+      "label": "Track",
+      "property": "border-radius",
+      "board": "8px",
+      "specimen": "8px",
+      "match": true,
+      "boardSelector": ".hsl.hsl-n.hsl-d .hsl-face",
+      "specimenSelector": "#slider [data-live] .ds-slider[data-kind=level] .ds-slider-control"
+    },
+    {
+      "width": 1440,
+      "label": "Track",
+      "property": "background-color",
+      "board": "rgba(255, 255, 255, 0.03)",
+      "specimen": "rgba(255, 255, 255, 0.03)",
+      "match": true,
+      "boardSelector": ".hsl.hsl-n.hsl-d .hsl-face",
+      "specimenSelector": "#slider [data-live] .ds-slider[data-kind=level] .ds-slider-control"
+    },
+    {
+      "width": 1440,
+      "label": "Track",
+      "property": "transition-duration",
+      "board": "0.12s",
+      "specimen": "0.12s",
+      "match": true,
+      "boardSelector": ".hsl.hsl-n.hsl-d .hsl-face",
+      "specimenSelector": "#slider [data-live] .ds-slider[data-kind=level] .ds-slider-control"
+    },
+    {
+      "width": 1440,
+      "label": "Fill",
+      "property": "width",
+      "board": "91.63px",
+      "specimen": "91.63px",
+      "match": true,
+      "boardSelector": ".hsl.hsl-n.hsl-d .hsl-fill",
+      "specimenSelector": "#slider [data-live] .ds-slider[data-kind=level] .ds-slider-fill"
+    },
+    {
+      "width": 1440,
+      "label": "Fill",
+      "property": "height",
+      "board": "28px",
+      "specimen": "28px",
+      "match": true,
+      "boardSelector": ".hsl.hsl-n.hsl-d .hsl-fill",
+      "specimenSelector": "#slider [data-live] .ds-slider[data-kind=level] .ds-slider-fill"
+    },
+    {
+      "width": 1440,
+      "label": "Fill",
+      "property": "border-radius",
+      "board": "6px",
+      "specimen": "6px",
+      "match": true,
+      "boardSelector": ".hsl.hsl-n.hsl-d .hsl-fill",
+      "specimenSelector": "#slider [data-live] .ds-slider[data-kind=level] .ds-slider-fill"
+    },
+    {
+      "width": 1440,
+      "label": "Fill",
+      "property": "background-color",
+      "board": "rgba(255, 255, 255, 0.2)",
+      "specimen": "rgba(255, 255, 255, 0.2)",
+      "match": true,
+      "boardSelector": ".hsl.hsl-n.hsl-d .hsl-fill",
+      "specimenSelector": "#slider [data-live] .ds-slider[data-kind=level] .ds-slider-fill"
+    },
+    {
+      "width": 1440,
+      "label": "Grip",
+      "property": "width",
+      "board": "4px",
+      "specimen": "4px",
+      "match": true,
+      "boardSelector": ".hsl.hsl-n.hsl-d .hsl-grip",
+      "specimenSelector": "#slider [data-live] .ds-slider[data-kind=level] .ds-slider-grip"
+    },
+    {
+      "width": 1440,
+      "label": "Grip",
+      "property": "height",
+      "board": "16px",
+      "specimen": "16px",
+      "match": true,
+      "boardSelector": ".hsl.hsl-n.hsl-d .hsl-grip",
+      "specimenSelector": "#slider [data-live] .ds-slider[data-kind=level] .ds-slider-grip"
+    },
+    {
+      "width": 1440,
+      "label": "Grip",
+      "property": "border-radius",
+      "board": "2px",
+      "specimen": "2px",
+      "match": true,
+      "boardSelector": ".hsl.hsl-n.hsl-d .hsl-grip",
+      "specimenSelector": "#slider [data-live] .ds-slider[data-kind=level] .ds-slider-grip"
+    },
+    {
+      "width": 1440,
+      "label": "Grip",
+      "property": "background-color",
+      "board": "rgb(237, 237, 237)",
+      "specimen": "rgb(237, 237, 237)",
+      "match": true,
+      "boardSelector": ".hsl.hsl-n.hsl-d .hsl-grip",
+      "specimenSelector": "#slider [data-live] .ds-slider[data-kind=level] .ds-slider-grip"
+    },
+    {
+      "width": 1440,
+      "label": "Position spring",
+      "property": "transition-duration",
+      "board": "0.279s, 0.279s, 0.12s, 0.12s, 0.12s",
+      "specimen": "0.279s, 0.279s, 0.12s, 0.12s, 0.12s",
+      "match": true,
+      "boardSelector": ".hsl.hsl-n.hsl-d .hsl-fill",
+      "specimenSelector": "#slider [data-live] .ds-slider[data-kind=level] .ds-slider-fill"
+    },
+    {
+      "width": 1440,
+      "label": "Hover",
+      "property": "background-color",
+      "board": "rgba(255, 255, 255, 0.06)",
+      "specimen": "rgba(255, 255, 255, 0.06)",
+      "match": true,
+      "boardSelector": ".hsl-n.hsl-hover .hsl-face",
+      "specimenSelector": "[data-case=\"Hover\"] .ds-slider-control"
+    },
+    {
+      "width": 1440,
+      "label": "Pressed",
+      "property": "background-color",
+      "board": "rgba(255, 255, 255, 0.1)",
+      "specimen": "rgba(255, 255, 255, 0.1)",
+      "match": true,
+      "boardSelector": ".hsl-n.hsl-drag .hsl-face",
+      "specimenSelector": "[data-case=\"Pressed\"] .ds-slider-control"
+    },
+    {
+      "width": 1440,
+      "label": "Focus",
+      "property": "outline-color",
+      "board": "rgb(237, 237, 237)",
+      "specimen": "rgb(237, 237, 237)",
+      "match": true,
+      "boardSelector": ".hsl-n.hsl-focus .hsl-face",
+      "specimenSelector": "[data-case=\"Keyboard focus\"] .ds-slider-control"
+    },
+    {
+      "width": 1440,
+      "label": "Focus",
+      "property": "outline-width",
+      "board": "2px",
+      "specimen": "2px",
+      "match": true,
+      "boardSelector": ".hsl-n.hsl-focus .hsl-face",
+      "specimenSelector": "[data-case=\"Keyboard focus\"] .ds-slider-control"
+    },
+    {
+      "width": 1440,
+      "label": "Focus",
+      "property": "outline-offset",
+      "board": "2px",
+      "specimen": "2px",
+      "match": true,
+      "boardSelector": ".hsl-n.hsl-focus .hsl-face",
+      "specimenSelector": "[data-case=\"Keyboard focus\"] .ds-slider-control"
+    },
+    {
+      "width": 1440,
+      "label": "Focus",
+      "property": "box-shadow",
+      "board": "rgb(0, 0, 0) 0px 0px 0px 2px",
+      "specimen": "rgb(0, 0, 0) 0px 0px 0px 2px",
+      "match": true,
+      "boardSelector": ".hsl-n.hsl-focus .hsl-face",
+      "specimenSelector": "[data-case=\"Keyboard focus\"] .ds-slider-control"
+    },
+    {
+      "width": 1440,
+      "label": "Offline",
+      "property": "color",
+      "board": "rgb(128, 128, 128)",
+      "specimen": "rgb(128, 128, 128)",
+      "match": true,
+      "boardSelector": ".hsl-n.hsl-dis .hsl-val",
+      "specimenSelector": "[data-case=\"Offline\"] .ds-slider-readout"
+    },
+    {
+      "width": 1440,
+      "label": "Requested value cap",
+      "property": "background-color",
+      "board": "rgb(124, 124, 124)",
+      "specimen": "color(srgb 0.486667 0.486667 0.486667)",
+      "match": false,
+      "boardSelector": ".hsl-n.hsl-yours .hsl-band",
+      "specimenSelector": "[data-case=\"Raising\"] .ds-slider-change"
+    },
+    {
+      "width": 1440,
+      "label": "Modeled level",
+      "property": "background-color",
+      "board": "rgb(184, 216, 255)",
+      "specimen": "rgb(184, 216, 255)",
+      "match": true,
+      "boardSelector": ".hsl-v .hsl-grip",
+      "specimenSelector": "[data-case=\"Modeled channel\"] .ds-slider-grip"
+    },
+    {
+      "width": 1440,
+      "label": "Modeled off",
+      "property": "background-color",
+      "board": "rgb(114, 134, 157)",
+      "specimen": "rgb(114, 134, 157)",
+      "match": true,
+      "boardSelector": ".hsl-v.hsl-off .hsl-grip",
+      "specimenSelector": "[data-case=\"Modeled off\"] .ds-slider-grip"
+    },
+    {
+      "width": 1440,
+      "label": "Lowering ghost",
+      "property": "background-color",
+      "board": "rgba(255, 255, 255, 0.1)",
+      "specimen": "rgba(255, 255, 255, 0.1)",
+      "match": true,
+      "boardSelector": ".hsl-n.hsl-yours .hsl-ghost",
+      "specimenSelector": "[data-case=\"Lowering\"] .ds-slider-ghost"
+    },
+    {
+      "width": 1440,
+      "label": "Kelvin rail",
+      "property": "width",
+      "board": "196px",
+      "specimen": "196px",
+      "match": true,
+      "boardSelector": ".hsl-w.hsl-d .hsl-rail",
+      "specimenSelector": "[data-case=\"Warmth\"] .ds-slider-rail"
+    },
+    {
+      "width": 1440,
+      "label": "Kelvin rail",
+      "property": "height",
+      "board": "4px",
+      "specimen": "4px",
+      "match": true,
+      "boardSelector": ".hsl-w.hsl-d .hsl-rail",
+      "specimenSelector": "[data-case=\"Warmth\"] .ds-slider-rail"
+    },
+    {
+      "width": 1440,
+      "label": "Kelvin rail",
+      "property": "border-radius",
+      "board": "2px",
+      "specimen": "2px",
+      "match": true,
+      "boardSelector": ".hsl-w.hsl-d .hsl-rail",
+      "specimenSelector": "[data-case=\"Warmth\"] .ds-slider-rail"
+    },
+    {
+      "width": 1440,
+      "label": "Kelvin rail",
+      "property": "opacity",
+      "board": "1",
+      "specimen": "1",
+      "match": true,
+      "boardSelector": ".hsl-w.hsl-d .hsl-rail",
+      "specimenSelector": "[data-case=\"Warmth\"] .ds-slider-rail"
+    },
+    {
+      "width": 390,
+      "label": "Row and columns",
+      "property": "width",
+      "board": "358px",
+      "specimen": "358px",
+      "match": true,
+      "boardSelector": ".hsl.hsl-n.hsl-p",
+      "specimenSelector": "#slider [data-live] .ds-slider[data-kind=level]"
+    },
+    {
+      "width": 390,
+      "label": "Row and columns",
+      "property": "height",
+      "board": "44px",
+      "specimen": "44px",
+      "match": true,
+      "boardSelector": ".hsl.hsl-n.hsl-p",
+      "specimenSelector": "#slider [data-live] .ds-slider[data-kind=level]"
+    },
+    {
+      "width": 390,
+      "label": "Row and columns",
+      "property": "grid-template-columns",
+      "board": "72px 222px 48px",
+      "specimen": "72px 222px 48px",
+      "match": true,
+      "boardSelector": ".hsl.hsl-n.hsl-p",
+      "specimenSelector": "#slider [data-live] .ds-slider[data-kind=level]"
+    },
+    {
+      "width": 390,
+      "label": "Row and columns",
+      "property": "column-gap",
+      "board": "8px",
+      "specimen": "8px",
+      "match": true,
+      "boardSelector": ".hsl.hsl-n.hsl-p",
+      "specimenSelector": "#slider [data-live] .ds-slider[data-kind=level]"
+    },
+    {
+      "width": 390,
+      "label": "Visible label",
+      "property": "color",
+      "board": "rgb(161, 161, 161)",
+      "specimen": "rgb(161, 161, 161)",
+      "match": true,
+      "boardSelector": ".hsl.hsl-n.hsl-p .hsl-lab",
+      "specimenSelector": "#slider [data-live] .ds-slider[data-kind=level] .ds-slider-label"
+    },
+    {
+      "width": 390,
+      "label": "Visible label",
+      "property": "font-size",
+      "board": "12px",
+      "specimen": "12px",
+      "match": true,
+      "boardSelector": ".hsl.hsl-n.hsl-p .hsl-lab",
+      "specimenSelector": "#slider [data-live] .ds-slider[data-kind=level] .ds-slider-label"
+    },
+    {
+      "width": 390,
+      "label": "Visible label",
+      "property": "font-weight",
+      "board": "400",
+      "specimen": "400",
+      "match": true,
+      "boardSelector": ".hsl.hsl-n.hsl-p .hsl-lab",
+      "specimenSelector": "#slider [data-live] .ds-slider[data-kind=level] .ds-slider-label"
+    },
+    {
+      "width": 390,
+      "label": "Visible label",
+      "property": "font-family",
+      "board": "Geist, ui-sans-serif, system-ui, sans-serif",
+      "specimen": "Geist, ui-sans-serif, system-ui, sans-serif",
+      "match": true,
+      "boardSelector": ".hsl.hsl-n.hsl-p .hsl-lab",
+      "specimenSelector": "#slider [data-live] .ds-slider[data-kind=level] .ds-slider-label"
+    },
+    {
+      "width": 390,
+      "label": "Visible label",
+      "property": "letter-spacing",
+      "board": "normal",
+      "specimen": "normal",
+      "match": true,
+      "boardSelector": ".hsl.hsl-n.hsl-p .hsl-lab",
+      "specimenSelector": "#slider [data-live] .ds-slider[data-kind=level] .ds-slider-label"
+    },
+    {
+      "width": 390,
+      "label": "Visible label",
+      "property": "line-height",
+      "board": "16px",
+      "specimen": "16px",
+      "match": true,
+      "boardSelector": ".hsl.hsl-n.hsl-p .hsl-lab",
+      "specimenSelector": "#slider [data-live] .ds-slider[data-kind=level] .ds-slider-label"
+    },
+    {
+      "width": 390,
+      "label": "Value type",
+      "property": "color",
+      "board": "rgb(237, 237, 237)",
+      "specimen": "rgb(237, 237, 237)",
+      "match": true,
+      "boardSelector": ".hsl.hsl-n.hsl-p .hsl-val",
+      "specimenSelector": "#slider [data-live] .ds-slider[data-kind=level] .ds-slider-readout"
+    },
+    {
+      "width": 390,
+      "label": "Value type",
+      "property": "font-size",
+      "board": "12px",
+      "specimen": "12px",
+      "match": true,
+      "boardSelector": ".hsl.hsl-n.hsl-p .hsl-val",
+      "specimenSelector": "#slider [data-live] .ds-slider[data-kind=level] .ds-slider-readout"
+    },
+    {
+      "width": 390,
+      "label": "Value type",
+      "property": "line-height",
+      "board": "16px",
+      "specimen": "16px",
+      "match": true,
+      "boardSelector": ".hsl.hsl-n.hsl-p .hsl-val",
+      "specimenSelector": "#slider [data-live] .ds-slider[data-kind=level] .ds-slider-readout"
+    },
+    {
+      "width": 390,
+      "label": "Value type",
+      "property": "font-variant-numeric",
+      "board": "tabular-nums",
+      "specimen": "tabular-nums",
+      "match": true,
+      "boardSelector": ".hsl.hsl-n.hsl-p .hsl-val",
+      "specimenSelector": "#slider [data-live] .ds-slider[data-kind=level] .ds-slider-readout"
+    },
+    {
+      "width": 390,
+      "label": "Track",
+      "property": "width",
+      "board": "222px",
+      "specimen": "222px",
+      "match": true,
+      "boardSelector": ".hsl.hsl-n.hsl-p .hsl-face",
+      "specimenSelector": "#slider [data-live] .ds-slider[data-kind=level] .ds-slider-control"
+    },
+    {
+      "width": 390,
+      "label": "Track",
+      "property": "height",
+      "board": "44px",
+      "specimen": "44px",
+      "match": true,
+      "boardSelector": ".hsl.hsl-n.hsl-p .hsl-face",
+      "specimenSelector": "#slider [data-live] .ds-slider[data-kind=level] .ds-slider-control"
+    },
+    {
+      "width": 390,
+      "label": "Track",
+      "property": "padding-left",
+      "board": "1px",
+      "specimen": "1px",
+      "match": true,
+      "boardSelector": ".hsl.hsl-n.hsl-p .hsl-face",
+      "specimenSelector": "#slider [data-live] .ds-slider[data-kind=level] .ds-slider-control"
+    },
+    {
+      "width": 390,
+      "label": "Track",
+      "property": "border-left-width",
+      "board": "1px",
+      "specimen": "1px",
+      "match": true,
+      "boardSelector": ".hsl.hsl-n.hsl-p .hsl-face",
+      "specimenSelector": "#slider [data-live] .ds-slider[data-kind=level] .ds-slider-control"
+    },
+    {
+      "width": 390,
+      "label": "Track",
+      "property": "border-left-color",
+      "board": "rgba(255, 255, 255, 0.06)",
+      "specimen": "rgba(255, 255, 255, 0.06)",
+      "match": true,
+      "boardSelector": ".hsl.hsl-n.hsl-p .hsl-face",
+      "specimenSelector": "#slider [data-live] .ds-slider[data-kind=level] .ds-slider-control"
+    },
+    {
+      "width": 390,
+      "label": "Track",
+      "property": "border-radius",
+      "board": "8px",
+      "specimen": "8px",
+      "match": true,
+      "boardSelector": ".hsl.hsl-n.hsl-p .hsl-face",
+      "specimenSelector": "#slider [data-live] .ds-slider[data-kind=level] .ds-slider-control"
+    },
+    {
+      "width": 390,
+      "label": "Track",
+      "property": "background-color",
+      "board": "rgba(255, 255, 255, 0.03)",
+      "specimen": "rgba(255, 255, 255, 0.03)",
+      "match": true,
+      "boardSelector": ".hsl.hsl-n.hsl-p .hsl-face",
+      "specimenSelector": "#slider [data-live] .ds-slider[data-kind=level] .ds-slider-control"
+    },
+    {
+      "width": 390,
+      "label": "Track",
+      "property": "transition-duration",
+      "board": "0.12s",
+      "specimen": "0.12s",
+      "match": true,
+      "boardSelector": ".hsl.hsl-n.hsl-p .hsl-face",
+      "specimenSelector": "#slider [data-live] .ds-slider[data-kind=level] .ds-slider-control"
+    },
+    {
+      "width": 390,
+      "label": "Fill",
+      "property": "width",
+      "board": "97.98px",
+      "specimen": "97.98px",
+      "match": true,
+      "boardSelector": ".hsl.hsl-n.hsl-p .hsl-fill",
+      "specimenSelector": "#slider [data-live] .ds-slider[data-kind=level] .ds-slider-fill"
+    },
+    {
+      "width": 390,
+      "label": "Fill",
+      "property": "height",
+      "board": "40px",
+      "specimen": "40px",
+      "match": true,
+      "boardSelector": ".hsl.hsl-n.hsl-p .hsl-fill",
+      "specimenSelector": "#slider [data-live] .ds-slider[data-kind=level] .ds-slider-fill"
+    },
+    {
+      "width": 390,
+      "label": "Fill",
+      "property": "border-radius",
+      "board": "6px",
+      "specimen": "6px",
+      "match": true,
+      "boardSelector": ".hsl.hsl-n.hsl-p .hsl-fill",
+      "specimenSelector": "#slider [data-live] .ds-slider[data-kind=level] .ds-slider-fill"
+    },
+    {
+      "width": 390,
+      "label": "Fill",
+      "property": "background-color",
+      "board": "rgba(255, 255, 255, 0.2)",
+      "specimen": "rgba(255, 255, 255, 0.2)",
+      "match": true,
+      "boardSelector": ".hsl.hsl-n.hsl-p .hsl-fill",
+      "specimenSelector": "#slider [data-live] .ds-slider[data-kind=level] .ds-slider-fill"
+    },
+    {
+      "width": 390,
+      "label": "Grip",
+      "property": "width",
+      "board": "4px",
+      "specimen": "4px",
+      "match": true,
+      "boardSelector": ".hsl.hsl-n.hsl-p .hsl-grip",
+      "specimenSelector": "#slider [data-live] .ds-slider[data-kind=level] .ds-slider-grip"
+    },
+    {
+      "width": 390,
+      "label": "Grip",
+      "property": "height",
+      "board": "24px",
+      "specimen": "24px",
+      "match": true,
+      "boardSelector": ".hsl.hsl-n.hsl-p .hsl-grip",
+      "specimenSelector": "#slider [data-live] .ds-slider[data-kind=level] .ds-slider-grip"
+    },
+    {
+      "width": 390,
+      "label": "Grip",
+      "property": "border-radius",
+      "board": "2px",
+      "specimen": "2px",
+      "match": true,
+      "boardSelector": ".hsl.hsl-n.hsl-p .hsl-grip",
+      "specimenSelector": "#slider [data-live] .ds-slider[data-kind=level] .ds-slider-grip"
+    },
+    {
+      "width": 390,
+      "label": "Grip",
+      "property": "background-color",
+      "board": "rgb(237, 237, 237)",
+      "specimen": "rgb(237, 237, 237)",
+      "match": true,
+      "boardSelector": ".hsl.hsl-n.hsl-p .hsl-grip",
+      "specimenSelector": "#slider [data-live] .ds-slider[data-kind=level] .ds-slider-grip"
+    },
+    {
+      "width": 390,
+      "label": "Position spring",
+      "property": "transition-duration",
+      "board": "0.279s, 0.279s, 0.12s, 0.12s, 0.12s",
+      "specimen": "0.279s, 0.279s, 0.12s, 0.12s, 0.12s",
+      "match": true,
+      "boardSelector": ".hsl.hsl-n.hsl-p .hsl-fill",
+      "specimenSelector": "#slider [data-live] .ds-slider[data-kind=level] .ds-slider-fill"
+    },
+    {
+      "width": 390,
+      "label": "Hover",
+      "property": "background-color",
+      "board": "rgba(255, 255, 255, 0.06)",
+      "specimen": "rgba(255, 255, 255, 0.06)",
+      "match": true,
+      "boardSelector": ".hsl-n.hsl-hover .hsl-face",
+      "specimenSelector": "[data-case=\"Hover\"] .ds-slider-control"
+    },
+    {
+      "width": 390,
+      "label": "Pressed",
+      "property": "background-color",
+      "board": "rgba(255, 255, 255, 0.1)",
+      "specimen": "rgba(255, 255, 255, 0.1)",
+      "match": true,
+      "boardSelector": ".hsl-n.hsl-drag .hsl-face",
+      "specimenSelector": "[data-case=\"Pressed\"] .ds-slider-control"
+    },
+    {
+      "width": 390,
+      "label": "Focus",
+      "property": "outline-color",
+      "board": "rgb(237, 237, 237)",
+      "specimen": "rgb(237, 237, 237)",
+      "match": true,
+      "boardSelector": ".hsl-n.hsl-focus .hsl-face",
+      "specimenSelector": "[data-case=\"Keyboard focus\"] .ds-slider-control"
+    },
+    {
+      "width": 390,
+      "label": "Focus",
+      "property": "outline-width",
+      "board": "2px",
+      "specimen": "2px",
+      "match": true,
+      "boardSelector": ".hsl-n.hsl-focus .hsl-face",
+      "specimenSelector": "[data-case=\"Keyboard focus\"] .ds-slider-control"
+    },
+    {
+      "width": 390,
+      "label": "Focus",
+      "property": "outline-offset",
+      "board": "2px",
+      "specimen": "2px",
+      "match": true,
+      "boardSelector": ".hsl-n.hsl-focus .hsl-face",
+      "specimenSelector": "[data-case=\"Keyboard focus\"] .ds-slider-control"
+    },
+    {
+      "width": 390,
+      "label": "Focus",
+      "property": "box-shadow",
+      "board": "rgb(0, 0, 0) 0px 0px 0px 2px",
+      "specimen": "rgb(0, 0, 0) 0px 0px 0px 2px",
+      "match": true,
+      "boardSelector": ".hsl-n.hsl-focus .hsl-face",
+      "specimenSelector": "[data-case=\"Keyboard focus\"] .ds-slider-control"
+    },
+    {
+      "width": 390,
+      "label": "Offline",
+      "property": "color",
+      "board": "rgb(128, 128, 128)",
+      "specimen": "rgb(128, 128, 128)",
+      "match": true,
+      "boardSelector": ".hsl-n.hsl-dis .hsl-val",
+      "specimenSelector": "[data-case=\"Offline\"] .ds-slider-readout"
+    },
+    {
+      "width": 390,
+      "label": "Requested value cap",
+      "property": "background-color",
+      "board": "rgb(124, 124, 124)",
+      "specimen": "color(srgb 0.486667 0.486667 0.486667)",
+      "match": false,
+      "boardSelector": ".hsl-n.hsl-yours .hsl-band",
+      "specimenSelector": "[data-case=\"Raising\"] .ds-slider-change"
+    },
+    {
+      "width": 390,
+      "label": "Modeled level",
+      "property": "background-color",
+      "board": "rgb(184, 216, 255)",
+      "specimen": "rgb(184, 216, 255)",
+      "match": true,
+      "boardSelector": ".hsl-v .hsl-grip",
+      "specimenSelector": "[data-case=\"Modeled channel\"] .ds-slider-grip"
+    },
+    {
+      "width": 390,
+      "label": "Modeled off",
+      "property": "background-color",
+      "board": "rgb(114, 134, 157)",
+      "specimen": "rgb(114, 134, 157)",
+      "match": true,
+      "boardSelector": ".hsl-v.hsl-off .hsl-grip",
+      "specimenSelector": "[data-case=\"Modeled off\"] .ds-slider-grip"
+    },
+    {
+      "width": 390,
+      "label": "Lowering ghost",
+      "property": "background-color",
+      "board": "rgba(255, 255, 255, 0.1)",
+      "specimen": "rgba(255, 255, 255, 0.1)",
+      "match": true,
+      "boardSelector": ".hsl-n.hsl-yours .hsl-ghost",
+      "specimenSelector": "[data-case=\"Lowering\"] .ds-slider-ghost"
+    },
+    {
+      "width": 390,
+      "label": "Kelvin rail",
+      "property": "width",
+      "board": "202px",
+      "specimen": "202px",
+      "match": true,
+      "boardSelector": ".hsl-w.hsl-p .hsl-rail",
+      "specimenSelector": "[data-case=\"Warmth\"] .ds-slider-rail"
+    },
+    {
+      "width": 390,
+      "label": "Kelvin rail",
+      "property": "height",
+      "board": "4px",
+      "specimen": "4px",
+      "match": true,
+      "boardSelector": ".hsl-w.hsl-p .hsl-rail",
+      "specimenSelector": "[data-case=\"Warmth\"] .ds-slider-rail"
+    },
+    {
+      "width": 390,
+      "label": "Kelvin rail",
+      "property": "border-radius",
+      "board": "2px",
+      "specimen": "2px",
+      "match": true,
+      "boardSelector": ".hsl-w.hsl-p .hsl-rail",
+      "specimenSelector": "[data-case=\"Warmth\"] .ds-slider-rail"
+    },
+    {
+      "width": 390,
+      "label": "Kelvin rail",
+      "property": "opacity",
+      "board": "1",
+      "specimen": "1",
+      "match": true,
+      "boardSelector": ".hsl-w.hsl-p .hsl-rail",
+      "specimenSelector": "[data-case=\"Warmth\"] .ds-slider-rail"
+    }
+  ],
+  "screenshots": [
+    "slider-1440.png",
+    "slider-390.png"
+  ],
+  "boardSha256": "292db480ffd8e0c9acc919deb6483b85586239ffa46d67dbc9d350efb4611576",
+  "differences": [
+    {
+      "width": 1440,
+      "label": "Requested value cap",
+      "property": "background-color",
+      "board": "rgb(124, 124, 124)",
+      "specimen": "color(srgb 0.486667 0.486667 0.486667)",
+      "match": false,
+      "boardSelector": ".hsl-n.hsl-yours .hsl-band",
+      "specimenSelector": "[data-case=\"Raising\"] .ds-slider-change"
+    },
+    {
+      "width": 390,
+      "label": "Requested value cap",
+      "property": "background-color",
+      "board": "rgb(124, 124, 124)",
+      "specimen": "color(srgb 0.486667 0.486667 0.486667)",
+      "match": false,
+      "boardSelector": ".hsl-n.hsl-yours .hsl-band",
+      "specimenSelector": "[data-case=\"Raising\"] .ds-slider-change"
+    }
+  ]
+}

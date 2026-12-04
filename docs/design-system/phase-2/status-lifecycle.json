@@ -1,0 +1,281 @@
+{
+  "component": "status",
+  "clock": "Playwright browser clock; native DOM mutations and host transitions",
+  "tokenMilliseconds": {
+    "busyDelay": 200,
+    "busyHold": 500,
+    "fail": 4000,
+    "receipt": 8000,
+    "note": 4000
+  },
+  "events": [
+    {
+      "name": "status",
+      "phase": "sending",
+      "busy": false,
+      "operation": "send",
+      "value": 60,
+      "previous": 40,
+      "ms": 0
+    },
+    {
+      "name": "status",
+      "phase": "sending",
+      "busy": true,
+      "operation": "send",
+      "value": 60,
+      "previous": 40,
+      "ms": 200
+    },
+    {
+      "name": "status",
+      "phase": "sending",
+      "busy": true,
+      "operation": "send",
+      "value": 60,
+      "confirmed": 60,
+      "previous": 40,
+      "ms": 350
+    },
+    {
+      "name": "status",
+      "phase": "confirmed",
+      "busy": false,
+      "operation": "send",
+      "value": 60,
+      "confirmed": 60,
+      "previous": 40,
+      "ms": 700
+    },
+    {
+      "name": "status",
+      "phase": "sending",
+      "busy": false,
+      "operation": "undo",
+      "value": 40,
+      "confirmed": 60,
+      "previous": 60,
+      "ms": 9700
+    },
+    {
+      "name": "status",
+      "phase": "sending",
+      "busy": true,
+      "operation": "undo",
+      "value": 40,
+      "confirmed": 60,
+      "previous": 60,
+      "ms": 9900
+    },
+    {
+      "name": "status",
+      "phase": "sending",
+      "busy": true,
+      "operation": "undo",
+      "value": 40,
+      "confirmed": 40,
+      "previous": 60,
+      "ms": 10050
+    },
+    {
+      "name": "status",
+      "phase": "restored",
+      "busy": false,
+      "operation": "undo",
+      "value": 40,
+      "confirmed": 40,
+      "previous": 60,
+      "ms": 10400
+    },
+    {
+      "name": "status",
+      "phase": "idle",
+      "busy": false,
+      "operation": "undo",
+      "value": 40,
+      "confirmed": 40,
+      "previous": 60,
+      "ms": 14400
+    },
+    {
+      "name": "status",
+      "phase": "sending",
+      "busy": false,
+      "operation": "send",
+      "value": 60,
+      "confirmed": 40,
+      "previous": 40,
+      "ms": 14400
+    },
+    {
+      "name": "status",
+      "phase": "sending",
+      "busy": true,
+      "operation": "send",
+      "value": 60,
+      "confirmed": 40,
+      "previous": 40,
+      "ms": 14600
+    },
+    {
+      "name": "status",
+      "phase": "failed",
+      "busy": false,
+      "operation": "send",
+      "value": 60,
+      "confirmed": 40,
+      "previous": 40,
+      "ms": 18400
+    },
+    {
+      "name": "status",
+      "phase": "sending",
+      "busy": false,
+      "operation": "retry",
+      "value": 60,
+      "confirmed": 40,
+      "previous": 40,
+      "ms": 18400
+    },
+    {
+      "name": "status",
+      "phase": "sending",
+      "busy": true,
+      "operation": "retry",
+      "value": 60,
+      "confirmed": 40,
+      "previous": 40,
+      "ms": 18600
+    },
+    {
+      "name": "status",
+      "phase": "sending",
+      "busy": true,
+      "operation": "retry",
+      "value": 60,
+      "confirmed": 60,
+      "previous": 40,
+      "ms": 18750
+    },
+    {
+      "name": "status",
+      "phase": "confirmed",
+      "busy": false,
+      "operation": "retry",
+      "value": 60,
+      "confirmed": 60,
+      "previous": 40,
+      "ms": 19100
+    },
+    {
+      "name": "status",
+      "phase": "idle",
+      "busy": false,
+      "operation": "retry",
+      "value": 60,
+      "confirmed": 60,
+      "previous": 40,
+      "ms": 27100
+    }
+  ],
+  "paint": [
+    {
+      "glyph": false,
+      "line": "Sending…",
+      "action": "",
+      "readonly": false,
+      "ms": 0
+    },
+    {
+      "glyph": true,
+      "line": "Sending…",
+      "action": "",
+      "readonly": false,
+      "ms": 200
+    },
+    {
+      "glyph": false,
+      "line": "Confirmed 10:41",
+      "action": "Undo",
+      "readonly": false,
+      "ms": 700
+    },
+    {
+      "glyph": false,
+      "line": "Sending…",
+      "action": "",
+      "readonly": false,
+      "ms": 9700
+    },
+    {
+      "glyph": true,
+      "line": "Sending…",
+      "action": "",
+      "readonly": false,
+      "ms": 9900
+    },
+    {
+      "glyph": false,
+      "line": "Restored 10:41",
+      "action": "",
+      "readonly": false,
+      "ms": 10400
+    },
+    {
+      "glyph": false,
+      "line": "",
+      "action": "",
+      "readonly": false,
+      "ms": 14400
+    },
+    {
+      "glyph": false,
+      "line": "Sending…",
+      "action": "",
+      "readonly": false,
+      "ms": 14400
+    },
+    {
+      "glyph": true,
+      "line": "Sending…",
+      "action": "",
+      "readonly": false,
+      "ms": 14600
+    },
+    {
+      "glyph": false,
+      "line": "Couldn't confirm 60%",
+      "action": "Try again",
+      "readonly": false,
+      "ms": 18400
+    },
+    {
+      "glyph": false,
+      "line": "Sending…",
+      "action": "",
+      "readonly": false,
+      "ms": 18400
+    },
+    {
+      "glyph": true,
+      "line": "Sending…",
+      "action": "",
+      "readonly": false,
+      "ms": 18600
+    },
+    {
+      "glyph": false,
+      "line": "Confirmed 10:41",
+      "action": "Undo",
+      "readonly": false,
+      "ms": 19100
+    },
+    {
+      "glyph": false,
+      "line": "",
+      "action": "",
+      "readonly": false,
+      "ms": 27100
+    }
+  ]
+}

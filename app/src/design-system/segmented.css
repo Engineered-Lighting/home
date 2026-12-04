@@ -13,7 +13,7 @@
   --hover-fill: var(--ds-state-virtual-hover-fill); --press-fill: var(--ds-state-virtual-pressed-fill); --disabled-ink: var(--ds-state-virtual-disabled-text); }
 .ds-segmented[data-surface=glass] { background-color: var(--ds-color-surface-glass-background); backdrop-filter: var(--ds-color-surface-glass-backdrop-filter); }
 .ds-segmented[data-surface=menu] { border-color: transparent; background: transparent; }
-.ds-segment-pill {
+.ds-segment-pill,.ds-segment-previous {
   position: absolute; z-index: 0; pointer-events: none; box-sizing: border-box;
   inset-block: var(--ds-elevation-hairline); left: calc(var(--ds-elevation-hairline) + var(--selected) * 100% / var(--count));
   width: calc(100% / var(--count) - var(--ds-space-2)); border-radius: var(--ds-radius-inner);

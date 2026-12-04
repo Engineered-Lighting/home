@@ -180,3 +180,23 @@ test('Level can wake a fixture and undo back to Off; external notes expire and O
     assert.equal(await level.getAttribute('aria-valuetext'),'Offline, last 75%');
   },{name:'slider'});
 });
+test('Board boolean attributes and normal React boolean props operate the same controls',async() => {
+  await withSpecimen(async({page})=>{
+    await page.evaluate(()=>{
+      const el=document.createElement('div'); el.id='prop-contract'; document.body.append(el);
+      const {createElement:h}=React;
+      ReactDOM.flushSync(()=>ReactDOM.createRoot(el).render(h(React.Fragment,null,
+        h(HomeDS.Switch,{checked:'false',disabled:'false',stretch:'false',label:'False switch'}),
+        h(HomeDS.Switch,{checked:'true',disabled:'',stretch:'true',label:'True switch'}),
+        h(HomeDS.Slider,{label:'False slider',disabled:'false',tracking:'false',fill:'false',reducedMotion:'false'}),
+        h(HomeDS.Slider,{label:'True slider',disabled:true,tracking:'true',fill:'',reducedMotion:true}))));
+    });
+    const area=page.locator('#prop-contract'), off=area.getByRole('switch',{name:'False switch'}), on=area.getByRole('switch',{name:'True switch'});
+    assert.equal(await off.isDisabled(),false); assert.equal(await off.getAttribute('aria-checked'),'false');
+    assert.equal(await on.isDisabled(),true); assert.equal(await on.getAttribute('aria-checked'),'true');
+    assert.deepEqual(await area.locator('.ds-switch-label').evaluateAll(es=>es.map(e=>e.dataset.stretch)),['false','true']);
+    assert.equal(await area.getByRole('slider',{name:'False slider'}).isEnabled(),true);
+    assert.equal(await area.getByRole('slider',{name:'True slider'}).isDisabled(),true);
+    assert.deepEqual(await area.locator('.ds-slider').evaluateAll(es=>es.map(e=>[e.dataset.follow,e.dataset.fill,e.dataset.reduced])),[['false','false','false'],['true','true','true']]);
+  },{name:'switch'});
+});

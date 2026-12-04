@@ -37,7 +37,8 @@
       <option value="fixture">Fixture power</option><option value="setting">Saved setting</option>
       <option value="virtual">Modeled power</option><option value="offline">Offline fixture</option>
     </select></label><div data-live data-size={size} className="ds-power-demo" role="group" aria-label="Rear left">
-      <div className="ds-power-row">{!isSetting && <span>Rear left</span>}<Switch ariaLabel="Rear left power"
+      <div className="ds-power-row" onPointerDown={() => host.pause('switch-focus',false)}
+        onKeyDown={() => host.pause('switch-focus',true)}>{!isSetting && <span>Rear left</span>}<Switch ariaLabel="Rear left power"
         label={isSetting ? 'Move while lit' : undefined} stretch={isSetting} tone={virtual ? 'virtual' : 'neutral'} disabled={offline} checked={request} confirmed={confirmed} size={size}
         describedBy={text ? 'rear-left-status' : undefined} state={pending ? (s.busy ? 'sending' : 'asked') : 'rest'}
         onCheckedChange={v => virtual ? setModeled(v) : s.phase === 'failed' && v === s.value ? host.retry() : host.send(v,confirmed)}

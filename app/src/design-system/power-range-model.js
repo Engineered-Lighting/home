@@ -1,12 +1,12 @@
 // Pure view and input rules shared by the single controls and their tests.
 (function (global) {
   const clamp = (n, min, max) => Math.min(max, Math.max(min, n));
-  const bool = value => value === true || value === 'true';
+  const booleanProp = value => value === true || value === 'true' || value === '';
   function switchView(checked, confirmed, state, tone) {
     const waiting = tone !== 'virtual' && (state === 'asked' || state === 'sending');
     return {
-      knob: bool(checked),
-      track: waiting ? (confirmed == null ? !bool(checked) : bool(confirmed)) : bool(checked),
+      knob: booleanProp(checked),
+      track: waiting ? (confirmed == null ? !booleanProp(checked) : booleanProp(confirmed)) : booleanProp(checked),
       busy: waiting && state === 'sending'
     };
   }
@@ -45,7 +45,7 @@
     if (off || (!range.warmth && value === 0)) return 'Off';
     return range.warmth ? value + ' K' : value + '%';
   }
-  const api = {switchView, sliderRange, fraction, fromFraction, snap, keyValue, format};
+  const api = {booleanProp, switchView, sliderRange, fraction, fromFraction, snap, keyValue, format};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   (global.HomeDS ||= {}).powerRangeModel = api;
 })(typeof window === 'undefined' ? globalThis : window);

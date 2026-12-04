@@ -40,13 +40,25 @@
     React.useEffect(() => { setLocal(value); }, [value]);
     return [notify ? value : local, notify || setLocal];
   }
+  function useGroupFocus(items, selected, blocked = false) {
+    const [focused, setFocused] = React.useState(null);
+    const available = items.filter(item => !flag(item.disabled));
+    const tabValue = [focused, selected].find(value => available.some(item => item.value === value)) ?? available[0]?.value;
+    return {
+      tabIndex: value => !blocked && value === tabValue ? 0 : -1,
+      events: {
+        onFocusCapture: e => setFocused(e.target.dataset.value),
+        onBlurCapture: e => { if (!e.currentTarget.contains(e.relatedTarget)) setFocused(null); },
+      },
+    };
+  }
   function preventRepeat(event) {
     if (event.repeat && (event.key === 'Enter' || event.key === ' ')) {
       event.preventDefault();
       event.stopPropagation();
     }
   }
-  DS.controlInputs = { flag, ariaBool, optionsFrom, useChoice, preventRepeat };
+  DS.controlInputs = { flag, ariaBool, optionsFrom, useChoice, useGroupFocus, preventRepeat };
   DS.ControlIcon = ControlIcon;
 
   function buttonMode({ kind = 'secondary', role, surface, size, busy, disabled }) {

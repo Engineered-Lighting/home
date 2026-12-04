@@ -1,125 +1,83 @@
-# Phase 1 · Home design-system foundations
+# Den core controls · Phase 2
 
-[Pull request #467](https://github.com/Engineered-Lighting/home/pull/467) targets `main` from `codex/den-design-system-foundations`. The isolated checkout started at `2a837e341233150744612c38a7961232b5501dc6`.
+[Pull request #468](https://github.com/Engineered-Lighting/home/pull/468) targets [phase-one PR #467](https://github.com/Engineered-Lighting/home/pull/467). The new worktree is `C:\Claude\home-ds-phase2`. The requested local starting name, `feat/design-system-foundations`, points to PR #467’s actual commit `aa04ac569e08a5ee539c1b51e074b3aa9571cd70`. The remote base is `codex/den-design-system-foundations` and the head is `codex/den-design-system-controls`.
 
-Revision 5 supplies **485 namespaced CSS properties**. Base UI 1.9.0 loads on Home’s existing React 18.3.1 runtime. The desktop and phone screenshots matched before and after on both the Controls screen and the connection preferences dialog.
+The seven components send through callbacks. The development host simulates readbacks, explicit failures, timeouts and late replies. The current Home Controls screen and connection preferences dialog produced zero changed pixels in four before/after comparisons.
 
-## What shipped
+## Components and entry points
 
-The canonical JSON was copied from the returned package and matched SHA-256 `21f008cc06dc8ebb97fb247bf92555f7a95d17d67acb8d31261ae55b265ce167`. Generation is deterministic. An intentional stale-sheet test returned exit 1 and preserved the file. The legacy stylesheet stays active on existing screens. The base commit had no uses of the new `--ds-` namespace.
+Run `npm run dev:foundations` and follow **Core controls**, or open `http://127.0.0.1:5181/controls`. Each component also has a focused view under `/controls?only=button`, substituting its filename stem. The two simulation selectors apply to the interactive controls above each state gallery.
 
-The named spike branch and the starting main commit had the same HEAD. The build recipe, vendor files and browser proof were present in the named spike worktree. I copied those artifacts, read the spike report and checked the locked rebuild against its digest. The bundle weighs 315,549 bytes raw, 106,770 bytes with gzip -9, and 90,756 bytes with Brotli 11. Its SHA-256 is `19a96703bb51485d18e683171971148cbc570d38d2cf418521664bef7e663c6d`.
+| Component | Files | React props and responsibility |
+|---|---|---|
+| Button | [JSX](app/src/design-system/button.jsx) · [CSS](app/src/design-system/button.css) · [Specimen](tools/design-system/controls/button.jsx) | kind, role, surface, size, layout, width, inGroup, hang, label, meta, ariaLabel, icon, chevron, iconOnly, href, corners, pressed, expanded, haspopup, shortcut, disabled, focusableWhenDisabled, busy, onPress, behavior, look. Optional busyIndicator lets peer commands share one clock. Hosts can also pass buttonRef, render, id, aria-controls and aria-describedby. |
+| Switch | [JSX](app/src/design-system/switch.jsx) · [CSS](app/src/design-system/switch.css) · [Specimen](tools/design-system/controls/switch.jsx) | checked, confirmed, state, size, tone, label, stretch, ariaLabel, describedBy, onCheckedChange, disabled, id, ref, onFocus, onBlur, onKeyDown. The knob follows the request. The track follows the readback. |
+| Slider | [JSX](app/src/design-system/slider.jsx) · [CSS](app/src/design-system/slider.css) · [Specimen](tools/design-system/controls/slider.jsx) | kind, role, size, power, disabled, state, reducedMotion, label, ariaLabel, min, max, step, value, pending, tracking, width, fill, onValueChange, onValueCommitted, onFocus, onBlur, onAnnounce, describedBy, ref. Brightness and reciprocal-Kelvin Warmth keep separate readbacks. |
+| Segmented | [JSX](app/src/design-system/segmented.jsx) · [CSS](app/src/design-system/segmented.css) · [Specimen](tools/design-system/controls/segmented.jsx) | options, value, onValueChange, ariaLabel, role, size, surface, width, disabled, sending, state, stateOn, reducedMotion. A single sliding pill follows selection. |
+| Choices | [JSX](app/src/design-system/choices.jsx) · [CSS](app/src/design-system/choices.css) · [Specimen](tools/design-system/controls/choices.jsx) | kind, options, value, onValueChange, question, required, line, busyOn, failedValue, undoBusy, retryBusy, lineBusy, failWords, reason, onUndo, onRetry, onHoldChange, disabled, size, state, stateOn, reducedMotion. Checkbox adds label, checked, indeterminate, onCheckedChange and surface. Select uses label, ariaLabel and open. |
+| Text field | [JSX](app/src/design-system/text-field.jsx) · [CSS](app/src/design-system/text-field.css) · [Specimen](tools/design-system/controls/text-field.jsx) | variant, size, value, placeholder, label, state, busy, status, since, error, maxLines, mic, micPressed, commands, idBase, describedBy, fieldName, onValueChange, onSend, onCommit, onMicChange. onSend receives the draft and a stable client message ID for retries. |
+| Status line | [JSX](app/src/design-system/status.jsx) · [CSS](app/src/design-system/status.css) · [Specimen](tools/design-system/controls/status.jsx) | text, tone, glyph, action, actionAria, surface, size, draw, lineId, reducedMotion, onHold, onAction, onEscape, className. The host owns its words, placement, lifetime, focus and announcement. |
 
-Start the developer specimen with `npm run dev:foundations` and open `http://127.0.0.1:5181/`. Its files live under tools, outside the app’s production asset directory. The development entry returned HTTP 200, four unlisted paths returned 404, and production-mode startup was refused.
+Options use labels and stable values. Board import attributes with callbacks use their React camelCase spelling. The React exports are `HomeDS.Button`, `Switch`, `Slider`, `Segmented`, `Choices`, `TextField` and `Status`. Rendering one corresponds to a board’s `mode="one"`. The specimen supplies sheet mode. The required load order, styles and examples are in the [development entry](tools/design-system/controls-page.mjs). [Delivery clock](app/src/design-system/delivery.js) · [range and switch model](app/src/design-system/power-range-model.js) · [shared styles](app/src/design-system/controls.css) · [simulated host](tools/design-system/controls-host.jsx).
+
+The pinned bundle adds Button, Checkbox, Select and Field to the phase-one Base UI exports. A locked rebuild produced SHA-256 `14c3987ee03447e269ee14466f5db5a087b3a15978c9e87332f04696974f8d69`, 360,606 bytes raw and 121,755 bytes gzip. The normal app JSX build now compiles the nested controls and the gateway verifies each control’s source checksum and output path. [Vendor recipe](app/src/vendor/base-ui-1.9.0/README.md) · [build and browser tests](tools/test-precompiled-jsx.mjs) · [change note](changes/unreleased/den-design-system-controls.md).
 
 ## Board comparison
 
-The left pane is the published UiFoundations board. The right pane is the running specimen. Both use the bundled Geist and Geist Mono fonts so the comparison works offline. The board HTML matched the package copy at SHA-256 `66966d925710d96519a6f3a351c6dbe50ac54a15de6c0731715fb0e685ed72af`. Chromium 149.0.7827.55 returned **501 measurements and 0 value differences**. [Every recorded measurement](docs/design-system/phase-1/comparison.json).
+The published boards have a fixed 1440 px canvas containing native desktop and phone examples. The paired images show the board at left and the live specimen at right. For every row below the JSON records selectors, width, property and both values. Measurements cover geometry, spacing, type, color and motion across 772 comparisons. 768 computed strings matched. The full galleries include states below the initial viewport. Open the [offline side-by-side gallery](docs/design-system/phase-2/all-states.html) from the checkout or use the individual PNGs below.
 
-| Subject | Compared values | 1440 px | 390 px |
-|---|---|---|---|
-| Palette | Four text colours and 20 contrast pairs. Eight neutral ladder steps with their alpha, composite and contrast. | [Desktop](docs/design-system/phase-1/comparison-1440-palette.png) | [Phone](docs/design-system/phase-1/comparison-390-palette.png) |
-| Roles | Four role solids, all 48 ladder positions, 21 contrast pairs and the light-only rule. | [Desktop](docs/design-system/phase-1/comparison-1440-roles.png) | [Phone](docs/design-system/phase-1/comparison-390-roles.png) |
-| Type | Family, size, line height, weight and tracking for the nine type/weight examples. | [Desktop](docs/design-system/phase-1/comparison-1440-type.png) | [Phone](docs/design-system/phase-1/comparison-390-type.png) |
-| Spacing | The full spacing scale and the nested 2 px inset. The board omits the zero swatch. The specimen labels it. | [Desktop](docs/design-system/phase-1/comparison-1440-spacing.png) | [Phone](docs/design-system/phase-1/comparison-390-spacing.png) |
-| Radius | Mark 4, inner 6, control 8, container 12 and full 9999 px. | [Desktop](docs/design-system/phase-1/comparison-1440-radius.png) | [Phone](docs/design-system/phase-1/comparison-390-radius.png) |
-| Springs | Five spring durations, 40 progress samples per spring, and three reference curve definitions. | [Desktop](docs/design-system/phase-1/comparison-1440-springs.png) | [Phone](docs/design-system/phase-1/comparison-390-springs.png) |
-| Fades | Four fade durations and easing functions. | [Desktop](docs/design-system/phase-1/comparison-1440-fades.png) | [Phone](docs/design-system/phase-1/comparison-390-fades.png) |
-| Timing | Delays, thresholds and holds, including receipt lifetime. | [Desktop](docs/design-system/phase-1/comparison-1440-timing.png) | [Phone](docs/design-system/phase-1/comparison-390-timing.png) |
-| Recipes | 0 ms press, 120 ms release, 32 px detail push and Back, NumberFlow timing, and a reduced busy pulse from 0.4 to 1 over 1 s each way. | [Desktop](docs/design-system/phase-1/comparison-1440-recipes.png) | [Phone](docs/design-system/phase-1/comparison-390-recipes.png) |
+| Control | Measurements | Different strings | Side-by-side captures | Evidence |
+|---|---:|---:|---|---|
+| Button | 116 | 0 | [Desktop](docs/design-system/phase-2/button-1440.png) · [Phone](docs/design-system/phase-2/button-390.png) | [Values](docs/design-system/phase-2/button-comparison.json) · [Browser trace](docs/design-system/phase-2/button-lifecycle.json) |
+| Switch | 134 | 0 | [Desktop](docs/design-system/phase-2/switch-1440.png) · [Phone](docs/design-system/phase-2/switch-390.png) | [Values](docs/design-system/phase-2/switch-comparison.json) · [Browser trace](docs/design-system/phase-2/switch-lifecycle.json) |
+| Slider | 92 | 2 | [Desktop](docs/design-system/phase-2/slider-1440.png) · [Phone](docs/design-system/phase-2/slider-390.png) | [Values](docs/design-system/phase-2/slider-comparison.json) · [Browser trace](docs/design-system/phase-2/slider-lifecycle.json) |
+| Segmented | 88 | 0 | [Desktop](docs/design-system/phase-2/segmented-1440.png) · [Phone](docs/design-system/phase-2/segmented-390.png) | [Values](docs/design-system/phase-2/segmented-comparison.json) · [Browser trace](docs/design-system/phase-2/segmented-lifecycle.json) |
+| Choices | 120 | 0 | [Desktop](docs/design-system/phase-2/choices-1440.png) · [Phone](docs/design-system/phase-2/choices-390.png) | [Values](docs/design-system/phase-2/choices-comparison.json) · [Browser trace](docs/design-system/phase-2/choices-lifecycle.json) |
+| Text field | 154 | 0 | [Desktop](docs/design-system/phase-2/text-field-1440.png) · [Phone](docs/design-system/phase-2/text-field-390.png) | [Values](docs/design-system/phase-2/text-field-comparison.json) · [Browser trace](docs/design-system/phase-2/text-field-lifecycle.json) |
+| Status line | 68 | 2 | [Desktop](docs/design-system/phase-2/status-1440.png) · [Phone](docs/design-system/phase-2/status-390.png) | [Values](docs/design-system/phase-2/status-comparison.json) · [Browser trace](docs/design-system/phase-2/status-lifecycle.json) |
 
-**Observed layout difference.** In a 390 × 844 touch viewport, the fixed 1,440 px board opens at 0.27083×. The responsive specimen opens at 1×. The section plates show details at native CSS size. Source and specimen use different labels and arrangements for the examples. The values in the measurement file agree. [Initial phone view](docs/design-system/phase-1/comparison-390-overview.png).
+### Differences in the measured values
 
-### Role colours and contrast
+| Control and part | Width (px) | Difference and reason |
+|---|---|---|
+| slider · Requested value cap | 1440, 390 | `background-color` compares `rgb(124, 124, 124)` on the board with `color(srgb 0.486667 0.486667 0.486667)` in the specimen. Both captures yielded the same RGBA pixel, (124, 124, 124, 255). |
+| status · Scan | 1440, 390 | The same black diagonal strokes are serialized in a different order. The scan outline and halo use the foundation token. Both complete CSS values appear in the [measurement table](docs/design-system/phase-2/status-comparison.json). |
 
-Ratios follow the source’s rounded 8-bit composites. Steps 3 and 5 are the background with the role colour in front. The last column uses step 8 as text on the panel.
+## Interaction proof
 
-| Role | Hex | Page | Panel | Raised | Step 3 | Step 5 | Glass over white | Step 8 on panel |
-|---|---|---:|---:|---:|---:|---:|---:|---:|
-| you | #ffb45f | 11.95 | 11.26 | 10.00 | 9.68 | 7.65 | 6.87 | 4.54 |
-| wrong | #ff625f | 7.16 | 6.75 | 6.00 | 6.12 | 5.24 | 4.12 | 3.03 |
-| light | #ffddb0 | — | — | — | — | — | — | — |
-| virtual | #b8d8ff | 14.30 | 13.49 | 11.98 | 11.30 | 8.68 | 8.23 | 5.29 |
+The shared timing tokens are 200 ms before a busy glyph, a 500 ms minimum visible busy period, a 4 s timeout, an 8 s receipt and a 4 s neutral note. Each control’s trace above records its live specimen. Clock-driven tests step across the exact boundaries. Wall-clock measurements below include browser scheduling and rendering. [Clock unit tests](tools/design-system/tests/delivery.test.mjs).
 
-Warm light has no text contrast target. The two unused role cells are owner-change step 12 and warm-light step 11. The original token data preserves those decisions. Red text over white-backed glass measures 4.12:1, below 4.5:1. The documented contrast values and intended roles remain available to the component phases.
+| Live control | First visible busy glyph | First glyph visible for | Simulated timeout |
+|---|---:|---:|---:|
+| button | 209.7 ms | 500.5 ms | 4004.7 ms |
+| segmented | 204.2 ms | 500.4 ms | 4005.3 ms |
+| choices | 208.8 ms | 500 ms | 4001.9 ms |
 
-### Motion
+- Switch updates its track on actual readback, including a superseded request’s successful readback. Its spinner can leave before 500 ms. Group `asked` stays quiet. Ctrl/Cmd+Z returns focus to the switch for Undo and the next activation retries a failure.
+- Slider separates preview, queued requests and confirmed readbacks. Its release or key-up commits once. Undo and Try again return focus to the native range. The restoration note can pause under the pointer. Virtual warmth is unavailable.
+- Choices restarts the full receipt or note window after its last pause clears. Ordinary receipts resume with their remaining time. The page-level shortcut selects the newest eligible receipt, preserves native text Undo, and restores focus to its sender.
+- Text field keeps the draft until acknowledgment, retries unchanged text with the same ID, and retains keyboard focus. Desktop Enter sends. Phone Return inserts a line. The transcript’s simulated brightness command and Clear action supply Undo. Voice input in this fixture toggles local state.
+- Status exposes contextual action names and a single outcome announcement. Its host demonstrates delayed busy, Undo, failed Retry, restored, virtual and offline cases. Keyboard, touch hit areas, reduced motion and Windows forced-colors behavior are exercised in Chromium.
 
-| Token | Duration | Comparison |
-|---|---:|---|
-| spring.control | 279 ms | All 40 curve samples matched. |
-| spring.surface | 515 ms | All 40 curve samples matched. |
-| spring.camera | 882 ms | All 40 curve samples matched. |
-| spring.confirm | 368 ms | All 40 curve samples matched. |
-| spring.reveal | 368 ms | All 40 curve samples matched. |
+## Existing screen parity
 
-The reveal token follows confirm. Timing functions use CSS linear() samples. The JSON also carries the spring coefficients for future components that need to preserve velocity when interrupted. The specimen exercises the 19 individual spring, fade and timing examples in normal and reduced motion. It also checks press/release, push/Back, a local numeric readout and the reduced busy pulse. The board depicts the push, pressed and busy states. The numeric readout and the reduced pulse timing are checked against the written recipes.
+| Screen | 1440 × 900 | 390 × 844 | Changed pixels |
+|---|---|---|---:|
+| Controls | [Before](docs/design-system/phase-2/home-before-controls-1440.png) · [After](docs/design-system/phase-2/home-after-controls-1440.png) | [Before](docs/design-system/phase-2/home-before-controls-390.png) · [After](docs/design-system/phase-2/home-after-controls-390.png) | 0 at each width |
+| Connection preferences | [Before](docs/design-system/phase-2/home-before-preferences-1440.png) · [After](docs/design-system/phase-2/home-after-preferences-1440.png) | [Before](docs/design-system/phase-2/home-before-preferences-390.png) · [After](docs/design-system/phase-2/home-after-preferences-390.png) | 0 at each width |
 
-## Existing app before and after
+Each pair also has identical PNG SHA-256 hashes. The fixture uses the same mocked room, services, fonts and browser on both sides. These four captures establish parity for the states listed. [Per-image hashes and pixel counts](docs/design-system/phase-2/home-parity.json) · [repeatable harness](tools/design-system/compare-home.mjs).
 
-The baseline was extracted with git archive from the untouched starting commit. Playwright loaded the real Home shell and the same authored room and service responses on both revisions, with fresh browser contexts, fixed wall time, and reduced motion. The phone captures here use a 390 px viewport. The comparison decoded each full PNG and compared every RGBA pixel without masks. It also checked the new stylesheet and BaseUI.version on the post-change page. [Runtime and pixel checks](docs/design-system/phase-1/home-parity.json).
+## Test output and reproduction
 
-| Screen | Size | Baseline | Phase 1 | Changed pixels |
-|---|---:|---|---|---:|
-| controls | 1440 × 900 | [Before](docs/design-system/phase-1/home-before-controls-1440.png) | [After](docs/design-system/phase-1/home-after-controls-1440.png) | 0 |
-| controls | 390 × 844 | [Before](docs/design-system/phase-1/home-before-controls-390.png) | [After](docs/design-system/phase-1/home-after-controls-390.png) | 0 |
-| preferences | 1440 × 900 | [Before](docs/design-system/phase-1/home-before-preferences-1440.png) | [After](docs/design-system/phase-1/home-after-preferences-1440.png) | 0 |
-| preferences | 390 × 844 | [Before](docs/design-system/phase-1/home-before-preferences-390.png) | [After](docs/design-system/phase-1/home-after-preferences-390.png) | 0 |
+The new combined controls suite reported `ℹ tests 50 ℹ pass 50 ℹ fail 0 ℹ skipped 0`. The 59 JSX sources compiled and passed the freshness check. All four compiler/loader tests passed. The workstation also ran the 15 existing offline package scripts, the affected browser and contract harnesses, the locked vendor rebuild, the normal JSX build and manifest freshness check, and the change-note gate. The full console output and command list are in [test-results.txt](docs/design-system/phase-2/test-results.txt). The legacy chat UI script records its own live-session skip.
 
-## Local test output
+Run `npm ci` and `npm run test:design-controls`; setting `DS_RECORD=1` writes lifecycle files. To reproduce board comparisons, serve the returned handoff’s render-site as its section 1 describes. Set `DEN_BOARD_URL` to the loopback board origin and `DEN_HANDOFF` to the handoff folder. Run the three [command](tools/design-system/compare-command-controls.mjs), [power and range](tools/design-system/compare-power-range.mjs), and [field and status](tools/design-system/compare-field-status.mjs) comparison scripts with Node, then [capture all gallery states](tools/design-system/capture-control-states.mjs). For app parity, run `node tools/design-system/compare-home.mjs <phase-one-app-src> --phase-2` against a clean export of the recorded base.
 
-| Run | Result |
-|---|---|
-| Token freshness | 485 generated properties match. The negative fixture detected staleness. |
-| Token unit tests | 6 passed, 0 failed. [Assertions](tools/test-design-tokens.mjs) |
-| Base UI build | The pinned build reproduced the committed bundle and license notices byte-for-byte. |
-| Base UI browser proof | 18 checks passed. No page errors, console errors, external requests or WebSocket attempts. |
-| Existing npm suites | All 14 local package-script runs exited 0, including the native-agent contract suites, gateway fixtures and Home 2. |
-| Additional frontend checks | Bootstrap 153 passed, source contracts 8 passed, JSX parser 115 passed. The release-note check found the fragment. |
-| Chromium comparison | 501 measurements matched. Four app captures had zero differing pixels. |
+## Authority, departures and remaining verification
 
-The existing Chat UI script ran its local static checks and reported its live browser-prompt case as skipped. The separate app parity and Base UI checks drove real headless Chromium against local fixtures. Live diagnostics, hardware, deployed hosts and release operations were outside this run. [Command output](docs/design-system/phase-1/test-results.txt).
+The implementation follows the December 4 owner decisions, including D52–D69, then each component spec, then the board. The paired gallery deliberately includes labels and a simulator outside component frames. These are development controls. The screenshot viewer preserves the published board’s native canvas and lets each pane scroll independently.
 
-## File inventory
+On the pinned library, an open `Autocomplete.Input` rendered as a textarea acquires `role="combobox"`. Text field §4.8 allows the fallback used here. A native `Field.Control` textarea owns its active option and announcements, and Base UI Popover handles positioning. The browser exposed a textbox named Message with six options. Manual listening sessions with NVDA and VoiceOver remain open before the composer is adopted on a production screen. [Pinned browser probe](docs/design-system/phase-2/text-field-autocomplete.json).
 
-| File | Purpose |
-|---|---|
-| [app/src/index.html](app/src/index.html) | Loads the namespaced sheet alongside the existing tokens and loads Base UI immediately after React DOM. |
-| [app/src/design-system-tokens.css](app/src/design-system-tokens.css) | Generated custom properties. The stylesheet only declares variables on the root. |
-| [design-system/tokens.json](design-system/tokens.json) | Verbatim revision 5 source, including semantic roles, recipe notes, reference composites and spring coefficients. |
-| [tools/generate-design-tokens.mjs](tools/generate-design-tokens.mjs) | Generates the stylesheet deterministically and checks it for staleness without rewriting it. |
-| [tools/test-design-tokens.mjs](tools/test-design-tokens.mjs) | Tests the source/stylesheet relationship, negative freshness check, colour ratios, motion samples, aliases and units. |
-| [tools/run-touched-harnesses.mjs](tools/run-touched-harnesses.mjs) | Selects the vendor and token tests when the entry, vendor recipe or token files change. |
-| [package.json](package.json) | Adds generate:design-tokens, check:design-tokens, test:design-tokens and dev:foundations. |
-| [changes/unreleased/den-design-system-foundations.md](changes/unreleased/den-design-system-foundations.md) | Records phase one in the desktop change notes. |
-| [app/src/vendor/base-ui-1.9.0/base-ui.min.js](app/src/vendor/base-ui-1.9.0/base-ui.min.js) | Pinned minified IIFE exporting the frozen BaseUI global. |
-| [app/src/vendor/base-ui-1.9.0/LICENSE](app/src/vendor/base-ui-1.9.0/LICENSE) | Upstream Base UI MIT license. |
-| [app/src/vendor/base-ui-1.9.0/THIRD_PARTY_NOTICES.md](app/src/vendor/base-ui-1.9.0/THIRD_PARTY_NOTICES.md) | Notices and licenses for bundled dependencies. |
-| [app/src/vendor/base-ui-1.9.0/README.md](app/src/vendor/base-ui-1.9.0/README.md) | Provenance, digest, build sizes, React load order and overlay integration notes. |
-| [tools/vendor-base-ui/build.mjs](tools/vendor-base-ui/build.mjs) | Builds the subset or compares a fresh build byte-for-byte against the vendor files. |
-| [tools/vendor-base-ui/entry.mjs](tools/vendor-base-ui/entry.mjs) | Enumerates the included primitives and exposes their shared global. |
-| [tools/vendor-base-ui/package.json](tools/vendor-base-ui/package.json) | Pins the recipe dependencies separately from the app. |
-| [tools/vendor-base-ui/package-lock.json](tools/vendor-base-ui/package-lock.json) | Records the resolved recipe dependency tree and integrity digests. |
-| [tools/vendor-base-ui/shims/react.cjs](tools/vendor-base-ui/shims/react.cjs) | Binds the bundle to the existing React global. |
-| [tools/vendor-base-ui/shims/react-dom.cjs](tools/vendor-base-ui/shims/react-dom.cjs) | Binds the bundle to the existing React DOM global. |
-| [tools/vendor-base-ui/shims/react-jsx-runtime.cjs](tools/vendor-base-ui/shims/react-jsx-runtime.cjs) | Provides the JSX runtime over React 18 createElement. |
-| [tools/vendor-base-ui/spike.html](tools/vendor-base-ui/spike.html) | Isolated fixture that exercises focus, Escape, portals, slider input and the pinned primitives. |
-| [tools/test-base-ui-vendor-browser.mjs](tools/test-base-ui-vendor-browser.mjs) | Runs the spike interaction, error and network checks in Chromium. |
-| [tools/design-system/serve-specimen.mjs](tools/design-system/serve-specimen.mjs) | Serves the development specimen and its allowlisted assets on loopback. Production mode refuses startup. |
-| [tools/design-system/specimen/index.html](tools/design-system/specimen/index.html) | Accessible document and section structure for the specimen. |
-| [tools/design-system/specimen/specimen.css](tools/design-system/specimen/specimen.css) | Responsive specimen presentation using generated variables and local fonts. |
-| [tools/design-system/specimen/specimen.js](tools/design-system/specimen/specimen.js) | Draws the token examples and exercises motion and reduced-motion behavior. |
-| [tools/design-system/compare-specimen.mjs](tools/design-system/compare-specimen.mjs) | Compares the served design board, computed CSS and source values, exercises the demonstrations, and records paired screenshots. |
-| [tools/design-system/compare-home.mjs](tools/design-system/compare-home.mjs) | Uses Home’s authored HTTP and WebSocket fixtures to capture the existing app from both revisions and compare decoded pixels. |
-| [REPORT.md](REPORT.md) | Phase handoff and evidence index. |
-| [docs/design-system/phase-1/comparison.json](docs/design-system/phase-1/comparison.json) | Canonical values, browser measurements and differences. |
-| [docs/design-system/phase-1/home-parity.json](docs/design-system/phase-1/home-parity.json) | Image hashes, loaded runtime and per-viewport pixel counts. |
-| [docs/design-system/phase-1/test-results.txt](docs/design-system/phase-1/test-results.txt) | Local test results and reproducible vendor digest. |
-
-The comparison tables link each of the 19 board/specimen plates and each of the eight before-and-after Home screenshots.
-
-## Limits and owner decisions
-
-The design includes interaction rules for interrupted motion, gesture ownership, focus, inert state, confirmations, and release timing. CSS exposes the reusable values. The JSON preserves the behavioral rules for the components that will implement them in later phases. The development specimen demonstrates the timing in isolation.
-
-No unresolved owner decision blocks phase one. The existing owner decisions in the returned design remain the reference for later phases.
+The design package leaves one phase-two preference with the owner. Which slash commands should the default list show? The implementation uses the recommended six commands, `/recap`, `/why`, `/cameras`, `/mute`, `/clear` and `/help`. Hosts may supply another list. The phase does not change deployed command routing.

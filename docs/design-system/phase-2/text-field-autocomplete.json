@@ -1,0 +1,18 @@
+{
+  "package": "@base-ui/react",
+  "version": "1.9.0",
+  "stock": {
+    "element": "textarea",
+    "openRole": "combobox"
+  },
+  "phase2": {
+    "element": "textarea",
+    "explicitRole": null,
+    "accessibleName": "Message",
+    "accessibleRole": "textbox",
+    "options": 6,
+    "positioner": "BaseUI.Popover.Positioner",
+    "activeOption": "/recapWhat happened lately"
+  },
+  "manualScreenReader": "VoiceOver and NVDA listening sessions were not run."
+}

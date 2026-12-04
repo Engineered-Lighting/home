@@ -1,0 +1,183 @@
+{
+  "clock": "Playwright Chromium virtual clock",
+  "checks": [
+    "199/200 ms delayed knob",
+    "350 ms immediate readback, switch bypasses busy hold",
+    "focused receipt held beyond 8 s",
+    "Control+Z restores prior power",
+    "4000 ms note",
+    "4000 ms timeout",
+    "new tap retries",
+    "8000 ms unpaused receipt"
+  ],
+  "trace": [
+    {
+      "name": "switch",
+      "at": 1000,
+      "phase": "sending",
+      "busy": false,
+      "operation": "send",
+      "value": true,
+      "previous": false
+    },
+    {
+      "name": "switch",
+      "at": 1200,
+      "phase": "sending",
+      "busy": true,
+      "operation": "send",
+      "value": true,
+      "previous": false
+    },
+    {
+      "name": "switch",
+      "at": 1350,
+      "phase": "sending",
+      "busy": true,
+      "operation": "send",
+      "value": true,
+      "confirmed": true,
+      "previous": false
+    },
+    {
+      "name": "switch",
+      "at": 1350,
+      "phase": "confirmed",
+      "busy": false,
+      "operation": "send",
+      "value": true,
+      "confirmed": true,
+      "previous": false
+    },
+    {
+      "name": "switch",
+      "at": 9450,
+      "phase": "sending",
+      "busy": false,
+      "operation": "undo",
+      "value": false,
+      "confirmed": true,
+      "previous": true
+    },
+    {
+      "name": "switch",
+      "at": 9650,
+      "phase": "sending",
+      "busy": true,
+      "operation": "undo",
+      "value": false,
+      "confirmed": true,
+      "previous": true
+    },
+    {
+      "name": "switch",
+      "at": 9800,
+      "phase": "sending",
+      "busy": true,
+      "operation": "undo",
+      "value": false,
+      "confirmed": false,
+      "previous": true
+    },
+    {
+      "name": "switch",
+      "at": 9800,
+      "phase": "restored",
+      "busy": false,
+      "operation": "undo",
+      "value": false,
+      "confirmed": false,
+      "previous": true
+    },
+    {
+      "name": "switch",
+      "at": 13800,
+      "phase": "idle",
+      "busy": false,
+      "operation": "undo",
+      "value": false,
+      "confirmed": false,
+      "previous": true
+    },
+    {
+      "name": "switch",
+      "at": 13800,
+      "phase": "sending",
+      "busy": false,
+      "operation": "send",
+      "value": true,
+      "confirmed": false,
+      "previous": false
+    },
+    {
+      "name": "switch",
+      "at": 14000,
+      "phase": "sending",
+      "busy": true,
+      "operation": "send",
+      "value": true,
+      "confirmed": false,
+      "previous": false
+    },
+    {
+      "name": "switch",
+      "at": 17800,
+      "phase": "failed",
+      "busy": false,
+      "operation": "send",
+      "value": true,
+      "confirmed": false,
+      "previous": false
+    },
+    {
+      "name": "switch",
+      "at": 17800,
+      "phase": "sending",
+      "busy": false,
+      "operation": "retry",
+      "value": true,
+      "confirmed": false,
+      "previous": false
+    },
+    {
+      "name": "switch",
+      "at": 18000,
+      "phase": "sending",
+      "busy": true,
+      "operation": "retry",
+      "value": true,
+      "confirmed": false,
+      "previous": false
+    },
+    {
+      "name": "switch",
+      "at": 18150,
+      "phase": "sending",
+      "busy": true,
+      "operation": "retry",
+      "value": true,
+      "confirmed": true,
+      "previous": false
+    },
+    {
+      "name": "switch",
+      "at": 18150,
+      "phase": "confirmed",
+      "busy": false,
+      "operation": "retry",
+      "value": true,
+      "confirmed": true,
+      "previous": false
+    },
+    {
+      "name": "switch",
+      "at": 26150,
+      "phase": "idle",
+      "busy": false,
+      "operation": "retry",
+      "value": true,
+      "confirmed": true,
+      "previous": false
+    }
+  ]
+}

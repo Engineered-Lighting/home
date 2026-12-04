@@ -55,9 +55,14 @@
   appearance:none; position:relative; display:inline-grid; place-items:center; flex:none; width:var(--ds-field-row); height:var(--ds-field-row);
   margin:0; padding:0; border:var(--ds-elevation-hairline) solid transparent; border-radius:var(--ds-radius-control);
   background:transparent; color:var(--ds-color-text-default); cursor:pointer; touch-action:manipulation;
-  transition: background-color var(--ds-motion-fade-quick-duration) ease-out, border-color var(--ds-motion-fade-quick-duration) ease-out,transform var(--ds-motion-spring-control-duration) var(--ds-motion-spring-control-easing);
+  transition: background-color var(--ds-motion-fade-quick-duration) var(--ds-motion-fade-quick-easing),
+    border-color var(--ds-motion-fade-quick-duration) var(--ds-motion-fade-quick-easing),
+    color var(--ds-motion-fade-quick-duration) var(--ds-motion-fade-quick-easing),
+    transform var(--ds-motion-spring-control-duration) var(--ds-motion-spring-control-easing);
 }
 .ds-field-tool svg { display:block; width:var(--ds-icon-sizes-default); height:var(--ds-icon-sizes-default) }
+.ds-field-send .ds-status-glyph,.ds-field-send .ds-status-glyph svg { width:var(--ds-icon-sizes-default); height:var(--ds-icon-sizes-default) }
+.ds-field-tool:active { transition-duration:var(--ds-motion-press-duration),var(--ds-motion-press-duration),var(--ds-motion-press-duration),var(--ds-motion-spring-control-duration) }
 .ds-field-tool[aria-pressed="true"] { border-color:var(--ds-color-line-selected); background:var(--ds-color-fill-active); color:var(--ds-color-text-strong) }
 .ds-field-send { border-color:var(--ds-color-text-strong); background:var(--ds-color-text-strong); color:var(--ds-color-surface-page) }
 .ds-field-tool:focus-visible { outline:var(--ds-state-neutral-focus-visible-outline); outline-offset:calc(-1 * var(--ds-space-2)) }
@@ -106,7 +111,8 @@
   .ds-field-popup { animation:ds-field-enter var(--ds-motion-fade-quick-duration) ease-out both }
 }
 @media(pointer:coarse) {
-  .ds-field-tool::before { content:''; position:absolute; height:max(100%,var(--ds-size-hit-coarse)); top:50%; transform:translateY(-50%); inset-inline:calc(-1 * var(--ds-space-2)); }
+  .ds-field-tool::before { content:''; position:absolute; height:max(100%,var(--ds-size-hit-coarse)); top:50%; transform:translateY(-50%); inset-inline-end:calc(-1 * var(--ds-space-2)); width:max(var(--ds-size-hit-coarse),100%) }
+  .ds-field-send::before { inset-inline-start:calc(-1 * var(--ds-space-2)); inset-inline-end:auto }
   .ds-field-input-wrap::before { content:''; position:absolute; height:max(100%,var(--ds-size-hit-coarse)); inset-inline:0; top:50%; transform:translateY(-50%) }
   .ds-field-input { position:relative }
 }

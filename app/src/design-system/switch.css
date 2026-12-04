@@ -1,0 +1,68 @@
+.ds-switch {
+  --sw-spring: var(--ds-motion-spring-control-duration) var(--ds-motion-spring-control-easing);
+  --sw-fade: var(--ds-motion-fade-quick-duration) var(--ds-motion-fade-quick-easing);
+  --sw-track: var(--ds-color-fill-active);
+  --sw-hover: var(--ds-color-fill-active-hover);
+  --sw-press: var(--ds-color-fill-active-pressed);
+  --sw-on: var(--ds-color-text-default);
+  --sw-on-hover: var(--ds-color-text-strong);
+  --sw-off-disabled: var(--ds-color-fill-track);
+  --sw-disabled-edge: var(--ds-color-line-subtle);
+  --sw-on-disabled: var(--ds-color-text-disabled);
+  appearance: none; position: relative; display: inline-grid; place-items: center; vertical-align: middle;
+  flex: none; box-sizing: border-box; width: var(--ds-size-control-switch-hit-width); height: var(--ds-size-control-switch-hit-height);
+  padding: 0; margin: 0; border: 0; background: transparent; outline: none; cursor: pointer;
+  touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+}
+.ds-switch[data-tone="virtual"] {
+  --sw-track: var(--ds-color-role-virtual-step-3-alpha);
+  --sw-hover: var(--ds-color-role-virtual-step-4-alpha);
+  --sw-press: var(--ds-color-role-virtual-step-5-alpha);
+  --sw-on: var(--ds-color-role-virtual);
+  --sw-on-hover: var(--ds-color-role-virtual-step-10-hex);
+  --sw-off-disabled: var(--ds-color-role-virtual-step-1-alpha);
+  --sw-disabled-edge: var(--ds-color-role-virtual-step-2-alpha);
+  --sw-on-disabled: var(--ds-color-role-virtual-step-8-hex);
+}
+.ds-switch-track { position: relative; display: block; box-sizing: border-box; width: var(--ds-size-control-switch-width); height: var(--ds-size-control-switch-height); border: var(--ds-elevation-hairline) solid transparent; border-radius: var(--ds-radius-full); background-color: var(--sw-track); transition: background-color var(--sw-fade); }
+.ds-switch-knob { position: absolute; display: grid; place-items: center; box-sizing: border-box; top: var(--ds-elevation-hairline); left: var(--ds-elevation-hairline); width: var(--ds-size-control-switch-knob); height: var(--ds-size-control-switch-knob); border-radius: var(--ds-radius-full); color: var(--ds-color-surface-panel); background-color: var(--ds-color-text-muted); transition: transform var(--sw-spring), width var(--sw-spring), background-color var(--sw-fade), color var(--sw-fade); }
+.ds-switch[data-on="true"] .ds-switch-knob { transform: translateX(var(--ds-size-control-switch-travel)); }
+.ds-switch[data-filled="true"] .ds-switch-track { background-color: var(--sw-on); }
+.ds-switch[data-filled="true"] .ds-switch-knob { background-color: var(--ds-color-surface-panel); color: var(--ds-color-text-default); }
+@media (hover: hover) {
+  .ds-switch:not(:disabled):hover, .ds-switch-label:hover .ds-switch:not(:disabled) { --sw-track: var(--sw-hover); --sw-on: var(--sw-on-hover); }
+}
+.ds-switch[data-state="hover"]:not(:disabled) { --sw-track: var(--sw-hover); --sw-on: var(--sw-on-hover); }
+.ds-switch:not(:disabled):is(:active,[data-state="pressed"]), .ds-switch-label:active .ds-switch:not(:disabled) { --sw-track: var(--sw-press); --sw-on: var(--sw-on-hover); }
+.ds-switch:not(:disabled):is(:active,[data-state="pressed"]) .ds-switch-track, .ds-switch-label:active .ds-switch:not(:disabled) .ds-switch-track { transition-duration: var(--ds-motion-press-duration); }
+.ds-switch:not(:disabled):is(:active,[data-state="pressed"]) .ds-switch-knob, .ds-switch-label:active .ds-switch:not(:disabled) .ds-switch-knob { width: var(--ds-size-control-switch-pressed-knob); }
+.ds-switch[data-on="true"]:not(:disabled):is(:active,[data-state="pressed"]) .ds-switch-knob, .ds-switch-label:active .ds-switch[data-on="true"]:not(:disabled) .ds-switch-knob { transform: translateX(calc(var(--ds-size-control-switch-travel) + var(--ds-size-control-switch-knob) - var(--ds-size-control-switch-pressed-knob))); }
+.ds-switch:is(:focus-visible,[data-state="focus"]) .ds-switch-track { outline: var(--ds-color-focus-width) solid var(--ds-color-focus-ring); outline-offset: var(--ds-color-focus-offset); box-shadow: var(--ds-state-neutral-focus-visible-box-shadow); }
+.ds-switch:disabled { cursor: default; }
+.ds-switch:disabled[data-filled="false"] .ds-switch-track { background-color: var(--sw-off-disabled); border-color: var(--sw-disabled-edge); }
+.ds-switch:disabled[data-filled="false"] .ds-switch-knob { background-color: var(--ds-color-text-disabled); }
+.ds-switch:disabled[data-filled="true"] .ds-switch-track { background-color: var(--sw-on-disabled); }
+.ds-switch-busy { display: block; height: var(--ds-icon-sizes-inline); width: var(--ds-icon-sizes-inline); opacity: 0; transition: opacity var(--sw-fade); animation: ds-switch-spin var(--ds-control-busy-turn) linear infinite paused; }
+.ds-switch-busy[data-busy="true"] { opacity: 1; animation-play-state: running; }
+@keyframes ds-switch-spin { to { transform: rotate(1turn); } }
+.ds-switch-label { display: inline-flex; align-items: center; gap: var(--ds-space-8); min-height: var(--ds-size-control-switch-hit-height); color: var(--ds-color-text-default); font: var(--ds-type-weights-medium) var(--ds-type-styles-body-size)/var(--ds-type-styles-body-line-height) var(--ds-type-family-sans); letter-spacing: var(--ds-type-styles-body-tracking); cursor: pointer; }
+.ds-switch-label[data-stretch="true"] { display: flex; width: 100%; justify-content: space-between; font-weight: var(--ds-type-weights-semibold); color: var(--ds-color-text-strong); }
+.ds-switch-label[data-disabled="true"] { color: var(--ds-color-text-disabled); cursor: default; }
+.ds-switch-label[data-size="phone"] { min-height: var(--ds-size-hit-coarse); }
+.ds-switch[data-size="phone"]::before { content: ""; position: absolute; width: var(--ds-size-control-switch-phone-hit-width); height: var(--ds-size-control-switch-phone-hit-height); }
+@media (pointer: coarse) { .ds-switch::before { content: ""; position: absolute; width: var(--ds-size-control-switch-phone-hit-width); height: var(--ds-size-control-switch-phone-hit-height); } }
+@media (prefers-reduced-motion: reduce) {
+  .ds-switch-knob { transition: background-color var(--sw-fade), color var(--sw-fade); }
+  .ds-switch-busy { animation: none; }
+  .ds-switch-busy[data-busy="true"] { animation: ds-switch-pulse var(--ds-motion-reduced-busy-duration) ease-in-out infinite alternate; }
+}
+@keyframes ds-switch-pulse { from { opacity: var(--ds-motion-reduced-busy-from); } to { opacity: var(--ds-motion-reduced-busy-to); } }
+@media (forced-colors: active) {
+  .ds-switch .ds-switch-track { forced-color-adjust: none; border-color: ButtonText; background: Canvas; }
+  .ds-switch .ds-switch-knob { background: ButtonText; color: Canvas; }
+  .ds-switch[data-filled="true"] .ds-switch-track { background: Highlight; }
+  .ds-switch[data-filled="true"] .ds-switch-knob { background: HighlightText; color: Highlight; }
+  .ds-switch:disabled .ds-switch-track { border-color: GrayText; }
+  .ds-switch:disabled[data-filled="false"] .ds-switch-knob, .ds-switch:disabled[data-filled="true"] .ds-switch-track { background: GrayText; }
+  .ds-switch:is(:focus-visible,[data-state="focus"]) .ds-switch-track { outline-color: Highlight; }
+}

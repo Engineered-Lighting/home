@@ -1,0 +1,15 @@
+@font-face { font-family: Geist; src: url('/geist.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: 'Geist Mono'; src: url('/geist-mono.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
+* {box-sizing:border-box}
+body {margin:0;background:var(--ds-color-surface-page);color:var(--ds-color-text-default);font:var(--ds-type-styles-body-size)/var(--ds-type-styles-body-line-height) var(--ds-type-family-sans);color-scheme:dark}
+.ds-controls-page {max-width:1440px;margin:auto;padding:var(--ds-space-32)}
+.ds-controls-page header,.ds-simulation,.ds-controls-page nav {display:flex;flex-wrap:wrap;align-items:center;gap:var(--ds-space-16)}
+.ds-controls-page header {border-bottom:1px solid var(--ds-color-ladder-step-3-over-panel);padding-bottom:var(--ds-space-24)}
+.ds-controls-page header h1 {width:100%;margin:0;font-size:var(--ds-type-styles-title-size)}
+.ds-controls-page header a {color:var(--ds-color-text-muted)}
+.ds-controls-page nav {width:100%}
+.ds-simulation select {min-height:var(--ds-size-control-default-desktop);background:var(--ds-color-surface-panel);color:inherit;font:inherit;border:1px solid var(--ds-color-text-muted);border-radius:var(--ds-radius-control)}
+.ds-spec-section {padding:var(--ds-space-24) 0 var(--ds-space-32);border-bottom:1px solid var(--ds-color-ladder-step-3-over-panel);min-width:0}
+.ds-spec-section h2 {font-size:var(--ds-type-styles-heading-size);margin:0 0 var(--ds-space-16)}
+.ds-spec-section [data-live] {margin-bottom:var(--ds-space-24)}
+@media(max-width: 600px) {.ds-controls-page{padding:var(--ds-space-16)}.ds-simulation select{min-height:var(--ds-size-control-default-phone)}}

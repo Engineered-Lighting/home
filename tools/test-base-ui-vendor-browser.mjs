@@ -17,14 +17,14 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ORIGIN = 'http://base-ui-spike.localhost';
 const PAGE = '/tools/vendor-base-ui/spike.html';
 const BUNDLE = 'app/src/vendor/base-ui-1.9.0/base-ui.min.js';
-const BUNDLE_SHA256 = '19a96703bb51485d18e683171971148cbc570d38d2cf418521664bef7e663c6d';
+const BUNDLE_SHA256 = '14c3987ee03447e269ee14466f5db5a087b3a15978c9e87332f04696974f8d69';
 const REACT = 'app/src/vendor/react-18.3.1/react.production.min.js';
 const REACT_DOM = 'app/src/vendor/react-18.3.1/react-dom.production.min.js';
 const SERVED = new Set([PAGE, '/' + REACT, '/' + REACT_DOM, '/app/src/home-overlay.js', '/' + BUNDLE,
   '/app/src/vendor/babel-7.29.0/babel.min.js']);
 const read = name => fs.readFileSync(path.join(ROOT, name));
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
-const EXPORTS = ['version', 'Slider', 'Switch', 'Toggle', 'ToggleGroup', 'Tabs', 'Drawer', 'Popover', 'Menu', 'Tooltip', 'Toast'];
+const EXPORTS = ['version', 'Slider', 'Switch', 'Toggle', 'ToggleGroup', 'Tabs', 'Drawer', 'Popover', 'Menu', 'Tooltip', 'Toast', 'Button', 'Checkbox', 'Select', 'Field'];
 
 test('vendored Base UI runs on Home React 18 UMD: slider commits once, non-modal tray, focus and Escape', { timeout: 120000 }, async () => {
   const run = path.join(ROOT, '.tmp/base-ui-vendor-browser', 'run-' + Date.now());

@@ -1,0 +1,333 @@
+{
+  "name": "chat-view-390",
+  "reference": "UiChat",
+  "probe": {
+    "width": 390,
+    "props": {
+      "part": "view",
+      "size": "phone",
+      "inset-start": 16,
+      "draft": "Can you dim the rear lights?",
+      "height": 405,
+      "width": 390
+    }
+  },
+  "viewport": {
+    "width": 390,
+    "height": 844
+  },
+  "authoredFiles": {
+    "UiChat.dc.html": "9a1f00ef2c8c6ceebc10941f7c39bb4556959e51ce3e91023d801690acd4e1b2",
+    "UiTextField.dc.html": "a72d73662c1840614fb3f39ee0e3b028ec2773a9c14d4b9f03319c7a320b6f7e"
+  },
+  "crops": {
+    "board": ".ch-cmp",
+    "live": ".ds-den-chat-compose"
+  },
+  "sha256": {
+    "board": "87277793f02f539544a97593d45ccb5496e898a4641ce2ca6aec3f8e99657034",
+    "live": "b9cbbd42b0b81cf3176b9cd3f26bca0941f067f55d0fdc4915167e37b536f68d"
+  },
+  "measurements": [
+    {
+      "label": "composer block",
+      "property": "width",
+      "board": 390,
+      "live": 390,
+      "match": true,
+      "boardSelector": ".ch-cmp",
+      "liveSelector": ".ds-den-chat-compose"
+    },
+    {
+      "label": "composer block",
+      "property": "height",
+      "board": 110,
+      "live": 76,
+      "match": false,
+      "boardSelector": ".ch-cmp",
+      "liveSelector": ".ds-den-chat-compose"
+    },
+    {
+      "label": "composer block",
+      "property": "padding-top",
+      "board": "8px",
+      "live": "8px",
+      "match": true,
+      "boardSelector": ".ch-cmp",
+      "liveSelector": ".ds-den-chat-compose"
+    },
+    {
+      "label": "composer block",
+      "property": "padding-left",
+      "board": "16px",
+      "live": "16px",
+      "match": true,
+      "boardSelector": ".ch-cmp",
+      "liveSelector": ".ds-den-chat-compose"
+    },
+    {
+      "label": "composer block",
+      "property": "padding-right",
+      "board": "16px",
+      "live": "16px",
+      "match": true,
+      "boardSelector": ".ch-cmp",
+      "liveSelector": ".ds-den-chat-compose"
+    },
+    {
+      "label": "composer block",
+      "property": "padding-bottom",
+      "board": "50px",
+      "live": "16px",
+      "match": false,
+      "boardSelector": ".ch-cmp",
+      "liveSelector": ".ds-den-chat-compose"
+    },
+    {
+      "label": "writing box",
+      "property": "width",
+      "board": 358,
+      "live": 358,
+      "match": true,
+      "boardSelector": ".tf-box",
+      "liveSelector": ".ds-den-chat-compose .ds-field-box"
+    },
+    {
+      "label": "writing box",
+      "property": "height",
+      "board": 52,
+      "live": 52,
+      "match": true,
+      "boardSelector": ".tf-box",
+      "liveSelector": ".ds-den-chat-compose .ds-field-box"
+    },
+    {
+      "label": "writing box",
+      "property": "border-radius",
+      "board": "12px",
+      "live": "12px",
+      "match": true,
+      "boardSelector": ".tf-box",
+      "liveSelector": ".ds-den-chat-compose .ds-field-box"
+    },
+    {
+      "label": "writing box",
+      "property": "border-width",
+      "board": "1px",
+      "live": "1px",
+      "match": true,
+      "boardSelector": ".tf-box",
+      "liveSelector": ".ds-den-chat-compose .ds-field-box"
+    },
+    {
+      "label": "writing box",
+      "property": "border-color",
+      "board": "rgba(255, 255, 255, 0.45)",
+      "live": "rgba(255, 255, 255, 0.45)",
+      "match": true,
+      "boardSelector": ".tf-box",
+      "liveSelector": ".ds-den-chat-compose .ds-field-box"
+    },
+    {
+      "label": "writing box",
+      "property": "background-color",
+      "board": "rgba(255, 255, 255, 0.03)",
+      "live": "rgba(255, 255, 255, 0.03)",
+      "match": true,
+      "boardSelector": ".tf-box",
+      "liveSelector": ".ds-den-chat-compose .ds-field-box"
+    },
+    {
+      "label": "writing box",
+      "property": "gap",
+      "board": "4px",
+      "live": "4px",
+      "match": true,
+      "boardSelector": ".tf-box",
+      "liveSelector": ".ds-den-chat-compose .ds-field-box"
+    },
+    {
+      "label": "draft",
+      "property": "width",
+      "board": 254,
+      "live": 254,
+      "match": true,
+      "boardSelector": ".tf-in",
+      "liveSelector": ".ds-den-chat-compose textarea"
+    },
+    {
+      "label": "draft",
+      "property": "height",
+      "board": 44,
+      "live": 44,
+      "match": true,
+      "boardSelector": ".tf-in",
+      "liveSelector": ".ds-den-chat-compose textarea"
+    },
+    {
+      "label": "draft",
+      "property": "font-size",
+      "board": "13px",
+      "live": "13px",
+      "match": true,
+      "boardSelector": ".tf-in",
+      "liveSelector": ".ds-den-chat-compose textarea"
+    },
+    {
+      "label": "draft",
+      "property": "line-height",
+      "board": "18px",
+      "live": "18px",
+      "match": true,
+      "boardSelector": ".tf-in",
+      "liveSelector": ".ds-den-chat-compose textarea"
+    },
+    {
+      "label": "draft",
+      "property": "letter-spacing",
+      "board": "-0.065px",
+      "live": "-0.065px",
+      "match": true,
+      "boardSelector": ".tf-in",
+      "liveSelector": ".ds-den-chat-compose textarea"
+    },
+    {
+      "label": "draft",
+      "property": "font-weight",
+      "board": "400",
+      "live": "400",
+      "match": true,
+      "boardSelector": ".tf-in",
+      "liveSelector": ".ds-den-chat-compose textarea"
+    },
+    {
+      "label": "draft",
+      "property": "color",
+      "board": "rgb(237, 237, 237)",
+      "live": "rgb(237, 237, 237)",
+      "match": true,
+      "boardSelector": ".tf-in",
+      "liveSelector": ".ds-den-chat-compose textarea"
+    },
+    {
+      "label": "draft",
+      "property": "padding-left",
+      "board": "12px",
+      "live": "12px",
+      "match": true,
+      "boardSelector": ".tf-in",
+      "liveSelector": ".ds-den-chat-compose textarea"
+    },
+    {
+      "label": "draft",
+      "property": "padding-top",
+      "board": "13px",
+      "live": "13px",
+      "match": true,
+      "boardSelector": ".tf-in",
+      "liveSelector": ".ds-den-chat-compose textarea"
+    },
+    {
+      "label": "voice",
+      "property": "width",
+      "board": 44,
+      "live": 44,
+      "match": true,
+      "boardSelector": ".tf-btn[aria-label=\"Voice input\"]",
+      "liveSelector": ".ds-den-chat-compose .ds-field-tool:not(.ds-field-send)"
+    },
+    {
+      "label": "voice",
+      "property": "height",
+      "board": 44,
+      "live": 44,
+      "match": true,
+      "boardSelector": ".tf-btn[aria-label=\"Voice input\"]",
+      "liveSelector": ".ds-den-chat-compose .ds-field-tool:not(.ds-field-send)"
+    },
+    {
+      "label": "voice",
+      "property": "color",
+      "board": "rgb(237, 237, 237)",
+      "live": "rgb(128, 128, 128)",
+      "match": false,
+      "boardSelector": ".tf-btn[aria-label=\"Voice input\"]",
+      "liveSelector": ".ds-den-chat-compose .ds-field-tool:not(.ds-field-send)"
+    },
+    {
+      "label": "send",
+      "property": "width",
+      "board": 44,
+      "live": 44,
+      "match": true,
+      "boardSelector": ".tf-btn[aria-label=\"Send message\"]",
+      "liveSelector": ".ds-den-chat-compose .ds-field-send"
+    },
+    {
+      "label": "send",
+      "property": "height",
+      "board": 44,
+      "live": 44,
+      "match": true,
+      "boardSelector": ".tf-btn[aria-label=\"Send message\"]",
+      "liveSelector": ".ds-den-chat-compose .ds-field-send"
+    },
+    {
+      "label": "send",
+      "property": "color",
+      "board": "rgb(0, 0, 0)",
+      "live": "rgb(0, 0, 0)",
+      "match": true,
+      "boardSelector": ".tf-btn[aria-label=\"Send message\"]",
+      "liveSelector": ".ds-den-chat-compose .ds-field-send"
+    }
+  ],
+  "differences": [
+    {
+      "label": "composer block",
+      "property": "height",
+      "board": 110,
+      "live": 76,
+      "match": false,
+      "boardSelector": ".ch-cmp",
+      "liveSelector": ".ds-den-chat-compose"
+    },
+    {
+      "label": "composer block",
+      "property": "padding-bottom",
+      "board": "50px",
+      "live": "16px",
+      "match": false,
+      "boardSelector": ".ch-cmp",
+      "liveSelector": ".ds-den-chat-compose"
+    },
+    {
+      "label": "voice",
+      "property": "color",
+      "board": "rgb(237, 237, 237)",
+      "live": "rgb(128, 128, 128)",
+      "match": false,
+      "boardSelector": ".tf-btn[aria-label=\"Voice input\"]",
+      "liveSelector": ".ds-den-chat-compose .ds-field-tool:not(.ds-field-send)"
+    }
+  ],
+  "pixels": {
+    "boardSize": [
+      390,
+      110
+    ],
+    "liveSize": [
+      390,
+      76
+    ],
+    "changedPixels": 14293,
+    "comparedPixels": 42900,
+    "changedBounds": {
+      "left": 0,
+      "top": 27,
+      "right": 389,
+      "bottom": 109
+    },
+    "samples": []
+  }
+}

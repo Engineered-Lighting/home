@@ -193,8 +193,8 @@ assert("apartment debug API can open a controllable card for button audits", APT
 process.stdout.write("\nhome_light_state_query_contract_test\n");
 assert("home app detects direct light-state questions", APP.includes("function isDirectLightStateQuestion") && APP.includes("which|what|list|show|tell|are|currently"));
 assert("home app answers light-state questions from fresh HA get_states", APP.includes("const answerDirectLightStateQuestion") && APP.includes('client.call({ type: "get_states" })'));
-assert("direct light-state answer runs before external/local router", APP.indexOf("await answerDirectLightStateQuestion(text)") > 0
-  && APP.indexOf("await answerDirectLightStateQuestion(text)") < APP.indexOf('let route = "local"'));
+const directAnswer=APP.indexOf("await answerDirectLightStateQuestion(text,scoped)");
+assert("direct light-state answer runs before external/local router", directAnswer > 0 && directAnswer < APP.indexOf('let route = "local"'));
 assert("direct light-state answer includes apartment switch-backed lamps", APP.includes("apartmentSwitchIds") && APP.includes("Lights and switch-backed lamps"));
 
 process.stdout.write("\napartment_calibrated_projection_contract_test\n");

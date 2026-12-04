@@ -15,16 +15,26 @@
   let pending = null, busy = false, focus = null, generation = 0, active = null;
   const observations = new Map();
   let authorityTag = null;
+  let authorityCheck=0,completedCheck=0;
+  const authorityListeners=new Set();
+  function publishAuthority(tag) {
+    if(authorityTag===tag)return;
+    authorityTag=tag;for(const listener of authorityListeners)listener(tag);
+  }
   async function validateAuthority(onLoss) {
     if (!root.HG_WEB_MODE) return true;
+    const check=++authorityCheck;
     try {
       const response=await root.fetch('/auth/status',{credentials:'same-origin',redirect:'error',cache:'no-store',signal:AbortSignal.timeout(5000)});
       const value=await response.json();
+      if(check<completedCheck)return false;
+      completedCheck=check;
       if(!response.ok || value.authenticated!==true || !/^[a-f0-9]{64}$/.test(value.authorityTag)) throw new Error('unauthorized');
-      if(authorityTag && authorityTag!==value.authorityTag) {reset({privateData:true});onLoss?.();authorityTag=value.authorityTag;return false;}
-      authorityTag=value.authorityTag;
+      if(authorityTag && authorityTag!==value.authorityTag) {reset({privateData:true});publishAuthority(value.authorityTag);onLoss?.();return false;}
+      publishAuthority(value.authorityTag);
       return true;
-    } catch {reset({privateData:true});authorityTag=null;onLoss?.();return false;}
+    } catch {if(check<completedCheck)return false;
+      completedCheck=check;reset({privateData:true});publishAuthority(null);onLoss?.();return false;}
   }
   function reset({privateData = false} = {}) {
     generation++; pending = null; focus = null; active?.abort();
@@ -64,7 +74,7 @@
     return {error: site === 'victoria' ? 'Victoria currently has one connected camera: the den.' :
       'Which camera did you mean? Victoria: den. LA: living room, kitchen, dining room, workshop, or driveway.'};
   }
-  function resolve(text) {
+  function resolve(text,viewSite) {
     const s = normalize(text);
     const prefix = /^(?:(?:can|could|would) you )?(?:please )?(?:show(?: me)?|look at|take a look at|check(?: on)?|describe|what (?:do|can) you see(?: in| at)?|what(?:'s|s| is) (?:going on|happening)(?: in| at)?|is (?:anyone|anybody|someone) (?:in|at))\s+(.+)$/;
     const match = prefix.exec(s);
@@ -80,7 +90,7 @@
     if (!/\b(victoria|los angeles|la|echo|homes?|houses?|den|living|kitchen|dining|workshop|office|driveway|outside|camera)\b/.test(subject)) return null;
     const parts = subject.split(/\s+(?:and|&)\s+/);
     if (parts.length > 2) return {error:'Please check at most one camera per home in a request.'};
-    const values = parts.map(part=>target(part));
+    const values = parts.map(part=>target(part,viewSite));
     if (values.some(v=>v.error)) return values.find(v=>v.error);
     if (values.some(v=>v.clarify)) {
       if(values.some(v=>v.targets?.some(t=>t.siteId==='victoria'))) return {clarify:'both_room'};
@@ -306,7 +316,7 @@
     const originalOptions = options;
     options = {...options,addEvent:event=>originalOptions.addEvent({...event,turnId,turnKey:turnId,privateCameraContext:true})};
     const s = normalize(text);
-    let plan = resolve(text), inferred = null;
+    let plan = resolve(text,options.viewSite), inferred = null;
     if(plan?.clarify==='home') {
       ({plan, home:inferred} = await defaultHome(text, plan, originalOptions));
       if(originalOptions.isCurrent?.()===false) return true;
@@ -314,7 +324,7 @@
     const refresh = /^(?:look(?: there)? again|check(?: there)? again|refresh(?: (?:it|that|the view))?|look at (?:it|that|there))$/.test(s);
     const recall = /^(?:what did you see(?: there)?|what (?:was|is) in (?:that|the) (?:image|picture)|describe (?:it|that|the image))$/.test(s);
     const detail = /^(?:what (?:colou?r|size|kind|type)|how many|is (?:the|that)|are (?:the|those)|can you (?:see|tell))\b/.test(s);
-    if (!plan && /^what about\s+/.test(s) && /\b(victoria|los angeles|la|echo|den|kitchen|living|dining|workshop|driveway)\b/.test(s)) plan=target(s.replace(/^what about\s+/,''));
+    if (!plan && /^what about\s+/.test(s) && /\b(victoria|los angeles|la|echo|den|kitchen|living|dining|workshop|driveway)\b/.test(s)) plan=target(s.replace(/^what about\s+/,''),options.viewSite);
     if (!plan && refresh) plan=focus ? {targets:[focus]} : {clarify:'home'};
     if (!plan && (recall || (detail && observations.size))) {
       pending=null;
@@ -380,5 +390,6 @@
     } finally {busy=false;active=null;}
     return true;
   }
-  root.HomeCameraQuery = Object.freeze({ matches, resolve, answer, run, reset, retainImages, validateAuthority });
+  root.HomeCameraQuery = Object.freeze({ matches, resolve, answer, run, reset, retainImages, validateAuthority,
+    readAuthority:()=>authorityTag, subscribeAuthority(listener){authorityListeners.add(listener);return ()=>authorityListeners.delete(listener);} });
 })(window);

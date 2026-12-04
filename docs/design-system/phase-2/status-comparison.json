@@ -1,0 +1,716 @@
+{
+  "name": "status",
+  "board": "UiStatus.dc.html",
+  "notes": [
+    "The scan words use the phase 1 black.outline token. Its eight opaque black strokes and five halo layers are the same as the board. The two negative-X diagonal terms appear in a different order."
+  ],
+  "measurements": [
+    {
+      "width": 1440,
+      "label": "Receipt",
+      "property": "height",
+      "board": "16px",
+      "specimen": "16px",
+      "match": true,
+      "boardSelector": ".st-line:has(.st-t.st-ig)",
+      "specimenSelector": "[data-states] [aria-label=\"Brightness and Warmth\"] .ds-status:has([data-action=\"undo\"])"
+    },
+    {
+      "width": 1440,
+      "label": "Receipt",
+      "property": "column-gap",
+      "board": "4px",
+      "specimen": "4px",
+      "match": true,
+      "boardSelector": ".st-line:has(.st-t.st-ig)",
+      "specimenSelector": "[data-states] [aria-label=\"Brightness and Warmth\"] .ds-status:has([data-action=\"undo\"])"
+    },
+    {
+      "width": 1440,
+      "label": "Receipt",
+      "property": "color",
+      "board": "rgb(255, 180, 95)",
+      "specimen": "rgb(255, 180, 95)",
+      "match": true,
+      "boardSelector": ".st-line:has(.st-t.st-ig)",
+      "specimenSelector": "[data-states] [aria-label=\"Brightness and Warmth\"] .ds-status:has([data-action=\"undo\"])"
+    },
+    {
+      "width": 1440,
+      "label": "Receipt",
+      "property": "font-size",
+      "board": "12px",
+      "specimen": "12px",
+      "match": true,
+      "boardSelector": ".st-line:has(.st-t.st-ig)",
+      "specimenSelector": "[data-states] [aria-label=\"Brightness and Warmth\"] .ds-status:has([data-action=\"undo\"])"
+    },
+    {
+      "width": 1440,
+      "label": "Receipt",
+      "property": "font-weight",
+      "board": "400",
+      "specimen": "400",
+      "match": true,
+      "boardSelector": ".st-line:has(.st-t.st-ig)",
+      "specimenSelector": "[data-states] [aria-label=\"Brightness and Warmth\"] .ds-status:has([data-action=\"undo\"])"
+    },
+    {
+      "width": 1440,
+      "label": "Receipt",
+      "property": "line-height",
+      "board": "16px",
+      "specimen": "16px",
+      "match": true,
+      "boardSelector": ".st-line:has(.st-t.st-ig)",
+      "specimenSelector": "[data-states] [aria-label=\"Brightness and Warmth\"] .ds-status:has([data-action=\"undo\"])"
+    },
+    {
+      "width": 1440,
+      "label": "Receipt",
+      "property": "letter-spacing",
+      "board": "normal",
+      "specimen": "normal",
+      "match": true,
+      "boardSelector": ".st-line:has(.st-t.st-ig)",
+      "specimenSelector": "[data-states] [aria-label=\"Brightness and Warmth\"] .ds-status:has([data-action=\"undo\"])"
+    },
+    {
+      "width": 1440,
+      "label": "Receipt",
+      "property": "font-variant-numeric",
+      "board": "tabular-nums",
+      "specimen": "tabular-nums",
+      "match": true,
+      "boardSelector": ".st-line:has(.st-t.st-ig)",
+      "specimenSelector": "[data-states] [aria-label=\"Brightness and Warmth\"] .ds-status:has([data-action=\"undo\"])"
+    },
+    {
+      "width": 1440,
+      "label": "Glyph slot",
+      "property": "width",
+      "board": "12px",
+      "specimen": "12px",
+      "match": true,
+      "boardSelector": ".st-g",
+      "specimenSelector": "[data-states] [aria-label=\"Brightness and Warmth\"] .ds-status:has([data-action=\"undo\"]) .ds-status-slot"
+    },
+    {
+      "width": 1440,
+      "label": "Glyph slot",
+      "property": "height",
+      "board": "12px",
+      "specimen": "12px",
+      "match": true,
+      "boardSelector": ".st-g",
+      "specimenSelector": "[data-states] [aria-label=\"Brightness and Warmth\"] .ds-status:has([data-action=\"undo\"]) .ds-status-slot"
+    },
+    {
+      "width": 1440,
+      "label": "Check",
+      "property": "width",
+      "board": "12px",
+      "specimen": "12px",
+      "match": true,
+      "boardSelector": ".st-g svg",
+      "specimenSelector": "[data-states] [aria-label=\"Brightness and Warmth\"] .ds-status:has([data-action=\"undo\"]) .ds-status-glyph svg"
+    },
+    {
+      "width": 1440,
+      "label": "Check",
+      "property": "height",
+      "board": "12px",
+      "specimen": "12px",
+      "match": true,
+      "boardSelector": ".st-g svg",
+      "specimenSelector": "[data-states] [aria-label=\"Brightness and Warmth\"] .ds-status:has([data-action=\"undo\"]) .ds-status-glyph svg"
+    },
+    {
+      "width": 1440,
+      "label": "Check",
+      "property": "stroke-width",
+      "board": "1.5px",
+      "specimen": "1.5px",
+      "match": true,
+      "boardSelector": ".st-g svg",
+      "specimenSelector": "[data-states] [aria-label=\"Brightness and Warmth\"] .ds-status:has([data-action=\"undo\"]) .ds-status-glyph svg"
+    },
+    {
+      "width": 1440,
+      "label": "Action",
+      "property": "height",
+      "board": "24px",
+      "specimen": "24px",
+      "match": true,
+      "boardSelector": ".st-t.st-ig:not(.st-p)",
+      "specimenSelector": "[data-states] [aria-label=\"Brightness and Warmth\"] .ds-status:has([data-action=\"undo\"]) .ds-status-action"
+    },
+    {
+      "width": 1440,
+      "label": "Action",
+      "property": "color",
+      "board": "rgb(237, 237, 237)",
+      "specimen": "rgb(237, 237, 237)",
+      "match": true,
+      "boardSelector": ".st-t.st-ig:not(.st-p)",
+      "specimenSelector": "[data-states] [aria-label=\"Brightness and Warmth\"] .ds-status:has([data-action=\"undo\"]) .ds-status-action"
+    },
+    {
+      "width": 1440,
+      "label": "Action",
+      "property": "font-size",
+      "board": "12px",
+      "specimen": "12px",
+      "match": true,
+      "boardSelector": ".st-t.st-ig:not(.st-p)",
+      "specimenSelector": "[data-states] [aria-label=\"Brightness and Warmth\"] .ds-status:has([data-action=\"undo\"]) .ds-status-action"
+    },
+    {
+      "width": 1440,
+      "label": "Action",
+      "property": "font-weight",
+      "board": "500",
+      "specimen": "500",
+      "match": true,
+      "boardSelector": ".st-t.st-ig:not(.st-p)",
+      "specimenSelector": "[data-states] [aria-label=\"Brightness and Warmth\"] .ds-status:has([data-action=\"undo\"]) .ds-status-action"
+    },
+    {
+      "width": 1440,
+      "label": "Action",
+      "property": "line-height",
+      "board": "16px",
+      "specimen": "16px",
+      "match": true,
+      "boardSelector": ".st-t.st-ig:not(.st-p)",
+      "specimenSelector": "[data-states] [aria-label=\"Brightness and Warmth\"] .ds-status:has([data-action=\"undo\"]) .ds-status-action"
+    },
+    {
+      "width": 1440,
+      "label": "Action",
+      "property": "margin-left",
+      "board": "4px",
+      "specimen": "4px",
+      "match": true,
+      "boardSelector": ".st-t.st-ig:not(.st-p)",
+      "specimenSelector": "[data-states] [aria-label=\"Brightness and Warmth\"] .ds-status:has([data-action=\"undo\"]) .ds-status-action"
+    },
+    {
+      "width": 1440,
+      "label": "Action",
+      "property": "border-radius",
+      "board": "4px",
+      "specimen": "4px",
+      "match": true,
+      "boardSelector": ".st-t.st-ig:not(.st-p)",
+      "specimenSelector": "[data-states] [aria-label=\"Brightness and Warmth\"] .ds-status:has([data-action=\"undo\"]) .ds-status-action"
+    },
+    {
+      "width": 1440,
+      "label": "Action",
+      "property": "transition-duration",
+      "board": "0.12s",
+      "specimen": "0.12s",
+      "match": true,
+      "boardSelector": ".st-t.st-ig:not(.st-p)",
+      "specimenSelector": "[data-states] [aria-label=\"Brightness and Warmth\"] .ds-status:has([data-action=\"undo\"]) .ds-status-action"
+    },
+    {
+      "width": 1440,
+      "label": "Undo underline",
+      "property": "text-decoration-color",
+      "board": "rgba(255, 255, 255, 0.45)",
+      "specimen": "rgba(255, 255, 255, 0.45)",
+      "match": true,
+      "boardSelector": ".st-t.st-ig .st-tx",
+      "specimenSelector": "[data-states] [aria-label=\"Brightness and Warmth\"] .ds-status:has([data-action=\"undo\"]) .ds-status-action"
+    },
+    {
+      "width": 1440,
+      "label": "Undo underline",
+      "property": "text-underline-offset",
+      "board": "3px",
+      "specimen": "3px",
+      "match": true,
+      "boardSelector": ".st-t.st-ig .st-tx",
+      "specimenSelector": "[data-states] [aria-label=\"Brightness and Warmth\"] .ds-status:has([data-action=\"undo\"]) .ds-status-action"
+    },
+    {
+      "width": 1440,
+      "label": "Failure",
+      "property": "color",
+      "board": "rgb(255, 98, 95)",
+      "specimen": "rgb(255, 98, 95)",
+      "match": true,
+      "boardSelector": ".st-line:has(.st-t.st-ir) .st-w",
+      "specimenSelector": "[data-states] .ds-status[data-tone=\"wrong\"] .ds-status-words"
+    },
+    {
+      "width": 1440,
+      "label": "Try again",
+      "property": "color",
+      "board": "rgb(255, 98, 95)",
+      "specimen": "rgb(255, 98, 95)",
+      "match": true,
+      "boardSelector": ".st-t.st-ir .st-tx",
+      "specimenSelector": "[data-states] .ds-status-action[data-action=\"retry\"]"
+    },
+    {
+      "width": 1440,
+      "label": "Try again",
+      "property": "text-decoration-color",
+      "board": "rgba(255, 98, 95, 0.45)",
+      "specimen": "rgba(255, 98, 95, 0.45)",
+      "match": true,
+      "boardSelector": ".st-t.st-ir .st-tx",
+      "specimenSelector": "[data-states] .ds-status-action[data-action=\"retry\"]"
+    },
+    {
+      "width": 1440,
+      "label": "Try again",
+      "property": "text-underline-offset",
+      "board": "3px",
+      "specimen": "3px",
+      "match": true,
+      "boardSelector": ".st-t.st-ir .st-tx",
+      "specimenSelector": "[data-states] .ds-status-action[data-action=\"retry\"]"
+    },
+    {
+      "width": 1440,
+      "label": "Stale",
+      "property": "color",
+      "board": "rgb(161, 161, 161)",
+      "specimen": "rgb(161, 161, 161)",
+      "match": true,
+      "boardSelector": ".st-line:has-text(\"Updated 12 min ago\") .st-w",
+      "specimenSelector": "[data-states] .ds-status[data-tone=\"muted\"] .ds-status-words"
+    },
+    {
+      "width": 1440,
+      "label": "Scan",
+      "property": "text-shadow",
+      "board": "rgb(0, 0, 0) 1px 0px 0px, rgb(0, 0, 0) -1px 0px 0px, rgb(0, 0, 0) 0px 1px 0px, rgb(0, 0, 0) 0px -1px 0px, rgb(0, 0, 0) 1px 1px 0px, rgb(0, 0, 0) -1px -1px 0px, rgb(0, 0, 0) 1px -1px 0px, rgb(0, 0, 0) -1px 1px 0px, rgb(0, 0, 0) 0px 0px 1px, rgb(0, 0, 0) 0px 0px 2px, rgb(0, 0, 0) 0px 0px 4px, rgba(0, 0, 0, 0.6) 0px 0px 8px, rgba(0, 0, 0, 0.45) 0px 0px 16px",
+      "specimen": "rgb(0, 0, 0) 1px 0px 0px, rgb(0, 0, 0) -1px 0px 0px, rgb(0, 0, 0) 0px 1px 0px, rgb(0, 0, 0) 0px -1px 0px, rgb(0, 0, 0) 1px 1px 0px, rgb(0, 0, 0) -1px 1px 0px, rgb(0, 0, 0) 1px -1px 0px, rgb(0, 0, 0) -1px -1px 0px, rgb(0, 0, 0) 0px 0px 1px, rgb(0, 0, 0) 0px 0px 2px, rgb(0, 0, 0) 0px 0px 4px, rgba(0, 0, 0, 0.6) 0px 0px 8px, rgba(0, 0, 0, 0.45) 0px 0px 16px",
+      "match": false,
+      "boardSelector": ".st-line.st-scan .st-w",
+      "specimenSelector": "[data-states] .ds-status[data-surface=\"scan\"] .ds-status-words"
+    },
+    {
+      "width": 1440,
+      "label": "Scan glyph",
+      "property": "filter",
+      "board": "drop-shadow(rgb(0, 0, 0) 0px 0px 2px)",
+      "specimen": "drop-shadow(rgb(0, 0, 0) 0px 0px 2px)",
+      "match": true,
+      "boardSelector": ".st-line.st-scan .st-g svg",
+      "specimenSelector": "[data-states] .ds-status[data-surface=\"scan\"] .ds-status-glyph .ds-control-icon:not(.ds-status-understroke)"
+    },
+    {
+      "width": 1440,
+      "label": "Busy glyph",
+      "property": "width",
+      "board": "12px",
+      "specimen": "12px",
+      "match": true,
+      "boardSelector": ".st-g svg.st-sp:not(.is-static)",
+      "specimenSelector": "[data-states] .ds-status-glyph[data-glyph=busy] svg"
+    },
+    {
+      "width": 1440,
+      "label": "Busy glyph",
+      "property": "height",
+      "board": "12px",
+      "specimen": "12px",
+      "match": true,
+      "boardSelector": ".st-g svg.st-sp:not(.is-static)",
+      "specimenSelector": "[data-states] .ds-status-glyph[data-glyph=busy] svg"
+    },
+    {
+      "width": 1440,
+      "label": "Busy glyph",
+      "property": "animation-duration",
+      "board": "0.8s",
+      "specimen": "0.8s",
+      "match": true,
+      "boardSelector": ".st-g svg.st-sp:not(.is-static)",
+      "specimenSelector": "[data-states] .ds-status-glyph[data-glyph=busy] svg"
+    },
+    {
+      "width": 1440,
+      "label": "Busy glyph",
+      "property": "animation-timing-function",
+      "board": "linear",
+      "specimen": "linear",
+      "match": true,
+      "boardSelector": ".st-g svg.st-sp:not(.is-static)",
+      "specimenSelector": "[data-states] .ds-status-glyph[data-glyph=busy] svg"
+    },
+    {
+      "width": 390,
+      "label": "Receipt",
+      "property": "height",
+      "board": "16px",
+      "specimen": "16px",
+      "match": true,
+      "boardSelector": ".st-line:has(.st-t.st-p)",
+      "specimenSelector": "[data-states] [aria-label=\"Brightness and Warmth\"] .ds-status:has([data-action=\"undo\"])"
+    },
+    {
+      "width": 390,
+      "label": "Receipt",
+      "property": "column-gap",
+      "board": "4px",
+      "specimen": "4px",
+      "match": true,
+      "boardSelector": ".st-line:has(.st-t.st-p)",
+      "specimenSelector": "[data-states] [aria-label=\"Brightness and Warmth\"] .ds-status:has([data-action=\"undo\"])"
+    },
+    {
+      "width": 390,
+      "label": "Receipt",
+      "property": "color",
+      "board": "rgb(255, 180, 95)",
+      "specimen": "rgb(255, 180, 95)",
+      "match": true,
+      "boardSelector": ".st-line:has(.st-t.st-p)",
+      "specimenSelector": "[data-states] [aria-label=\"Brightness and Warmth\"] .ds-status:has([data-action=\"undo\"])"
+    },
+    {
+      "width": 390,
+      "label": "Receipt",
+      "property": "font-size",
+      "board": "12px",
+      "specimen": "12px",
+      "match": true,
+      "boardSelector": ".st-line:has(.st-t.st-p)",
+      "specimenSelector": "[data-states] [aria-label=\"Brightness and Warmth\"] .ds-status:has([data-action=\"undo\"])"
+    },
+    {
+      "width": 390,
+      "label": "Receipt",
+      "property": "font-weight",
+      "board": "400",
+      "specimen": "400",
+      "match": true,
+      "boardSelector": ".st-line:has(.st-t.st-p)",
+      "specimenSelector": "[data-states] [aria-label=\"Brightness and Warmth\"] .ds-status:has([data-action=\"undo\"])"
+    },
+    {
+      "width": 390,
+      "label": "Receipt",
+      "property": "line-height",
+      "board": "16px",
+      "specimen": "16px",
+      "match": true,
+      "boardSelector": ".st-line:has(.st-t.st-p)",
+      "specimenSelector": "[data-states] [aria-label=\"Brightness and Warmth\"] .ds-status:has([data-action=\"undo\"])"
+    },
+    {
+      "width": 390,
+      "label": "Receipt",
+      "property": "letter-spacing",
+      "board": "normal",
+      "specimen": "normal",
+      "match": true,
+      "boardSelector": ".st-line:has(.st-t.st-p)",
+      "specimenSelector": "[data-states] [aria-label=\"Brightness and Warmth\"] .ds-status:has([data-action=\"undo\"])"
+    },
+    {
+      "width": 390,
+      "label": "Receipt",
+      "property": "font-variant-numeric",
+      "board": "tabular-nums",
+      "specimen": "tabular-nums",
+      "match": true,
+      "boardSelector": ".st-line:has(.st-t.st-p)",
+      "specimenSelector": "[data-states] [aria-label=\"Brightness and Warmth\"] .ds-status:has([data-action=\"undo\"])"
+    },
+    {
+      "width": 390,
+      "label": "Glyph slot",
+      "property": "width",
+      "board": "12px",
+      "specimen": "12px",
+      "match": true,
+      "boardSelector": ".st-g",
+      "specimenSelector": "[data-states] [aria-label=\"Brightness and Warmth\"] .ds-status:has([data-action=\"undo\"]) .ds-status-slot"
+    },
+    {
+      "width": 390,
+      "label": "Glyph slot",
+      "property": "height",
+      "board": "12px",
+      "specimen": "12px",
+      "match": true,
+      "boardSelector": ".st-g",
+      "specimenSelector": "[data-states] [aria-label=\"Brightness and Warmth\"] .ds-status:has([data-action=\"undo\"]) .ds-status-slot"
+    },
+    {
+      "width": 390,
+      "label": "Check",
+      "property": "width",
+      "board": "12px",
+      "specimen": "12px",
+      "match": true,
+      "boardSelector": ".st-g svg",
+      "specimenSelector": "[data-states] [aria-label=\"Brightness and Warmth\"] .ds-status:has([data-action=\"undo\"]) .ds-status-glyph svg"
+    },
+    {
+      "width": 390,
+      "label": "Check",
+      "property": "height",
+      "board": "12px",
+      "specimen": "12px",
+      "match": true,
+      "boardSelector": ".st-g svg",
+      "specimenSelector": "[data-states] [aria-label=\"Brightness and Warmth\"] .ds-status:has([data-action=\"undo\"]) .ds-status-glyph svg"
+    },
+    {
+      "width": 390,
+      "label": "Check",
+      "property": "stroke-width",
+      "board": "1.5px",
+      "specimen": "1.5px",
+      "match": true,
+      "boardSelector": ".st-g svg",
+      "specimenSelector": "[data-states] [aria-label=\"Brightness and Warmth\"] .ds-status:has([data-action=\"undo\"]) .ds-status-glyph svg"
+    },
+    {
+      "width": 390,
+      "label": "Action",
+      "property": "height",
+      "board": "44px",
+      "specimen": "44px",
+      "match": true,
+      "boardSelector": ".st-t.st-ig.st-p",
+      "specimenSelector": "[data-states] [aria-label=\"Brightness and Warmth\"] .ds-status:has([data-action=\"undo\"]) .ds-status-action"
+    },
+    {
+      "width": 390,
+      "label": "Action",
+      "property": "color",
+      "board": "rgb(237, 237, 237)",
+      "specimen": "rgb(237, 237, 237)",
+      "match": true,
+      "boardSelector": ".st-t.st-ig.st-p",
+      "specimenSelector": "[data-states] [aria-label=\"Brightness and Warmth\"] .ds-status:has([data-action=\"undo\"]) .ds-status-action"
+    },
+    {
+      "width": 390,
+      "label": "Action",
+      "property": "font-size",
+      "board": "12px",
+      "specimen": "12px",
+      "match": true,
+      "boardSelector": ".st-t.st-ig.st-p",
+      "specimenSelector": "[data-states] [aria-label=\"Brightness and Warmth\"] .ds-status:has([data-action=\"undo\"]) .ds-status-action"
+    },
+    {
+      "width": 390,
+      "label": "Action",
+      "property": "font-weight",
+      "board": "500",
+      "specimen": "500",
+      "match": true,
+      "boardSelector": ".st-t.st-ig.st-p",
+      "specimenSelector": "[data-states] [aria-label=\"Brightness and Warmth\"] .ds-status:has([data-action=\"undo\"]) .ds-status-action"
+    },
+    {
+      "width": 390,
+      "label": "Action",
+      "property": "line-height",
+      "board": "16px",
+      "specimen": "16px",
+      "match": true,
+      "boardSelector": ".st-t.st-ig.st-p",
+      "specimenSelector": "[data-states] [aria-label=\"Brightness and Warmth\"] .ds-status:has([data-action=\"undo\"]) .ds-status-action"
+    },
+    {
+      "width": 390,
+      "label": "Action",
+      "property": "margin-left",
+      "board": "4px",
+      "specimen": "4px",
+      "match": true,
+      "boardSelector": ".st-t.st-ig.st-p",
+      "specimenSelector": "[data-states] [aria-label=\"Brightness and Warmth\"] .ds-status:has([data-action=\"undo\"]) .ds-status-action"
+    },
+    {
+      "width": 390,
+      "label": "Action",
+      "property": "border-radius",
+      "board": "4px",
+      "specimen": "4px",
+      "match": true,
+      "boardSelector": ".st-t.st-ig.st-p",
+      "specimenSelector": "[data-states] [aria-label=\"Brightness and Warmth\"] .ds-status:has([data-action=\"undo\"]) .ds-status-action"
+    },
+    {
+      "width": 390,
+      "label": "Action",
+      "property": "transition-duration",
+      "board": "0.12s",
+      "specimen": "0.12s",
+      "match": true,
+      "boardSelector": ".st-t.st-ig.st-p",
+      "specimenSelector": "[data-states] [aria-label=\"Brightness and Warmth\"] .ds-status:has([data-action=\"undo\"]) .ds-status-action"
+    },
+    {
+      "width": 390,
+      "label": "Undo underline",
+      "property": "text-decoration-color",
+      "board": "rgba(255, 255, 255, 0.45)",
+      "specimen": "rgba(255, 255, 255, 0.45)",
+      "match": true,
+      "boardSelector": ".st-t.st-ig .st-tx",
+      "specimenSelector": "[data-states] [aria-label=\"Brightness and Warmth\"] .ds-status:has([data-action=\"undo\"]) .ds-status-action"
+    },
+    {
+      "width": 390,
+      "label": "Undo underline",
+      "property": "text-underline-offset",
+      "board": "3px",
+      "specimen": "3px",
+      "match": true,
+      "boardSelector": ".st-t.st-ig .st-tx",
+      "specimenSelector": "[data-states] [aria-label=\"Brightness and Warmth\"] .ds-status:has([data-action=\"undo\"]) .ds-status-action"
+    },
+    {
+      "width": 390,
+      "label": "Failure",
+      "property": "color",
+      "board": "rgb(255, 98, 95)",
+      "specimen": "rgb(255, 98, 95)",
+      "match": true,
+      "boardSelector": ".st-line:has(.st-t.st-ir) .st-w",
+      "specimenSelector": "[data-states] .ds-status[data-tone=\"wrong\"] .ds-status-words"
+    },
+    {
+      "width": 390,
+      "label": "Try again",
+      "property": "color",
+      "board": "rgb(255, 98, 95)",
+      "specimen": "rgb(255, 98, 95)",
+      "match": true,
+      "boardSelector": ".st-t.st-ir .st-tx",
+      "specimenSelector": "[data-states] .ds-status-action[data-action=\"retry\"]"
+    },
+    {
+      "width": 390,
+      "label": "Try again",
+      "property": "text-decoration-color",
+      "board": "rgba(255, 98, 95, 0.45)",
+      "specimen": "rgba(255, 98, 95, 0.45)",
+      "match": true,
+      "boardSelector": ".st-t.st-ir .st-tx",
+      "specimenSelector": "[data-states] .ds-status-action[data-action=\"retry\"]"
+    },
+    {
+      "width": 390,
+      "label": "Try again",
+      "property": "text-underline-offset",
+      "board": "3px",
+      "specimen": "3px",
+      "match": true,
+      "boardSelector": ".st-t.st-ir .st-tx",
+      "specimenSelector": "[data-states] .ds-status-action[data-action=\"retry\"]"
+    },
+    {
+      "width": 390,
+      "label": "Stale",
+      "property": "color",
+      "board": "rgb(161, 161, 161)",
+      "specimen": "rgb(161, 161, 161)",
+      "match": true,
+      "boardSelector": ".st-line:has-text(\"Updated 12 min ago\") .st-w",
+      "specimenSelector": "[data-states] .ds-status[data-tone=\"muted\"] .ds-status-words"
+    },
+    {
+      "width": 390,
+      "label": "Scan",
+      "property": "text-shadow",
+      "board": "rgb(0, 0, 0) 1px 0px 0px, rgb(0, 0, 0) -1px 0px 0px, rgb(0, 0, 0) 0px 1px 0px, rgb(0, 0, 0) 0px -1px 0px, rgb(0, 0, 0) 1px 1px 0px, rgb(0, 0, 0) -1px -1px 0px, rgb(0, 0, 0) 1px -1px 0px, rgb(0, 0, 0) -1px 1px 0px, rgb(0, 0, 0) 0px 0px 1px, rgb(0, 0, 0) 0px 0px 2px, rgb(0, 0, 0) 0px 0px 4px, rgba(0, 0, 0, 0.6) 0px 0px 8px, rgba(0, 0, 0, 0.45) 0px 0px 16px",
+      "specimen": "rgb(0, 0, 0) 1px 0px 0px, rgb(0, 0, 0) -1px 0px 0px, rgb(0, 0, 0) 0px 1px 0px, rgb(0, 0, 0) 0px -1px 0px, rgb(0, 0, 0) 1px 1px 0px, rgb(0, 0, 0) -1px 1px 0px, rgb(0, 0, 0) 1px -1px 0px, rgb(0, 0, 0) -1px -1px 0px, rgb(0, 0, 0) 0px 0px 1px, rgb(0, 0, 0) 0px 0px 2px, rgb(0, 0, 0) 0px 0px 4px, rgba(0, 0, 0, 0.6) 0px 0px 8px, rgba(0, 0, 0, 0.45) 0px 0px 16px",
+      "match": false,
+      "boardSelector": ".st-line.st-scan .st-w",
+      "specimenSelector": "[data-states] .ds-status[data-surface=\"scan\"] .ds-status-words"
+    },
+    {
+      "width": 390,
+      "label": "Scan glyph",
+      "property": "filter",
+      "board": "drop-shadow(rgb(0, 0, 0) 0px 0px 2px)",
+      "specimen": "drop-shadow(rgb(0, 0, 0) 0px 0px 2px)",
+      "match": true,
+      "boardSelector": ".st-line.st-scan .st-g svg",
+      "specimenSelector": "[data-states] .ds-status[data-surface=\"scan\"] .ds-status-glyph .ds-control-icon:not(.ds-status-understroke)"
+    },
+    {
+      "width": 390,
+      "label": "Busy glyph",
+      "property": "width",
+      "board": "12px",
+      "specimen": "12px",
+      "match": true,
+      "boardSelector": ".st-g svg.st-sp:not(.is-static)",
+      "specimenSelector": "[data-states] .ds-status-glyph[data-glyph=busy] svg"
+    },
+    {
+      "width": 390,
+      "label": "Busy glyph",
+      "property": "height",
+      "board": "12px",
+      "specimen": "12px",
+      "match": true,
+      "boardSelector": ".st-g svg.st-sp:not(.is-static)",
+      "specimenSelector": "[data-states] .ds-status-glyph[data-glyph=busy] svg"
+    },
+    {
+      "width": 390,
+      "label": "Busy glyph",
+      "property": "animation-duration",
+      "board": "0.8s",
+      "specimen": "0.8s",
+      "match": true,
+      "boardSelector": ".st-g svg.st-sp:not(.is-static)",
+      "specimenSelector": "[data-states] .ds-status-glyph[data-glyph=busy] svg"
+    },
+    {
+      "width": 390,
+      "label": "Busy glyph",
+      "property": "animation-timing-function",
+      "board": "linear",
+      "specimen": "linear",
+      "match": true,
+      "boardSelector": ".st-g svg.st-sp:not(.is-static)",
+      "specimenSelector": "[data-states] .ds-status-glyph[data-glyph=busy] svg"
+    }
+  ],
+  "screenshots": [
+    "status-1440.png",
+    "status-390.png"
+  ],
+  "boardSha256": "f19e44b80fbfc32cd4ea18267f10a5b0179576cf0ed08c778822b07d9b654ef2",
+  "differences": [
+    {
+      "width": 1440,
+      "label": "Scan",
+      "property": "text-shadow",
+      "board": "rgb(0, 0, 0) 1px 0px 0px, rgb(0, 0, 0) -1px 0px 0px, rgb(0, 0, 0) 0px 1px 0px, rgb(0, 0, 0) 0px -1px 0px, rgb(0, 0, 0) 1px 1px 0px, rgb(0, 0, 0) -1px -1px 0px, rgb(0, 0, 0) 1px -1px 0px, rgb(0, 0, 0) -1px 1px 0px, rgb(0, 0, 0) 0px 0px 1px, rgb(0, 0, 0) 0px 0px 2px, rgb(0, 0, 0) 0px 0px 4px, rgba(0, 0, 0, 0.6) 0px 0px 8px, rgba(0, 0, 0, 0.45) 0px 0px 16px",
+      "specimen": "rgb(0, 0, 0) 1px 0px 0px, rgb(0, 0, 0) -1px 0px 0px, rgb(0, 0, 0) 0px 1px 0px, rgb(0, 0, 0) 0px -1px 0px, rgb(0, 0, 0) 1px 1px 0px, rgb(0, 0, 0) -1px 1px 0px, rgb(0, 0, 0) 1px -1px 0px, rgb(0, 0, 0) -1px -1px 0px, rgb(0, 0, 0) 0px 0px 1px, rgb(0, 0, 0) 0px 0px 2px, rgb(0, 0, 0) 0px 0px 4px, rgba(0, 0, 0, 0.6) 0px 0px 8px, rgba(0, 0, 0, 0.45) 0px 0px 16px",
+      "match": false,
+      "boardSelector": ".st-line.st-scan .st-w",
+      "specimenSelector": "[data-states] .ds-status[data-surface=\"scan\"] .ds-status-words"
+    },
+    {
+      "width": 390,
+      "label": "Scan",
+      "property": "text-shadow",
+      "board": "rgb(0, 0, 0) 1px 0px 0px, rgb(0, 0, 0) -1px 0px 0px, rgb(0, 0, 0) 0px 1px 0px, rgb(0, 0, 0) 0px -1px 0px, rgb(0, 0, 0) 1px 1px 0px, rgb(0, 0, 0) -1px -1px 0px, rgb(0, 0, 0) 1px -1px 0px, rgb(0, 0, 0) -1px 1px 0px, rgb(0, 0, 0) 0px 0px 1px, rgb(0, 0, 0) 0px 0px 2px, rgb(0, 0, 0) 0px 0px 4px, rgba(0, 0, 0, 0.6) 0px 0px 8px, rgba(0, 0, 0, 0.45) 0px 0px 16px",
+      "specimen": "rgb(0, 0, 0) 1px 0px 0px, rgb(0, 0, 0) -1px 0px 0px, rgb(0, 0, 0) 0px 1px 0px, rgb(0, 0, 0) 0px -1px 0px, rgb(0, 0, 0) 1px 1px 0px, rgb(0, 0, 0) -1px 1px 0px, rgb(0, 0, 0) 1px -1px 0px, rgb(0, 0, 0) -1px -1px 0px, rgb(0, 0, 0) 0px 0px 1px, rgb(0, 0, 0) 0px 0px 2px, rgb(0, 0, 0) 0px 0px 4px, rgba(0, 0, 0, 0.6) 0px 0px 8px, rgba(0, 0, 0, 0.45) 0px 0px 16px",
+      "match": false,
+      "boardSelector": ".st-line.st-scan .st-w",
+      "specimenSelector": "[data-states] .ds-status[data-surface=\"scan\"] .ds-status-words"
+    }
+  ]
+}

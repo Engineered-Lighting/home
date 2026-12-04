@@ -39,6 +39,7 @@ const REPO = path.resolve(TOOLS, "..");
  * RegExp.test against repo-relative POSIX paths. Keep this map in sync with
  * new harnesses (a harness with no row here simply never auto-runs). */
 const MAP = [
+  [/^(?:app\/src\/design-system\/|tools\/design-system\/(?:controls|tests|proof-helpers)|tools\/run-design-system-controls-tests\.mjs)/, ["run-design-system-controls-tests.mjs"]],
   [/^(?:app\/src\/(?:home-den-(?:latency|live-view|spot-playback)\.mjs|home-3d\/lighting-render-evidence\.mjs)|tools\/test-den-latency\.mjs)$/, ["test-den-latency.mjs"]],
   [/^(?:app\/src\/home-den-latency\.mjs|tools\/(?:den-latency-report|test-den-latency-report)\.mjs)$/, ["test-den-latency-report.mjs"]],
   [/^(?:app\/src\/(?:home-app|home-lights)\.jsx|tools\/test-home-full-ui-lights-browser\.mjs)$/, ["test-home-full-ui-lights-browser.mjs"]],

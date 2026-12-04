@@ -15,7 +15,7 @@ import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
 
-const SOURCE_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]*\.jsx$/;
+const SOURCE_NAME = /^(?:design-system\/)?[A-Za-z0-9][A-Za-z0-9._-]*\.jsx$/;
 const OUTPUT_NAME = /^precompiled\/[A-Za-z0-9][A-Za-z0-9._-]*\.js$/;
 
 function loadRuntime(appDir) {
@@ -66,6 +66,7 @@ export function createPrecompiledManifestVerifier(appDir, precompiledDir = path.
     for (const name of Object.keys(manifest.files)) {
       const entry = runtime.entryFor(manifest, name);
       if (!entry || !SOURCE_NAME.test(name) || !OUTPUT_NAME.test(entry.output)) continue;
+      if (name.startsWith("design-system/") && entry.output !== "precompiled/" + name.replace("/", "__").replace(/\.jsx$/, ".js")) continue;
       if (!statFile(path.join(precompiledDir, entry.output.slice("precompiled/".length)))) continue;
       if (sourceChecksum(path.join(appDir, name)) !== entry.checksum) continue;
       files[name] = { output: entry.output, checksum: entry.checksum };
@@ -82,7 +83,10 @@ export function createPrecompiledManifestVerifier(appDir, precompiledDir = path.
   /* One-line startup summary, e.g. "37 of 37 JSX files precompiled". */
   function describe() {
     const manifest = verifiedManifest();
-    const total = fs.readdirSync(appDir).filter((name) => name.endsWith(".jsx")).length;
+    const countSources = dir => fs.readdirSync(dir, { withFileTypes: true })
+      .filter(entry => entry.isFile() && entry.name.endsWith(".jsx")).length;
+    const controls = path.join(appDir, "design-system");
+    const total = countSources(appDir) + (fs.existsSync(controls) ? countSources(controls) : 0);
     if (!manifest) return `no precompiled JSX (${total} files compile in the browser; run node tools/build-app-jsx.mjs)`;
     const fresh = Object.keys(manifest.files).length;
     return `${fresh} of ${total} JSX files precompiled` +

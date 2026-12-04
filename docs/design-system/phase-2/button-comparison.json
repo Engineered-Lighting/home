@@ -1,0 +1,1173 @@
+{
+  "name": "button",
+  "board": "UiButton.dc.html",
+  "notes": [],
+  "measurements": [
+    {
+      "width": 1440,
+      "label": "Secondary box",
+      "property": "height",
+      "board": "32px",
+      "specimen": "32px",
+      "match": true,
+      "boardSelector": ".hb-sec:not(.is-phone):text-is(\"All on\")",
+      "specimenSelector": "[data-states] .ds-button[data-kind=secondary][aria-label=\"All on\"]"
+    },
+    {
+      "width": 1440,
+      "label": "Secondary box",
+      "property": "border-radius",
+      "board": "8px",
+      "specimen": "8px",
+      "match": true,
+      "boardSelector": ".hb-sec:not(.is-phone):text-is(\"All on\")",
+      "specimenSelector": "[data-states] .ds-button[data-kind=secondary][aria-label=\"All on\"]"
+    },
+    {
+      "width": 1440,
+      "label": "Secondary box",
+      "property": "border-top-width",
+      "board": "1px",
+      "specimen": "1px",
+      "match": true,
+      "boardSelector": ".hb-sec:not(.is-phone):text-is(\"All on\")",
+      "specimenSelector": "[data-states] .ds-button[data-kind=secondary][aria-label=\"All on\"]"
+    },
+    {
+      "width": 1440,
+      "label": "Secondary box",
+      "property": "border-top-color",
+      "board": "rgba(255, 255, 255, 0.1)",
+      "specimen": "rgba(255, 255, 255, 0.1)",
+      "match": true,
+      "boardSelector": ".hb-sec:not(.is-phone):text-is(\"All on\")",
+      "specimenSelector": "[data-states] .ds-button[data-kind=secondary][aria-label=\"All on\"]"
+    },
+    {
+      "width": 1440,
+      "label": "Secondary box",
+      "property": "background-color",
+      "board": "rgba(0, 0, 0, 0)",
+      "specimen": "rgba(0, 0, 0, 0)",
+      "match": true,
+      "boardSelector": ".hb-sec:not(.is-phone):text-is(\"All on\")",
+      "specimenSelector": "[data-states] .ds-button[data-kind=secondary][aria-label=\"All on\"]"
+    },
+    {
+      "width": 1440,
+      "label": "Secondary box",
+      "property": "color",
+      "board": "rgb(237, 237, 237)",
+      "specimen": "rgb(237, 237, 237)",
+      "match": true,
+      "boardSelector": ".hb-sec:not(.is-phone):text-is(\"All on\")",
+      "specimenSelector": "[data-states] .ds-button[data-kind=secondary][aria-label=\"All on\"]"
+    },
+    {
+      "width": 1440,
+      "label": "Secondary box",
+      "property": "padding-left",
+      "board": "12px",
+      "specimen": "12px",
+      "match": true,
+      "boardSelector": ".hb-sec:not(.is-phone):text-is(\"All on\")",
+      "specimenSelector": "[data-states] .ds-button[data-kind=secondary][aria-label=\"All on\"]"
+    },
+    {
+      "width": 1440,
+      "label": "Secondary box",
+      "property": "padding-right",
+      "board": "12px",
+      "specimen": "12px",
+      "match": true,
+      "boardSelector": ".hb-sec:not(.is-phone):text-is(\"All on\")",
+      "specimenSelector": "[data-states] .ds-button[data-kind=secondary][aria-label=\"All on\"]"
+    },
+    {
+      "width": 1440,
+      "label": "Secondary box",
+      "property": "width",
+      "board": "59.84px",
+      "specimen": "59.84px",
+      "match": true,
+      "boardSelector": ".hb-sec:not(.is-phone):text-is(\"All on\")",
+      "specimenSelector": "[data-states] .ds-button[data-kind=secondary][aria-label=\"All on\"]"
+    },
+    {
+      "width": 1440,
+      "label": "Secondary box",
+      "property": "font-family",
+      "board": "Geist, ui-sans-serif, system-ui, sans-serif",
+      "specimen": "Geist, ui-sans-serif, system-ui, sans-serif",
+      "match": true,
+      "boardSelector": ".hb-sec:not(.is-phone):text-is(\"All on\")",
+      "specimenSelector": "[data-states] .ds-button[data-kind=secondary][aria-label=\"All on\"]"
+    },
+    {
+      "width": 1440,
+      "label": "Secondary box",
+      "property": "font-size",
+      "board": "13px",
+      "specimen": "13px",
+      "match": true,
+      "boardSelector": ".hb-sec:not(.is-phone):text-is(\"All on\")",
+      "specimenSelector": "[data-states] .ds-button[data-kind=secondary][aria-label=\"All on\"]"
+    },
+    {
+      "width": 1440,
+      "label": "Secondary box",
+      "property": "line-height",
+      "board": "18px",
+      "specimen": "18px",
+      "match": true,
+      "boardSelector": ".hb-sec:not(.is-phone):text-is(\"All on\")",
+      "specimenSelector": "[data-states] .ds-button[data-kind=secondary][aria-label=\"All on\"]"
+    },
+    {
+      "width": 1440,
+      "label": "Secondary box",
+      "property": "letter-spacing",
+      "board": "-0.065px",
+      "specimen": "-0.065px",
+      "match": true,
+      "boardSelector": ".hb-sec:not(.is-phone):text-is(\"All on\")",
+      "specimenSelector": "[data-states] .ds-button[data-kind=secondary][aria-label=\"All on\"]"
+    },
+    {
+      "width": 1440,
+      "label": "Secondary box",
+      "property": "font-weight",
+      "board": "500",
+      "specimen": "500",
+      "match": true,
+      "boardSelector": ".hb-sec:not(.is-phone):text-is(\"All on\")",
+      "specimenSelector": "[data-states] .ds-button[data-kind=secondary][aria-label=\"All on\"]"
+    },
+    {
+      "width": 1440,
+      "label": "Secondary box",
+      "property": "transition-duration",
+      "board": "0.12s, 0.12s, 0.12s, 0.279s",
+      "specimen": "0.12s, 0.12s, 0.12s, 0.279s",
+      "match": true,
+      "boardSelector": ".hb-sec:not(.is-phone):text-is(\"All on\")",
+      "specimenSelector": "[data-states] .ds-button[data-kind=secondary][aria-label=\"All on\"]"
+    },
+    {
+      "width": 1440,
+      "label": "Secondary box",
+      "property": "transition-timing-function",
+      "board": "ease-out, ease-out, ease-out, linear(0 0%, 0.0015 0.63%, 0.0056 1.25%, 0.0128 1.92%, 0.0232 2.63%, 0.0369 3.38%, 0.0531 4.13%, 0.0726 4.92%, 0.0952 5.75%, 0.1366 7.13%, 0.1872 8.67%, 0.2421 10.25%, 0.4121 15.04%, 0.4661 16.63%, 0.5152 18.13%, 0.5671 19.79%, 0.6133 21.38%, 0.6564 22.96%, 0.6954 24.5%, 0.7313 26.04%, 0.765 27.63%, 0.7957 29.21%, 0.8235 30.79%, 0.849 32.42%, 0.8724 34.08%, 0.8934 35.79%, 0.9127 37.58%, 0.9304 39.5%, 0.9458 41.46%, 0.9593 43.54%, 0.9709 45.71%, 0.9806 48%, 0.9885 50.42%, 0.9948 53%, 0.9996 55.83%, 1.0026 58.42%, 1.0047 61.21%, 1.0063 67.96%, 1.0011 98.96%, 1 100%)",
+      "specimen": "ease-out, ease-out, ease-out, linear(0 0%, 0.0015 0.63%, 0.0056 1.25%, 0.0128 1.92%, 0.0232 2.63%, 0.0369 3.38%, 0.0531 4.13%, 0.0726 4.92%, 0.0952 5.75%, 0.1366 7.13%, 0.1872 8.67%, 0.2421 10.25%, 0.4121 15.04%, 0.4661 16.63%, 0.5152 18.13%, 0.5671 19.79%, 0.6133 21.38%, 0.6564 22.96%, 0.6954 24.5%, 0.7313 26.04%, 0.765 27.63%, 0.7957 29.21%, 0.8235 30.79%, 0.849 32.42%, 0.8724 34.08%, 0.8934 35.79%, 0.9127 37.58%, 0.9304 39.5%, 0.9458 41.46%, 0.9593 43.54%, 0.9709 45.71%, 0.9806 48%, 0.9885 50.42%, 0.9948 53%, 0.9996 55.83%, 1.0026 58.42%, 1.0047 61.21%, 1.0063 67.96%, 1.0011 98.96%, 1 100%)",
+      "match": true,
+      "boardSelector": ".hb-sec:not(.is-phone):text-is(\"All on\")",
+      "specimenSelector": "[data-states] .ds-button[data-kind=secondary][aria-label=\"All on\"]"
+    },
+    {
+      "width": 1440,
+      "label": "Primary",
+      "property": "height",
+      "board": "32px",
+      "specimen": "32px",
+      "match": true,
+      "boardSelector": ".hb-pri:not(.is-phone)",
+      "specimenSelector": "[data-states] .ds-button[data-kind=primary]:not([data-square])"
+    },
+    {
+      "width": 1440,
+      "label": "Primary",
+      "property": "border-radius",
+      "board": "8px",
+      "specimen": "8px",
+      "match": true,
+      "boardSelector": ".hb-pri:not(.is-phone)",
+      "specimenSelector": "[data-states] .ds-button[data-kind=primary]:not([data-square])"
+    },
+    {
+      "width": 1440,
+      "label": "Primary",
+      "property": "border-top-width",
+      "board": "1px",
+      "specimen": "1px",
+      "match": true,
+      "boardSelector": ".hb-pri:not(.is-phone)",
+      "specimenSelector": "[data-states] .ds-button[data-kind=primary]:not([data-square])"
+    },
+    {
+      "width": 1440,
+      "label": "Primary",
+      "property": "border-top-color",
+      "board": "rgb(255, 255, 255)",
+      "specimen": "rgb(255, 255, 255)",
+      "match": true,
+      "boardSelector": ".hb-pri:not(.is-phone)",
+      "specimenSelector": "[data-states] .ds-button[data-kind=primary]:not([data-square])"
+    },
+    {
+      "width": 1440,
+      "label": "Primary",
+      "property": "background-color",
+      "board": "rgb(255, 255, 255)",
+      "specimen": "rgb(255, 255, 255)",
+      "match": true,
+      "boardSelector": ".hb-pri:not(.is-phone)",
+      "specimenSelector": "[data-states] .ds-button[data-kind=primary]:not([data-square])"
+    },
+    {
+      "width": 1440,
+      "label": "Primary",
+      "property": "color",
+      "board": "rgb(0, 0, 0)",
+      "specimen": "rgb(0, 0, 0)",
+      "match": true,
+      "boardSelector": ".hb-pri:not(.is-phone)",
+      "specimenSelector": "[data-states] .ds-button[data-kind=primary]:not([data-square])"
+    },
+    {
+      "width": 1440,
+      "label": "Primary",
+      "property": "padding-left",
+      "board": "12px",
+      "specimen": "12px",
+      "match": true,
+      "boardSelector": ".hb-pri:not(.is-phone)",
+      "specimenSelector": "[data-states] .ds-button[data-kind=primary]:not([data-square])"
+    },
+    {
+      "width": 1440,
+      "label": "Primary",
+      "property": "padding-right",
+      "board": "12px",
+      "specimen": "12px",
+      "match": true,
+      "boardSelector": ".hb-pri:not(.is-phone)",
+      "specimenSelector": "[data-states] .ds-button[data-kind=primary]:not([data-square])"
+    },
+    {
+      "width": 1440,
+      "label": "Red",
+      "property": "color",
+      "board": "rgb(255, 98, 95)",
+      "specimen": "rgb(255, 98, 95)",
+      "match": true,
+      "boardSelector": ".hb-red",
+      "specimenSelector": "[data-states] .ds-button[data-kind=red][data-size=box]"
+    },
+    {
+      "width": 1440,
+      "label": "Red",
+      "property": "background-color",
+      "board": "rgba(0, 0, 0, 0)",
+      "specimen": "rgba(0, 0, 0, 0)",
+      "match": true,
+      "boardSelector": ".hb-red",
+      "specimenSelector": "[data-states] .ds-button[data-kind=red][data-size=box]"
+    },
+    {
+      "width": 1440,
+      "label": "Red",
+      "property": "border-top-color",
+      "board": "rgba(255, 98, 95, 0.45)",
+      "specimen": "rgba(255, 98, 95, 0.45)",
+      "match": true,
+      "boardSelector": ".hb-red",
+      "specimenSelector": "[data-states] .ds-button[data-kind=red][data-size=box]"
+    },
+    {
+      "width": 1440,
+      "label": "Ghost icon",
+      "property": "width",
+      "board": "32px",
+      "specimen": "32px",
+      "match": true,
+      "boardSelector": ".hb-gho.hb-sq:not(.is-phone)",
+      "specimenSelector": "[data-states] .ds-button[data-kind=ghost][data-square]"
+    },
+    {
+      "width": 1440,
+      "label": "Ghost icon",
+      "property": "height",
+      "board": "32px",
+      "specimen": "32px",
+      "match": true,
+      "boardSelector": ".hb-gho.hb-sq:not(.is-phone)",
+      "specimenSelector": "[data-states] .ds-button[data-kind=ghost][data-square]"
+    },
+    {
+      "width": 1440,
+      "label": "Ghost icon",
+      "property": "border-radius",
+      "board": "8px",
+      "specimen": "8px",
+      "match": true,
+      "boardSelector": ".hb-gho.hb-sq:not(.is-phone)",
+      "specimenSelector": "[data-states] .ds-button[data-kind=ghost][data-square]"
+    },
+    {
+      "width": 1440,
+      "label": "Ghost icon",
+      "property": "border-top-color",
+      "board": "rgba(0, 0, 0, 0)",
+      "specimen": "rgba(0, 0, 0, 0)",
+      "match": true,
+      "boardSelector": ".hb-gho.hb-sq:not(.is-phone)",
+      "specimenSelector": "[data-states] .ds-button[data-kind=ghost][data-square]"
+    },
+    {
+      "width": 1440,
+      "label": "Glass home picker",
+      "property": "height",
+      "board": "32px",
+      "specimen": "32px",
+      "match": true,
+      "boardSelector": ".hb-gls.pr-c:not(.is-phone)",
+      "specimenSelector": "[data-states] .ds-button[data-glass][data-chevron=down]"
+    },
+    {
+      "width": 1440,
+      "label": "Glass home picker",
+      "property": "border-radius",
+      "board": "8px",
+      "specimen": "8px",
+      "match": true,
+      "boardSelector": ".hb-gls.pr-c:not(.is-phone)",
+      "specimenSelector": "[data-states] .ds-button[data-glass][data-chevron=down]"
+    },
+    {
+      "width": 1440,
+      "label": "Glass home picker",
+      "property": "border-top-width",
+      "board": "1px",
+      "specimen": "1px",
+      "match": true,
+      "boardSelector": ".hb-gls.pr-c:not(.is-phone)",
+      "specimenSelector": "[data-states] .ds-button[data-glass][data-chevron=down]"
+    },
+    {
+      "width": 1440,
+      "label": "Glass home picker",
+      "property": "border-top-color",
+      "board": "rgba(255, 255, 255, 0.1)",
+      "specimen": "rgba(255, 255, 255, 0.1)",
+      "match": true,
+      "boardSelector": ".hb-gls.pr-c:not(.is-phone)",
+      "specimenSelector": "[data-states] .ds-button[data-glass][data-chevron=down]"
+    },
+    {
+      "width": 1440,
+      "label": "Glass home picker",
+      "property": "background-color",
+      "board": "rgba(10, 10, 10, 0.82)",
+      "specimen": "rgba(10, 10, 10, 0.82)",
+      "match": true,
+      "boardSelector": ".hb-gls.pr-c:not(.is-phone)",
+      "specimenSelector": "[data-states] .ds-button[data-glass][data-chevron=down]"
+    },
+    {
+      "width": 1440,
+      "label": "Glass home picker",
+      "property": "color",
+      "board": "rgb(237, 237, 237)",
+      "specimen": "rgb(237, 237, 237)",
+      "match": true,
+      "boardSelector": ".hb-gls.pr-c:not(.is-phone)",
+      "specimenSelector": "[data-states] .ds-button[data-glass][data-chevron=down]"
+    },
+    {
+      "width": 1440,
+      "label": "Glass home picker",
+      "property": "padding-left",
+      "board": "12px",
+      "specimen": "12px",
+      "match": true,
+      "boardSelector": ".hb-gls.pr-c:not(.is-phone)",
+      "specimenSelector": "[data-states] .ds-button[data-glass][data-chevron=down]"
+    },
+    {
+      "width": 1440,
+      "label": "Glass home picker",
+      "property": "padding-right",
+      "board": "10px",
+      "specimen": "10px",
+      "match": true,
+      "boardSelector": ".hb-gls.pr-c:not(.is-phone)",
+      "specimenSelector": "[data-states] .ds-button[data-glass][data-chevron=down]"
+    },
+    {
+      "width": 1440,
+      "label": "Glass home picker",
+      "property": "width",
+      "board": "114.97px",
+      "specimen": "114.97px",
+      "match": true,
+      "boardSelector": ".hb-gls.pr-c:not(.is-phone)",
+      "specimenSelector": "[data-states] .ds-button[data-glass][data-chevron=down]"
+    },
+    {
+      "width": 1440,
+      "label": "Glass home picker",
+      "property": "backdrop-filter",
+      "board": "blur(12px)",
+      "specimen": "blur(12px)",
+      "match": true,
+      "boardSelector": ".hb-gls.pr-c:not(.is-phone)",
+      "specimenSelector": "[data-states] .ds-button[data-glass][data-chevron=down]"
+    },
+    {
+      "width": 1440,
+      "label": "Picker title",
+      "property": "font-weight",
+      "board": "560",
+      "specimen": "560",
+      "match": true,
+      "boardSelector": ".hb-gls.pr-c:not(.is-phone).pr-c .hb-hn",
+      "specimenSelector": "[data-states] .ds-button[data-glass][data-chevron=down] .ds-button-words > span:first-child"
+    },
+    {
+      "width": 1440,
+      "label": "Picker title",
+      "property": "color",
+      "board": "rgb(237, 237, 237)",
+      "specimen": "rgb(237, 237, 237)",
+      "match": true,
+      "boardSelector": ".hb-gls.pr-c:not(.is-phone).pr-c .hb-hn",
+      "specimenSelector": "[data-states] .ds-button[data-glass][data-chevron=down] .ds-button-words > span:first-child"
+    },
+    {
+      "width": 1440,
+      "label": "Picker room",
+      "property": "font-weight",
+      "board": "400",
+      "specimen": "400",
+      "match": true,
+      "boardSelector": ".hb-gls.pr-c:not(.is-phone) .hb-sub",
+      "specimenSelector": "[data-states] .ds-button[data-glass][data-chevron=down] .ds-button-meta"
+    },
+    {
+      "width": 1440,
+      "label": "Picker room",
+      "property": "color",
+      "board": "rgb(161, 161, 161)",
+      "specimen": "rgb(161, 161, 161)",
+      "match": true,
+      "boardSelector": ".hb-gls.pr-c:not(.is-phone) .hb-sub",
+      "specimenSelector": "[data-states] .ds-button[data-glass][data-chevron=down] .ds-button-meta"
+    },
+    {
+      "width": 1440,
+      "label": "Link row",
+      "property": "height",
+      "board": "48px",
+      "specimen": "48px",
+      "match": true,
+      "boardSelector": ".hb-row",
+      "specimenSelector": "[data-states] .ds-button[data-size=row]"
+    },
+    {
+      "width": 1440,
+      "label": "Link row",
+      "property": "border-top-width",
+      "board": "1px",
+      "specimen": "1px",
+      "match": true,
+      "boardSelector": ".hb-row",
+      "specimenSelector": "[data-states] .ds-button[data-size=row]"
+    },
+    {
+      "width": 1440,
+      "label": "Link row",
+      "property": "border-top-color",
+      "board": "rgba(255, 255, 255, 0.06)",
+      "specimen": "rgba(255, 255, 255, 0.06)",
+      "match": true,
+      "boardSelector": ".hb-row",
+      "specimenSelector": "[data-states] .ds-button[data-size=row]"
+    },
+    {
+      "width": 1440,
+      "label": "Link row",
+      "property": "padding-top",
+      "board": "12px",
+      "specimen": "12px",
+      "match": true,
+      "boardSelector": ".hb-row",
+      "specimenSelector": "[data-states] .ds-button[data-size=row]"
+    },
+    {
+      "width": 1440,
+      "label": "Link row",
+      "property": "padding-bottom",
+      "board": "12px",
+      "specimen": "12px",
+      "match": true,
+      "boardSelector": ".hb-row",
+      "specimenSelector": "[data-states] .ds-button[data-size=row]"
+    },
+    {
+      "width": 1440,
+      "label": "Inline ghost",
+      "property": "height",
+      "board": "16px",
+      "specimen": "16px",
+      "match": true,
+      "boardSelector": ".hb-t.hb-ig",
+      "specimenSelector": "[data-states] .ds-button[data-kind=ghost][data-size=inline]"
+    },
+    {
+      "width": 1440,
+      "label": "Inline ghost",
+      "property": "color",
+      "board": "rgb(237, 237, 237)",
+      "specimen": "rgb(237, 237, 237)",
+      "match": true,
+      "boardSelector": ".hb-t.hb-ig",
+      "specimenSelector": "[data-states] .ds-button[data-kind=ghost][data-size=inline]"
+    },
+    {
+      "width": 1440,
+      "label": "Inline ghost",
+      "property": "font-family",
+      "board": "Geist, ui-sans-serif, system-ui, sans-serif",
+      "specimen": "Geist, ui-sans-serif, system-ui, sans-serif",
+      "match": true,
+      "boardSelector": ".hb-t.hb-ig",
+      "specimenSelector": "[data-states] .ds-button[data-kind=ghost][data-size=inline]"
+    },
+    {
+      "width": 1440,
+      "label": "Inline ghost",
+      "property": "font-size",
+      "board": "12px",
+      "specimen": "12px",
+      "match": true,
+      "boardSelector": ".hb-t.hb-ig",
+      "specimenSelector": "[data-states] .ds-button[data-kind=ghost][data-size=inline]"
+    },
+    {
+      "width": 1440,
+      "label": "Inline ghost",
+      "property": "line-height",
+      "board": "16px",
+      "specimen": "16px",
+      "match": true,
+      "boardSelector": ".hb-t.hb-ig",
+      "specimenSelector": "[data-states] .ds-button[data-kind=ghost][data-size=inline]"
+    },
+    {
+      "width": 1440,
+      "label": "Inline ghost",
+      "property": "letter-spacing",
+      "board": "normal",
+      "specimen": "normal",
+      "match": true,
+      "boardSelector": ".hb-t.hb-ig",
+      "specimenSelector": "[data-states] .ds-button[data-kind=ghost][data-size=inline]"
+    },
+    {
+      "width": 1440,
+      "label": "Inline ghost",
+      "property": "font-weight",
+      "board": "500",
+      "specimen": "500",
+      "match": true,
+      "boardSelector": ".hb-t.hb-ig",
+      "specimenSelector": "[data-states] .ds-button[data-kind=ghost][data-size=inline]"
+    },
+    {
+      "width": 1440,
+      "label": "Inline red",
+      "property": "color",
+      "board": "rgb(255, 98, 95)",
+      "specimen": "rgb(255, 98, 95)",
+      "match": true,
+      "boardSelector": ".hb-t.hb-ir",
+      "specimenSelector": "[data-states] .ds-button[data-kind=red][data-size=inline]"
+    },
+    {
+      "width": 390,
+      "label": "Secondary box",
+      "property": "height",
+      "board": "44px",
+      "specimen": "44px",
+      "match": true,
+      "boardSelector": ".hb-sec.is-phone:not(.hb-fill):text-is(\"All on\")",
+      "specimenSelector": "[data-states] .ds-button[data-kind=secondary][aria-label=\"All on\"]"
+    },
+    {
+      "width": 390,
+      "label": "Secondary box",
+      "property": "border-radius",
+      "board": "8px",
+      "specimen": "8px",
+      "match": true,
+      "boardSelector": ".hb-sec.is-phone:not(.hb-fill):text-is(\"All on\")",
+      "specimenSelector": "[data-states] .ds-button[data-kind=secondary][aria-label=\"All on\"]"
+    },
+    {
+      "width": 390,
+      "label": "Secondary box",
+      "property": "border-top-width",
+      "board": "1px",
+      "specimen": "1px",
+      "match": true,
+      "boardSelector": ".hb-sec.is-phone:not(.hb-fill):text-is(\"All on\")",
+      "specimenSelector": "[data-states] .ds-button[data-kind=secondary][aria-label=\"All on\"]"
+    },
+    {
+      "width": 390,
+      "label": "Secondary box",
+      "property": "border-top-color",
+      "board": "rgba(255, 255, 255, 0.1)",
+      "specimen": "rgba(255, 255, 255, 0.1)",
+      "match": true,
+      "boardSelector": ".hb-sec.is-phone:not(.hb-fill):text-is(\"All on\")",
+      "specimenSelector": "[data-states] .ds-button[data-kind=secondary][aria-label=\"All on\"]"
+    },
+    {
+      "width": 390,
+      "label": "Secondary box",
+      "property": "background-color",
+      "board": "rgba(0, 0, 0, 0)",
+      "specimen": "rgba(0, 0, 0, 0)",
+      "match": true,
+      "boardSelector": ".hb-sec.is-phone:not(.hb-fill):text-is(\"All on\")",
+      "specimenSelector": "[data-states] .ds-button[data-kind=secondary][aria-label=\"All on\"]"
+    },
+    {
+      "width": 390,
+      "label": "Secondary box",
+      "property": "color",
+      "board": "rgb(237, 237, 237)",
+      "specimen": "rgb(237, 237, 237)",
+      "match": true,
+      "boardSelector": ".hb-sec.is-phone:not(.hb-fill):text-is(\"All on\")",
+      "specimenSelector": "[data-states] .ds-button[data-kind=secondary][aria-label=\"All on\"]"
+    },
+    {
+      "width": 390,
+      "label": "Secondary box",
+      "property": "padding-left",
+      "board": "16px",
+      "specimen": "16px",
+      "match": true,
+      "boardSelector": ".hb-sec.is-phone:not(.hb-fill):text-is(\"All on\")",
+      "specimenSelector": "[data-states] .ds-button[data-kind=secondary][aria-label=\"All on\"]"
+    },
+    {
+      "width": 390,
+      "label": "Secondary box",
+      "property": "padding-right",
+      "board": "16px",
+      "specimen": "16px",
+      "match": true,
+      "boardSelector": ".hb-sec.is-phone:not(.hb-fill):text-is(\"All on\")",
+      "specimenSelector": "[data-states] .ds-button[data-kind=secondary][aria-label=\"All on\"]"
+    },
+    {
+      "width": 390,
+      "label": "Secondary box",
+      "property": "width",
+      "board": "67.84px",
+      "specimen": "67.84px",
+      "match": true,
+      "boardSelector": ".hb-sec.is-phone:not(.hb-fill):text-is(\"All on\")",
+      "specimenSelector": "[data-states] .ds-button[data-kind=secondary][aria-label=\"All on\"]"
+    },
+    {
+      "width": 390,
+      "label": "Secondary box",
+      "property": "font-family",
+      "board": "Geist, ui-sans-serif, system-ui, sans-serif",
+      "specimen": "Geist, ui-sans-serif, system-ui, sans-serif",
+      "match": true,
+      "boardSelector": ".hb-sec.is-phone:not(.hb-fill):text-is(\"All on\")",
+      "specimenSelector": "[data-states] .ds-button[data-kind=secondary][aria-label=\"All on\"]"
+    },
+    {
+      "width": 390,
+      "label": "Secondary box",
+      "property": "font-size",
+      "board": "13px",
+      "specimen": "13px",
+      "match": true,
+      "boardSelector": ".hb-sec.is-phone:not(.hb-fill):text-is(\"All on\")",
+      "specimenSelector": "[data-states] .ds-button[data-kind=secondary][aria-label=\"All on\"]"
+    },
+    {
+      "width": 390,
+      "label": "Secondary box",
+      "property": "line-height",
+      "board": "18px",
+      "specimen": "18px",
+      "match": true,
+      "boardSelector": ".hb-sec.is-phone:not(.hb-fill):text-is(\"All on\")",
+      "specimenSelector": "[data-states] .ds-button[data-kind=secondary][aria-label=\"All on\"]"
+    },
+    {
+      "width": 390,
+      "label": "Secondary box",
+      "property": "letter-spacing",
+      "board": "-0.065px",
+      "specimen": "-0.065px",
+      "match": true,
+      "boardSelector": ".hb-sec.is-phone:not(.hb-fill):text-is(\"All on\")",
+      "specimenSelector": "[data-states] .ds-button[data-kind=secondary][aria-label=\"All on\"]"
+    },
+    {
+      "width": 390,
+      "label": "Secondary box",
+      "property": "font-weight",
+      "board": "500",
+      "specimen": "500",
+      "match": true,
+      "boardSelector": ".hb-sec.is-phone:not(.hb-fill):text-is(\"All on\")",
+      "specimenSelector": "[data-states] .ds-button[data-kind=secondary][aria-label=\"All on\"]"
+    },
+    {
+      "width": 390,
+      "label": "Secondary box",
+      "property": "transition-duration",
+      "board": "0.12s, 0.12s, 0.12s, 0.279s",
+      "specimen": "0.12s, 0.12s, 0.12s, 0.279s",
+      "match": true,
+      "boardSelector": ".hb-sec.is-phone:not(.hb-fill):text-is(\"All on\")",
+      "specimenSelector": "[data-states] .ds-button[data-kind=secondary][aria-label=\"All on\"]"
+    },
+    {
+      "width": 390,
+      "label": "Secondary box",
+      "property": "transition-timing-function",
+      "board": "ease-out, ease-out, ease-out, linear(0 0%, 0.0015 0.63%, 0.0056 1.25%, 0.0128 1.92%, 0.0232 2.63%, 0.0369 3.38%, 0.0531 4.13%, 0.0726 4.92%, 0.0952 5.75%, 0.1366 7.13%, 0.1872 8.67%, 0.2421 10.25%, 0.4121 15.04%, 0.4661 16.63%, 0.5152 18.13%, 0.5671 19.79%, 0.6133 21.38%, 0.6564 22.96%, 0.6954 24.5%, 0.7313 26.04%, 0.765 27.63%, 0.7957 29.21%, 0.8235 30.79%, 0.849 32.42%, 0.8724 34.08%, 0.8934 35.79%, 0.9127 37.58%, 0.9304 39.5%, 0.9458 41.46%, 0.9593 43.54%, 0.9709 45.71%, 0.9806 48%, 0.9885 50.42%, 0.9948 53%, 0.9996 55.83%, 1.0026 58.42%, 1.0047 61.21%, 1.0063 67.96%, 1.0011 98.96%, 1 100%)",
+      "specimen": "ease-out, ease-out, ease-out, linear(0 0%, 0.0015 0.63%, 0.0056 1.25%, 0.0128 1.92%, 0.0232 2.63%, 0.0369 3.38%, 0.0531 4.13%, 0.0726 4.92%, 0.0952 5.75%, 0.1366 7.13%, 0.1872 8.67%, 0.2421 10.25%, 0.4121 15.04%, 0.4661 16.63%, 0.5152 18.13%, 0.5671 19.79%, 0.6133 21.38%, 0.6564 22.96%, 0.6954 24.5%, 0.7313 26.04%, 0.765 27.63%, 0.7957 29.21%, 0.8235 30.79%, 0.849 32.42%, 0.8724 34.08%, 0.8934 35.79%, 0.9127 37.58%, 0.9304 39.5%, 0.9458 41.46%, 0.9593 43.54%, 0.9709 45.71%, 0.9806 48%, 0.9885 50.42%, 0.9948 53%, 0.9996 55.83%, 1.0026 58.42%, 1.0047 61.21%, 1.0063 67.96%, 1.0011 98.96%, 1 100%)",
+      "match": true,
+      "boardSelector": ".hb-sec.is-phone:not(.hb-fill):text-is(\"All on\")",
+      "specimenSelector": "[data-states] .ds-button[data-kind=secondary][aria-label=\"All on\"]"
+    },
+    {
+      "width": 390,
+      "label": "Primary",
+      "property": "height",
+      "board": "44px",
+      "specimen": "44px",
+      "match": true,
+      "boardSelector": ".hb-pri.is-phone",
+      "specimenSelector": "[data-states] .ds-button[data-kind=primary]:not([data-square])"
+    },
+    {
+      "width": 390,
+      "label": "Primary",
+      "property": "border-radius",
+      "board": "8px",
+      "specimen": "8px",
+      "match": true,
+      "boardSelector": ".hb-pri.is-phone",
+      "specimenSelector": "[data-states] .ds-button[data-kind=primary]:not([data-square])"
+    },
+    {
+      "width": 390,
+      "label": "Primary",
+      "property": "border-top-width",
+      "board": "1px",
+      "specimen": "1px",
+      "match": true,
+      "boardSelector": ".hb-pri.is-phone",
+      "specimenSelector": "[data-states] .ds-button[data-kind=primary]:not([data-square])"
+    },
+    {
+      "width": 390,
+      "label": "Primary",
+      "property": "border-top-color",
+      "board": "rgb(255, 255, 255)",
+      "specimen": "rgb(255, 255, 255)",
+      "match": true,
+      "boardSelector": ".hb-pri.is-phone",
+      "specimenSelector": "[data-states] .ds-button[data-kind=primary]:not([data-square])"
+    },
+    {
+      "width": 390,
+      "label": "Primary",
+      "property": "background-color",
+      "board": "rgb(255, 255, 255)",
+      "specimen": "rgb(255, 255, 255)",
+      "match": true,
+      "boardSelector": ".hb-pri.is-phone",
+      "specimenSelector": "[data-states] .ds-button[data-kind=primary]:not([data-square])"
+    },
+    {
+      "width": 390,
+      "label": "Primary",
+      "property": "color",
+      "board": "rgb(0, 0, 0)",
+      "specimen": "rgb(0, 0, 0)",
+      "match": true,
+      "boardSelector": ".hb-pri.is-phone",
+      "specimenSelector": "[data-states] .ds-button[data-kind=primary]:not([data-square])"
+    },
+    {
+      "width": 390,
+      "label": "Primary",
+      "property": "padding-left",
+      "board": "16px",
+      "specimen": "16px",
+      "match": true,
+      "boardSelector": ".hb-pri.is-phone",
+      "specimenSelector": "[data-states] .ds-button[data-kind=primary]:not([data-square])"
+    },
+    {
+      "width": 390,
+      "label": "Primary",
+      "property": "padding-right",
+      "board": "16px",
+      "specimen": "16px",
+      "match": true,
+      "boardSelector": ".hb-pri.is-phone",
+      "specimenSelector": "[data-states] .ds-button[data-kind=primary]:not([data-square])"
+    },
+    {
+      "width": 390,
+      "label": "Red",
+      "property": "color",
+      "board": "rgb(255, 98, 95)",
+      "specimen": "rgb(255, 98, 95)",
+      "match": true,
+      "boardSelector": ".hb-red",
+      "specimenSelector": "[data-states] .ds-button[data-kind=red][data-size=box]"
+    },
+    {
+      "width": 390,
+      "label": "Red",
+      "property": "background-color",
+      "board": "rgba(0, 0, 0, 0)",
+      "specimen": "rgba(0, 0, 0, 0)",
+      "match": true,
+      "boardSelector": ".hb-red",
+      "specimenSelector": "[data-states] .ds-button[data-kind=red][data-size=box]"
+    },
+    {
+      "width": 390,
+      "label": "Red",
+      "property": "border-top-color",
+      "board": "rgba(255, 98, 95, 0.45)",
+      "specimen": "rgba(255, 98, 95, 0.45)",
+      "match": true,
+      "boardSelector": ".hb-red",
+      "specimenSelector": "[data-states] .ds-button[data-kind=red][data-size=box]"
+    },
+    {
+      "width": 390,
+      "label": "Ghost icon",
+      "property": "width",
+      "board": "44px",
+      "specimen": "44px",
+      "match": true,
+      "boardSelector": ".hb-gho.hb-sq.is-phone",
+      "specimenSelector": "[data-states] .ds-button[data-kind=ghost][data-square]"
+    },
+    {
+      "width": 390,
+      "label": "Ghost icon",
+      "property": "height",
+      "board": "44px",
+      "specimen": "44px",
+      "match": true,
+      "boardSelector": ".hb-gho.hb-sq.is-phone",
+      "specimenSelector": "[data-states] .ds-button[data-kind=ghost][data-square]"
+    },
+    {
+      "width": 390,
+      "label": "Ghost icon",
+      "property": "border-radius",
+      "board": "8px",
+      "specimen": "8px",
+      "match": true,
+      "boardSelector": ".hb-gho.hb-sq.is-phone",
+      "specimenSelector": "[data-states] .ds-button[data-kind=ghost][data-square]"
+    },
+    {
+      "width": 390,
+      "label": "Ghost icon",
+      "property": "border-top-color",
+      "board": "rgba(0, 0, 0, 0)",
+      "specimen": "rgba(0, 0, 0, 0)",
+      "match": true,
+      "boardSelector": ".hb-gho.hb-sq.is-phone",
+      "specimenSelector": "[data-states] .ds-button[data-kind=ghost][data-square]"
+    },
+    {
+      "width": 390,
+      "label": "Glass home picker",
+      "property": "height",
+      "board": "44px",
+      "specimen": "44px",
+      "match": true,
+      "boardSelector": ".hb-gls.is-phone.pr-c",
+      "specimenSelector": "[data-states] .ds-button[data-glass][data-chevron=down]"
+    },
+    {
+      "width": 390,
+      "label": "Glass home picker",
+      "property": "border-radius",
+      "board": "8px",
+      "specimen": "8px",
+      "match": true,
+      "boardSelector": ".hb-gls.is-phone.pr-c",
+      "specimenSelector": "[data-states] .ds-button[data-glass][data-chevron=down]"
+    },
+    {
+      "width": 390,
+      "label": "Glass home picker",
+      "property": "border-top-width",
+      "board": "1px",
+      "specimen": "1px",
+      "match": true,
+      "boardSelector": ".hb-gls.is-phone.pr-c",
+      "specimenSelector": "[data-states] .ds-button[data-glass][data-chevron=down]"
+    },
+    {
+      "width": 390,
+      "label": "Glass home picker",
+      "property": "border-top-color",
+      "board": "rgba(255, 255, 255, 0.1)",
+      "specimen": "rgba(255, 255, 255, 0.1)",
+      "match": true,
+      "boardSelector": ".hb-gls.is-phone.pr-c",
+      "specimenSelector": "[data-states] .ds-button[data-glass][data-chevron=down]"
+    },
+    {
+      "width": 390,
+      "label": "Glass home picker",
+      "property": "background-color",
+      "board": "rgba(10, 10, 10, 0.82)",
+      "specimen": "rgba(10, 10, 10, 0.82)",
+      "match": true,
+      "boardSelector": ".hb-gls.is-phone.pr-c",
+      "specimenSelector": "[data-states] .ds-button[data-glass][data-chevron=down]"
+    },
+    {
+      "width": 390,
+      "label": "Glass home picker",
+      "property": "color",
+      "board": "rgb(237, 237, 237)",
+      "specimen": "rgb(237, 237, 237)",
+      "match": true,
+      "boardSelector": ".hb-gls.is-phone.pr-c",
+      "specimenSelector": "[data-states] .ds-button[data-glass][data-chevron=down]"
+    },
+    {
+      "width": 390,
+      "label": "Glass home picker",
+      "property": "padding-left",
+      "board": "16px",
+      "specimen": "16px",
+      "match": true,
+      "boardSelector": ".hb-gls.is-phone.pr-c",
+      "specimenSelector": "[data-states] .ds-button[data-glass][data-chevron=down]"
+    },
+    {
+      "width": 390,
+      "label": "Glass home picker",
+      "property": "padding-right",
+      "board": "14px",
+      "specimen": "14px",
+      "match": true,
+      "boardSelector": ".hb-gls.is-phone.pr-c",
+      "specimenSelector": "[data-states] .ds-button[data-glass][data-chevron=down]"
+    },
+    {
+      "width": 390,
+      "label": "Glass home picker",
+      "property": "width",
+      "board": "122.97px",
+      "specimen": "122.97px",
+      "match": true,
+      "boardSelector": ".hb-gls.is-phone.pr-c",
+      "specimenSelector": "[data-states] .ds-button[data-glass][data-chevron=down]"
+    },
+    {
+      "width": 390,
+      "label": "Glass home picker",
+      "property": "backdrop-filter",
+      "board": "blur(12px)",
+      "specimen": "blur(12px)",
+      "match": true,
+      "boardSelector": ".hb-gls.is-phone.pr-c",
+      "specimenSelector": "[data-states] .ds-button[data-glass][data-chevron=down]"
+    },
+    {
+      "width": 390,
+      "label": "Picker title",
+      "property": "font-weight",
+      "board": "560",
+      "specimen": "560",
+      "match": true,
+      "boardSelector": ".hb-gls.is-phone.pr-c.pr-c .hb-hn",
+      "specimenSelector": "[data-states] .ds-button[data-glass][data-chevron=down] .ds-button-words > span:first-child"
+    },
+    {
+      "width": 390,
+      "label": "Picker title",
+      "property": "color",
+      "board": "rgb(237, 237, 237)",
+      "specimen": "rgb(237, 237, 237)",
+      "match": true,
+      "boardSelector": ".hb-gls.is-phone.pr-c.pr-c .hb-hn",
+      "specimenSelector": "[data-states] .ds-button[data-glass][data-chevron=down] .ds-button-words > span:first-child"
+    },
+    {
+      "width": 390,
+      "label": "Picker room",
+      "property": "font-weight",
+      "board": "400",
+      "specimen": "400",
+      "match": true,
+      "boardSelector": ".hb-gls.is-phone.pr-c .hb-sub",
+      "specimenSelector": "[data-states] .ds-button[data-glass][data-chevron=down] .ds-button-meta"
+    },
+    {
+      "width": 390,
+      "label": "Picker room",
+      "property": "color",
+      "board": "rgb(161, 161, 161)",
+      "specimen": "rgb(161, 161, 161)",
+      "match": true,
+      "boardSelector": ".hb-gls.is-phone.pr-c .hb-sub",
+      "specimenSelector": "[data-states] .ds-button[data-glass][data-chevron=down] .ds-button-meta"
+    },
+    {
+      "width": 390,
+      "label": "Link row",
+      "property": "height",
+      "board": "48px",
+      "specimen": "48px",
+      "match": true,
+      "boardSelector": ".hb-row",
+      "specimenSelector": "[data-states] .ds-button[data-size=row]"
+    },
+    {
+      "width": 390,
+      "label": "Link row",
+      "property": "border-top-width",
+      "board": "1px",
+      "specimen": "1px",
+      "match": true,
+      "boardSelector": ".hb-row",
+      "specimenSelector": "[data-states] .ds-button[data-size=row]"
+    },
+    {
+      "width": 390,
+      "label": "Link row",
+      "property": "border-top-color",
+      "board": "rgba(255, 255, 255, 0.06)",
+      "specimen": "rgba(255, 255, 255, 0.06)",
+      "match": true,
+      "boardSelector": ".hb-row",
+      "specimenSelector": "[data-states] .ds-button[data-size=row]"
+    },
+    {
+      "width": 390,
+      "label": "Link row",
+      "property": "padding-top",
+      "board": "12px",
+      "specimen": "12px",
+      "match": true,
+      "boardSelector": ".hb-row",
+      "specimenSelector": "[data-states] .ds-button[data-size=row]"
+    },
+    {
+      "width": 390,
+      "label": "Link row",
+      "property": "padding-bottom",
+      "board": "12px",
+      "specimen": "12px",
+      "match": true,
+      "boardSelector": ".hb-row",
+      "specimenSelector": "[data-states] .ds-button[data-size=row]"
+    },
+    {
+      "width": 390,
+      "label": "Inline ghost",
+      "property": "height",
+      "board": "16px",
+      "specimen": "16px",
+      "match": true,
+      "boardSelector": ".hb-t.hb-ig",
+      "specimenSelector": "[data-states] .ds-button[data-kind=ghost][data-size=inline]"
+    },
+    {
+      "width": 390,
+      "label": "Inline ghost",
+      "property": "color",
+      "board": "rgb(237, 237, 237)",
+      "specimen": "rgb(237, 237, 237)",
+      "match": true,
+      "boardSelector": ".hb-t.hb-ig",
+      "specimenSelector": "[data-states] .ds-button[data-kind=ghost][data-size=inline]"
+    },
+    {
+      "width": 390,
+      "label": "Inline ghost",
+      "property": "font-family",
+      "board": "Geist, ui-sans-serif, system-ui, sans-serif",
+      "specimen": "Geist, ui-sans-serif, system-ui, sans-serif",
+      "match": true,
+      "boardSelector": ".hb-t.hb-ig",
+      "specimenSelector": "[data-states] .ds-button[data-kind=ghost][data-size=inline]"
+    },
+    {
+      "width": 390,
+      "label": "Inline ghost",
+      "property": "font-size",
+      "board": "12px",
+      "specimen": "12px",
+      "match": true,
+      "boardSelector": ".hb-t.hb-ig",
+      "specimenSelector": "[data-states] .ds-button[data-kind=ghost][data-size=inline]"
+    },
+    {
+      "width": 390,
+      "label": "Inline ghost",
+      "property": "line-height",
+      "board": "16px",
+      "specimen": "16px",
+      "match": true,
+      "boardSelector": ".hb-t.hb-ig",
+      "specimenSelector": "[data-states] .ds-button[data-kind=ghost][data-size=inline]"
+    },
+    {
+      "width": 390,
+      "label": "Inline ghost",
+      "property": "letter-spacing",
+      "board": "normal",
+      "specimen": "normal",
+      "match": true,
+      "boardSelector": ".hb-t.hb-ig",
+      "specimenSelector": "[data-states] .ds-button[data-kind=ghost][data-size=inline]"
+    },
+    {
+      "width": 390,
+      "label": "Inline ghost",
+      "property": "font-weight",
+      "board": "500",
+      "specimen": "500",
+      "match": true,
+      "boardSelector": ".hb-t.hb-ig",
+      "specimenSelector": "[data-states] .ds-button[data-kind=ghost][data-size=inline]"
+    },
+    {
+      "width": 390,
+      "label": "Inline red",
+      "property": "color",
+      "board": "rgb(255, 98, 95)",
+      "specimen": "rgb(255, 98, 95)",
+      "match": true,
+      "boardSelector": ".hb-t.hb-ir",
+      "specimenSelector": "[data-states] .ds-button[data-kind=red][data-size=inline]"
+    }
+  ],
+  "screenshots": [
+    "button-1440.png",
+    "button-390.png"
+  ],
+  "boardSha256": "e21b94e1f2cca65f5cdf32febf94c6d87e6428af774e5a7e4a0278d81cd23028",
+  "differences": []
+}

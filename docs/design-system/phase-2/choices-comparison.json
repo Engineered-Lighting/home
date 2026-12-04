@@ -1,0 +1,1213 @@
+{
+  "name": "choices",
+  "board": "UiChoices.dc.html",
+  "notes": [],
+  "measurements": [
+    {
+      "width": 1440,
+      "label": "Correction chip",
+      "property": "height",
+      "board": "32px",
+      "specimen": "32px",
+      "match": true,
+      "boardSelector": ".hc-chip:not(.is-phone):has-text(\"Not reading\")",
+      "specimenSelector": "[data-states] .ds-choice-chip[data-value=\"Not reading\"]"
+    },
+    {
+      "width": 1440,
+      "label": "Correction chip",
+      "property": "border-radius",
+      "board": "8px",
+      "specimen": "8px",
+      "match": true,
+      "boardSelector": ".hc-chip:not(.is-phone):has-text(\"Not reading\")",
+      "specimenSelector": "[data-states] .ds-choice-chip[data-value=\"Not reading\"]"
+    },
+    {
+      "width": 1440,
+      "label": "Correction chip",
+      "property": "border-top-width",
+      "board": "1px",
+      "specimen": "1px",
+      "match": true,
+      "boardSelector": ".hc-chip:not(.is-phone):has-text(\"Not reading\")",
+      "specimenSelector": "[data-states] .ds-choice-chip[data-value=\"Not reading\"]"
+    },
+    {
+      "width": 1440,
+      "label": "Correction chip",
+      "property": "border-top-color",
+      "board": "rgba(255, 255, 255, 0.1)",
+      "specimen": "rgba(255, 255, 255, 0.1)",
+      "match": true,
+      "boardSelector": ".hc-chip:not(.is-phone):has-text(\"Not reading\")",
+      "specimenSelector": "[data-states] .ds-choice-chip[data-value=\"Not reading\"]"
+    },
+    {
+      "width": 1440,
+      "label": "Correction chip",
+      "property": "background-color",
+      "board": "rgba(0, 0, 0, 0)",
+      "specimen": "rgba(0, 0, 0, 0)",
+      "match": true,
+      "boardSelector": ".hc-chip:not(.is-phone):has-text(\"Not reading\")",
+      "specimenSelector": "[data-states] .ds-choice-chip[data-value=\"Not reading\"]"
+    },
+    {
+      "width": 1440,
+      "label": "Correction chip",
+      "property": "color",
+      "board": "rgb(237, 237, 237)",
+      "specimen": "rgb(237, 237, 237)",
+      "match": true,
+      "boardSelector": ".hc-chip:not(.is-phone):has-text(\"Not reading\")",
+      "specimenSelector": "[data-states] .ds-choice-chip[data-value=\"Not reading\"]"
+    },
+    {
+      "width": 1440,
+      "label": "Correction chip",
+      "property": "padding-left",
+      "board": "12px",
+      "specimen": "12px",
+      "match": true,
+      "boardSelector": ".hc-chip:not(.is-phone):has-text(\"Not reading\")",
+      "specimenSelector": "[data-states] .ds-choice-chip[data-value=\"Not reading\"]"
+    },
+    {
+      "width": 1440,
+      "label": "Correction chip",
+      "property": "padding-right",
+      "board": "12px",
+      "specimen": "12px",
+      "match": true,
+      "boardSelector": ".hc-chip:not(.is-phone):has-text(\"Not reading\")",
+      "specimenSelector": "[data-states] .ds-choice-chip[data-value=\"Not reading\"]"
+    },
+    {
+      "width": 1440,
+      "label": "Correction chip",
+      "property": "width",
+      "board": "96.45px",
+      "specimen": "96.45px",
+      "match": true,
+      "boardSelector": ".hc-chip:not(.is-phone):has-text(\"Not reading\")",
+      "specimenSelector": "[data-states] .ds-choice-chip[data-value=\"Not reading\"]"
+    },
+    {
+      "width": 1440,
+      "label": "Correction chip",
+      "property": "font-family",
+      "board": "Geist, ui-sans-serif, system-ui, sans-serif",
+      "specimen": "Geist, ui-sans-serif, system-ui, sans-serif",
+      "match": true,
+      "boardSelector": ".hc-chip:not(.is-phone):has-text(\"Not reading\")",
+      "specimenSelector": "[data-states] .ds-choice-chip[data-value=\"Not reading\"]"
+    },
+    {
+      "width": 1440,
+      "label": "Correction chip",
+      "property": "font-size",
+      "board": "13px",
+      "specimen": "13px",
+      "match": true,
+      "boardSelector": ".hc-chip:not(.is-phone):has-text(\"Not reading\")",
+      "specimenSelector": "[data-states] .ds-choice-chip[data-value=\"Not reading\"]"
+    },
+    {
+      "width": 1440,
+      "label": "Correction chip",
+      "property": "line-height",
+      "board": "18px",
+      "specimen": "18px",
+      "match": true,
+      "boardSelector": ".hc-chip:not(.is-phone):has-text(\"Not reading\")",
+      "specimenSelector": "[data-states] .ds-choice-chip[data-value=\"Not reading\"]"
+    },
+    {
+      "width": 1440,
+      "label": "Correction chip",
+      "property": "letter-spacing",
+      "board": "-0.065px",
+      "specimen": "-0.065px",
+      "match": true,
+      "boardSelector": ".hc-chip:not(.is-phone):has-text(\"Not reading\")",
+      "specimenSelector": "[data-states] .ds-choice-chip[data-value=\"Not reading\"]"
+    },
+    {
+      "width": 1440,
+      "label": "Correction chip",
+      "property": "font-weight",
+      "board": "500",
+      "specimen": "500",
+      "match": true,
+      "boardSelector": ".hc-chip:not(.is-phone):has-text(\"Not reading\")",
+      "specimenSelector": "[data-states] .ds-choice-chip[data-value=\"Not reading\"]"
+    },
+    {
+      "width": 1440,
+      "label": "Correction chip",
+      "property": "transition-duration",
+      "board": "0.12s, 0.12s, 0.12s, 0.279s",
+      "specimen": "0.12s, 0.12s, 0.12s, 0.279s",
+      "match": true,
+      "boardSelector": ".hc-chip:not(.is-phone):has-text(\"Not reading\")",
+      "specimenSelector": "[data-states] .ds-choice-chip[data-value=\"Not reading\"]"
+    },
+    {
+      "width": 1440,
+      "label": "Correction chip",
+      "property": "transition-timing-function",
+      "board": "ease-out, ease-out, ease-out, linear(0 0%, 0.0015 0.63%, 0.0056 1.25%, 0.0128 1.92%, 0.0232 2.63%, 0.0369 3.38%, 0.0531 4.13%, 0.0726 4.92%, 0.0952 5.75%, 0.1366 7.13%, 0.1872 8.67%, 0.2421 10.25%, 0.4121 15.04%, 0.4661 16.63%, 0.5152 18.13%, 0.5671 19.79%, 0.6133 21.38%, 0.6564 22.96%, 0.6954 24.5%, 0.7313 26.04%, 0.765 27.63%, 0.7957 29.21%, 0.8235 30.79%, 0.849 32.42%, 0.8724 34.08%, 0.8934 35.79%, 0.9127 37.58%, 0.9304 39.5%, 0.9458 41.46%, 0.9593 43.54%, 0.9709 45.71%, 0.9806 48%, 0.9885 50.42%, 0.9948 53%, 0.9996 55.83%, 1.0026 58.42%, 1.0047 61.21%, 1.0063 67.96%, 1.0011 98.96%, 1 100%)",
+      "specimen": "ease-out, ease-out, ease-out, linear(0 0%, 0.0015 0.63%, 0.0056 1.25%, 0.0128 1.92%, 0.0232 2.63%, 0.0369 3.38%, 0.0531 4.13%, 0.0726 4.92%, 0.0952 5.75%, 0.1366 7.13%, 0.1872 8.67%, 0.2421 10.25%, 0.4121 15.04%, 0.4661 16.63%, 0.5152 18.13%, 0.5671 19.79%, 0.6133 21.38%, 0.6564 22.96%, 0.6954 24.5%, 0.7313 26.04%, 0.765 27.63%, 0.7957 29.21%, 0.8235 30.79%, 0.849 32.42%, 0.8724 34.08%, 0.8934 35.79%, 0.9127 37.58%, 0.9304 39.5%, 0.9458 41.46%, 0.9593 43.54%, 0.9709 45.71%, 0.9806 48%, 0.9885 50.42%, 0.9948 53%, 0.9996 55.83%, 1.0026 58.42%, 1.0047 61.21%, 1.0063 67.96%, 1.0011 98.96%, 1 100%)",
+      "match": true,
+      "boardSelector": ".hc-chip:not(.is-phone):has-text(\"Not reading\")",
+      "specimenSelector": "[data-states] .ds-choice-chip[data-value=\"Not reading\"]"
+    },
+    {
+      "width": 1440,
+      "label": "Chosen chip",
+      "property": "color",
+      "board": "rgb(255, 255, 255)",
+      "specimen": "rgb(255, 255, 255)",
+      "match": true,
+      "boardSelector": ".hc-chip.is-pic.is-sel:not(.is-dis)",
+      "specimenSelector": "[data-states] .ds-choice-strip:has(.ds-status[data-tone=you]) .ds-choice-chip[aria-pressed=true]"
+    },
+    {
+      "width": 1440,
+      "label": "Chosen chip",
+      "property": "background-color",
+      "board": "rgba(255, 255, 255, 0.1)",
+      "specimen": "rgba(255, 255, 255, 0.1)",
+      "match": true,
+      "boardSelector": ".hc-chip.is-pic.is-sel:not(.is-dis)",
+      "specimenSelector": "[data-states] .ds-choice-strip:has(.ds-status[data-tone=you]) .ds-choice-chip[aria-pressed=true]"
+    },
+    {
+      "width": 1440,
+      "label": "Chosen chip",
+      "property": "border-top-color",
+      "board": "rgba(255, 255, 255, 0.3)",
+      "specimen": "rgba(255, 255, 255, 0.3)",
+      "match": true,
+      "boardSelector": ".hc-chip.is-pic.is-sel:not(.is-dis)",
+      "specimenSelector": "[data-states] .ds-choice-strip:has(.ds-status[data-tone=you]) .ds-choice-chip[aria-pressed=true]"
+    },
+    {
+      "width": 1440,
+      "label": "Offline chosen chip",
+      "property": "color",
+      "board": "rgb(128, 128, 128)",
+      "specimen": "rgb(128, 128, 128)",
+      "match": true,
+      "boardSelector": ".hc-chip.is-sel.is-dis",
+      "specimenSelector": "[data-states] .ds-choice-chip[aria-pressed=true][aria-disabled=true]"
+    },
+    {
+      "width": 1440,
+      "label": "Offline chosen chip",
+      "property": "background-color",
+      "board": "rgba(255, 255, 255, 0.03)",
+      "specimen": "rgba(255, 255, 255, 0.03)",
+      "match": true,
+      "boardSelector": ".hc-chip.is-sel.is-dis",
+      "specimenSelector": "[data-states] .ds-choice-chip[aria-pressed=true][aria-disabled=true]"
+    },
+    {
+      "width": 1440,
+      "label": "Offline chosen chip",
+      "property": "border-top-color",
+      "board": "rgba(255, 255, 255, 0.2)",
+      "specimen": "rgba(255, 255, 255, 0.2)",
+      "match": true,
+      "boardSelector": ".hc-chip.is-sel.is-dis",
+      "specimenSelector": "[data-states] .ds-choice-chip[aria-pressed=true][aria-disabled=true]"
+    },
+    {
+      "width": 1440,
+      "label": "Receipt words",
+      "property": "color",
+      "board": "rgb(255, 180, 95)",
+      "specimen": "rgb(255, 180, 95)",
+      "match": true,
+      "boardSelector": ".hc-you",
+      "specimenSelector": "[data-states] .ds-status[data-tone=you] .ds-status-words"
+    },
+    {
+      "width": 1440,
+      "label": "Failure words",
+      "property": "color",
+      "board": "rgb(255, 98, 95)",
+      "specimen": "rgb(255, 98, 95)",
+      "match": true,
+      "boardSelector": ".hc-wrong",
+      "specimenSelector": "[data-states] .ds-status[data-tone=wrong] .ds-status-words"
+    },
+    {
+      "width": 1440,
+      "label": "Chip group and strip gaps",
+      "property": "column-gap",
+      "board": "8px",
+      "specimen": "8px",
+      "match": true,
+      "boardSelector": ".hc-chips",
+      "specimenSelector": "[data-states] .ds-choice-chips"
+    },
+    {
+      "width": 1440,
+      "label": "Status clearance",
+      "property": "row-gap",
+      "board": "8px",
+      "specimen": "8px",
+      "match": true,
+      "boardSelector": ".hc-strip:not(.is-phone)",
+      "specimenSelector": "[data-states] .ds-choice-strip"
+    },
+    {
+      "width": 1440,
+      "label": "Status clearance",
+      "property": "padding-left",
+      "board": "16px",
+      "specimen": "16px",
+      "match": true,
+      "boardSelector": ".hc-strip:not(.is-phone)",
+      "specimenSelector": "[data-states] .ds-choice-strip"
+    },
+    {
+      "width": 1440,
+      "label": "Status clearance",
+      "property": "padding-right",
+      "board": "16px",
+      "specimen": "16px",
+      "match": true,
+      "boardSelector": ".hc-strip:not(.is-phone)",
+      "specimenSelector": "[data-states] .ds-choice-strip"
+    },
+    {
+      "width": 1440,
+      "label": "Layer checkbox",
+      "property": "height",
+      "board": "32px",
+      "specimen": "32px",
+      "match": true,
+      "boardSelector": ".hc-ck:not(.is-phone)",
+      "specimenSelector": "[data-states] .ds-choice-check[aria-checked=true]"
+    },
+    {
+      "width": 1440,
+      "label": "Layer checkbox",
+      "property": "border-radius",
+      "board": "8px",
+      "specimen": "8px",
+      "match": true,
+      "boardSelector": ".hc-ck:not(.is-phone)",
+      "specimenSelector": "[data-states] .ds-choice-check[aria-checked=true]"
+    },
+    {
+      "width": 1440,
+      "label": "Layer checkbox",
+      "property": "border-top-width",
+      "board": "0px",
+      "specimen": "0px",
+      "match": true,
+      "boardSelector": ".hc-ck:not(.is-phone)",
+      "specimenSelector": "[data-states] .ds-choice-check[aria-checked=true]"
+    },
+    {
+      "width": 1440,
+      "label": "Layer checkbox",
+      "property": "border-top-color",
+      "board": "rgb(237, 237, 237)",
+      "specimen": "rgb(237, 237, 237)",
+      "match": true,
+      "boardSelector": ".hc-ck:not(.is-phone)",
+      "specimenSelector": "[data-states] .ds-choice-check[aria-checked=true]"
+    },
+    {
+      "width": 1440,
+      "label": "Layer checkbox",
+      "property": "background-color",
+      "board": "rgba(0, 0, 0, 0)",
+      "specimen": "rgba(0, 0, 0, 0)",
+      "match": true,
+      "boardSelector": ".hc-ck:not(.is-phone)",
+      "specimenSelector": "[data-states] .ds-choice-check[aria-checked=true]"
+    },
+    {
+      "width": 1440,
+      "label": "Layer checkbox",
+      "property": "color",
+      "board": "rgb(237, 237, 237)",
+      "specimen": "rgb(237, 237, 237)",
+      "match": true,
+      "boardSelector": ".hc-ck:not(.is-phone)",
+      "specimenSelector": "[data-states] .ds-choice-check[aria-checked=true]"
+    },
+    {
+      "width": 1440,
+      "label": "Layer checkbox",
+      "property": "padding-left",
+      "board": "8px",
+      "specimen": "8px",
+      "match": true,
+      "boardSelector": ".hc-ck:not(.is-phone)",
+      "specimenSelector": "[data-states] .ds-choice-check[aria-checked=true]"
+    },
+    {
+      "width": 1440,
+      "label": "Layer checkbox",
+      "property": "padding-right",
+      "board": "8px",
+      "specimen": "8px",
+      "match": true,
+      "boardSelector": ".hc-ck:not(.is-phone)",
+      "specimenSelector": "[data-states] .ds-choice-check[aria-checked=true]"
+    },
+    {
+      "width": 1440,
+      "label": "Layer checkbox",
+      "property": "column-gap",
+      "board": "16px",
+      "specimen": "16px",
+      "match": true,
+      "boardSelector": ".hc-ck:not(.is-phone)",
+      "specimenSelector": "[data-states] .ds-choice-check[aria-checked=true]"
+    },
+    {
+      "width": 1440,
+      "label": "Layer checkbox",
+      "property": "font-family",
+      "board": "Geist, ui-sans-serif, system-ui, sans-serif",
+      "specimen": "Geist, ui-sans-serif, system-ui, sans-serif",
+      "match": true,
+      "boardSelector": ".hc-ck:not(.is-phone)",
+      "specimenSelector": "[data-states] .ds-choice-check[aria-checked=true]"
+    },
+    {
+      "width": 1440,
+      "label": "Layer checkbox",
+      "property": "font-size",
+      "board": "13px",
+      "specimen": "13px",
+      "match": true,
+      "boardSelector": ".hc-ck:not(.is-phone)",
+      "specimenSelector": "[data-states] .ds-choice-check[aria-checked=true]"
+    },
+    {
+      "width": 1440,
+      "label": "Layer checkbox",
+      "property": "line-height",
+      "board": "18px",
+      "specimen": "18px",
+      "match": true,
+      "boardSelector": ".hc-ck:not(.is-phone)",
+      "specimenSelector": "[data-states] .ds-choice-check[aria-checked=true]"
+    },
+    {
+      "width": 1440,
+      "label": "Layer checkbox",
+      "property": "letter-spacing",
+      "board": "-0.065px",
+      "specimen": "-0.065px",
+      "match": true,
+      "boardSelector": ".hc-ck:not(.is-phone)",
+      "specimenSelector": "[data-states] .ds-choice-check[aria-checked=true]"
+    },
+    {
+      "width": 1440,
+      "label": "Layer checkbox",
+      "property": "font-weight",
+      "board": "500",
+      "specimen": "500",
+      "match": true,
+      "boardSelector": ".hc-ck:not(.is-phone)",
+      "specimenSelector": "[data-states] .ds-choice-check[aria-checked=true]"
+    },
+    {
+      "width": 1440,
+      "label": "Checked box",
+      "property": "width",
+      "board": "16px",
+      "specimen": "16px",
+      "match": true,
+      "boardSelector": ".hc-ck:not(.is-phone) .hc-box",
+      "specimenSelector": "[data-states] .ds-choice-check[aria-checked=true] .ds-choice-box"
+    },
+    {
+      "width": 1440,
+      "label": "Checked box",
+      "property": "height",
+      "board": "16px",
+      "specimen": "16px",
+      "match": true,
+      "boardSelector": ".hc-ck:not(.is-phone) .hc-box",
+      "specimenSelector": "[data-states] .ds-choice-check[aria-checked=true] .ds-choice-box"
+    },
+    {
+      "width": 1440,
+      "label": "Checked box",
+      "property": "border-radius",
+      "board": "4px",
+      "specimen": "4px",
+      "match": true,
+      "boardSelector": ".hc-ck:not(.is-phone) .hc-box",
+      "specimenSelector": "[data-states] .ds-choice-check[aria-checked=true] .ds-choice-box"
+    },
+    {
+      "width": 1440,
+      "label": "Checked box",
+      "property": "border-top-width",
+      "board": "1px",
+      "specimen": "1px",
+      "match": true,
+      "boardSelector": ".hc-ck:not(.is-phone) .hc-box",
+      "specimenSelector": "[data-states] .ds-choice-check[aria-checked=true] .ds-choice-box"
+    },
+    {
+      "width": 1440,
+      "label": "Home trigger",
+      "property": "height",
+      "board": "32px",
+      "specimen": "32px",
+      "match": true,
+      "boardSelector": ":nth-match(.hc-sel:not(.is-phone),2)",
+      "specimenSelector": "[data-states] .ds-choice-trigger"
+    },
+    {
+      "width": 1440,
+      "label": "Home trigger",
+      "property": "border-radius",
+      "board": "8px",
+      "specimen": "8px",
+      "match": true,
+      "boardSelector": ":nth-match(.hc-sel:not(.is-phone),2)",
+      "specimenSelector": "[data-states] .ds-choice-trigger"
+    },
+    {
+      "width": 1440,
+      "label": "Home trigger",
+      "property": "border-top-width",
+      "board": "1px",
+      "specimen": "1px",
+      "match": true,
+      "boardSelector": ":nth-match(.hc-sel:not(.is-phone),2)",
+      "specimenSelector": "[data-states] .ds-choice-trigger"
+    },
+    {
+      "width": 1440,
+      "label": "Home trigger",
+      "property": "border-top-color",
+      "board": "rgba(255, 255, 255, 0.1)",
+      "specimen": "rgba(255, 255, 255, 0.1)",
+      "match": true,
+      "boardSelector": ":nth-match(.hc-sel:not(.is-phone),2)",
+      "specimenSelector": "[data-states] .ds-choice-trigger"
+    },
+    {
+      "width": 1440,
+      "label": "Home trigger",
+      "property": "background-color",
+      "board": "rgba(0, 0, 0, 0)",
+      "specimen": "rgba(0, 0, 0, 0)",
+      "match": true,
+      "boardSelector": ":nth-match(.hc-sel:not(.is-phone),2)",
+      "specimenSelector": "[data-states] .ds-choice-trigger"
+    },
+    {
+      "width": 1440,
+      "label": "Home trigger",
+      "property": "color",
+      "board": "rgb(237, 237, 237)",
+      "specimen": "rgb(237, 237, 237)",
+      "match": true,
+      "boardSelector": ":nth-match(.hc-sel:not(.is-phone),2)",
+      "specimenSelector": "[data-states] .ds-choice-trigger"
+    },
+    {
+      "width": 1440,
+      "label": "Home trigger",
+      "property": "padding-left",
+      "board": "12px",
+      "specimen": "12px",
+      "match": true,
+      "boardSelector": ":nth-match(.hc-sel:not(.is-phone),2)",
+      "specimenSelector": "[data-states] .ds-choice-trigger"
+    },
+    {
+      "width": 1440,
+      "label": "Home trigger",
+      "property": "padding-right",
+      "board": "10px",
+      "specimen": "10px",
+      "match": true,
+      "boardSelector": ":nth-match(.hc-sel:not(.is-phone),2)",
+      "specimenSelector": "[data-states] .ds-choice-trigger"
+    },
+    {
+      "width": 1440,
+      "label": "Home trigger",
+      "property": "font-family",
+      "board": "Geist, ui-sans-serif, system-ui, sans-serif",
+      "specimen": "Geist, ui-sans-serif, system-ui, sans-serif",
+      "match": true,
+      "boardSelector": ":nth-match(.hc-sel:not(.is-phone),2)",
+      "specimenSelector": "[data-states] .ds-choice-trigger"
+    },
+    {
+      "width": 1440,
+      "label": "Home trigger",
+      "property": "font-size",
+      "board": "13px",
+      "specimen": "13px",
+      "match": true,
+      "boardSelector": ":nth-match(.hc-sel:not(.is-phone),2)",
+      "specimenSelector": "[data-states] .ds-choice-trigger"
+    },
+    {
+      "width": 1440,
+      "label": "Home trigger",
+      "property": "line-height",
+      "board": "18px",
+      "specimen": "18px",
+      "match": true,
+      "boardSelector": ":nth-match(.hc-sel:not(.is-phone),2)",
+      "specimenSelector": "[data-states] .ds-choice-trigger"
+    },
+    {
+      "width": 1440,
+      "label": "Home trigger",
+      "property": "letter-spacing",
+      "board": "-0.065px",
+      "specimen": "-0.065px",
+      "match": true,
+      "boardSelector": ":nth-match(.hc-sel:not(.is-phone),2)",
+      "specimenSelector": "[data-states] .ds-choice-trigger"
+    },
+    {
+      "width": 1440,
+      "label": "Home trigger",
+      "property": "font-weight",
+      "board": "500",
+      "specimen": "500",
+      "match": true,
+      "boardSelector": ":nth-match(.hc-sel:not(.is-phone),2)",
+      "specimenSelector": "[data-states] .ds-choice-trigger"
+    },
+    {
+      "width": 1440,
+      "label": "Home trigger",
+      "property": "column-gap",
+      "board": "4px",
+      "specimen": "4px",
+      "match": true,
+      "boardSelector": ":nth-match(.hc-sel:not(.is-phone),2)",
+      "specimenSelector": "[data-states] .ds-choice-trigger"
+    },
+    {
+      "width": 390,
+      "label": "Correction chip",
+      "property": "height",
+      "board": "44px",
+      "specimen": "44px",
+      "match": true,
+      "boardSelector": ".hc-chip.is-phone:has-text(\"Not reading\")",
+      "specimenSelector": "[data-states] .ds-choice-chip[data-value=\"Not reading\"]"
+    },
+    {
+      "width": 390,
+      "label": "Correction chip",
+      "property": "border-radius",
+      "board": "8px",
+      "specimen": "8px",
+      "match": true,
+      "boardSelector": ".hc-chip.is-phone:has-text(\"Not reading\")",
+      "specimenSelector": "[data-states] .ds-choice-chip[data-value=\"Not reading\"]"
+    },
+    {
+      "width": 390,
+      "label": "Correction chip",
+      "property": "border-top-width",
+      "board": "1px",
+      "specimen": "1px",
+      "match": true,
+      "boardSelector": ".hc-chip.is-phone:has-text(\"Not reading\")",
+      "specimenSelector": "[data-states] .ds-choice-chip[data-value=\"Not reading\"]"
+    },
+    {
+      "width": 390,
+      "label": "Correction chip",
+      "property": "border-top-color",
+      "board": "rgba(255, 255, 255, 0.1)",
+      "specimen": "rgba(255, 255, 255, 0.1)",
+      "match": true,
+      "boardSelector": ".hc-chip.is-phone:has-text(\"Not reading\")",
+      "specimenSelector": "[data-states] .ds-choice-chip[data-value=\"Not reading\"]"
+    },
+    {
+      "width": 390,
+      "label": "Correction chip",
+      "property": "background-color",
+      "board": "rgba(0, 0, 0, 0)",
+      "specimen": "rgba(0, 0, 0, 0)",
+      "match": true,
+      "boardSelector": ".hc-chip.is-phone:has-text(\"Not reading\")",
+      "specimenSelector": "[data-states] .ds-choice-chip[data-value=\"Not reading\"]"
+    },
+    {
+      "width": 390,
+      "label": "Correction chip",
+      "property": "color",
+      "board": "rgb(237, 237, 237)",
+      "specimen": "rgb(237, 237, 237)",
+      "match": true,
+      "boardSelector": ".hc-chip.is-phone:has-text(\"Not reading\")",
+      "specimenSelector": "[data-states] .ds-choice-chip[data-value=\"Not reading\"]"
+    },
+    {
+      "width": 390,
+      "label": "Correction chip",
+      "property": "padding-left",
+      "board": "16px",
+      "specimen": "16px",
+      "match": true,
+      "boardSelector": ".hc-chip.is-phone:has-text(\"Not reading\")",
+      "specimenSelector": "[data-states] .ds-choice-chip[data-value=\"Not reading\"]"
+    },
+    {
+      "width": 390,
+      "label": "Correction chip",
+      "property": "padding-right",
+      "board": "16px",
+      "specimen": "16px",
+      "match": true,
+      "boardSelector": ".hc-chip.is-phone:has-text(\"Not reading\")",
+      "specimenSelector": "[data-states] .ds-choice-chip[data-value=\"Not reading\"]"
+    },
+    {
+      "width": 390,
+      "label": "Correction chip",
+      "property": "width",
+      "board": "104.45px",
+      "specimen": "104.45px",
+      "match": true,
+      "boardSelector": ".hc-chip.is-phone:has-text(\"Not reading\")",
+      "specimenSelector": "[data-states] .ds-choice-chip[data-value=\"Not reading\"]"
+    },
+    {
+      "width": 390,
+      "label": "Correction chip",
+      "property": "font-family",
+      "board": "Geist, ui-sans-serif, system-ui, sans-serif",
+      "specimen": "Geist, ui-sans-serif, system-ui, sans-serif",
+      "match": true,
+      "boardSelector": ".hc-chip.is-phone:has-text(\"Not reading\")",
+      "specimenSelector": "[data-states] .ds-choice-chip[data-value=\"Not reading\"]"
+    },
+    {
+      "width": 390,
+      "label": "Correction chip",
+      "property": "font-size",
+      "board": "13px",
+      "specimen": "13px",
+      "match": true,
+      "boardSelector": ".hc-chip.is-phone:has-text(\"Not reading\")",
+      "specimenSelector": "[data-states] .ds-choice-chip[data-value=\"Not reading\"]"
+    },
+    {
+      "width": 390,
+      "label": "Correction chip",
+      "property": "line-height",
+      "board": "18px",
+      "specimen": "18px",
+      "match": true,
+      "boardSelector": ".hc-chip.is-phone:has-text(\"Not reading\")",
+      "specimenSelector": "[data-states] .ds-choice-chip[data-value=\"Not reading\"]"
+    },
+    {
+      "width": 390,
+      "label": "Correction chip",
+      "property": "letter-spacing",
+      "board": "-0.065px",
+      "specimen": "-0.065px",
+      "match": true,
+      "boardSelector": ".hc-chip.is-phone:has-text(\"Not reading\")",
+      "specimenSelector": "[data-states] .ds-choice-chip[data-value=\"Not reading\"]"
+    },
+    {
+      "width": 390,
+      "label": "Correction chip",
+      "property": "font-weight",
+      "board": "500",
+      "specimen": "500",
+      "match": true,
+      "boardSelector": ".hc-chip.is-phone:has-text(\"Not reading\")",
+      "specimenSelector": "[data-states] .ds-choice-chip[data-value=\"Not reading\"]"
+    },
+    {
+      "width": 390,
+      "label": "Correction chip",
+      "property": "transition-duration",
+      "board": "0.12s, 0.12s, 0.12s, 0.279s",
+      "specimen": "0.12s, 0.12s, 0.12s, 0.279s",
+      "match": true,
+      "boardSelector": ".hc-chip.is-phone:has-text(\"Not reading\")",
+      "specimenSelector": "[data-states] .ds-choice-chip[data-value=\"Not reading\"]"
+    },
+    {
+      "width": 390,
+      "label": "Correction chip",
+      "property": "transition-timing-function",
+      "board": "ease-out, ease-out, ease-out, linear(0 0%, 0.0015 0.63%, 0.0056 1.25%, 0.0128 1.92%, 0.0232 2.63%, 0.0369 3.38%, 0.0531 4.13%, 0.0726 4.92%, 0.0952 5.75%, 0.1366 7.13%, 0.1872 8.67%, 0.2421 10.25%, 0.4121 15.04%, 0.4661 16.63%, 0.5152 18.13%, 0.5671 19.79%, 0.6133 21.38%, 0.6564 22.96%, 0.6954 24.5%, 0.7313 26.04%, 0.765 27.63%, 0.7957 29.21%, 0.8235 30.79%, 0.849 32.42%, 0.8724 34.08%, 0.8934 35.79%, 0.9127 37.58%, 0.9304 39.5%, 0.9458 41.46%, 0.9593 43.54%, 0.9709 45.71%, 0.9806 48%, 0.9885 50.42%, 0.9948 53%, 0.9996 55.83%, 1.0026 58.42%, 1.0047 61.21%, 1.0063 67.96%, 1.0011 98.96%, 1 100%)",
+      "specimen": "ease-out, ease-out, ease-out, linear(0 0%, 0.0015 0.63%, 0.0056 1.25%, 0.0128 1.92%, 0.0232 2.63%, 0.0369 3.38%, 0.0531 4.13%, 0.0726 4.92%, 0.0952 5.75%, 0.1366 7.13%, 0.1872 8.67%, 0.2421 10.25%, 0.4121 15.04%, 0.4661 16.63%, 0.5152 18.13%, 0.5671 19.79%, 0.6133 21.38%, 0.6564 22.96%, 0.6954 24.5%, 0.7313 26.04%, 0.765 27.63%, 0.7957 29.21%, 0.8235 30.79%, 0.849 32.42%, 0.8724 34.08%, 0.8934 35.79%, 0.9127 37.58%, 0.9304 39.5%, 0.9458 41.46%, 0.9593 43.54%, 0.9709 45.71%, 0.9806 48%, 0.9885 50.42%, 0.9948 53%, 0.9996 55.83%, 1.0026 58.42%, 1.0047 61.21%, 1.0063 67.96%, 1.0011 98.96%, 1 100%)",
+      "match": true,
+      "boardSelector": ".hc-chip.is-phone:has-text(\"Not reading\")",
+      "specimenSelector": "[data-states] .ds-choice-chip[data-value=\"Not reading\"]"
+    },
+    {
+      "width": 390,
+      "label": "Chosen chip",
+      "property": "color",
+      "board": "rgb(255, 255, 255)",
+      "specimen": "rgb(255, 255, 255)",
+      "match": true,
+      "boardSelector": ".hc-chip.is-pic.is-sel:not(.is-dis)",
+      "specimenSelector": "[data-states] .ds-choice-strip:has(.ds-status[data-tone=you]) .ds-choice-chip[aria-pressed=true]"
+    },
+    {
+      "width": 390,
+      "label": "Chosen chip",
+      "property": "background-color",
+      "board": "rgba(255, 255, 255, 0.1)",
+      "specimen": "rgba(255, 255, 255, 0.1)",
+      "match": true,
+      "boardSelector": ".hc-chip.is-pic.is-sel:not(.is-dis)",
+      "specimenSelector": "[data-states] .ds-choice-strip:has(.ds-status[data-tone=you]) .ds-choice-chip[aria-pressed=true]"
+    },
+    {
+      "width": 390,
+      "label": "Chosen chip",
+      "property": "border-top-color",
+      "board": "rgba(255, 255, 255, 0.3)",
+      "specimen": "rgba(255, 255, 255, 0.3)",
+      "match": true,
+      "boardSelector": ".hc-chip.is-pic.is-sel:not(.is-dis)",
+      "specimenSelector": "[data-states] .ds-choice-strip:has(.ds-status[data-tone=you]) .ds-choice-chip[aria-pressed=true]"
+    },
+    {
+      "width": 390,
+      "label": "Offline chosen chip",
+      "property": "color",
+      "board": "rgb(128, 128, 128)",
+      "specimen": "rgb(128, 128, 128)",
+      "match": true,
+      "boardSelector": ".hc-chip.is-sel.is-dis",
+      "specimenSelector": "[data-states] .ds-choice-chip[aria-pressed=true][aria-disabled=true]"
+    },
+    {
+      "width": 390,
+      "label": "Offline chosen chip",
+      "property": "background-color",
+      "board": "rgba(255, 255, 255, 0.03)",
+      "specimen": "rgba(255, 255, 255, 0.03)",
+      "match": true,
+      "boardSelector": ".hc-chip.is-sel.is-dis",
+      "specimenSelector": "[data-states] .ds-choice-chip[aria-pressed=true][aria-disabled=true]"
+    },
+    {
+      "width": 390,
+      "label": "Offline chosen chip",
+      "property": "border-top-color",
+      "board": "rgba(255, 255, 255, 0.2)",
+      "specimen": "rgba(255, 255, 255, 0.2)",
+      "match": true,
+      "boardSelector": ".hc-chip.is-sel.is-dis",
+      "specimenSelector": "[data-states] .ds-choice-chip[aria-pressed=true][aria-disabled=true]"
+    },
+    {
+      "width": 390,
+      "label": "Receipt words",
+      "property": "color",
+      "board": "rgb(255, 180, 95)",
+      "specimen": "rgb(255, 180, 95)",
+      "match": true,
+      "boardSelector": ".hc-you",
+      "specimenSelector": "[data-states] .ds-status[data-tone=you] .ds-status-words"
+    },
+    {
+      "width": 390,
+      "label": "Failure words",
+      "property": "color",
+      "board": "rgb(255, 98, 95)",
+      "specimen": "rgb(255, 98, 95)",
+      "match": true,
+      "boardSelector": ".hc-wrong",
+      "specimenSelector": "[data-states] .ds-status[data-tone=wrong] .ds-status-words"
+    },
+    {
+      "width": 390,
+      "label": "Chip group and strip gaps",
+      "property": "column-gap",
+      "board": "8px",
+      "specimen": "8px",
+      "match": true,
+      "boardSelector": ".hc-chips",
+      "specimenSelector": "[data-states] .ds-choice-chips"
+    },
+    {
+      "width": 390,
+      "label": "Status clearance",
+      "property": "row-gap",
+      "board": "16px",
+      "specimen": "16px",
+      "match": true,
+      "boardSelector": ".hc-strip.is-phone",
+      "specimenSelector": "[data-states] .ds-choice-strip"
+    },
+    {
+      "width": 390,
+      "label": "Status clearance",
+      "property": "padding-left",
+      "board": "16px",
+      "specimen": "16px",
+      "match": true,
+      "boardSelector": ".hc-strip.is-phone",
+      "specimenSelector": "[data-states] .ds-choice-strip"
+    },
+    {
+      "width": 390,
+      "label": "Status clearance",
+      "property": "padding-right",
+      "board": "16px",
+      "specimen": "16px",
+      "match": true,
+      "boardSelector": ".hc-strip.is-phone",
+      "specimenSelector": "[data-states] .ds-choice-strip"
+    },
+    {
+      "width": 390,
+      "label": "Layer checkbox",
+      "property": "height",
+      "board": "44px",
+      "specimen": "44px",
+      "match": true,
+      "boardSelector": ".hc-ck.is-phone",
+      "specimenSelector": "[data-states] .ds-choice-check[aria-checked=true]"
+    },
+    {
+      "width": 390,
+      "label": "Layer checkbox",
+      "property": "border-radius",
+      "board": "8px",
+      "specimen": "8px",
+      "match": true,
+      "boardSelector": ".hc-ck.is-phone",
+      "specimenSelector": "[data-states] .ds-choice-check[aria-checked=true]"
+    },
+    {
+      "width": 390,
+      "label": "Layer checkbox",
+      "property": "border-top-width",
+      "board": "0px",
+      "specimen": "0px",
+      "match": true,
+      "boardSelector": ".hc-ck.is-phone",
+      "specimenSelector": "[data-states] .ds-choice-check[aria-checked=true]"
+    },
+    {
+      "width": 390,
+      "label": "Layer checkbox",
+      "property": "border-top-color",
+      "board": "rgb(237, 237, 237)",
+      "specimen": "rgb(237, 237, 237)",
+      "match": true,
+      "boardSelector": ".hc-ck.is-phone",
+      "specimenSelector": "[data-states] .ds-choice-check[aria-checked=true]"
+    },
+    {
+      "width": 390,
+      "label": "Layer checkbox",
+      "property": "background-color",
+      "board": "rgba(0, 0, 0, 0)",
+      "specimen": "rgba(0, 0, 0, 0)",
+      "match": true,
+      "boardSelector": ".hc-ck.is-phone",
+      "specimenSelector": "[data-states] .ds-choice-check[aria-checked=true]"
+    },
+    {
+      "width": 390,
+      "label": "Layer checkbox",
+      "property": "color",
+      "board": "rgb(237, 237, 237)",
+      "specimen": "rgb(237, 237, 237)",
+      "match": true,
+      "boardSelector": ".hc-ck.is-phone",
+      "specimenSelector": "[data-states] .ds-choice-check[aria-checked=true]"
+    },
+    {
+      "width": 390,
+      "label": "Layer checkbox",
+      "property": "padding-left",
+      "board": "12px",
+      "specimen": "12px",
+      "match": true,
+      "boardSelector": ".hc-ck.is-phone",
+      "specimenSelector": "[data-states] .ds-choice-check[aria-checked=true]"
+    },
+    {
+      "width": 390,
+      "label": "Layer checkbox",
+      "property": "padding-right",
+      "board": "12px",
+      "specimen": "12px",
+      "match": true,
+      "boardSelector": ".hc-ck.is-phone",
+      "specimenSelector": "[data-states] .ds-choice-check[aria-checked=true]"
+    },
+    {
+      "width": 390,
+      "label": "Layer checkbox",
+      "property": "column-gap",
+      "board": "16px",
+      "specimen": "16px",
+      "match": true,
+      "boardSelector": ".hc-ck.is-phone",
+      "specimenSelector": "[data-states] .ds-choice-check[aria-checked=true]"
+    },
+    {
+      "width": 390,
+      "label": "Layer checkbox",
+      "property": "font-family",
+      "board": "Geist, ui-sans-serif, system-ui, sans-serif",
+      "specimen": "Geist, ui-sans-serif, system-ui, sans-serif",
+      "match": true,
+      "boardSelector": ".hc-ck.is-phone",
+      "specimenSelector": "[data-states] .ds-choice-check[aria-checked=true]"
+    },
+    {
+      "width": 390,
+      "label": "Layer checkbox",
+      "property": "font-size",
+      "board": "13px",
+      "specimen": "13px",
+      "match": true,
+      "boardSelector": ".hc-ck.is-phone",
+      "specimenSelector": "[data-states] .ds-choice-check[aria-checked=true]"
+    },
+    {
+      "width": 390,
+      "label": "Layer checkbox",
+      "property": "line-height",
+      "board": "18px",
+      "specimen": "18px",
+      "match": true,
+      "boardSelector": ".hc-ck.is-phone",
+      "specimenSelector": "[data-states] .ds-choice-check[aria-checked=true]"
+    },
+    {
+      "width": 390,
+      "label": "Layer checkbox",
+      "property": "letter-spacing",
+      "board": "-0.065px",
+      "specimen": "-0.065px",
+      "match": true,
+      "boardSelector": ".hc-ck.is-phone",
+      "specimenSelector": "[data-states] .ds-choice-check[aria-checked=true]"
+    },
+    {
+      "width": 390,
+      "label": "Layer checkbox",
+      "property": "font-weight",
+      "board": "500",
+      "specimen": "500",
+      "match": true,
+      "boardSelector": ".hc-ck.is-phone",
+      "specimenSelector": "[data-states] .ds-choice-check[aria-checked=true]"
+    },
+    {
+      "width": 390,
+      "label": "Checked box",
+      "property": "width",
+      "board": "16px",
+      "specimen": "16px",
+      "match": true,
+      "boardSelector": ".hc-ck.is-phone .hc-box",
+      "specimenSelector": "[data-states] .ds-choice-check[aria-checked=true] .ds-choice-box"
+    },
+    {
+      "width": 390,
+      "label": "Checked box",
+      "property": "height",
+      "board": "16px",
+      "specimen": "16px",
+      "match": true,
+      "boardSelector": ".hc-ck.is-phone .hc-box",
+      "specimenSelector": "[data-states] .ds-choice-check[aria-checked=true] .ds-choice-box"
+    },
+    {
+      "width": 390,
+      "label": "Checked box",
+      "property": "border-radius",
+      "board": "4px",
+      "specimen": "4px",
+      "match": true,
+      "boardSelector": ".hc-ck.is-phone .hc-box",
+      "specimenSelector": "[data-states] .ds-choice-check[aria-checked=true] .ds-choice-box"
+    },
+    {
+      "width": 390,
+      "label": "Checked box",
+      "property": "border-top-width",
+      "board": "1px",
+      "specimen": "1px",
+      "match": true,
+      "boardSelector": ".hc-ck.is-phone .hc-box",
+      "specimenSelector": "[data-states] .ds-choice-check[aria-checked=true] .ds-choice-box"
+    },
+    {
+      "width": 390,
+      "label": "Home trigger",
+      "property": "height",
+      "board": "44px",
+      "specimen": "44px",
+      "match": true,
+      "boardSelector": ".hc-sel.is-phone",
+      "specimenSelector": "[data-states] .ds-choice-trigger"
+    },
+    {
+      "width": 390,
+      "label": "Home trigger",
+      "property": "border-radius",
+      "board": "8px",
+      "specimen": "8px",
+      "match": true,
+      "boardSelector": ".hc-sel.is-phone",
+      "specimenSelector": "[data-states] .ds-choice-trigger"
+    },
+    {
+      "width": 390,
+      "label": "Home trigger",
+      "property": "border-top-width",
+      "board": "1px",
+      "specimen": "1px",
+      "match": true,
+      "boardSelector": ".hc-sel.is-phone",
+      "specimenSelector": "[data-states] .ds-choice-trigger"
+    },
+    {
+      "width": 390,
+      "label": "Home trigger",
+      "property": "border-top-color",
+      "board": "rgba(255, 255, 255, 0.1)",
+      "specimen": "rgba(255, 255, 255, 0.1)",
+      "match": true,
+      "boardSelector": ".hc-sel.is-phone",
+      "specimenSelector": "[data-states] .ds-choice-trigger"
+    },
+    {
+      "width": 390,
+      "label": "Home trigger",
+      "property": "background-color",
+      "board": "rgba(0, 0, 0, 0)",
+      "specimen": "rgba(0, 0, 0, 0)",
+      "match": true,
+      "boardSelector": ".hc-sel.is-phone",
+      "specimenSelector": "[data-states] .ds-choice-trigger"
+    },
+    {
+      "width": 390,
+      "label": "Home trigger",
+      "property": "color",
+      "board": "rgb(237, 237, 237)",
+      "specimen": "rgb(237, 237, 237)",
+      "match": true,
+      "boardSelector": ".hc-sel.is-phone",
+      "specimenSelector": "[data-states] .ds-choice-trigger"
+    },
+    {
+      "width": 390,
+      "label": "Home trigger",
+      "property": "padding-left",
+      "board": "16px",
+      "specimen": "16px",
+      "match": true,
+      "boardSelector": ".hc-sel.is-phone",
+      "specimenSelector": "[data-states] .ds-choice-trigger"
+    },
+    {
+      "width": 390,
+      "label": "Home trigger",
+      "property": "padding-right",
+      "board": "14px",
+      "specimen": "14px",
+      "match": true,
+      "boardSelector": ".hc-sel.is-phone",
+      "specimenSelector": "[data-states] .ds-choice-trigger"
+    },
+    {
+      "width": 390,
+      "label": "Home trigger",
+      "property": "font-family",
+      "board": "Geist, ui-sans-serif, system-ui, sans-serif",
+      "specimen": "Geist, ui-sans-serif, system-ui, sans-serif",
+      "match": true,
+      "boardSelector": ".hc-sel.is-phone",
+      "specimenSelector": "[data-states] .ds-choice-trigger"
+    },
+    {
+      "width": 390,
+      "label": "Home trigger",
+      "property": "font-size",
+      "board": "13px",
+      "specimen": "13px",
+      "match": true,
+      "boardSelector": ".hc-sel.is-phone",
+      "specimenSelector": "[data-states] .ds-choice-trigger"
+    },
+    {
+      "width": 390,
+      "label": "Home trigger",
+      "property": "line-height",
+      "board": "18px",
+      "specimen": "18px",
+      "match": true,
+      "boardSelector": ".hc-sel.is-phone",
+      "specimenSelector": "[data-states] .ds-choice-trigger"
+    },
+    {
+      "width": 390,
+      "label": "Home trigger",
+      "property": "letter-spacing",
+      "board": "-0.065px",
+      "specimen": "-0.065px",
+      "match": true,
+      "boardSelector": ".hc-sel.is-phone",
+      "specimenSelector": "[data-states] .ds-choice-trigger"
+    },
+    {
+      "width": 390,
+      "label": "Home trigger",
+      "property": "font-weight",
+      "board": "500",
+      "specimen": "500",
+      "match": true,
+      "boardSelector": ".hc-sel.is-phone",
+      "specimenSelector": "[data-states] .ds-choice-trigger"
+    },
+    {
+      "width": 390,
+      "label": "Home trigger",
+      "property": "column-gap",
+      "board": "4px",
+      "specimen": "4px",
+      "match": true,
+      "boardSelector": ".hc-sel.is-phone",
+      "specimenSelector": "[data-states] .ds-choice-trigger"
+    }
+  ],
+  "screenshots": [
+    "choices-1440.png",
+    "choices-390.png"
+  ],
+  "boardSha256": "1ea1ddf646ba77328363843d3658835cfd27bf029273f27c3ef95ebf6d82728f",
+  "differences": []
+}

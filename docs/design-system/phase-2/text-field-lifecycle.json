@@ -1,0 +1,373 @@
+{
+  "component": "text-field",
+  "clock": "Playwright browser clock; native DOM mutations and host transitions",
+  "tokenMilliseconds": {
+    "busyDelay": 200,
+    "busyHold": 500,
+    "fail": 4000,
+    "receipt": 8000,
+    "note": 4000
+  },
+  "events": [
+    {
+      "name": "text-field",
+      "phase": "sending",
+      "busy": false,
+      "operation": "send",
+      "value": {
+        "kind": "message",
+        "text": "Dim the den to 40%",
+        "id": "eccdbd6d-3bf3-47b8-82fd-34a2f7246f68"
+      },
+      "ms": 0
+    },
+    {
+      "name": "text-field",
+      "phase": "sending",
+      "busy": true,
+      "operation": "send",
+      "value": {
+        "kind": "message",
+        "text": "Dim the den to 40%",
+        "id": "eccdbd6d-3bf3-47b8-82fd-34a2f7246f68"
+      },
+      "ms": 200
+    },
+    {
+      "name": "text-field",
+      "phase": "failed",
+      "busy": false,
+      "operation": "send",
+      "value": {
+        "kind": "message",
+        "text": "Dim the den to 40%",
+        "id": "eccdbd6d-3bf3-47b8-82fd-34a2f7246f68"
+      },
+      "ms": 4000
+    },
+    {
+      "name": "text-field",
+      "phase": "sending",
+      "busy": false,
+      "operation": "retry",
+      "value": {
+        "kind": "message",
+        "text": "Dim the den to 40%",
+        "id": "eccdbd6d-3bf3-47b8-82fd-34a2f7246f68"
+      },
+      "ms": 4000
+    },
+    {
+      "name": "text-field",
+      "phase": "sending",
+      "busy": true,
+      "operation": "retry",
+      "value": {
+        "kind": "message",
+        "text": "Dim the den to 40%",
+        "id": "eccdbd6d-3bf3-47b8-82fd-34a2f7246f68"
+      },
+      "ms": 4200
+    },
+    {
+      "name": "text-field",
+      "phase": "sending",
+      "busy": true,
+      "operation": "retry",
+      "value": {
+        "kind": "message",
+        "text": "Dim the den to 40%",
+        "id": "eccdbd6d-3bf3-47b8-82fd-34a2f7246f68"
+      },
+      "confirmed": {
+        "kind": "message",
+        "text": "Dim the den to 40%",
+        "id": "eccdbd6d-3bf3-47b8-82fd-34a2f7246f68"
+      },
+      "ms": 4350
+    },
+    {
+      "name": "text-field",
+      "phase": "confirmed",
+      "busy": false,
+      "operation": "retry",
+      "value": {
+        "kind": "message",
+        "text": "Dim the den to 40%",
+        "id": "eccdbd6d-3bf3-47b8-82fd-34a2f7246f68"
+      },
+      "confirmed": {
+        "kind": "message",
+        "text": "Dim the den to 40%",
+        "id": "eccdbd6d-3bf3-47b8-82fd-34a2f7246f68"
+      },
+      "ms": 4700
+    },
+    {
+      "name": "text-field",
+      "phase": "sending",
+      "busy": false,
+      "operation": "send",
+      "value": {
+        "kind": "brightness",
+        "percent": 40
+      },
+      "confirmed": {
+        "kind": "message",
+        "text": "Dim the den to 40%",
+        "id": "eccdbd6d-3bf3-47b8-82fd-34a2f7246f68"
+      },
+      "previous": {
+        "kind": "brightness",
+        "percent": 60
+      },
+      "ms": 4700
+    },
+    {
+      "name": "text-field",
+      "phase": "sending",
+      "busy": true,
+      "operation": "send",
+      "value": {
+        "kind": "brightness",
+        "percent": 40
+      },
+      "confirmed": {
+        "kind": "message",
+        "text": "Dim the den to 40%",
+        "id": "eccdbd6d-3bf3-47b8-82fd-34a2f7246f68"
+      },
+      "previous": {
+        "kind": "brightness",
+        "percent": 60
+      },
+      "ms": 4900
+    },
+    {
+      "name": "text-field",
+      "phase": "sending",
+      "busy": true,
+      "operation": "send",
+      "value": {
+        "kind": "brightness",
+        "percent": 40
+      },
+      "confirmed": {
+        "kind": "brightness",
+        "percent": 40
+      },
+      "previous": {
+        "kind": "brightness",
+        "percent": 60
+      },
+      "ms": 5050
+    },
+    {
+      "name": "text-field",
+      "phase": "confirmed",
+      "busy": false,
+      "operation": "send",
+      "value": {
+        "kind": "brightness",
+        "percent": 40
+      },
+      "confirmed": {
+        "kind": "brightness",
+        "percent": 40
+      },
+      "previous": {
+        "kind": "brightness",
+        "percent": 60
+      },
+      "ms": 5400
+    },
+    {
+      "name": "text-field",
+      "phase": "sending",
+      "busy": false,
+      "operation": "undo",
+      "value": {
+        "kind": "brightness",
+        "percent": 60
+      },
+      "confirmed": {
+        "kind": "brightness",
+        "percent": 40
+      },
+      "previous": {
+        "kind": "brightness",
+        "percent": 40
+      },
+      "ms": 13401
+    },
+    {
+      "name": "text-field",
+      "phase": "sending",
+      "busy": true,
+      "operation": "undo",
+      "value": {
+        "kind": "brightness",
+        "percent": 60
+      },
+      "confirmed": {
+        "kind": "brightness",
+        "percent": 40
+      },
+      "previous": {
+        "kind": "brightness",
+        "percent": 40
+      },
+      "ms": 13601
+    },
+    {
+      "name": "text-field",
+      "phase": "sending",
+      "busy": true,
+      "operation": "undo",
+      "value": {
+        "kind": "brightness",
+        "percent": 60
+      },
+      "confirmed": {
+        "kind": "brightness",
+        "percent": 60
+      },
+      "previous": {
+        "kind": "brightness",
+        "percent": 40
+      },
+      "ms": 13751
+    },
+    {
+      "name": "text-field",
+      "phase": "restored",
+      "busy": false,
+      "operation": "undo",
+      "value": {
+        "kind": "brightness",
+        "percent": 60
+      },
+      "confirmed": {
+        "kind": "brightness",
+        "percent": 60
+      },
+      "previous": {
+        "kind": "brightness",
+        "percent": 40
+      },
+      "ms": 14101
+    },
+    {
+      "name": "text-field",
+      "phase": "idle",
+      "busy": false,
+      "operation": "undo",
+      "value": {
+        "kind": "brightness",
+        "percent": 60
+      },
+      "confirmed": {
+        "kind": "brightness",
+        "percent": 60
+      },
+      "previous": {
+        "kind": "brightness",
+        "percent": 40
+      },
+      "ms": 18101
+    }
+  ],
+  "paint": [
+    {
+      "glyph": false,
+      "line": "",
+      "action": "",
+      "readonly": false,
+      "ms": 0
+    },
+    {
+      "glyph": false,
+      "line": "",
+      "action": "",
+      "readonly": true,
+      "ms": 0
+    },
+    {
+      "glyph": true,
+      "line": "",
+      "action": "",
+      "readonly": true,
+      "ms": 200
+    },
+    {
+      "glyph": false,
+      "line": "Couldn't send",
+      "action": "",
+      "readonly": false,
+      "ms": 4000
+    },
+    {
+      "glyph": false,
+      "line": "",
+      "action": "",
+      "readonly": true,
+      "ms": 4000
+    },
+    {
+      "glyph": true,
+      "line": "",
+      "action": "",
+      "readonly": true,
+      "ms": 4200
+    },
+    {
+      "glyph": false,
+      "line": "Sending…",
+      "action": "",
+      "readonly": false,
+      "ms": 4700
+    },
+    {
+      "glyph": true,
+      "line": "Sending…",
+      "action": "",
+      "readonly": false,
+      "ms": 4900
+    },
+    {
+      "glyph": false,
+      "line": "Confirmed 10:41",
+      "action": "Undo",
+      "readonly": false,
+      "ms": 5400
+    },
+    {
+      "glyph": false,
+      "line": "Sending…",
+      "action": "",
+      "readonly": false,
+      "ms": 13401
+    },
+    {
+      "glyph": true,
+      "line": "Sending…",
+      "action": "",
+      "readonly": false,
+      "ms": 13601
+    },
+    {
+      "glyph": false,
+      "line": "Restored 10:41",
+      "action": "",
+      "readonly": false,
+      "ms": 14101
+    },
+    {
+      "glyph": false,
+      "line": "",
+      "action": "",
+      "readonly": false,
+      "ms": 18101
+    }
+  ]
+}

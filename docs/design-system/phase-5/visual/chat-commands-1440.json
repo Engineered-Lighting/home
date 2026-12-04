@@ -1,0 +1,292 @@
+{
+  "name": "chat-commands-1440",
+  "reference": "UiChat",
+  "probe": {
+    "width": 379,
+    "props": {
+      "part": "commands",
+      "size": "desktop",
+      "inset-start": 15
+    }
+  },
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "authoredFiles": {
+    "UiChat.dc.html": "9a1f00ef2c8c6ceebc10941f7c39bb4556959e51ce3e91023d801690acd4e1b2"
+  },
+  "crops": {
+    "board": ".ch-detb [role=\"group\"]",
+    "live": ".ds-den-chat-commands [role=\"group\"]"
+  },
+  "sha256": {
+    "board": "75bfeb64973f4b97ddba79df650a8dee2e915790f6a8e53e861c42f6fdbde385",
+    "live": "965ed73e746ed3c7e798d7228d4d861faffa310e473b622f56b36cacb00ee83f"
+  },
+  "measurements": [
+    {
+      "label": "title",
+      "property": "font-size",
+      "board": "20px",
+      "live": "20px",
+      "match": true,
+      "boardSelector": ".ch-dt",
+      "liveSelector": ".ds-den-chat-commands h2"
+    },
+    {
+      "label": "title",
+      "property": "line-height",
+      "board": "24px",
+      "live": "24px",
+      "match": true,
+      "boardSelector": ".ch-dt",
+      "liveSelector": ".ds-den-chat-commands h2"
+    },
+    {
+      "label": "title",
+      "property": "letter-spacing",
+      "board": "-0.4px",
+      "live": "-0.4px",
+      "match": true,
+      "boardSelector": ".ch-dt",
+      "liveSelector": ".ds-den-chat-commands h2"
+    },
+    {
+      "label": "title",
+      "property": "font-weight",
+      "board": "560",
+      "live": "560",
+      "match": true,
+      "boardSelector": ".ch-dt",
+      "liveSelector": ".ds-den-chat-commands h2"
+    },
+    {
+      "label": "title",
+      "property": "color",
+      "board": "rgb(255, 255, 255)",
+      "live": "rgb(255, 255, 255)",
+      "match": true,
+      "boardSelector": ".ch-dt",
+      "liveSelector": ".ds-den-chat-commands h2"
+    },
+    {
+      "label": "group",
+      "property": "font-size",
+      "board": "12px",
+      "live": "12px",
+      "match": true,
+      "boardSelector": ".ch-dg",
+      "liveSelector": ".ds-den-chat-commands h3"
+    },
+    {
+      "label": "group",
+      "property": "line-height",
+      "board": "16px",
+      "live": "16px",
+      "match": true,
+      "boardSelector": ".ch-dg",
+      "liveSelector": ".ds-den-chat-commands h3"
+    },
+    {
+      "label": "group",
+      "property": "letter-spacing",
+      "board": "normal",
+      "live": "normal",
+      "match": true,
+      "boardSelector": ".ch-dg",
+      "liveSelector": ".ds-den-chat-commands h3"
+    },
+    {
+      "label": "group",
+      "property": "font-weight",
+      "board": "500",
+      "live": "500",
+      "match": true,
+      "boardSelector": ".ch-dg",
+      "liveSelector": ".ds-den-chat-commands h3"
+    },
+    {
+      "label": "group",
+      "property": "color",
+      "board": "rgb(161, 161, 161)",
+      "live": "rgb(161, 161, 161)",
+      "match": true,
+      "boardSelector": ".ch-dg",
+      "liveSelector": ".ds-den-chat-commands h3"
+    },
+    {
+      "label": "group",
+      "property": "margin-top",
+      "board": "20px",
+      "live": "20px",
+      "match": true,
+      "boardSelector": ".ch-dg",
+      "liveSelector": ".ds-den-chat-commands h3"
+    },
+    {
+      "label": "group",
+      "property": "margin-bottom",
+      "board": "4px",
+      "live": "4px",
+      "match": true,
+      "boardSelector": ".ch-dg",
+      "liveSelector": ".ds-den-chat-commands h3"
+    },
+    {
+      "label": "command row",
+      "property": "width",
+      "board": 364,
+      "live": 364,
+      "match": true,
+      "boardSelector": ".ch-cr:first-of-type",
+      "liveSelector": ".ds-den-chat-commands [role=\"group\"] button:first-of-type"
+    },
+    {
+      "label": "command row",
+      "property": "height",
+      "board": 32,
+      "live": 32,
+      "match": true,
+      "boardSelector": ".ch-cr:first-of-type",
+      "liveSelector": ".ds-den-chat-commands [role=\"group\"] button:first-of-type"
+    },
+    {
+      "label": "command row",
+      "property": "padding-left",
+      "board": "8px",
+      "live": "8px",
+      "match": true,
+      "boardSelector": ".ch-cr:first-of-type",
+      "liveSelector": ".ds-den-chat-commands [role=\"group\"] button:first-of-type"
+    },
+    {
+      "label": "command row",
+      "property": "padding-top",
+      "board": "7px",
+      "live": "7px",
+      "match": true,
+      "boardSelector": ".ch-cr:first-of-type",
+      "liveSelector": ".ds-den-chat-commands [role=\"group\"] button:first-of-type"
+    },
+    {
+      "label": "command row",
+      "property": "grid-template-columns",
+      "board": "96px 244px",
+      "live": "96px 244px",
+      "match": true,
+      "boardSelector": ".ch-cr:first-of-type",
+      "liveSelector": ".ds-den-chat-commands [role=\"group\"] button:first-of-type"
+    },
+    {
+      "label": "name",
+      "property": "font-size",
+      "board": "13px",
+      "live": "13px",
+      "match": true,
+      "boardSelector": ".ch-cr:first-of-type .ch-crc",
+      "liveSelector": ".ds-den-chat-commands [role=\"group\"] button:first-of-type span:first-child"
+    },
+    {
+      "label": "name",
+      "property": "line-height",
+      "board": "18px",
+      "live": "18px",
+      "match": true,
+      "boardSelector": ".ch-cr:first-of-type .ch-crc",
+      "liveSelector": ".ds-den-chat-commands [role=\"group\"] button:first-of-type span:first-child"
+    },
+    {
+      "label": "name",
+      "property": "letter-spacing",
+      "board": "-0.065px",
+      "live": "-0.065px",
+      "match": true,
+      "boardSelector": ".ch-cr:first-of-type .ch-crc",
+      "liveSelector": ".ds-den-chat-commands [role=\"group\"] button:first-of-type span:first-child"
+    },
+    {
+      "label": "name",
+      "property": "font-weight",
+      "board": "500",
+      "live": "500",
+      "match": true,
+      "boardSelector": ".ch-cr:first-of-type .ch-crc",
+      "liveSelector": ".ds-den-chat-commands [role=\"group\"] button:first-of-type span:first-child"
+    },
+    {
+      "label": "name",
+      "property": "color",
+      "board": "rgb(237, 237, 237)",
+      "live": "rgb(237, 237, 237)",
+      "match": true,
+      "boardSelector": ".ch-cr:first-of-type .ch-crc",
+      "liveSelector": ".ds-den-chat-commands [role=\"group\"] button:first-of-type span:first-child"
+    },
+    {
+      "label": "description",
+      "property": "font-size",
+      "board": "12px",
+      "live": "12px",
+      "match": true,
+      "boardSelector": ".ch-cr:first-of-type .ch-crd",
+      "liveSelector": ".ds-den-chat-commands [role=\"group\"] button:first-of-type span:last-child"
+    },
+    {
+      "label": "description",
+      "property": "line-height",
+      "board": "16px",
+      "live": "16px",
+      "match": true,
+      "boardSelector": ".ch-cr:first-of-type .ch-crd",
+      "liveSelector": ".ds-den-chat-commands [role=\"group\"] button:first-of-type span:last-child"
+    },
+    {
+      "label": "description",
+      "property": "letter-spacing",
+      "board": "normal",
+      "live": "normal",
+      "match": true,
+      "boardSelector": ".ch-cr:first-of-type .ch-crd",
+      "liveSelector": ".ds-den-chat-commands [role=\"group\"] button:first-of-type span:last-child"
+    },
+    {
+      "label": "description",
+      "property": "font-weight",
+      "board": "400",
+      "live": "400",
+      "match": true,
+      "boardSelector": ".ch-cr:first-of-type .ch-crd",
+      "liveSelector": ".ds-den-chat-commands [role=\"group\"] button:first-of-type span:last-child"
+    },
+    {
+      "label": "description",
+      "property": "color",
+      "board": "rgb(161, 161, 161)",
+      "live": "rgb(161, 161, 161)",
+      "match": true,
+      "boardSelector": ".ch-cr:first-of-type .ch-crd",
+      "liveSelector": ".ds-den-chat-commands [role=\"group\"] button:first-of-type span:last-child"
+    }
+  ],
+  "differences": [],
+  "pixels": {
+    "boardSize": [
+      348,
+      212
+    ],
+    "liveSize": [
+      348,
+      212
+    ],
+    "changedPixels": 6418,
+    "comparedPixels": 73776,
+    "changedBounds": {
+      "left": 0,
+      "top": 3,
+      "right": 279,
+      "bottom": 201
+    },
+    "samples": []
+  }
+}

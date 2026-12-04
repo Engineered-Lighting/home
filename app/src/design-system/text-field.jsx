@@ -22,10 +22,10 @@
   }
   function TextField({variant = 'composer', size = 'desktop', value = '', placeholder, label,
     state = 'live', busy = false, status = 'none', since = '', error = '', maxLines, mic = true,
-    micPressed = false, commands = commandsDefault, idBase, describedBy = '', fieldName = 'light-name',
+    micPressed = false, micDisabled = false, commands = commandsDefault, idBase, describedBy = '', fieldName = 'light-name',
     onValueChange, onSend, onCommit, onMicChange}) {
     const composer = variant !== 'field';
-    const phone = size === 'phone', offline = status === 'offline', disabled = state === 'disabled';
+    const phone = size === 'phone', offline = status === 'offline' || status === 'away', disabled = state === 'disabled';
     busy = flag(busy);
     const listening = flag(micPressed);
     const generated = useId();
@@ -125,6 +125,7 @@
       setClosedAt(null);
     }
     function voice(next) {
+      if (micDisabled) return;
       onMicChange?.(next);
       setAnnouncement(next ? 'Listening' : 'Stopped listening');
     }
@@ -207,8 +208,8 @@
             {!words && <span className="ds-field-key" aria-hidden="true"><span>{hint}</span><kbd>/</kbd></span>}
             {landed && <span className="ds-field-landed" aria-hidden="true" onAnimationEnd={() => setLanded('')}>{landed}</span>}
           </div>
-          {flag(mic) && <BaseUI.Button type="button" className="ds-field-tool" aria-label="Voice input" aria-pressed={listening}
-            disabled={disabled} onMouseDown={event => event.preventDefault()} onClick={() => { voice(!listening); focusText(); }}>
+          {flag(mic) && <BaseUI.Button type="button" className="ds-field-tool" aria-label={micDisabled ? 'Voice disabled — type a message' : 'Voice input'} aria-pressed={listening}
+            disabled={disabled || micDisabled} onMouseDown={event => event.preventDefault()} onClick={() => { voice(!listening); focusText(); }}>
             <DS.ControlIcon name="mic"/>
           </BaseUI.Button>}
           <BaseUI.Button type="button" className="ds-field-tool ds-field-send" aria-label="Send message" aria-busy={busy || undefined}
@@ -244,5 +245,5 @@
     </BaseUI.Field.Root>;
   }
   DS.TextField = TextField;
-  DS.textFieldParts = {matchCommands, fieldFeedback};
+  DS.textFieldParts = {matchCommands, fieldFeedback, everydayCommands: commandsDefault};
 })();

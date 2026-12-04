@@ -1,0 +1,208 @@
+{
+  "viewport": [
+    1180,
+    820
+  ],
+  "reducedMotion": true,
+  "samples": [
+    {
+      "id": "Occupancy: waiting for data",
+      "tag": "BUTTON",
+      "color": "rgb(255, 255, 255)",
+      "hit": [
+        112,
+        52
+      ]
+    },
+    {
+      "id": "Occupancy",
+      "tag": "SPAN",
+      "font": "12px",
+      "color": "rgb(161, 161, 161)"
+    },
+    {
+      "id": "Camera: waiting for data",
+      "tag": "BUTTON",
+      "color": "rgb(255, 255, 255)",
+      "hit": [
+        112,
+        52
+      ]
+    },
+    {
+      "id": "Camera",
+      "tag": "SPAN",
+      "font": "12px",
+      "color": "rgb(161, 161, 161)"
+    },
+    {
+      "id": "Perception: waiting for data",
+      "tag": "BUTTON",
+      "color": "rgb(255, 255, 255)",
+      "hit": [
+        112,
+        52
+      ]
+    },
+    {
+      "id": "Perception",
+      "tag": "SPAN",
+      "font": "12px",
+      "color": "rgb(161, 161, 161)"
+    },
+    {
+      "id": "Activity: waiting for data",
+      "tag": "BUTTON",
+      "color": "rgb(255, 255, 255)",
+      "hit": [
+        112,
+        52
+      ]
+    },
+    {
+      "id": "Activity",
+      "tag": "SPAN",
+      "font": "12px",
+      "color": "rgb(161, 161, 161)"
+    },
+    {
+      "id": "Light: No change",
+      "tag": "BUTTON",
+      "color": "rgb(255, 255, 255)",
+      "hit": [
+        112,
+        52
+      ]
+    },
+    {
+      "id": "Light",
+      "tag": "SPAN",
+      "font": "12px",
+      "color": "rgb(161, 161, 161)"
+    },
+    {
+      "id": "View",
+      "tag": "BUTTON",
+      "color": "rgb(237, 237, 237)",
+      "hit": [
+        80,
+        32
+      ]
+    },
+    {
+      "id": "View",
+      "tag": "SPAN",
+      "font": "13px",
+      "color": "rgb(237, 237, 237)"
+    },
+    {
+      "id": "Installed",
+      "tag": "BUTTON",
+      "color": "rgb(255, 255, 255)",
+      "hit": [
+        72,
+        28
+      ]
+    },
+    {
+      "id": "Installed",
+      "tag": "SPAN",
+      "font": "13px",
+      "color": "rgb(255, 255, 255)"
+    },
+    {
+      "id": "Virtual",
+      "tag": "BUTTON",
+      "color": "rgb(161, 161, 161)",
+      "hit": [
+        72,
+        28
+      ]
+    },
+    {
+      "id": "Virtual",
+      "tag": "SPAN",
+      "font": "13px",
+      "color": "rgb(161, 161, 161)"
+    },
+    {
+      "id": "Controls",
+      "tag": "BUTTON",
+      "color": "rgb(161, 161, 161)",
+      "hit": [
+        71,
+        28
+      ]
+    },
+    {
+      "id": "Controls",
+      "tag": "SPAN",
+      "font": "13px",
+      "color": "rgb(161, 161, 161)"
+    },
+    {
+      "id": "Chat",
+      "tag": "BUTTON",
+      "color": "rgb(255, 255, 255)",
+      "hit": [
+        71,
+        28
+      ]
+    },
+    {
+      "id": "Chat",
+      "tag": "SPAN",
+      "font": "13px",
+      "color": "rgb(255, 255, 255)"
+    },
+    {
+      "id": "Chat menu",
+      "tag": "BUTTON",
+      "color": "rgb(237, 237, 237)",
+      "hit": [
+        32,
+        32
+      ]
+    },
+    {
+      "id": "Close controls",
+      "tag": "BUTTON",
+      "color": "rgb(237, 237, 237)",
+      "hit": [
+        32,
+        32
+      ]
+    },
+    {
+      "id": "Can you dim the rear lights?",
+      "tag": "TEXTAREA",
+      "font": "13px",
+      "color": "rgb(237, 237, 237)",
+      "hit": [
+        228,
+        32
+      ]
+    },
+    {
+      "id": "Voice disabled — type a message",
+      "tag": "BUTTON",
+      "color": "rgb(128, 128, 128)",
+      "hit": [
+        32,
+        32
+      ]
+    },
+    {
+      "id": "Send message",
+      "tag": "BUTTON",
+      "color": "rgb(0, 0, 0)",
+      "hit": [
+        32,
+        32
+      ]
+    }
+  ],
+  "findings": [],
+  "horizontalOverflow": [],
+  "visibleScrollbars": []
+}

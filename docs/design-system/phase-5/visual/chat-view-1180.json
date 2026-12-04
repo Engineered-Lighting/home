@@ -1,0 +1,315 @@
+{
+  "name": "chat-view-1180",
+  "reference": "UiChat",
+  "probe": {
+    "width": 339,
+    "props": {
+      "part": "view",
+      "size": "narrow",
+      "inset-start": 15,
+      "draft": "Can you dim the rear lights?",
+      "height": 756,
+      "width": 339
+    }
+  },
+  "viewport": {
+    "width": 1180,
+    "height": 820
+  },
+  "authoredFiles": {
+    "UiChat.dc.html": "9a1f00ef2c8c6ceebc10941f7c39bb4556959e51ce3e91023d801690acd4e1b2",
+    "UiTextField.dc.html": "a72d73662c1840614fb3f39ee0e3b028ec2773a9c14d4b9f03319c7a320b6f7e"
+  },
+  "crops": {
+    "board": ".ch-cmp",
+    "live": ".ds-den-chat-compose"
+  },
+  "sha256": {
+    "board": "f1613b2c1759d29d5c73ce65fe76cb0baa3788bf73f2912932c7afd9d97180bc",
+    "live": "541f53f9250aacc1f8513886f5ba760375e659e532d48242b10fff5a1a681a95"
+  },
+  "measurements": [
+    {
+      "label": "composer block",
+      "property": "width",
+      "board": 339,
+      "live": 339,
+      "match": true,
+      "boardSelector": ".ch-cmp",
+      "liveSelector": ".ds-den-chat-compose"
+    },
+    {
+      "label": "composer block",
+      "property": "height",
+      "board": 64,
+      "live": 64,
+      "match": true,
+      "boardSelector": ".ch-cmp",
+      "liveSelector": ".ds-den-chat-compose"
+    },
+    {
+      "label": "composer block",
+      "property": "padding-top",
+      "board": "8px",
+      "live": "8px",
+      "match": true,
+      "boardSelector": ".ch-cmp",
+      "liveSelector": ".ds-den-chat-compose"
+    },
+    {
+      "label": "composer block",
+      "property": "padding-left",
+      "board": "15px",
+      "live": "15px",
+      "match": true,
+      "boardSelector": ".ch-cmp",
+      "liveSelector": ".ds-den-chat-compose"
+    },
+    {
+      "label": "composer block",
+      "property": "padding-right",
+      "board": "16px",
+      "live": "16px",
+      "match": true,
+      "boardSelector": ".ch-cmp",
+      "liveSelector": ".ds-den-chat-compose"
+    },
+    {
+      "label": "composer block",
+      "property": "padding-bottom",
+      "board": "16px",
+      "live": "16px",
+      "match": true,
+      "boardSelector": ".ch-cmp",
+      "liveSelector": ".ds-den-chat-compose"
+    },
+    {
+      "label": "writing box",
+      "property": "width",
+      "board": 308,
+      "live": 308,
+      "match": true,
+      "boardSelector": ".tf-box",
+      "liveSelector": ".ds-den-chat-compose .ds-field-box"
+    },
+    {
+      "label": "writing box",
+      "property": "height",
+      "board": 40,
+      "live": 40,
+      "match": true,
+      "boardSelector": ".tf-box",
+      "liveSelector": ".ds-den-chat-compose .ds-field-box"
+    },
+    {
+      "label": "writing box",
+      "property": "border-radius",
+      "board": "12px",
+      "live": "12px",
+      "match": true,
+      "boardSelector": ".tf-box",
+      "liveSelector": ".ds-den-chat-compose .ds-field-box"
+    },
+    {
+      "label": "writing box",
+      "property": "border-width",
+      "board": "1px",
+      "live": "1px",
+      "match": true,
+      "boardSelector": ".tf-box",
+      "liveSelector": ".ds-den-chat-compose .ds-field-box"
+    },
+    {
+      "label": "writing box",
+      "property": "border-color",
+      "board": "rgba(255, 255, 255, 0.45)",
+      "live": "rgba(255, 255, 255, 0.45)",
+      "match": true,
+      "boardSelector": ".tf-box",
+      "liveSelector": ".ds-den-chat-compose .ds-field-box"
+    },
+    {
+      "label": "writing box",
+      "property": "background-color",
+      "board": "rgba(255, 255, 255, 0.03)",
+      "live": "rgba(255, 255, 255, 0.03)",
+      "match": true,
+      "boardSelector": ".tf-box",
+      "liveSelector": ".ds-den-chat-compose .ds-field-box"
+    },
+    {
+      "label": "writing box",
+      "property": "gap",
+      "board": "4px",
+      "live": "4px",
+      "match": true,
+      "boardSelector": ".tf-box",
+      "liveSelector": ".ds-den-chat-compose .ds-field-box"
+    },
+    {
+      "label": "draft",
+      "property": "width",
+      "board": 228,
+      "live": 228,
+      "match": true,
+      "boardSelector": ".tf-in",
+      "liveSelector": ".ds-den-chat-compose textarea"
+    },
+    {
+      "label": "draft",
+      "property": "height",
+      "board": 32,
+      "live": 32,
+      "match": true,
+      "boardSelector": ".tf-in",
+      "liveSelector": ".ds-den-chat-compose textarea"
+    },
+    {
+      "label": "draft",
+      "property": "font-size",
+      "board": "13px",
+      "live": "13px",
+      "match": true,
+      "boardSelector": ".tf-in",
+      "liveSelector": ".ds-den-chat-compose textarea"
+    },
+    {
+      "label": "draft",
+      "property": "line-height",
+      "board": "18px",
+      "live": "18px",
+      "match": true,
+      "boardSelector": ".tf-in",
+      "liveSelector": ".ds-den-chat-compose textarea"
+    },
+    {
+      "label": "draft",
+      "property": "letter-spacing",
+      "board": "-0.065px",
+      "live": "-0.065px",
+      "match": true,
+      "boardSelector": ".tf-in",
+      "liveSelector": ".ds-den-chat-compose textarea"
+    },
+    {
+      "label": "draft",
+      "property": "font-weight",
+      "board": "400",
+      "live": "400",
+      "match": true,
+      "boardSelector": ".tf-in",
+      "liveSelector": ".ds-den-chat-compose textarea"
+    },
+    {
+      "label": "draft",
+      "property": "color",
+      "board": "rgb(237, 237, 237)",
+      "live": "rgb(237, 237, 237)",
+      "match": true,
+      "boardSelector": ".tf-in",
+      "liveSelector": ".ds-den-chat-compose textarea"
+    },
+    {
+      "label": "draft",
+      "property": "padding-left",
+      "board": "8px",
+      "live": "8px",
+      "match": true,
+      "boardSelector": ".tf-in",
+      "liveSelector": ".ds-den-chat-compose textarea"
+    },
+    {
+      "label": "draft",
+      "property": "padding-top",
+      "board": "7px",
+      "live": "7px",
+      "match": true,
+      "boardSelector": ".tf-in",
+      "liveSelector": ".ds-den-chat-compose textarea"
+    },
+    {
+      "label": "voice",
+      "property": "width",
+      "board": 32,
+      "live": 32,
+      "match": true,
+      "boardSelector": ".tf-btn[aria-label=\"Voice input\"]",
+      "liveSelector": ".ds-den-chat-compose .ds-field-tool:not(.ds-field-send)"
+    },
+    {
+      "label": "voice",
+      "property": "height",
+      "board": 32,
+      "live": 32,
+      "match": true,
+      "boardSelector": ".tf-btn[aria-label=\"Voice input\"]",
+      "liveSelector": ".ds-den-chat-compose .ds-field-tool:not(.ds-field-send)"
+    },
+    {
+      "label": "voice",
+      "property": "color",
+      "board": "rgb(237, 237, 237)",
+      "live": "rgb(128, 128, 128)",
+      "match": false,
+      "boardSelector": ".tf-btn[aria-label=\"Voice input\"]",
+      "liveSelector": ".ds-den-chat-compose .ds-field-tool:not(.ds-field-send)"
+    },
+    {
+      "label": "send",
+      "property": "width",
+      "board": 32,
+      "live": 32,
+      "match": true,
+      "boardSelector": ".tf-btn[aria-label=\"Send message\"]",
+      "liveSelector": ".ds-den-chat-compose .ds-field-send"
+    },
+    {
+      "label": "send",
+      "property": "height",
+      "board": 32,
+      "live": 32,
+      "match": true,
+      "boardSelector": ".tf-btn[aria-label=\"Send message\"]",
+      "liveSelector": ".ds-den-chat-compose .ds-field-send"
+    },
+    {
+      "label": "send",
+      "property": "color",
+      "board": "rgb(0, 0, 0)",
+      "live": "rgb(0, 0, 0)",
+      "match": true,
+      "boardSelector": ".tf-btn[aria-label=\"Send message\"]",
+      "liveSelector": ".ds-den-chat-compose .ds-field-send"
+    }
+  ],
+  "differences": [
+    {
+      "label": "voice",
+      "property": "color",
+      "board": "rgb(237, 237, 237)",
+      "live": "rgb(128, 128, 128)",
+      "match": false,
+      "boardSelector": ".tf-btn[aria-label=\"Voice input\"]",
+      "liveSelector": ".ds-den-chat-compose .ds-field-tool:not(.ds-field-send)"
+    }
+  ],
+  "pixels": {
+    "boardSize": [
+      339,
+      64
+    ],
+    "liveSize": [
+      339,
+      64
+    ],
+    "changedPixels": 79,
+    "comparedPixels": 21696,
+    "changedBounds": {
+      "left": 262,
+      "top": 21,
+      "right": 271,
+      "bottom": 34
+    },
+    "samples": []
+  }
+}

@@ -1,7 +1,9 @@
 import { runFullUiShell } from '../../fixtures/home-full-ui-harness.mjs';
 import { installReplay } from './fixture-replay.mjs';
+import { createChatReplay } from './chat-replay.mjs';
 
 export async function withDen(name, steps, size = {width:1440, height:900}) {
+  const chatReplay=size.chat?createChatReplay():null;
   await runFullUiShell(name, async shell => {
     const {page, openShell, homes, waitSite} = shell;
     const replay = await installReplay(page, size.scene ? {stream:'/api/den-live/v1/homes/den/stream'} : {});
@@ -21,6 +23,6 @@ export async function withDen(name, steps, size = {width:1440, height:900}) {
     if (!(await tray.isVisible())) await page.getByRole('button',{name:'Controls',exact:true}).click();
     await tray.getByRole('tab',{name:'Controls'}).click();
     await tray.locator('[data-fixture-id]').first().waitFor();
-    await steps({...shell, tray, replay,scene,observations});
-  });
+    await steps({...shell, tray, replay,scene,observations,chatReplay});
+  },{chatReplay});
 }

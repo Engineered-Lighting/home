@@ -5491,6 +5491,143 @@ function ApartmentSheetGrip({ detent, onDetent }) {
   </button>;
 }
 
+// A scoped conversation owns its pending requests. Only an accepted user turn can
+// consume its draft. Recruiting a new home or credential never reuses a turn.
+function createDenChatSession({home,changed,storage,draftKey,clock=window}) {
+  let active=null,previous=null,retired=false,dispatch=null,online=false,visible=false,generation=0;
+  const queue=[],clientIds=new Map();
+  const timers=new Set();
+  const session={key:home,events:[],draft:'',phase:'idle',failure:'',convId:null,anchor:null,cleared:null};
+  try {session.draft=storage?.getItem(draftKey) || '';} catch {}
+  function emit() {if(!retired)changed();}
+  function setDraft(value) {
+    if(retired)return;
+    session.draft=String(value || '');
+    if(session.phase==='failed'){session.phase='idle';session.failure='';}
+    try {
+      if(!session.draft || /^\s*\/\s*(?:token|connect|endpoint|stack-?token|s2s|external|service|profile)\b/i.test(session.draft))storage?.removeItem(draftKey);
+      else storage?.setItem(draftKey,session.draft);
+    } catch {}
+    emit();
+  }
+  function setEvents(change) {
+    if(retired)return;
+    const next=typeof change==='function'?change(session.events):change;
+    if(next===session.events)return;
+    session.events=next.slice(-600);emit();
+  }
+  function addEvent(event) {
+    if(retired || !event)return;
+    const safe=event.text?{...event,text:normalizeChatEventText(event.text)}:event;
+    setEvents(prev=>isRecentDuplicateEvent(prev,safe)?prev:[...(window.HomeCameraQuery?.retainImages(prev,safe)||prev),
+      {id:nextId(),time:fmtTime(),...safe}]);
+  }
+  function clearTimer(id) {clock.clearTimeout(id);timers.delete(id);}
+  function later(fn,ms) {const id=clock.setTimeout(()=>{timers.delete(id);fn();},ms);timers.add(id);return id;}
+  function resetTurn(job,phase) {
+    if(job!==active)return;
+    active=null;job.fault=phase;job.cancelled=true;clearTimer(job.timer);job.cancel?.();
+    if(phase && job.landed) {
+      const hasReply=session.events.some(e=>e.turnKey===job.key && ['home','external'].includes(e.kind));
+      setEvents(prev=>[...prev.filter(e=>!(e.turnKey===job.key && e.kind==='thinking')).map(e=>
+        e.turnKey===job.key && ['home','external'].includes(e.kind)?{...e,streaming:false,stopped:phase==='stopped',replyPhase:phase}:e),
+        ...(!hasReply?[{id:nextId(),kind:'home',text:'',time:fmtTime(),turnKey:job.key,replyPhase:phase,stopped:phase==='stopped'}]:[])]);
+    }
+    if(!job.landed) {
+      if(phase==='stopped'){session.phase='idle';session.failure='';}
+      else {session.phase='failed';session.failure="Couldn't send";}
+      job.resolve(false);
+    }
+    emit();
+  }
+  function land(job) {
+    if(job.landed || retired)return;
+    job.landed=true;
+    if(active===job) {
+      clearTimer(job.timer);
+      job.timer=later(()=>{if(active===job){resetTurn(job,'noReply');pump();}},30000);
+    }
+    if(!job.silent)addEvent({kind:'user',text:job.question || job.text,turnKey:job.key});
+    for(const fn of job.waiting || [])setEvents(fn);
+    job.waiting=[];
+    if(session.draft.trim()===job.text)setDraft('');
+    session.phase='idle';session.failure='';job.resolve(true);emit();
+  }
+  function pump() {
+    if(active || retired || !visible || !queue.length || (!online && !queue[0].text.startsWith('/')))return;
+    const job=active=queue.shift();previous=job;
+    const valid=()=>!retired && active===job;
+    const epoch=generation;
+    function output(fn) {if(!retired && !job.cancelled && generation===epoch)fn();}
+    const ctx={home,job,session,valid,land:()=>output(()=>land(job)),setCancel:fn=>{job.cancel=fn;},
+      addEvent:event=>output(()=>{
+        if(event.kind==='user')return;
+        land(job);addEvent({...event,turnKey:job.key});
+      }),
+      setEvents:fn=>output(()=>{
+        const update=prev=>{
+          const known=new Set(prev.map(e=>e.id)),next=typeof fn==='function'?fn(prev):fn;
+          return next.map(e=>e.turnKey || known.has(e.id)?e:{...e,turnKey:job.key});
+        };
+        if(job.landed)setEvents(update);else (job.waiting ||= []).push(update);
+      }),conversationId:session.convId,
+      setConversationId:id=>output(()=>{session.convId=id;}),
+      fail:()=>output(()=>{resetTurn(job,job.landed?(job.partial?'cutOff':'noReply'):null);pump();}),
+      partial:()=>{if(!valid())return;
+        if(!job.partial){job.partial=true;job.thoughtMs=Date.now()-job.started;}
+        clearTimer(job.timer);job.timer=later(()=>{if(valid()){resetTurn(job,'cutOff');pump();}},30000);},
+      isVisible:()=>valid() && visible};
+    job.started=Date.now();
+    job.timer=later(()=>{if(valid()){resetTurn(job,job.landed?'noReply':null);pump();}},job.landed?30000:4000);
+    Promise.resolve().then(()=>dispatch(job.text,ctx)).then(()=>{
+      if(!valid())return;
+      land(job);clearTimer(job.timer);active=null;emit();
+    },()=>{if(valid())resetTurn(job,job.landed?(job.partial?'cutOff':'noReply'):null);}).finally(pump);
+  }
+  function submit(raw,clientId) {
+    const text=String(raw || '').trim(),local=text.startsWith('/');
+    if(clientId && clientIds.has(clientId))return clientIds.get(clientId);
+    if(!text || retired || !visible || !dispatch || (!online && !local) || session.phase==='sending')return Promise.resolve(false);
+    const accepted=new Promise(resolve=>{
+      // Explicit provider aliases submit the question through the same acknowledged turn as ordinary chat.
+      const question=local ? /^\/\s*(?:local|ask)\s+([\s\S]+)$/.exec(text)?.[1] : null;
+      const job={text,question,key:'den-turn:'+nextId(),resolve,silent:local && !question};
+      session.phase='sending';session.failure='';
+      if(active)land(job);
+      queue.push(job);emit();pump();
+    });
+    if(clientId){
+      clientIds.set(clientId,accepted);
+      accepted.then(ok=>{if(!ok && clientIds.get(clientId)===accepted)clientIds.delete(clientId);});
+      if(clientIds.size>128)clientIds.delete(clientIds.keys().next().value);
+    }
+    return accepted;
+  }
+  return Object.assign(session,{setDraft,setEvents,addEvent,submit,
+    bind(callback,available,onScreen){dispatch=callback;const disconnected=online && !available;
+      online=available;visible=onScreen;
+      if(disconnected && active && !active.silent)resetTurn(active,active.landed?(active.partial?'cutOff':'noReply'):null);
+      if(onScreen)pump();},
+    retry(event){if(!previous || retired || event?.turnKey && event.turnKey!==previous.key)return Promise.resolve(false);
+      if(!previous.landed)return submit(session.draft);
+      if(!['noReply','cutOff'].includes(previous.fault) || active || !visible || !online)return Promise.resolve(false);
+      const job={...previous,landed:true,partial:false,cancel:null,cancelled:false,resolve:()=>{}};
+      setEvents(prev=>prev.filter(e=>e.turnKey!==job.key || e.kind==='user'));
+      queue.push(job);emit();pump();return Promise.resolve(true);},
+    stop(){if(active){resetTurn(active,'stopped');pump();}},
+    clear(){generation++;if(active)resetTurn(active,'stopped');for(const job of queue.splice(0))job.resolve(false);
+      session.cleared=session.events.filter(e=>e.service!=='home.clear_conversation' && !e.privateCameraContext);
+      session.events=[];session.convId=null;session.phase='idle';session.failure='';previous=null;emit();},
+    restore(){if(session.cleared){setEvents(session.cleared);session.cleared=null;}},
+    setAnchor(anchor){session.anchor=anchor;},
+    forgetPrivate(){session.cleared=null;if(session.events.some(e=>e.privateCameraContext))setEvents(prev=>prev.filter(e=>!e.privateCameraContext));},
+    getWorking(){return !!active;},getQueued(){return queue.length;},
+    dispose(purgeDraft=false){retired=true;if(purgeDraft){try {storage?.removeItem(draftKey);} catch {}}
+      active?.cancel?.();active?.resolve(false);active=null;for(const job of queue.splice(0))job.resolve(false);
+      for(const time of timers)clock.clearTimeout(time);timers.clear();session.events=[];session.cleared=null;session.convId=null;},
+  });
+}
+
 function HomeNormalApp({ density = "airy", metricsStyle = "ticker", initialEvents, voiceOverride, themeOverride, autoplay = true }) {
   const viewport = useViewportProfile();
   const mobile = viewport.mobile;
@@ -5538,7 +5675,7 @@ function HomeNormalApp({ density = "airy", metricsStyle = "ticker", initialEvent
   const [theme, setTheme] = useState(themeOverride || initialPrefs.theme || "dark");
   useEffect(() => { if (themeOverride) setTheme(themeOverride); }, [themeOverride]);
   const [events, setEvents] = useState(initialEventsFromStorage);
-  const [input, setInput] = useState("");
+  const [legacyInput, setLegacyInput] = useState("");
   const [voiceInternal, setVoiceInternal] = useState({ state: "inactive" });
   const voice = voiceOverride && voiceOverride !== "off"
     ? { state: voiceOverride }
@@ -5815,7 +5952,58 @@ function HomeNormalApp({ density = "airy", metricsStyle = "ticker", initialEvent
   const [denPreference, setDenPreference] = useState(() => window.HomeDenLayout?.read() === true);
   const [denReady, setDenReady] = useState(() => !!window.HomeDS?.DenWorkspace);
   const [denDrawerOpen, setDenDrawerOpen] = useState(false);
-  const [denChatHost, setDenChatHost] = useState(null);
+  const [denTranscriptVisible,setDenTranscriptVisible]=useState(false);
+  const [,refreshDenChat]=useState(0);
+  const denChatRegistry=useRef(null);
+  const [denAuthority,setDenAuthority]=useState(null);
+  const denScopeEnabled=denPreference && unifiedHome;
+  useEffect(()=>{
+    if(!denScopeEnabled)return;
+    let alive=true,registry=null,identity;
+    const draftPrefix='home.den.chat.draft.v1.';
+    function removeOtherPartitions(suffix) {
+      try {for(const key of Object.keys(window.sessionStorage)){
+        if(key.startsWith(draftPrefix) && (!suffix || !key.startsWith(draftPrefix+suffix+'.')))window.sessionStorage.removeItem(key);
+      }} catch { /* Restricted storage is never required for conversation. */ }
+    }
+    function retire(purge) {
+      for(const session of registry?.homes.values() || [])session.dispose(purge);
+      registry=null;denChatRegistry.current=null;
+    }
+    async function start(tag) {
+      if(!alive || tag===identity)return;
+      identity=tag;retire(true);setDenAuthority(null);
+      if(window.HG_WEB_MODE && !tag){removeOtherPartitions(null);return;}
+      const next={homes:new Map(),endpoint,token,tag};
+      registry=next;denChatRegistry.current=next;
+      let suffix=null;
+      try {
+        const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify([endpoint,token,tag])));
+        suffix=Array.from(new Uint8Array(digest),byte=>byte.toString(16).padStart(2,'0')).join('');
+      } catch { /* Without a credential partition, drafts stay in memory. */ }
+      if(!alive || registry!==next)return;
+      removeOtherPartitions(suffix);
+      let storage=null;
+      try {if(suffix)storage=window.sessionStorage;} catch {}
+      for(const home of ['echo','victoria'])registry.homes.set(home,createDenChatSession({home,storage,
+        draftKey:draftPrefix+suffix+'.'+home,changed:()=>refreshDenChat(v=>v+1)}));
+      setDenAuthority(registry);
+    }
+    const authority=window.HomeCameraQuery;
+    const unsubscribe=window.HG_WEB_MODE?authority?.subscribeAuthority?.(start):null;
+    if(window.HG_WEB_MODE) {
+      // Recheck before exposing a restored draft, even if the camera has a previous reading.
+      authority?.validateAuthority?.().then(()=>start(authority.readAuthority()));
+    } else start('native');
+    return ()=>{alive=false;unsubscribe?.();retire(false);};
+  },[denScopeEnabled,endpoint,token]);
+  const scopedConversation=denScopeEnabled && denAuthority===denChatRegistry.current && denAuthority?.endpoint===endpoint &&
+    denAuthority?.token===token ? denAuthority.homes.get(shellState?.siteId) : null;
+  const scopedConversationRef=useRef(null);
+  scopedConversationRef.current=scopedConversation;
+  const input=denScopeEnabled?(scopedConversation?.draft || ''):legacyInput;
+  const setInput=denScopeEnabled?(scopedConversation?.setDraft || (()=>{})):setLegacyInput;
+  const visibleChatEvents=denScopeEnabled?(scopedConversation?.events || []):events;
   const wantsDen = denPreference && unifiedHome && shellState?.siteId === "victoria" && !shellState.setupActive;
   const denLayout = wantsDen && denReady;
   useEffect(() => {
@@ -5832,20 +6020,6 @@ function HomeNormalApp({ density = "airy", metricsStyle = "ticker", initialEvent
       .catch(error => console.warn("[den] Keeping the current layout because the new tray could not load", error));
     return () => { active = false; };
   }, [wantsDen, denReady]);
-  useEffect(() => {
-    if (!denLayout || !denChatHost || !rootRef.current) return;
-    const shell = rootRef.current;
-    function positionChat() {
-      const box = denChatHost.getBoundingClientRect();
-      if (!box.width || !box.height) return;
-      const surface = shell.getBoundingClientRect();
-      for (const [key, value] of Object.entries({x:box.left-surface.left, y:box.top-surface.top, w:box.width, h:box.height}))
-        shell.style.setProperty("--den-chat-" + key, value + "px");
-    }
-    const observer = new ResizeObserver(positionChat);
-    observer.observe(denChatHost); observer.observe(shell); positionChat();
-    return () => observer.disconnect();
-  }, [denLayout, denChatHost, shellTab, denDrawerOpen]);
   const shellStateRef = useRef(null);
   shellStateRef.current = shellState;
   // Chat bound to the room (APT-C02/C03): Apartment only, read from the shell.
@@ -5923,8 +6097,9 @@ function HomeNormalApp({ density = "airy", metricsStyle = "ticker", initialEvent
   // Pushed inside the same /metrics polling effect that updates `metrics`.
   const [metricsHistory, setMetricsHistory] = useState(emptyMetricsHistory);
   const [conversationId, setConversationId] = useState(initialConvId);
-  const shellChatUnread = useApartmentChatUnread({ events, endpoint, token, conversationId,
-    visible: !(perceptionLabOpen || videoLabelerOpen || peopleOpen || intelligenceOpen || shellMetricsOpen
+  const shellChatUnread = useApartmentChatUnread({ events:visibleChatEvents, endpoint:denScopeEnabled?endpoint+'|'+(shellState?.siteId || ''):endpoint, token,
+    conversationId:denScopeEnabled?scopedConversation?.convId:conversationId,
+    visible: (!denLayout || denDrawerOpen && denTranscriptVisible) && !(perceptionLabOpen || videoLabelerOpen || peopleOpen || intelligenceOpen || shellMetricsOpen
       || remotePanelOpen || externalKeyModalOpen || simulationControlsOpen || worldStateDrawerOpen
       || lightsOpen || spatialDrawerOpen || lookDrawerOpen || (apartmentOpen && !unifiedHome))
       && (!unifiedHome || (shellTab === "chat" && !(viewport.width < 900 && shellDetent === "peek"))) });
@@ -6529,9 +6704,9 @@ function HomeNormalApp({ density = "airy", metricsStyle = "ticker", initialEvent
   useEffect(() => { setFeedWindowSize(120); }, [conversationId]);
   const feedGroups = useMemo(
     () => groupEventsBySpeaker(
-      events.filter((e) => !e.backgroundPerception && (debugMode || e.kind !== "diag"))
+      visibleChatEvents.filter((e) => !e.backgroundPerception && (debugMode || e.kind !== "diag"))
     ),
-    [events, debugMode],
+    [visibleChatEvents, debugMode],
   );
 
   /* Helpers to push events */
@@ -7483,7 +7658,11 @@ function HomeNormalApp({ density = "airy", metricsStyle = "ticker", initialEvent
   }, [connection, endpoint, metricsBase, sim.active, apartmentNetworkPriority]);
 
   /* ── HA conversation: send text via assist_pipeline/run ────────────── */
+  const legacyChatOutput={addEvent,setEvents,setConversationId,conversationId};
   const sendToHA = useCallback(async (text, options = {}) => {
+    const scoped=options.chat;
+    const {addEvent,setEvents,setConversationId,conversationId}=scoped || legacyChatOutput;
+    if(scoped && !scoped.isVisible())return scoped.fail();
     const echoUser = options.echoUser !== false;
     // Simulation Mode: no real HA pipeline available. Echo the message
     // back as a system note so the designer sees obvious feedback and
@@ -7498,6 +7677,7 @@ function HomeNormalApp({ density = "airy", metricsStyle = "ticker", initialEvent
       return;
     }
     if (!haClientRef.current || connection !== "online") {
+      if(scoped)return scoped.fail();
       addEvent({ kind: "system", text: "not connected", tone: "warn" });
       return;
     }
@@ -7507,7 +7687,7 @@ function HomeNormalApp({ density = "airy", metricsStyle = "ticker", initialEvent
     // not stable across a tool-using turn, so the locally-created key is the
     // reliable identity used to upsert the one assistant bubble.
     const thinkingId = nextId();
-    const turnKey = `ha-turn:${thinkingId}`;
+    const turnKey = scoped?.job.key || `ha-turn:${thinkingId}`;
 
     // Local instant feedback for the user's typed message. The matching
     // SSE event (when the sidecar tees the chat completion) will dedupe
@@ -7523,53 +7703,56 @@ function HomeNormalApp({ density = "airy", metricsStyle = "ticker", initialEvent
       awaitingReply: true,
     }]);
 
-    // Addendum 29 Change 2: in-flight stub for the trace bar. Pushes a
-    // placeholder LabTurn that the renderer shows as a pulsing band at
-    // the right edge. When the real trace arrives via SSE/poll, the
-    // grouping helper (Change 3) matches by user_text and merges into
-    // this stub — the inFlight flag is cleared in processTrace. If the
-    // request silently errors, evictStaleInFlight (60s sweep below)
-    // cleans it up.
-    const inFlightStub = {
-      id: `inflight-${Date.now()}-${(text || "").slice(0, 16)}`,
-      transcript: text,
-      assistant_text: "",
-      startedAt: Date.now(),
-      endedAt: Date.now(),
-      totalMs: 0,
-      stages: [],
-      samples: [],
-      sidecar_ids: [],
-      pending_tools: [],
-      inFlight: true,
-      cold: false, slow: false, crit: false,
-    };
-    // Addendum 32 Phase C follow-up: back-fill samples from the buffer
-    // that ALREADY landed in this stub's ±3s window. The poll's
-    // attachSampleToRecentTurns only catches FUTURE samples; pre-existing
-    // ones (typically 3-6 samples from the last few seconds before the
-    // user typed) would otherwise be lost. /lab-dump showed 30 samples
-    // in window but only 11 attached — this closes that gap.
-    {
-      const stubStart = inFlightStub.startedAt;
-      const stubEnd = inFlightStub.endedAt;
-      const bufSamples = labSamplesRef.current || [];
-      for (let i = 0; i < bufSamples.length; i++) {
-        const s = bufSamples[i];
-        if (typeof s.t !== "number") continue;
-        if (s.t < stubStart - 3000) continue;
-        if (s.t > stubEnd + 3000) continue;
-        inFlightStub.samples.push(s);
+    // The legacy Lab debug history is shared across homes and persisted.
+    if (!scoped) {
+      // Addendum 29 Change 2: in-flight stub for the trace bar. Pushes a
+      // placeholder LabTurn that the renderer shows as a pulsing band at
+      // the right edge. When the real trace arrives via SSE/poll, the
+      // grouping helper (Change 3) matches by user_text and merges into
+      // this stub — the inFlight flag is cleared in processTrace. If the
+      // request silently errors, evictStaleInFlight (60s sweep below)
+      // cleans it up.
+      const inFlightStub = {
+        id: `inflight-${Date.now()}-${(text || "").slice(0, 16)}`,
+        transcript: text,
+        assistant_text: "",
+        startedAt: Date.now(),
+        endedAt: Date.now(),
+        totalMs: 0,
+        stages: [],
+        samples: [],
+        sidecar_ids: [],
+        pending_tools: [],
+        inFlight: true,
+        cold: false, slow: false, crit: false,
+      };
+      // Addendum 32 Phase C follow-up: back-fill samples from the buffer
+      // that ALREADY landed in this stub's ±3s window. The poll's
+      // attachSampleToRecentTurns only catches FUTURE samples; pre-existing
+      // ones (typically 3-6 samples from the last few seconds before the
+      // user typed) would otherwise be lost. /lab-dump showed 30 samples
+      // in window but only 11 attached — this closes that gap.
+      {
+        const stubStart = inFlightStub.startedAt;
+        const stubEnd = inFlightStub.endedAt;
+        const bufSamples = labSamplesRef.current || [];
+        for (let i = 0; i < bufSamples.length; i++) {
+          const s = bufSamples[i];
+          if (typeof s.t !== "number") continue;
+          if (s.t < stubStart - 3000) continue;
+          if (s.t > stubEnd + 3000) continue;
+          inFlightStub.samples.push(s);
+        }
+        // Per-turn cap (same as the helper)
+        if (inFlightStub.samples.length > 50) {
+          inFlightStub.samples = inFlightStub.samples.slice(-50);
+        }
       }
-      // Per-turn cap (same as the helper)
-      if (inFlightStub.samples.length > 50) {
-        inFlightStub.samples = inFlightStub.samples.slice(-50);
+      labTurnsRef.current.push(inFlightStub);
+      setLabTick((t) => t + 1);
+      if (typeof window !== "undefined") {
+        window.__INFLIGHT_LAST_STUB = inFlightStub;
       }
-    }
-    labTurnsRef.current.push(inFlightStub);
-    setLabTick((t) => t + 1);
-    if (typeof window !== "undefined") {
-      window.__INFLIGHT_LAST_STUB = inFlightStub;
     }
 
     const t0 = performance.now();
@@ -7591,6 +7774,12 @@ function HomeNormalApp({ density = "airy", metricsStyle = "ticker", initialEvent
 
     const onEvent = (haEvent) => {
       if (!haEvent || !haEvent.type) return;
+      if(scoped) {
+        if(!scoped.valid())return;
+        if(haEvent.type!=='error')scoped.land();
+        else {scoped.fail();return;}
+        if(haEvent.type==='intent-progress' && extractIntentProgress(haEvent)?.textDelta)scoped.partial();
+      }
       console.log("[ha event]", haEvent.type, haEvent.data);
 
       // ── Streaming partials (Phase 0.5+ progressive reveal) ─────────────
@@ -7693,7 +7882,7 @@ function HomeNormalApp({ density = "airy", metricsStyle = "ticker", initialEvent
               convId,
               turnKey,
               runId: pipelineRunId,
-              streaming: false,
+              streaming: false,...(scoped?{thoughtMs:scoped.job.thoughtMs,replyPhase:'done'}:{}),
             });
           });
         } else {
@@ -7821,15 +8010,20 @@ function HomeNormalApp({ density = "airy", metricsStyle = "ticker", initialEvent
       conversationId,
       onEvent,
     });
+    if(scoped){
+      if(!run?.done){await Promise.resolve(run).catch(()=>{});scoped.fail();return;}
+      scoped.setCancel(()=>run.cancel?.());
+    }
     pipelineRunId = run?.id !== null && run?.id !== undefined && String(run.id).trim()
       ? String(run.id)
       : null;
-    activeRunRef.current = run;
+    if(!scoped)activeRunRef.current = run;
 
     try {
       const { elapsedMs } = await run.done;
       setMetrics((prev) => ({ ...prev, e2e: Math.round(elapsedMs) }));
     } catch (e) {
+      if(scoped){scoped.fail();return;}
       addEvent({ kind: "system", text: e?.message || "pipeline failed", tone: "error" });
     } finally {
       // Defensive: if streaming never started (thinking stub never replaced
@@ -7849,7 +8043,7 @@ function HomeNormalApp({ density = "airy", metricsStyle = "ticker", initialEvent
         .map((e) => (
           (pendingStreamingId && e.id === pendingStreamingId)
           || staleStreamingIds.has(e.id)
-          || e.streaming
+          || (!scoped && e.streaming)
         )
           ? { ...e, text: normalizeChatEventText(e.text || ""), streaming: false }
           : e));
@@ -7889,8 +8083,15 @@ function HomeNormalApp({ density = "airy", metricsStyle = "ticker", initialEvent
   // wiped events array until /undo-clear consumes it (session-local only).
   const clearedEventsRef = useRef(null);
   const confirmAction = useCallback((id) => {
-    const ev = eventsSnapshotRef.current?.find?.((e) => e.id === id);
+    const scoped=scopedConversationRef.current;
+    const ev = (scoped?.events || eventsSnapshotRef.current)?.find?.((e) => e.id === id);
     if (ev?.service === "home.clear_conversation") {
+      if(scoped) {
+        scoped.clear();
+        window.HomePersonalMemory?.reset();window.HomeLightingControl?.reset();window.HomeCameraQuery?.reset({privateData:true});
+        scoped.addEvent({kind:'system',tone:'ok',text:'Conversation cleared. Type /undo-clear to restore it in this session.'});
+        return;
+      }
       // Phase 7 destructive guard: the armed clear card was confirmed —
       // perform the wipe that Ctrl+L / /clear used to run instantly.
       stopStreaming();
@@ -7917,13 +8118,14 @@ function HomeNormalApp({ density = "airy", metricsStyle = "ticker", initialEvent
     timers.current.push(t);
   }, [addEvent, stopStreaming]);
   const cancelAction = useCallback((id) => {
-    setEvents((prev) => prev.map((e) => e.id === id ? { ...e, status: "cancelled" } : e));
+    (scopedConversationRef.current?.setEvents || setEvents)((prev) => prev.map((e) => e.id === id ? { ...e, status: "cancelled" } : e));
   }, []);
   // Phase 7 destructive guard: Ctrl+L and /clear both arm this card instead
   // of wiping directly. confirmAction's home.clear_conversation branch does
   // the wipe; cancelAction / Escape dismisses the card with nothing lost.
-  const requestClearConfirm = useCallback(() => {
-    addEvent({
+  const requestClearConfirm = useCallback((context) => {
+    const scoped=context?.addEvent?context:scopedConversationRef.current;
+    (scoped?.addEvent || addEvent)({
       kind: "action",
       title: "clear conversation",
       service: "home.clear_conversation",
@@ -7944,6 +8146,7 @@ function HomeNormalApp({ density = "airy", metricsStyle = "ticker", initialEvent
   // New precedence: attrs.targets[] (array) > attrs.entity_id (str|arr)
   //   > target "area.X" > target "entity.X".
   const undoAction = useCallback(async ({ id, originalService, inverseService, target, attrs }) => {
+    const addNotice=scopedConversationRef.current?.addEvent || addEvent;
     const [domain, service] = inverseService.split(".");
     const serviceData = {};
     const callTarget = {};
@@ -7961,7 +8164,7 @@ function HomeNormalApp({ density = "airy", metricsStyle = "ticker", initialEvent
     if (!callTarget.entity_id && !callTarget.area_id) {
       const msg = `↺ undo unsupported — no resolvable target (target=${JSON.stringify(target)})`;
       console.warn("[undo]", msg);
-      addEvent({ kind: "system", text: msg, tone: "error" });
+      addNotice({ kind: "system", text: msg, tone: "error" });
       throw new Error("no resolvable target");
     }
     try {
@@ -7978,7 +8181,7 @@ function HomeNormalApp({ density = "airy", metricsStyle = "ticker", initialEvent
       // or a successful Undo claim. Admitting an origin needs separate work.
       throw new Error("Chat action controls are unavailable because this card's originating connection is unverified; no command was sent");
     } catch (e) {
-      addEvent({
+      addNotice({
         kind: "system",
         text: `↺ undo failed — ${e.message || e}`,
         tone: "error",
@@ -8015,18 +8218,18 @@ function HomeNormalApp({ density = "airy", metricsStyle = "ticker", initialEvent
    * matters for idle stretches.) */
   const [_lifecycleTick, setLifecycleTick] = useState(0);
   useEffect(() => {
-    const hasControlCards = events.some((e) => e.kind === "action" && e.controllable);
+    const hasControlCards = visibleChatEvents.some((e) => e.kind === "action" && e.controllable);
     if (!hasControlCards) return undefined;
     const iv = setInterval(() => setLifecycleTick((t) => t + 1), 60000);
     return () => clearInterval(iv);
-  }, [events]);
+  }, [visibleChatEvents]);
 
   /* Per-event lifecycle map for control cards — memoized so its identity is
    * stable between renders (render-stability discipline). */
   const controlLifecycles = useMemo(
-    () => (window.deriveControlLifecycles ? window.deriveControlLifecycles(events) : new Map()),
+    () => (window.deriveControlLifecycles ? window.deriveControlLifecycles(visibleChatEvents) : new Map()),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [events, _lifecycleTick],
+    [visibleChatEvents, _lifecycleTick],
   );
 
   /* Expose the HA base URL so control cards can build album-art URLs from
@@ -8034,53 +8237,69 @@ function HomeNormalApp({ density = "airy", metricsStyle = "ticker", initialEvent
   useEffect(() => { window.__hav_haEndpoint = endpoint || ""; }, [endpoint]);
 
   /* ── Scripted demo player (for /demo) ──────────────────────────────── */
-  const streamHomeLocal = useCallback((text, opts = {}) => {
-    const id = nextId();
-    streamingIds.current.add(id);
-    setEvents((prev) => [...prev, { id, kind: "home", time: fmtTime(), text: "", streaming: true }]);
-    const speed = opts.speed || 18;
-    let i = 0;
-    const tick = () => {
-      if (!streamingIds.current.has(id)) return;
-      i += 1;
-      setEvents((prev) => prev.map((e) => e.id === id ? { ...e, text: text.slice(0, i) } : e));
-      if (i < text.length) {
-        const t = setTimeout(tick, speed + Math.random() * 12);
-        timers.current.push(t);
-      } else {
-        streamingIds.current.delete(id);
-        setEvents((prev) => prev.map((e) => e.id === id ? { ...e, streaming: false } : e));
+  const playScript = useCallback((scoped) => {
+    const update=scoped?.setEvents || setEvents;
+    const streams=scoped ? new Set() : streamingIds.current;
+    const pending=new Set();
+    let finish;
+    const completion=scoped && new Promise(resolve=>{finish=resolve;});
+    if (scoped) {
+      scoped.addEvent({kind:"system",tone:"info",text:"Demo conversation"});
+      scoped.setCancel(()=>{
+        for(const timer of pending)clearTimeout(timer);
+        pending.clear();streams.clear();finish();
+      });
+    } else {
+      timers.current.forEach(clearTimeout);
+      timers.current = [];
+    }
+    function schedule(fn, delay) {
+      const timer=setTimeout(()=>{
+        pending.delete(timer);
+        fn();
+        if(!pending.size)finish?.();
+      },delay);
+      pending.add(timer);
+      if(!scoped)timers.current.push(timer);
+    }
+    function stream(text) {
+      const id=nextId();
+      streams.add(id);
+      update(prev=>[...prev,{id,kind:"home",time:fmtTime(),text:"",streaming:true}]);
+      let length=0;
+      function tick() {
+        if(!streams.has(id))return;
+        length++;
+        const value=text.slice(0,length),streaming=length<text.length;
+        update(prev=>prev.map(e=>e.id===id?{...e,text:value,streaming}:e));
+        if(streaming)schedule(tick,18+Math.random()*12);
+        else streams.delete(id);
       }
-    };
-    const t = setTimeout(tick, speed);
-    timers.current.push(t);
-    return id;
-  }, []);
-
-  const playScript = useCallback(() => {
-    timers.current.forEach(clearTimeout);
-    timers.current = [];
+      schedule(tick,18);
+    }
     let accDt = 0;
     SCRIPT.forEach((step) => {
       accDt += step.dt;
-      const t = setTimeout(() => {
+      schedule(() => {
         const ev = step.event;
-        if (ev.kind === "home") { streamHomeLocal(ev.stream); return; }
-        const id = ev.id || nextId();
-        setEvents((prev) => [...prev, { id, time: fmtTime(), ...ev }]);
+        if (ev.kind === "home") { stream(ev.stream); return; }
+        const id = scoped ? nextId() : ev.id || nextId();
+        update((prev) => [...prev, { time: fmtTime(), ...ev, id }]);
         if (step.becomes) {
-          const t2 = setTimeout(() => {
-            setEvents((prev) => prev.map((e) => e.id === id ? { ...e, ...step.becomes } : e));
+          schedule(() => {
+            update((prev) => prev.map((e) => e.id === id ? { ...e, ...step.becomes } : e));
           }, step.becomesAfter || 1000);
-          timers.current.push(t2);
         }
       }, accDt);
-      timers.current.push(t);
     });
-  }, [streamHomeLocal]);
+    return completion;
+  }, []);
 
   /* ── Slash command parser ─────────────────────────────────────────── */
-  const handleCommand = useCallback((raw) => {
+  const legacyCommandOutput={addEvent,setEvents,sendToHA,requestClearConfirm,events};
+  const handleCommand = useCallback((raw, output=legacyCommandOutput) => {
+    const {addEvent,setEvents,sendToHA,requestClearConfirm,events}=output;
+    const scoped=output.session ? output : null;
     // Trim AGAIN after stripping the leading slash so "/ find office"
     // (with a space the user accidentally typed) becomes "find office"
     // not " find office" → empty cmd.
@@ -8537,8 +8756,7 @@ function HomeNormalApp({ density = "airy", metricsStyle = "ticker", initialEvent
         return true;
       }
       case "demo":
-        playScript();
-        return true;
+        return playScript(scoped) || true;
       case "about":
       case "version":
         addEvent({ kind: "system", text: "home v0.1.0 · engineered-lighting/home · MIT", tone: "info" });
@@ -8697,8 +8915,7 @@ function HomeNormalApp({ density = "airy", metricsStyle = "ticker", initialEvent
           addEvent({ kind: "system", text: "external reasoning is not configured — use /external set-key first", tone: "warn" });
           return true;
         }
-        dispatchExternal(arg);
-        return true;
+        return dispatchExternal(arg, scoped) || true;
       }
       case "local": {
         if (!arg) {
@@ -8706,8 +8923,7 @@ function HomeNormalApp({ density = "airy", metricsStyle = "ticker", initialEvent
           return true;
         }
         addEvent({ kind: "user", text: arg });
-        sendToHA(arg);
-        return true;
+        return sendToHA(arg) || true;
       }
       case "route": {
         if (!arg) {
@@ -9663,10 +9879,11 @@ function HomeNormalApp({ density = "airy", metricsStyle = "ticker", initialEvent
    * Private home context is NEVER added here — the function passes only
    * `text` to window.askExternal. The "no leakage by construction"
    * invariant lives in this signature. */
-  const dispatchExternal = useCallback((text) => {
+  const dispatchExternal = useCallback((text, scoped) => {
+    const {addEvent,setEvents}=scoped || legacyChatOutput;
     if (!text || !text.trim()) return;
     // 1. Cancel any prior stream.
-    if (currentExternalCtrlRef.current) {
+    if (!scoped && currentExternalCtrlRef.current) {
       try { currentExternalCtrlRef.current.abort(); } catch {}
       currentExternalCtrlRef.current = null;
     }
@@ -9680,14 +9897,16 @@ function HomeNormalApp({ density = "airy", metricsStyle = "ticker", initialEvent
     ]);
     // 4. External event (created empty; chunks fill it).
     const externalId = `e-external-${Date.now()}`;
-    currentExternalEventIdRef.current = externalId;
+    if(!scoped)currentExternalEventIdRef.current = externalId;
     setEvents((prev) => [
       ...prev,
-      { id: externalId, time: fmtTime(), kind: "external", text: "", streaming: true },
+      { id: externalId, time: fmtTime(), kind: "external", text: "", streaming: true,
+        ...(scoped && window.getExternalProvider?.()?.id==="openai" ? {providerName:"OpenAI"} : {}) },
     ]);
     // Helpers to mutate the in-flight event by id (avoids accidentally
     // mutating events appended by other paths during the stream).
     const appendDelta = (delta) => {
+      scoped?.land();scoped?.partial();
       setEvents((prev) => prev.map((e) =>
         e.id === externalId ? { ...e, text: mergeStreamingText(e.text, delta || "") } : e,
       ));
@@ -9711,20 +9930,24 @@ function HomeNormalApp({ density = "airy", metricsStyle = "ticker", initialEvent
     };
     // 5. Dispatch.
     const ctrl = new AbortController();
-    currentExternalCtrlRef.current = ctrl;
+    scoped?.setCancel(()=>ctrl.abort());
+    if(!scoped)currentExternalCtrlRef.current = ctrl;
     if (!window.askExternal) {
+      if(scoped){scoped.fail();return;}
       replaceWithError("external module not loaded — rebuild required", "error");
       return;
     }
-    window.askExternal(
+    return window.askExternal(
       text,
       {
         onChunk: ({ delta }) => appendDelta(delta || ""),
         onDone: (_res) => {
+          scoped?.land();
           finalize({});
           if (currentExternalCtrlRef.current === ctrl) currentExternalCtrlRef.current = null;
         },
         onError: (err) => {
+          if(scoped){scoped.fail();if(currentExternalCtrlRef.current===ctrl)currentExternalCtrlRef.current=null;return;}
           const code = (err && err.code) || (err && err.message) || "unknown";
           const friendly =
             code === "not_configured" ? "external reasoning is not configured — use /external set-key" :
@@ -9750,7 +9973,7 @@ function HomeNormalApp({ density = "airy", metricsStyle = "ticker", initialEvent
     ).catch(() => { /* onError above already handled */ });
   }, [addEvent]);
 
-  const answerDirectLightStateQuestion = useCallback(async (text) => {
+  const answerDirectLightStateQuestion = useCallback(async (text, {addEvent}=legacyChatOutput) => {
     if (!isDirectLightStateQuestion(text)) return false;
     addEvent({ kind: "user", text });
     if (sim.active) {
@@ -9877,6 +10100,7 @@ function HomeNormalApp({ density = "airy", metricsStyle = "ticker", initialEvent
     window.HomeCameraQuery?.reset({privateData:true});
     clearedEventsRef.current=null;
     setEvents(prev=>prev.filter(e=>!e.privateCameraContext));
+    denChatRegistry.current?.homes.forEach(session=>session.forgetPrivate());
   }, []);
   useEffect(() => {
     if(!window.HG_WEB_MODE) return;
@@ -9888,7 +10112,8 @@ function HomeNormalApp({ density = "airy", metricsStyle = "ticker", initialEvent
     return ()=>{clearInterval(timer);window.removeEventListener('focus',check);window.removeEventListener('pagehide',clearPrivateCameraContext);};
   }, [clearPrivateCameraContext]);
 
-  const runNaturalDeepLook = useCallback(async (text) => {
+  const runNaturalDeepLook = useCallback(async (text, scoped) => {
+    const {addEvent}=scoped || legacyChatOutput;
     const api = window.HomeNaturalLook;
     if (!api || typeof api.runNaturalDeepLook !== "function") return false;
     const result = await api.runNaturalDeepLook(text, {
@@ -9905,7 +10130,7 @@ function HomeNormalApp({ density = "airy", metricsStyle = "ticker", initialEvent
           ])
         : events.filter((e) => !e.privateCameraContext && e.kind === "perception" && e.perception).map((e) => e.perception)),
       roomContext,
-      sendToHA,
+      sendToHA:scoped?(text,options)=>sendToHA(text,{...options,chat:scoped}):sendToHA,
       simActive: sim.active,
       lookFullFrameRunner: window.HomeLookReasonRequest,
       lookRunner: window.HomeLookReasonZoomRequest,
@@ -9914,23 +10139,29 @@ function HomeNormalApp({ density = "airy", metricsStyle = "ticker", initialEvent
   }, [addEvent, endpoint, ensureFeature, events, metricsBase, roomContext, sendToHA, sim.active]);
 
   /* ── Free-form user input ─────────────────────────────────────────── */
-  const sendInput = useCallback(async () => {
-    const text = input.trim();
+  const dispatchInput = useCallback(async (raw,scoped) => {
+    const text = raw.trim();
     if (!text) return;
+    const {addEvent}=scoped || legacyChatOutput;
     const submitKey = canonicalChatText(text);
     const now = Date.now();
-    if (submitKey && lastSubmittedTextRef.current.text === submitKey
+    if (!scoped && submitKey && lastSubmittedTextRef.current.text === submitKey
         && now - lastSubmittedTextRef.current.ts < 1200) {
       return;
     }
     lastSubmittedTextRef.current = { text: submitKey, ts: now };
     if (text.startsWith("/")) {
       window.HomeCameraQuery?.reset();
-      setInput("");
-      handleCommand(text);
-      return;
+      if(scoped){
+        if(!scoped.job.question)scoped.land();
+        if(/^\/undo-clear\s*$/i.test(text))return scoped.session.restore();
+        return handleCommand(text,{...scoped,events:scoped.session.events,
+          requestClearConfirm:()=>requestClearConfirm(scoped.session),
+          sendToHA:(question,options)=>sendToHA(question,{...options,chat:scoped})});
+      }
+      setInput("");return handleCommand(text);
     }
-    setInput("");
+    if(!scoped)setInput("");
     const chatAbout = chatAboutRef.current;
     if (chatAbout) {
       // Claim-first: the About chip's message ends here, before memory,
@@ -9942,6 +10173,8 @@ function HomeNormalApp({ density = "airy", metricsStyle = "ticker", initialEvent
     }
     const cameraQueryClient = haClientRef.current;
     const cameraQueryGeneration = cameraQueryGenerationRef.current;
+    const current=()=>haClientRef.current===cameraQueryClient && cameraQueryGenerationRef.current===cameraQueryGeneration &&
+      (!scoped || scoped.isVisible());
     // Chat aim proposals (APT-C04) go to the Apartment's shared Set/Discard
     // path and nowhere else: no lighting control, agent or service call.
     if (window.HomeApartmentChatAim?.run(text, { addEvent, bridge: shellStateRef.current?.aimBridge })) {
@@ -9949,27 +10182,43 @@ function HomeNormalApp({ density = "airy", metricsStyle = "ticker", initialEvent
       return;
     }
     if (window.HomePersonalMemory?.run(text, {addEvent,
-      isCurrent: () => haClientRef.current === cameraQueryClient && cameraQueryGenerationRef.current === cameraQueryGeneration,
+      isCurrent: current,
     })) {
       window.HomeCameraQuery?.reset();
       return;
     }
     // Cross-home lighting: commands that name a home, or name none while the
     // default home is Victoria, are handled here; the rest continue below.
-    if (await window.HomeLightingControl?.run(text, {addEvent, homeChoice: homeChoiceRef.current, viewSite: viewSiteRef.current,
-      isCurrent: () => haClientRef.current === cameraQueryClient && cameraQueryGenerationRef.current === cameraQueryGeneration,
+    if (await window.HomeLightingControl?.run(text, {addEvent, homeChoice: scoped?'auto':homeChoiceRef.current, viewSite: scoped?.home || viewSiteRef.current,
+      isCurrent: current,
     })) {
       window.HomeCameraQuery?.reset();
       return;
     }
+    if(scoped && !current())return scoped.fail();
     if (window.HomeCameraQuery && await window.HomeCameraQuery.run(text, {
-      addEvent, simActive: sim.active, homeChoice: homeChoiceRef.current,
+      addEvent, simActive: sim.active, homeChoice: scoped?.home || homeChoiceRef.current,viewSite:scoped?.home,
       validateAuthority: window.HG_WEB_MODE ? () => window.HomeCameraQuery.validateAuthority(clearPrivateCameraContext) : undefined,
       onAuthorityLoss: clearPrivateCameraContext,
-      isCurrent: () => haClientRef.current === cameraQueryClient && cameraQueryGenerationRef.current === cameraQueryGeneration,
+      isCurrent: current,
     })) return;
-    if (await answerDirectLightStateQuestion(text)) return;
-    if (await runNaturalDeepLook(text)) return;
+    if(scoped && !current())return scoped.fail();
+    if(scoped && !sim.active) {
+      // The legacy readers below use one HA connection and a fixed camera list.
+      // Only the registered home-specific resolvers above can attribute their answers here.
+      if(isDirectLightStateQuestion(text)) {
+        addEvent({kind:"home",text:"A complete light-state readout is unavailable for this home."});
+        return;
+      }
+      if(window.HomeNaturalLook?.detectDeepLookIntent?.(text)) {
+        addEvent({kind:"home",text:"A camera scan is unavailable for this request. Ask for a connected camera by home and room."});
+        return;
+      }
+    }
+    if (await answerDirectLightStateQuestion(text,scoped)) return;
+    if(scoped && !current())return scoped.fail();
+    if (await runNaturalDeepLook(text,scoped)) return;
+    if(scoped && !current())return scoped.fail();
     // External Reasoning router: classify the text + dispatch externally
     // ONLY if (a) classifier returned "external" AND (b) the user has
     // enabled auto-routing AND (c) provider is configured. Otherwise
@@ -9987,11 +10236,27 @@ function HomeNormalApp({ density = "airy", metricsStyle = "ticker", initialEvent
       if (intent === "external" && enabled && configured) route = "external";
     } catch {}
     if (route === "external") {
-      dispatchExternal(text);
+      return dispatchExternal(text,scoped);
     } else {
-      sendToHA(text);
+      return sendToHA(text,{chat:scoped});
     }
-  }, [input, handleCommand, answerDirectLightStateQuestion, runNaturalDeepLook, sendToHA, dispatchExternal, addEvent, sim.active]);
+  }, [handleCommand, requestClearConfirm, answerDirectLightStateQuestion, runNaturalDeepLook, sendToHA, dispatchExternal, addEvent, sim.active, setInput]);
+  React.useLayoutEffect(()=>{
+    if(!denAuthority)return;
+    for(const session of denAuthority.homes.values())session.bind(dispatchInput,connection==='online',session===scopedConversation);
+  },[denAuthority,scopedConversation,dispatchInput,connection]);
+  const sendInput=useCallback((explicit,clientId)=>{
+    const text=typeof explicit==='string'?explicit:input;
+    return denScopeEnabled?scopedConversation?.submit(text,clientId):dispatchInput(text);
+  },[denScopeEnabled,scopedConversation,dispatchInput,input]);
+  const denChatSession={
+    ready:!!scopedConversation,key:scopedConversation?.key || '',events:scopedConversation?.events || [],draft:input,setDraft:setInput,
+    phase:scopedConversation?.phase || 'idle',failure:scopedConversation?.failure || '',working:!!scopedConversation?.getWorking(),
+    reason:scopedConversation?null:'Waiting for an authenticated Home session',
+    queued:scopedConversation?.getQueued() || 0,connected:connection==='online' && !!scopedConversation,
+    submit:sendInput,stop:()=>scopedConversation?.stop(),retry:event=>scopedConversation?.retry(event),
+    clear:()=>requestClearConfirm(scopedConversation),anchor:scopedConversation?.anchor,setAnchor:value=>scopedConversation?.setAnchor(value),
+  };
 
   /* ── Global keyboard shortcuts ─────────────────────────────────────── */
   useEffect(() => {
@@ -10006,7 +10271,8 @@ function HomeNormalApp({ density = "airy", metricsStyle = "ticker", initialEvent
       if (editing && !(cmd && (e.key === "k" || e.key === "K"))) return;
       if (cmd && e.key === ".") {
         e.preventDefault();
-        stopStreaming();
+        if (denScopeEnabled) scopedConversation?.stop();
+        else stopStreaming();
         return;
       }
       // Phase 7 destructive guard: Ctrl/Cmd+L no longer wipes instantly —
@@ -10015,7 +10281,7 @@ function HomeNormalApp({ density = "airy", metricsStyle = "ticker", initialEvent
       // Ctrl+L (address bar), so the branch is skipped entirely.
       if (cmd && (e.key === "l" || e.key === "L") && !window.HG_WEB_MODE) {
         e.preventDefault();
-        requestClearConfirm();
+        if (!denScopeEnabled || scopedConversation) requestClearConfirm(scopedConversation);
         return;
       }
       if (cmd && (e.key === "k" || e.key === "K")) {
@@ -10024,7 +10290,8 @@ function HomeNormalApp({ density = "airy", metricsStyle = "ticker", initialEvent
         // Avoids needing a ref to thread through the component tree.
         // Target the command input by its accessible name — the old
         // class-based selector re-targeted whenever hg-focusable spread.
-        document.querySelector('input[aria-label="Command input"], input[placeholder]')?.focus?.();
+        const composer = denLayout && document.querySelector('[data-den-chat-composer] textarea');
+        (composer || document.querySelector('input[aria-label="Command input"], input[placeholder]'))?.focus?.();
         return;
       }
       if (e.key === "Escape") {
@@ -10034,7 +10301,8 @@ function HomeNormalApp({ density = "airy", metricsStyle = "ticker", initialEvent
         // one path it deliberately yields — a focused editable inside the
         // layer — so a card behind an overlay is never cancelled blind).
         if (window.HomeOverlay?.hasBlockingLayer?.()) return;
-        setEvents((prev) => prev.map((ev) =>
+        if (denScopeEnabled && !scopedConversation) return;
+        (scopedConversation?.setEvents || setEvents)((prev) => prev.map((ev) =>
           ev.kind === "action" && ev.status === "pending-confirm"
             ? { ...ev, status: "cancelled" }
             : ev
@@ -10043,7 +10311,7 @@ function HomeNormalApp({ density = "airy", metricsStyle = "ticker", initialEvent
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [requestClearConfirm, stopStreaming]);
+  }, [requestClearConfirm, stopStreaming, denScopeEnabled, denLayout, scopedConversation]);
 
   // HomeOverlay's last-resort focus-restore target (used when a closing
   // overlay's opener has unmounted): the command input.
@@ -10227,18 +10495,24 @@ function HomeNormalApp({ density = "airy", metricsStyle = "ticker", initialEvent
   // transcript claims it. Lets the stop/failure paths remove a still-unclaimed
   // placeholder instead of leaving a stray "listening…" line in the chat.
   const s2sPlaceholderRef = useRef(null);
+  const voiceOwner=useRef(null);
   const stopS2sMode = useCallback((newState = "inactive") => {
+    const owner=voiceOwner.current;voiceOwner.current=null;
     try { s2sRunRef.current?.stop?.(); } catch (e) { /* noop */ }
     s2sRunRef.current = null;
     const staleId = s2sPlaceholderRef.current;
     if (staleId != null) {
       s2sPlaceholderRef.current = null;
-      setEvents((prev) => prev.filter((e) => e.id !== staleId));
+      (owner?.session?.setEvents || setEvents)((prev) => prev.filter((e) => e.id !== staleId));
     }
     setVoice({ state: newState });
     setS2sMode(false);
   }, []);
   const startS2sMode = useCallback(async () => {
+    const session=scopedConversationRef.current;
+    const {addEvent,setEvents}=session || legacyChatOutput;
+    const owner={session};voiceOwner.current=owner;
+    const current=()=>!session || voiceOwner.current===owner && scopedConversationRef.current===session;
     if (window.homeVoiceEnabled?.() !== true) {
       addEvent({ kind: "system", text: "Voice is disabled. Type a message instead.", tone: "info" });
       return;
@@ -10274,8 +10548,9 @@ function HomeNormalApp({ density = "airy", metricsStyle = "ticker", initialEvent
         s2sToken: s2sToken || undefined,
         voicePrompt: s2sVoice || undefined,
         kokoroVoice: kokoroVoice || undefined,
-        conversationId,
+        conversationId:session?session.convId:conversationId,
         onState: (state, message) => {
+          if(!current())return;
           // Forward states from the bridge. New states from May 2026:
           //   transcribing → Parakeet end-of-utterance, transcript in flight
           //   thinking     → LLM is generating the response
@@ -10292,6 +10567,7 @@ function HomeNormalApp({ density = "airy", metricsStyle = "ticker", initialEvent
           else if (state === "idle" || state === "inactive") setVoice({ state: "inactive" });
         },
         onTranscript: (role, rawText, partial) => {
+          if(!current())return;
           if (!rawText) return;
           // Apply Tauri-side ASR correction at the s2s bridge transcript
           // entry point so the same canonical text reaches the dedup
@@ -10384,10 +10660,12 @@ function HomeNormalApp({ density = "airy", metricsStyle = "ticker", initialEvent
           }
         },
         onError: (msg) => {
+          if(!current())return;
           addEvent({ kind: "system", text: `s2s · ${msg}`, tone: "error" });
           setVoice({ state: "inactive" });
         },
         onIdentity: (msg) => {
+          if(!current())return;
           // Phase 1: face-rec match (or identity_clear when name is null).
           if (!msg.name) {
             // identity_clear — drop the pill if it's for the current camera.
@@ -10404,6 +10682,7 @@ function HomeNormalApp({ density = "airy", metricsStyle = "ticker", initialEvent
           });
         },
         onPresence: (msg) => {
+          if(!current())return;
           // Phase 1: person.<X> arrival. Triggers WelcomeBanner with the
           // strong arrival path (always fires, ignores welcomedAt cooldown).
           if (msg.event === "arrived") {
@@ -10415,6 +10694,7 @@ function HomeNormalApp({ density = "airy", metricsStyle = "ticker", initialEvent
           }
         },
         onMedia: (msg) => {
+          if(!current())return;
           // Phase 2: media_player.* state change broadcast from bridge.
           if (msg.event === "active" && msg.room) {
             setMedia((cur) => ({
@@ -10441,6 +10721,7 @@ function HomeNormalApp({ density = "airy", metricsStyle = "ticker", initialEvent
         },
       });
     } catch (err) {
+      if(!current())return;
       // Bridge/WS/mic startup failure. Without this guard the UI stayed
       // stuck on "listening…" forever — voice state never reset and the
       // placeholder bubble never cleared (audit: s2s stuck-listening).
@@ -10463,6 +10744,7 @@ function HomeNormalApp({ density = "airy", metricsStyle = "ticker", initialEvent
       setS2sMode(false);
       return;
     }
+    if(!current()){run?.stop?.();return;}
     s2sRunRef.current = run;
   }, [s2sBase, s2sToken, s2sVoice, kokoroVoice, endpoint, conversationId, addEvent]);
 
@@ -10480,6 +10762,9 @@ function HomeNormalApp({ density = "airy", metricsStyle = "ticker", initialEvent
     if (idle) startS2sMode();
     else stopS2sMode("inactive");
   }, [voice.state, startS2sMode, stopS2sMode]);
+  React.useLayoutEffect(()=>{
+    if(voiceOwner.current?.session && voiceOwner.current.session!==scopedConversation)stopS2sMode('inactive');
+  },[scopedConversation,stopS2sMode]);
 
   /* ── Single source of truth: SSE feed from the chat-tee sidecar ────────
    *
@@ -11812,7 +12097,7 @@ function HomeNormalApp({ density = "airy", metricsStyle = "ticker", initialEvent
     conversationCopyBusyRef.current = true;
     setConversationCopyState("Copying conversation text…");
     const result = await window.HomeChatTranscript.copy({
-      events, excludedIds: [s2sPlaceholderRef.current],
+      events:visibleChatEvents, excludedIds: [s2sPlaceholderRef.current],
       writeText: typeof navigator.clipboard?.writeText === "function"
         ? text => navigator.clipboard.writeText(text) : null,
     });
@@ -11821,11 +12106,45 @@ function HomeNormalApp({ density = "airy", metricsStyle = "ticker", initialEvent
     setConversationCopyState(result.ok ? "Conversation text copied."
       : result.reason === "empty" ? "No completed conversation text to copy."
       : "Could not copy conversation text. Clipboard access is unavailable or was denied.");
-  }, [events, conversationVoiceBusy]);
+  }, [visibleChatEvents, conversationVoiceBusy]);
   const conversationCopyDisabledReason = conversationVoiceBusy ? "Finish the active voice turn before copying."
     : conversationCopyBusyRef.current ? "Copying conversation text."
-    : !window.HomeChatTranscript.buildText(events, { excludedIds: [s2sPlaceholderRef.current] }) ? "No completed conversation text to copy."
+    : !window.HomeChatTranscript.buildText(visibleChatEvents, { excludedIds: [s2sPlaceholderRef.current] }) ? "No completed conversation text to copy."
     : typeof navigator.clipboard?.writeText !== "function" ? "Clipboard access is unavailable in this browser." : undefined;
+
+  const denGroups = denLayout ? groupEventsBySpeaker(denChatSession.events.filter(event =>
+    !event.backgroundPerception && (debugMode || event.kind !== "diag"))) : [];
+  const denChatPanel = denLayout ? {
+    onTranscriptVisibility:setDenTranscriptVisible,
+    session:denChatSession, groups:denGroups.slice(-feedWindowSize), voice, toggleMic,
+    commands:availableSlashCommands({mobile:viewport.width<760}),
+    simHelp:sim.active ? window.SimulationCommand?.formatSimHelp?.(true,sim.scenario) : '',
+    copy:copyConversationTranscript, copyDisabledReason:conversationCopyDisabledReason,
+    copied:conversationCopyState==="Conversation text copied.",copyStatus:conversationCopyState,requestClear:denChatSession.clear,
+    historyControl:denGroups.length>feedWindowSize && <window.HomeDS.Button kind="link" label="Show earlier messages"
+      onPress={()=>setFeedWindowSize(size=>size+200)}/>,
+    context:chatAbout && <ApartmentChatContextChip label={chatAbout.label} onRemove={()=>setChatAboutRemoved(true)}/>,
+    onWhy:cid=>{if(typeof cid==="string" && cid) openRightSlot("explain",()=>setExplainConvId(cid));},
+    renderRich:group=><><ApartmentChatTurn group={group} density="compact" unified
+      onConfirmAction={confirmAction} onCancelAction={cancelAction} onUndoAction={undoAction}
+      onControlAction={onControlAction} controlLifecycles={controlLifecycles}
+      onWhy={cid=>openRightSlot("explain",()=>setExplainConvId(cid))} aimBridge={shellState?.aimBridge}/>
+      <ApartmentChatRoomRefs group={group} room={chatRoom} bridge={chatRoomBridge} bindings={chatBindingsRef.current}/></>,
+    getLinks:event=>{
+      if (!event || event.streaming || !chatRoom) return [];
+      const api=window.HomeApartmentChatContext;
+      const bindings=chatBindingsRef.current;
+      if(!bindings.has(event.id)) bindings.set(event.id,api.bindEvent(event,chatRoom));
+      const bound=bindings.get(event.id);
+      const links=(bound?.refs || []).filter(ref=>ref.kind==="light" && !api.availability(ref,bound,chatRoom))
+        .map(ref=>({label:ref.label,page:{kind:"fixture",fixtureId:ref.id,mode:"virtual"}}));
+      const stations=["occupancy","camera","perception","activity","light"];
+      for(const station of Array.isArray(event.stations)?event.stations:[]) {
+        if(stations.includes(station)) links.push({label:station[0].toUpperCase()+station.slice(1),page:{kind:station}});
+      }
+      return links;
+    },
+  } : null;
 
   const isSpatialWide = unifiedHome || spatialLayout && wideMode;
   // The unified room stays mounted on phones, but its menu overlays must not
@@ -12109,15 +12428,12 @@ function HomeNormalApp({ density = "airy", metricsStyle = "ticker", initialEvent
         {denLayout ? <window.HomeDS.DenWorkspace
           room={shellState} tab={shellTab} onTabChange={showShellTab}
           open={denDrawerOpen} onOpenChange={setDenDrawerOpen}
-          legacyHostRef={setShellControlsHost} cameraHostRef={setShellCameraHost} chatHostRef={setDenChatHost}
-          unread={shellChatUnread} simulation={!!sim.active} videoLabelerAvailable={videoLabelerAvailable} theme={theme}
-          chatMenuItems={[
-            {id:'why',label:'Explain the last answer',onPress:() => handleCommand('/why')},
-            {id:'copy',label:'Copy transcript',onPress:copyConversationTranscript,disabled:!!conversationCopyDisabledReason,description:conversationCopyDisabledReason},
-            {id:'new',label:'New conversation',onPress:requestClearConfirm},
-          ]}
+          legacyHostRef={setShellControlsHost} cameraHostRef={setShellCameraHost}
+          unread={shellChatUnread} simulation={!!sim.active} videoLabelerAvailable={videoLabelerAvailable} benchAvailable={benchConsole!=="down"} theme={theme}
+          chat={denChatPanel}
           recordingBanner={window.HomePerceptionLabRecordingBanner && <window.HomePerceptionLabRecordingBanner inline labOpen={perceptionLabOpen} onOpen={openPerceptionLabFeature} />}
           onFeature={key => {
+            if (key === "bench") { if(benchConsole!=="down") openBenchConsole(); return; }
             if (key === "classic") { chooseHomeLayout("classic"); return; }
             if (key === "theme") { setTheme(t => t === "dark" ? "light" : "dark"); return; }
             if (key === "setup") { shellState.openSetup?.(); return; }
@@ -12460,7 +12776,7 @@ function HomeNormalApp({ density = "airy", metricsStyle = "ticker", initialEvent
           mobile={mobile}
         />
       )}
-      <HomeChatSurface unified={unifiedHome} active={shellTab === "chat" && (!denLayout || denDrawerOpen)} style={appColumnStyle}>
+      {!denLayout && <HomeChatSurface unified={unifiedHome} active={shellTab === "chat"} style={appColumnStyle}>
       <div id="apt-home-panel-chat" role={unifiedHome ? "tabpanel" : undefined}
         aria-labelledby={unifiedHome ? "apt-home-tab-chat" : undefined} style={{display:"contents"}}>
       {!unifiedHome && <button type="button" className="apt-home-enable" onClick={() => chooseHomeLayout("unified")}>Open redesigned Home</button>}
@@ -12656,14 +12972,14 @@ function HomeNormalApp({ density = "airy", metricsStyle = "ticker", initialEvent
         onSend={sendInput}
         voice={voice}
         onMicToggle={toggleMic}
-        isStreaming={events.some((e) => e.streaming)}
-        onStop={stopStreaming}
+        isStreaming={denScopeEnabled ? denChatSession.working : events.some((e) => e.streaming)}
+        onStop={denScopeEnabled ? denChatSession.stop : stopStreaming}
         focusToken={focusToken}
         mobile={mobile}
         theme={theme}
       />
       </div>
-      </HomeChatSurface>
+      </HomeChatSurface>}
       {/* External Reasoning provider key-entry modal. position:fixed
        * inside the component itself, so this can render anywhere. See
        * home-external.jsx for the modal definition. */}

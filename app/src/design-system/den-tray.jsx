@@ -72,7 +72,7 @@
 
   function DenTray({ open, onOpenChange, tab = 'controls', onTabChange, page, backLabel = 'Controls', onBack,
     children, chatHostRef, legacyHostRef, cameraHostRef, triggerRef, showTrigger, offline, offlineSince, retrying,
-    onRetry, unread, onChatMenu, chatMenuItems, id = 'den-ds-tray', onLayout, chat, detail, onEscapeInner, openedFrom, portalContainer }) {
+    onRetry, unread, onChatMenu, chatMenuItems, chatMenu, reading, id = 'den-ds-tray', onLayout, chat, detail, onEscapeInner, openedFrom, portalContainer }) {
     const [dims,setDims] = useState(()=>layout(window.innerWidth,window.innerHeight));
     const [detent,setDetent] = useState('half');
     const [dragTop,setDragTop] = useState(null);
@@ -87,7 +87,8 @@
     const layoutCallback = useRef(onLayout);
     layoutCallback.current = onLayout;
     const top = dragTop ?? dims[detent];
-    const visibleHeight = Math.max(0, Math.min(dims.height-keyboard, Math.max(214,dims.height-keyboard-top)));
+    const readingHeight=sheet && keyboard && reading ? 76+192+(popup.current?.querySelector('[data-den-chat-composer]')?.offsetHeight || 68) : 214;
+    const visibleHeight = Math.max(0, Math.min(dims.height-keyboard, Math.max(readingHeight,dims.height-keyboard-top)));
     const opener = triggerRef || ownTrigger;
     const pageFocus = () => popup.current?.querySelector('[role="tab"][aria-selected="true"]');
 
@@ -107,9 +108,9 @@
       if (!open) { setDetent('half'); setDragTop(null); gesture.current=null; }
     },[open]);
     useLayoutEffect(()=>{
-      layoutCallback.current?.({...dims, detent, open, top: open && sheet ? top : dims.height,
+      layoutCallback.current?.({...dims, detent, open, keyboard, top: open && sheet ? dims.height-keyboard-visibleHeight : dims.height,
         roomLift: open && sheet ? dims.lift*Math.min(1, Math.max(0,(dims.height-top)/(dims.height-dims.half))) : 0});
-    },[dims,detent,open,sheet,top]);
+    },[dims,detent,open,sheet,top,keyboard,visibleHeight]);
     function selectedFocus() { return focusNode(pageFocus()); }
     useLayoutEffect(()=>{
       const old = prior.current;
@@ -274,7 +275,7 @@
                       {value==='chat' && unread && (!isChat || isDetail) && <span aria-hidden="true" className="ds-den-unread"/>}</span>
                   </Tabs.Tab>)}
                 </Tabs.List>
-                <div className="ds-den-head-actions">{isChat && !isDetail && (chatMenuItems?.length ?
+                <div className="ds-den-head-actions">{isChat && !isDetail && (chatMenu || (chatMenuItems?.length ?
                   <Menu.Root modal>
                     <DS.Button kind="ghost" iconOnly icon="menu" label="Chat menu" haspopup="menu"
                       layout={sheet?'phone':'desktop'} render={<Menu.Trigger/>}/>
@@ -286,7 +287,7 @@
                       </Menu.Popup>
                     </Menu.Positioner></Menu.Portal>
                   </Menu.Root> : onChatMenu && <DS.Button kind="ghost" iconOnly icon="menu" label="Chat menu"
-                    haspopup="menu" layout={sheet?'phone':'desktop'} onPress={onChatMenu}/>)}
+                    haspopup="menu" layout={sheet?'phone':'desktop'} onPress={onChatMenu}/>))}
                   <DS.Button kind="ghost" icon="close" iconOnly label="Close controls" layout={sheet?'phone':'desktop'}
                     shortcut={isDetail?undefined:'Escape'} onPress={()=>onOpenChange?.(false)}/></div></div>
               </header>
@@ -298,13 +299,14 @@
                 ariaLabel={backLabel+', back'} layout={sheet?'phone':'desktop'} buttonRef={back} shortcut="Escape" onPress={onBack}/></div>}
               <div className="ds-den-panel-frame" data-scroll-top={edges[0]} data-scroll-bottom={edges[1]} ref={scroll} onScrollCapture={readEdges}>
                 <Tabs.Panel className="ds-den-panel" value="controls" keepMounted tabIndex={-1}>
-                  <div data-den-panel-body><div data-den-existing-camera ref={cameraHostRef} hidden={!camera}/>
+                  <div data-den-panel-body>{!isChat && <div data-den-existing-camera ref={cameraHostRef} hidden={!camera}/>}
                     {(!isChat || !isDetail) && children}
                     <div data-den-existing-tools ref={legacyHostRef} hidden={!legacy}/>
                   </div>
                 </Tabs.Panel>
                 <Tabs.Panel className="ds-den-panel" value="chat" keepMounted tabIndex={-1}>
                   <div data-den-panel-body data-chat-body={!isDetail || undefined}><div className="ds-den-chat-host" ref={chatHostRef} hidden={isDetail}>{chat}</div>
+                    {isChat && <div data-den-existing-camera ref={cameraHostRef} hidden={!camera}/>}
                     {isChat && isDetail ? detail || children : null}</div>
                 </Tabs.Panel>
               </div>

@@ -41,13 +41,15 @@ export async function openReference(browser, { handoffRoot, fontsDir, width, boa
         if (probe && name==='TrayProof.dc.html') {
           const attrs = Object.entries(probe.props).map(([key,value])=>{
             assert.match(key,/^[a-z][a-z-]+$/);
+            if(value && typeof value==='object')return key+'="{{ authored.'+key+' }}"';
             const escaped=String(value).replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;');
             return key+'="'+escaped+'"';
           }).join(' ');
           assert.ok(Number.isInteger(probe.width) && probe.width>0 && probe.width<=boardWidth);
           body = '<!doctype html><html><head><meta charset="utf-8"><script src="./support.js"></script></head><body><x-dc><helmet><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist"><style>body{margin:0;background:black;color:#ededed;font-family:Geist, sans-serif}</style></helmet>'+
             '<main id="gate-one" style="width:'+probe.width+'px;background:#0a0a0a"><dc-import name="'+board+'" mode="one" '+attrs+'></dc-import></main></x-dc>'+
-            '<script type="text/x-dc" data-dc-script>class Component extends DCLogic { renderVals(){return {}} }</script></body></html>';
+            '<script type="text/x-dc" data-dc-script>class Component extends DCLogic { renderVals(){return {authored:'+
+            JSON.stringify(probe.props).replaceAll('<','\\u003c')+'}} }</script></body></html>';
           contentType='text/html; charset=utf-8';
         } else if (/^[A-Za-z0-9-]+\.dc\.html$/.test(name)) {
           body = await inside(canonical, name);

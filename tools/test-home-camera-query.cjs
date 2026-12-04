@@ -13,6 +13,18 @@ function setup(request, extras={}) {
   vm.runInNewContext(source, { window: root, AbortController, AbortSignal, setTimeout, clearTimeout });
   return { api: root.HomeCameraQuery, change: () => changed() };
 }
+test('scoped chat hears verified gateway authority turnover and ignores an older delayed check',async()=>{
+  const pending=[],seen=[];
+  const {api}=setup(()=>{}, {HG_WEB_MODE:true,fetch:()=>new Promise(resolve=>pending.push(resolve))});
+  const off=api.subscribeAuthority(tag=>seen.push(tag));
+  const reply=(tag,ok=true)=>({ok,json:async()=>({authenticated:ok,authorityTag:tag})});
+  const first=api.validateAuthority();pending.shift()(reply('a'.repeat(64)));assert.equal(await first,true);
+  const late=api.validateAuthority(),changed=api.validateAuthority();
+  pending.pop()(reply('b'.repeat(64)));assert.equal(await changed,false);
+  pending.shift()(reply('a'.repeat(64)));assert.equal(await late,false);assert.equal(api.readAuthority(),'b'.repeat(64));
+  const logout=api.validateAuthority();pending.shift()(reply(null,false));assert.equal(await logout,false);
+  assert.deepEqual(seen,['a'.repeat(64),'b'.repeat(64),null]);off();
+});
 function caption() {
   const now = Date.now() / 1000;
   return { schema_version: 1, status: 'current', site_id: 'victoria', camera_id: 'den',

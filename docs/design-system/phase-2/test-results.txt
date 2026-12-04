@@ -1,0 +1,1844 @@
+Den core controls phase 2 | workstation verification | 2026-12-04
+
+=== DS_RECORD=1 node tools/run-design-system-controls-tests.mjs [exit 0] ===
+✔ button holds a focused receipt and uses the platform undo chord (885.202ms)
+✔ Button traces painted requests, receipts, focus handoffs and timeout (7227.8308ms)
+✔ Group commands transfer one visible glyph and ignore a superseded reply (369.9611ms)
+✔ A standalone Button holds its own busy glyph and draws Copy only after a successful callback (475.9991ms)
+✔ Button exposes named links, focusable disabled Send, copy feedback and phone hits (394.4749ms)
+✔ Button disables only applicable commands and treats string flags exactly (185.6418ms)
+✔ choices holds a focused receipt and uses the platform undo chord (875.7121ms)
+✔ Choices traces saves, Undo/Retry focus, failures and timeout (7286.8049ms)
+✔ Choices supports required activity, offline focus, mixed layer checks and keyboard home selection (579.0783ms)
+✔ Choices maps feedback to a single receipt, immediately neutralizing failed/confirmed text on action (282.4264ms)
+✔ a fast acknowledgment never shows a spinner; receipt expires after eight seconds (1.285ms)
+✔ busy begins at 200 ms and holds for 500 ms while the control readback updates immediately (0.2244ms)
+✔ switch track and receipt follow the real readback without a 500 ms floor (0.121ms)
+✔ only the latest request can settle; the current timed-out request may receive a late readback (0.1635ms)
+✔ retry, Undo and neutral note keep separate lifetimes (0.7729ms)
+✔ receipt clock resumes with remaining time only after every pause clears (0.1792ms)
+✔ reset and disposal retire pending callbacks (0.0957ms)
+✔ a retry preserves the meaning of a failed Undo or withdrawal (0.0972ms)
+✔ Choices receives a full note window after the last pause clears (0.1122ms)
+✔ a switch readback for a superseded request changes only the track (0.2063ms)
+✔ opposite group commands transfer a visible busy indication without restarting its floor (0.1012ms)
+✔ a hovered slider restoration note keeps its remaining lifetime (0.0556ms)
+✔ Switch readback, delayed knob, receipt pause, keyboard undo, failure and second-tap retry (969.0942ms)
+✔ Slider key preview, confirmation floor, focus hand-off, retry, timeout and announcements (461.9926ms)
+✔ Switch and Slider phone hits, natively disabled controls, reduced motion and forced colours (717.123ms)
+✔ Switch superseded successful readback moves the track without changing the newer request (319.072ms)
+✔ Slider pointer capture, cancelled drag, native AT increment, queued keys and action Escape (424.4304ms)
+✔ Saved settings confirm silently, modeled power stays local, and offline power cannot send (320.9186ms)
+✔ Level can wake a fixture and undo back to Off; external notes expire and Offline preserves readback (334.8445ms)
+✔ Board boolean attributes and normal React boolean props operate the same controls (271.6052ms)
+✔ Switch separates requested knob, last readback track and delayed busy paint (0.8638ms)
+✔ Slider positions levels linearly and warmth in reciprocal kelvin, also on restricted ranges (0.2561ms)
+✔ Slider input grids distinguish touch, pen, channel zero and power off (0.271ms)
+✔ segmented holds a focused receipt and uses the platform undo chord (889.2113ms)
+✔ Segmented traces optimistic aim, readback, rollback, actions and timeout (7276.9454ms)
+✔ Segmented roves without activating, skips unavailable values and uses 44px track on phone (338.1899ms)
+✔ Segmented never deselects a required option and caps comma/object inputs at six (206.0126ms)
+✔ the combined specimen routes Undo to the newest receipt and leaves text editing alone (1696.4158ms)
+✔ all seven specimens fit the desktop, compact and phone viewports after a resize (582.2453ms)
+✔ Status holds and expires receipts, restores focus, announces both outcomes and exposes one retry (982.5052ms)
+✔ Status inline action has a 44 by 44 phone target and legible picture faults (1187.56ms)
+✔ Group readback speaks once, retries only the failed bulb, and leaves offline rows without a retry (428.0429ms)
+✔ pending lines stay neutral and suppress earlier fault and receipt actions (199.641ms)
+✔ status preserves supported tones and surfaces, the reserved slot and optional actions (186.5683ms)
+✔ Composer retains a timed-out draft, retries its client id and owns the reply Undo (1078.6912ms)
+✔ Composer exposes listbox completion and focus, ignores composition, and associates field validation (971.6ms)
+✔ Phone return inserts a line, Send and Voice own separate 44px hits, offline preserves editable words (725.1486ms)
+✔ Name validates edits, retries transport errors on Enter and skips unchanged blur commits (445.7643ms)
+✔ slash completion accepts a single command token and preserves host descriptions (307.601ms)
+✔ failed drafts persist, pending saves suppress stale errors, and validation wins over save failure (266.9551ms)
+ℹ tests 50
+ℹ suites 0
+ℹ pass 50
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 22549.3706
+
+=== node --test tools/test-precompiled-jsx.mjs [exit 0] ===
+✔ build is incremental, drops failures and stale outputs, and the gateway serves only fresh entries (335.018ms)
+✔ the regular build and gateway agree on control paths, source maps and freshness (81.2585ms)
+[BABEL] Note: The code generator has deoptimised the styling of /home-apartment.jsx as it exceeds the max of 500KB.
+[BABEL] Note: The code generator has deoptimised the styling of /home-app.jsx as it exceeds the max of 500KB.
+✔ browser loaders run precompiled JSX, fall back per file, and match in-browser Babel exactly (63271.7846ms)
+✔ index.html, the feature loader and the build share one Babel setup (1.0252ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 63996.279
+
+=== node tools/build-app-jsx.mjs then node tools/build-app-jsx.mjs --check [exit 0] ===
+  compiled design-system/button.jsx in 81 ms
+  compiled design-system/choices.jsx in 53 ms
+  compiled design-system/segmented.jsx in 24 ms
+  compiled design-system/slider.jsx in 64 ms
+  compiled design-system/status.jsx in 20 ms
+  compiled design-system/switch.jsx in 14 ms
+  compiled design-system/text-field.jsx in 79 ms
+  compiled home-ai-stack.jsx in 98 ms
+  compiled home-apartment-aim-library.jsx in 208 ms
+  compiled home-apartment-aim.jsx in 473 ms
+  compiled home-apartment-calibrate.jsx in 72 ms
+  compiled home-apartment-camera.jsx in 71 ms
+  compiled home-apartment-cards.jsx in 71 ms
+  compiled home-apartment-command-ladder.jsx in 50 ms
+  compiled home-apartment-den-perception.jsx in 260 ms
+  compiled home-apartment-echo.jsx in 41 ms
+  compiled home-apartment-edit.jsx in 680 ms
+  compiled home-apartment-named-aims.jsx in 80 ms
+  compiled home-apartment-room-guide.jsx in 42 ms
+  compiled home-apartment-room-overlay.jsx in 21 ms
+  compiled home-apartment-setup-devices.jsx in 50 ms
+  compiled home-apartment-setup.jsx in 53 ms
+  compiled home-apartment-status.jsx in 11 ms
+  compiled home-apartment-ui.jsx in 22 ms
+[BABEL] Note: The code generator has deoptimised the styling of /home-apartment.jsx as it exceeds the max of 500KB.
+  compiled home-apartment.jsx in 8754 ms
+[BABEL] Note: The code generator has deoptimised the styling of /home-app.jsx as it exceeds the max of 500KB.
+  compiled home-app.jsx in 6732 ms
+  compiled home-chat-header-actions.jsx in 39 ms
+  compiled home-control.jsx in 154 ms
+  compiled home-events.jsx in 112 ms
+  compiled home-explain.jsx in 73 ms
+  compiled home-external.jsx in 88 ms
+  compiled home-ha.jsx in 57 ms
+  compiled home-icons.jsx in 22 ms
+  compiled home-intelligence.jsx in 1256 ms
+  compiled home-lighting-brain-panel.jsx in 17 ms
+  compiled home-lighting-events.jsx in 8 ms
+  compiled home-lights.jsx in 239 ms
+  compiled home-look.jsx in 114 ms
+  compiled home-metrics-lab.jsx in 282 ms
+  compiled home-metrics.jsx in 87 ms
+  compiled home-mount.jsx in 3 ms
+  compiled home-people.jsx in 715 ms
+  compiled home-perception-lab-graph.jsx in 462 ms
+  compiled home-perception-lab.jsx in 966 ms
+  compiled home-proactive.jsx in 60 ms
+  compiled home-s2s.jsx in 43 ms
+  compiled home-script.jsx in 6 ms
+  compiled home-spatial.jsx in 153 ms
+  compiled home-stack-actions.jsx in 47 ms
+  compiled home-tauri.jsx in 40 ms
+  compiled home-video-labeler-timeline.jsx in 83 ms
+  compiled home-video-labeler.jsx in 621 ms
+  compiled home-vision.jsx in 82 ms
+  compiled home-worldstate.jsx in 106 ms
+  compiled simulation-cameras.jsx in 8 ms
+  compiled simulation-controls.jsx in 16 ms
+  compiled simulation-data.jsx in 103 ms
+  compiled simulation-timeline.jsx in 8 ms
+  compiled simulation.jsx in 198 ms
+built app/src/precompiled: 59 compiled, 0 unchanged, 0 failed, 0 removed (24498 ms)
+checked app/src/precompiled: every JSX file is precompiled and fresh
+
+=== node tools/check-jsx.js [exit 0] ===
+  PASS  app\src\home-ai-stack.jsx
+  PASS  app\src\home-apartment-aim-library.js
+  PASS  app\src\home-apartment-aim-library.jsx
+  PASS  app\src\home-apartment-aim-proposals.js
+  PASS  app\src\home-apartment-aim.jsx
+  PASS  app\src\home-apartment-aiming.js
+  PASS  app\src\home-apartment-calibrate.jsx
+  PASS  app\src\home-apartment-camera-source.js
+  PASS  app\src\home-apartment-camera.jsx
+  PASS  app\src\home-apartment-cards.jsx
+  PASS  app\src\home-apartment-chat-aim.js
+  PASS  app\src\home-apartment-chat-context.js
+  PASS  app\src\home-apartment-command-ladder.jsx
+  PASS  app\src\home-apartment-data.js
+  PASS  app\src\home-apartment-den-perception.jsx
+  PASS  app\src\home-apartment-desk-aim-preview.js
+  PASS  app\src\home-apartment-desk-preview.js
+  PASS  app\src\home-apartment-directional.js
+  PASS  app\src\home-apartment-echo-aim.js
+  PASS  app\src\home-apartment-echo.jsx
+  PASS  app\src\home-apartment-edit.jsx
+  PASS  app\src\home-apartment-gimbal-telemetry.js
+  PASS  app\src\home-apartment-named-aims.js
+  PASS  app\src\home-apartment-named-aims.jsx
+  PASS  app\src\home-apartment-perception-dock-model.js
+  PASS  app\src\home-apartment-perception-player.js
+  PASS  app\src\home-apartment-perception-source.js
+  PASS  app\src\home-apartment-perception-view.js
+  PASS  app\src\home-apartment-prewarm.js
+  PASS  app\src\home-apartment-quick.js
+  PASS  app\src\home-apartment-room-guide.jsx
+  PASS  app\src\home-apartment-room-overlay.jsx
+  PASS  app\src\home-apartment-setup-devices.js
+  PASS  app\src\home-apartment-setup-devices.jsx
+  PASS  app\src\home-apartment-setup-links.js
+  PASS  app\src\home-apartment-setup.jsx
+  PASS  app\src\home-apartment-sim.js
+  PASS  app\src\home-apartment-site-session.js
+  PASS  app\src\home-apartment-states.js
+  PASS  app\src\home-apartment-status.jsx
+  PASS  app\src\home-apartment-ui.jsx
+[BABEL] Note: The code generator has deoptimised the styling of /C:\Claude\home-ds-phase2\app\src\home-apartment.jsx as it exceeds the max of 500KB.
+  PASS  app\src\home-apartment.jsx
+[BABEL] Note: The code generator has deoptimised the styling of /C:\Claude\home-ds-phase2\app\src\home-app.jsx as it exceeds the max of 500KB.
+  PASS  app\src\home-app.jsx
+  PASS  app\src\home-camera-query.js
+  PASS  app\src\home-capabilities.js
+  PASS  app\src\home-chat-header-actions.jsx
+  PASS  app\src\home-connection-registry.js
+  PASS  app\src\home-content-packs.js
+  PASS  app\src\home-control.jsx
+  PASS  app\src\home-den-fixtures.js
+  PASS  app\src\home-den-lab-stream.js
+  PASS  app\src\home-den-reason-vocabulary.js
+  PASS  app\src\home-equipment-registration.js
+  PASS  app\src\home-events.jsx
+  PASS  app\src\home-explain-helpers.js
+  PASS  app\src\home-explain.jsx
+  PASS  app\src\home-external.jsx
+  PASS  app\src\home-feature-loader.js
+  PASS  app\src\home-fetch-with-retry.js
+  PASS  app\src\home-frigate-perception.js
+  PASS  app\src\home-ha.jsx
+  PASS  app\src\home-icons.jsx
+  PASS  app\src\home-intelligence.jsx
+  PASS  app\src\home-lighting-brain-client.js
+  PASS  app\src\home-lighting-brain-follower.js
+  PASS  app\src\home-lighting-brain-panel.jsx
+  PASS  app\src\home-lighting-control.js
+  PASS  app\src\home-lighting-events.jsx
+  PASS  app\src\home-lighting-intent.js
+  PASS  app\src\home-lighting-sofa-target.js
+  PASS  app\src\home-lights.jsx
+  PASS  app\src\home-look.jsx
+  PASS  app\src\home-metrics-lab-helpers.js
+  PASS  app\src\home-metrics-lab.jsx
+  PASS  app\src\home-metrics.jsx
+  PASS  app\src\home-mount.jsx
+  PASS  app\src\home-natural-look.js
+  PASS  app\src\home-overlay.js
+  PASS  app\src\home-people-helpers.js
+  PASS  app\src\home-people-prewarm.js
+  PASS  app\src\home-people.jsx
+  PASS  app\src\home-perception-lab-archive.js
+  PASS  app\src\home-perception-lab-data.js
+  PASS  app\src\home-perception-lab-graph.jsx
+  PASS  app\src\home-perception-lab-media.js
+  PASS  app\src\home-perception-lab-transport.js
+  PASS  app\src\home-perception-lab.jsx
+  PASS  app\src\home-perf.js
+  PASS  app\src\home-personal-memory.js
+  PASS  app\src\home-precompiled-jsx.js
+  PASS  app\src\home-proactive.jsx
+  PASS  app\src\home-s2s.jsx
+  PASS  app\src\home-script.jsx
+  PASS  app\src\home-security.js
+  PASS  app\src\home-service-worker.js
+  PASS  app\src\home-services.js
+  PASS  app\src\home-site-registry.js
+  PASS  app\src\home-spatial-helpers.js
+  PASS  app\src\home-spatial.jsx
+  PASS  app\src\home-sse-fetch.js
+  PASS  app\src\home-stack-actions.jsx
+  PASS  app\src\home-tauri.jsx
+  PASS  app\src\home-video-labeler-data.js
+  PASS  app\src\home-video-labeler-timeline.jsx
+  PASS  app\src\home-video-labeler.jsx
+  PASS  app\src\home-vision.jsx
+  PASS  app\src\home-web-runtime.js
+  PASS  app\src\home-world-providers.js
+  PASS  app\src\home-worldstate-helpers.js
+  PASS  app\src\home-worldstate.jsx
+  PASS  app\src\simulation-cameras.jsx
+  PASS  app\src\simulation-controls.jsx
+  PASS  app\src\simulation-data.jsx
+  PASS  app\src\simulation-timeline.jsx
+  PASS  app\src\simulation.jsx
+
+115 ok, 0 error(s)
+
+=== node tools/vendor-base-ui/build.mjs --check [exit 0] ===
+build-base-ui: vendored files match a fresh build of @base-ui/react 1.9.0
+base-ui.min.js: 360606 B (360.6 kB) raw, 121755 B (121.8 kB) gzip -9, 102782 B (102.8 kB) brotli 11
+sha256: 14c3987ee03447e269ee14466f5db5a087b3a15978c9e87332f04696974f8d69
+bundled packages: @base-ui/react@1.9.0 (MIT), @base-ui/utils@0.5.0 (MIT), @floating-ui/core@1.8.0 (MIT), @floating-ui/dom@1.8.0 (MIT), @floating-ui/react-dom@2.1.9 (MIT), @floating-ui/utils@0.2.12 (MIT), reselect@5.3.0 (MIT), use-sync-external-store@1.7.0 (MIT)
+modules bundled: 564
+
+=== CHANGE_NOTE_BASE=feat/design-system-foundations node tools/release/check-change-notes.mjs [exit 0] ===
+Release note fragment found.
+
+=== Canonical loopback board comparisons, pinned Autocomplete probe, and full state gallery capture [exit 0] ===
+button 116 measured properties, 0 differences
+segmented 88 measured properties, 0 differences
+choices 120 measured properties, 0 differences
+compare-command-controls exit 0
+[
+  {
+    "name": "switch",
+    "measurements": 134,
+    "differences": []
+  },
+  {
+    "name": "slider",
+    "measurements": 92,
+    "differences": [
+      {
+        "width": 1440,
+        "label": "Requested value cap",
+        "property": "background-color",
+        "board": "rgb(124, 124, 124)",
+        "specimen": "color(srgb 0.486667 0.486667 0.486667)"
+      },
+      {
+        "width": 390,
+        "label": "Requested value cap",
+        "property": "background-color",
+        "board": "rgb(124, 124, 124)",
+        "specimen": "color(srgb 0.486667 0.486667 0.486667)"
+      }
+    ]
+  }
+]
+compare-power-range exit 0
+compare-field-status exit 0
+{
+  "package": "@base-ui/react",
+  "version": "1.9.0",
+  "stock": {
+    "element": "textarea",
+    "openRole": "combobox"
+  },
+  "phase2": {
+    "element": "textarea",
+    "explicitRole": null,
+    "accessibleName": "Message",
+    "accessibleRole": "textbox",
+    "options": 6,
+    "positioner": "BaseUI.Popover.Positioner",
+    "activeOption": "/recapWhat happened lately"
+  },
+  "manualScreenReader": "VoiceOver and NVDA listening sessions were not run."
+}
+verify-field-autocomplete exit 0
+capture-control-states exit 0
+
+=== Verify seven canonical board digests, --ds- variable declarations, image widths, lifecycle files and Home screenshot hashes [exit 0] ===
+Every --ds- property referenced by a control stylesheet has a declaration.
+button e21b94e1f2cca65f5cdf32febf94c6d87e6428af774e5a7e4a0278d81cd23028 | comparisons 116 | differences 0
+switch 19f57179b7f02e43436d7f9d3c4e60109855d32c3008deca5a54490707a377c6 | comparisons 134 | differences 0
+slider 292db480ffd8e0c9acc919deb6483b85586239ffa46d67dbc9d350efb4611576 | comparisons 92 | differences 2
+segmented 58424ddda2db7c278ccb90d668fe6c49e73fe2715519664725fa198cd4eb928b | comparisons 88 | differences 0
+choices 1ea1ddf646ba77328363843d3658835cfd27bf029273f27c3ef95ebf6d82728f | comparisons 120 | differences 0
+text-field a72d73662c1840614fb3f39ee0e3b028ec2773a9c14d4b9f03319c7a320b6f7e | comparisons 154 | differences 0
+status f19e44b80fbfc32cd4ea18267f10a5b0179576cf0ed08c778822b07d9b654ef2 | comparisons 68 | differences 2
+Canonical boards verified 7; paired plates 14; full state galleries 14; measurements 772; different strings 4
+Eight current-screen PNG hashes verified; four pairs with zero changed pixels.
+
+=== npm run test:services [exit 0] ===
+
+> home@0.1.1 test:services
+> node tools/run-home-services-tests.js
+
+
+home_services_lan_test
+  PASS  default profile is Home LAN
+  PASS  LAN HA default is preserved
+  PASS  LAN metrics default is preserved
+  PASS  runtime globals are refreshed
+
+home_services_web_mode_test
+  PASS  browser mode reports web gateway profile
+  PASS  browser mode HA uses same-origin proxy
+  PASS  browser mode metrics candidates stay same-origin
+  PASS  browser mode apartment assets stay same-origin
+
+home_services_tailscale_test
+  PASS  Tailscale profile is active
+  PASS  Tailscale HA short MagicDNS is first
+  PASS  Tailscale HA full tailnet DNS is available
+  PASS  Tailscale HA observed 100.x fallback is available
+  PASS  runtime globals move with profile
+
+home_services_custom_and_legacy_test
+  PASS  legacy video labeler key does not override resolver
+  PASS  legacy tracker key does not override resolver
+  PASS  legacy intelligence key does not override resolver
+  PASS  per-service override switches to custom profile
+  PASS  per-service override is normalized
+  PASS  custom profile seeds other services from the prior profile
+
+home_services_probe_test
+  PASS  probeAll tests every service
+  PASS  probeAll records failed and successful attempts
+  PASS  probeAll selects the first healthy Tailscale fallback
+  PASS  probeAll persisted selected URL into runtime globals
+
+home_services_travel_readiness_test
+  PASS  all healthy services are travel ready
+  PASS  no probe reports unknown travel readiness
+  PASS  no probe includes actionable risk
+  PASS  supervisor-only failure is degraded, not blocked
+  PASS  supervisor failure adds stack-control risk
+  PASS  HA failure blocks travel readiness
+  PASS  all Ubuntu services down blocks travel readiness
+  PASS  all Ubuntu services down adds machine-level risk
+  PASS  Apartment assets failure is degraded
+  PASS  Apartment assets failure adds asset risk
+
+33 passed, 0 failed
+
+=== npm run test:security [exit 0] ===
+
+> home@0.1.1 test:security
+> node tools/run-home-security-tests.js
+
+ok 1 - sanitizes credential fields and credential-bearing URLs
+ok 2 - sanitizes every persisted service URL store
+ok 3 - purges legacy secrets, conversations, and debug traces
+ok 4 - purges legacy private spatial and media drafts
+ok 5 - malformed legacy preferences cannot bypass fail-closed flags
+ok 6 - application sources no longer write browser token keys
+ok 7 - legacy Intelligence deployment is quarantined by default
+ok 8 - model-adjacent legacy voice bridge has no HA action credential
+ok 9 - untrusted legacy vision adapter has no HA bearer
+ok 10 - spatial research adapter is loopback-only and receives no shared HA token
+ok 11 - legacy Intelligence mutation paths are disabled across both boundaries
+ok 12 - legacy web gateway fails closed unless local development opts out
+ok 13 - generic legacy sensor, model, media, and admin proxies are opt-in
+ok 14 - Video Labeler is loopback-only and bearer-protected
+ok 15 - contentful metrics conversation tracing is absent and cannot be env-enabled
+ok 16 - LA's live integration refuses model HA actions and guards legacy private views
+ok 17 - LA keeps its tool catalog and private context by recorded owner decision
+ok 18 - the reviewed containment design keeps model tools and private context locked off
+ok 19 - the reference copy is an overlay whose relative imports resolve
+# 19 security containment tests passed
+
+=== npm run test:lighting-brain-gateway [exit 0] ===
+
+> home@0.1.1 test:lighting-brain-gateway
+> node tools/run-web-gateway-lighting-brain-tests.mjs
+
+
+web_gateway_lighting_brain_test
+  PASS  healthz lists the lighting-brain route without websocket
+  PASS  healthz reports den-ops status enabled with two monitors
+  PASS  state without a session is 401
+  PASS  unauthenticated state never reaches the brain
+  PASS  state with gateway Basic is proxied
+  PASS  Basic login sets the session cookie
+  PASS  brain sees no gateway credential
+  PASS  brain sees the configured path
+  PASS  state with the session cookie is proxied
+  PASS  a browser bearer is not forwarded on session routes
+  PASS  a producer bearer cannot read state
+  PASS  stream is proxied as text/event-stream
+  PASS  stream keeps X-Accel-Buffering: no
+  PASS  first frame arrives before the second is sent (no buffering)
+  PASS  stream outlives the 250 ms response-header timeout
+  PASS  closing the client closes the upstream stream
+  PASS  stream without a session is 401
+  PASS  override without the CSRF header is 403
+  PASS  override with a wrong CSRF value is 403
+  PASS  override with CSRF but no session is 401
+  PASS  a producer bearer cannot post an override
+  PASS  refused overrides never reach the brain
+  PASS  override with session and CSRF is proxied
+  PASS  override body reaches the brain intact
+  PASS  override reaches the brain without cookie or CSRF header
+  PASS  DELETE override with session and CSRF is proxied
+  PASS  DELETE override without CSRF is 403
+  PASS  producer events with a bearer are proxied without a session
+  PASS  the producer bearer reaches the brain
+  PASS  producer ingress strips cookie, forwarding and principal headers
+  PASS  producer ingress keeps the user agent and body
+  PASS  events with only a session are 401 (producers need a bearer)
+  PASS  events with gateway Basic are 401
+  PASS  events without a bearer never reach the brain
+  PASS  GET /api/lighting-brain/healthz is not proxied
+  PASS  GET /api/lighting-brain/v1/homes/victoria/state?debug=1 is not proxied
+  PASS  PUT /api/lighting-brain/v1/homes/victoria/overrides is not proxied
+  PASS  GET /api/lighting-brain/v1/homes/victoria/overrides is not proxied
+  PASS  POST /api/lighting-brain/v1/homes/victoria/state is not proxied
+  PASS  GET /api/lighting-brain/v1/homes/Victoria/state is not proxied
+  PASS  DELETE /api/lighting-brain/v1/homes/victoria/overrides/a%2Fb is not proxied
+  PASS  GET /api/lighting-brain/v2/homes/victoria/state is not proxied
+  PASS  a bearer on an unlisted path is 401, not proxied
+  PASS  den-ops banner starts empty
+  PASS  den-ops banner needs a session or monitor token
+  PASS  a monitor posts its own status
+  PASS  a second monitor posts its status
+  PASS  banner carries the worst level as an alert
+  PASS  banner lists both hosts
+  PASS  a monitor token can read the aggregate
+  PASS  a monitor cannot post for another host
+  PASS  a browser session cannot post a monitor status
+  PASS  a status whose step disagrees with its level is 422
+  PASS  an oversized status is 413
+  PASS  refused posts leave the stored status unchanged
+  PASS  hosts that stop posting turn stale and drop out of the level
+  PASS  stale hosts raise a 'monitor silent' warning
+  PASS  brain down gives a JSON 502
+  PASS  den-ops status is a disabled capability without monitor tokens
+
+59 pass . 0 fail
+
+=== npm run test:native-agent-security [exit 0] ===
+
+> home@0.1.1 test:native-agent-security
+> node tools/build-home-agent-panel.js && node tools/run-native-agent-security-tests.js && node tools/run-agent-origin-boundary-tests.mjs && node tools/run-native-agent-gateway-tests.js && node tools/run-web-gateway-path-security-tests.mjs
+
+built app\src\home-agent\panel.js
+
+native_agent_desktop_security_test
+  PASS  broad Tauri HTTP and default core capabilities are removed
+  PASS  refresh tokens use Windows Credential Manager
+  PASS  per-install ES256 key is generated natively and persisted only through Credential Manager
+  PASS  access tokens are kept in zeroizing Rust memory
+  PASS  OAuth uses exact metadata and one-time loopback binding without ignored PKCE parameters
+  PASS  OAuth callback is locked to loopback port 43821
+  PASS  logout enters durable revocation-pending state before active deletion
+  PASS  invalid refresh is a terminal local logout
+  PASS  off-Windows and missing configuration fail closed
+  PASS  main legacy window is explicitly denied native authority
+  PASS  every remaining auth/mutation command is guarded by caller window label
+  PASS  Tauri creates a separate hidden local Agent window
+  PASS  Agent capability is scoped only to local auth-event observation
+  PASS  Agent document has a script-strict local CSP
+  PASS  Agent document has no runtime compiler, inline script, inline style, or native navigation link
+  PASS  only the browser linking card can navigate to its provisioned Victoria origin
+  PASS  Agent document has no parent-origin asset dependency
+  PASS  Agent source and generated bundle remain clean UTF-8 without mojibake canaries
+  PASS  legacy app opens Agent through Rust instead of navigating its own webview
+  PASS  native command surface cannot navigate or evaluate the Agent window
+  PASS  Agent close hides the fixed authority window and main close destroys it
+  PASS  native Rust has no generic network command or privileged excluded mutation
+  PASS  login refuses to overwrite an active refresh credential
+  PASS  logout and account changes clear every principal-private panel state
+  PASS  browser and native panels retain only disable-only state outside canary
+  PASS  private greeting presentation is native-attested and doubly consent-gated
+  PASS  browser identity preview is fixed, explicit, and keeps confirmation disabled
+  PASS  principal-operation tickets expire on reset, logout, and account switch
+  PASS  enrollment card selects only public native material and stays hidden in browsers
+  PASS  contained preference state retains only revocable booleans and rollout status
+  PASS  every private async panel handler discards stale principal results
+  PASS  sign-out invalidates private authority before network revocation
+  PASS  native client rejects browser-only principal binding authority
+  PASS  native client rejects browser-only principal binding authority
+  PASS  native client rejects browser-only principal binding authority
+  PASS  native client rejects browser-only principal binding authority
+  PASS  native client rejects browser-only parent relationship authority
+  PASS  native client rejects browser-only parent relationship authority
+  PASS  native client rejects browser-only parent relationship authority
+  PASS  native webview uses typed Rust invokes and never fetch
+  PASS  native rollback opt-out is direction-fixed
+  PASS  native client exposes only typed initiative, locality, and place operations
+  PASS  every api.js export is reachable from a separate browser script
+  PASS  the panel's cross-script dependencies exist in a browser
+  PASS  browser binding API uses only the four exact semantic routes
+  PASS  browser binding writes carry CSRF and no client-supplied identity IDs
+  PASS  browser rollback opt-out is a CSRF-bound direction-fixed PUT
+
+47 pass · 0 fail
+agent_origin_boundary_unit_test: 18 pass · 0 fail
+
+native_agent_gateway_security_test
+  PASS  gateway bounds native bodies and global header/socket resources
+  authored gateway ready after 227 ms
+  PASS  stale HA target cannot enable the quarantined broad proxy
+  PASS  legacy Home UI explains that its HA proxy is quarantined
+  PASS  OAuth client metadata is public and small
+  PASS  metadata contains the exact locked redirect link
+  PASS  metadata has a deny-all CSP
+  PASS  OAuth metadata is absent from the legacy origin
+  PASS  dedicated Agent origin serves only its local app without gateway Basic
+  PASS  browser Agent session route is available on the exact Agent origin
+  PASS  OAuth start is routed only through the exact Agent origin
+  PASS  OAuth callback remains reachable on the Agent origin
+  PASS  legacy-origin XSS is rejected before BFF even on the Agent host
+  PASS  Agent origin denies legacy surface: /
+  PASS  Agent origin denies legacy surface: /auth
+  PASS  Agent origin denies legacy surface: /healthz
+  PASS  Agent origin denies legacy surface: /native-oauth-client
+  PASS  Agent origin denies legacy surface: /proxy/ha/api/states
+  PASS  native origin denies browser/legacy surface: /
+  PASS  native origin denies browser/legacy surface: /home-agent/index.html
+  PASS  native origin denies browser/legacy surface: /api/agent/auth/session
+  PASS  browser Agent origin rejects websocket upgrades before legacy proxying
+  PASS  native Agent origin rejects websocket upgrades before legacy proxying
+  PASS  legacy origin denies browser Agent surface: /home-agent/index.html
+  PASS  legacy origin denies browser Agent surface: /api/agent/auth/session
+  PASS  legacy origin denies browser Agent surface: /api/agent/v1/snapshot
+  PASS  exact native route bypasses Basic but BFF rejects missing HA bearer
+  PASS  missing-bearer request reaches only the BFF
+  PASS  exact native route accepts HA bearer
+  PASS  gateway preserves native HA bearer
+  PASS  gateway preserves only the native proof header needed by the BFF
+  PASS  native ingress strips cookies and all client identity assertions
+  PASS  native responses cannot set browser cookies
+  PASS  exact private native route is allowed: /api/agent/native/v1/attestation/challenge
+  PASS  exact private native route is allowed: /api/agent/native/v1/initiatives
+  PASS  exact private native route is allowed: /api/agent/native/v1/initiatives/01900000-0000-7000-8000-000000000001/claim
+  PASS  exact private native route is allowed: /api/agent/native/v1/private-localities
+  PASS  exact private native route is allowed: /api/agent/native/v1/private-localities/preview
+  PASS  exact private native route is allowed: /api/agent/native/v1/private-localities/confirm
+  PASS  exact private native route is allowed: /api/agent/native/v1/places/01900000-0000-7000-8000-000000000002/descriptor-relationship
+  PASS  exact private native route is allowed: /api/agent/native/v1/places/01900000-0000-7000-8000-000000000002/parents/current-presence
+  PASS  browser Agent host cannot relay a native proof
+  PASS  native proof cannot traverse a noncanonical gateway alias
+  PASS  native ingress rejects an oversized body before the BFF
+  PASS  gateway Basic is never forwarded through native ingress
+  PASS  native upstream redirects are converted to a contained 502
+  PASS  legacy origin cannot reach browser Agent routes with an HA bearer
+  PASS  legacy-origin browser route never reaches BFF
+  PASS  browser Agent route reaches BFF only on the Agent origin
+  PASS  gateway Basic credential is stripped at the Agent boundary
+  PASS  non-allowlisted native path is denied: /api/agent/native/v1/initiatives/claim
+  PASS  non-allowlisted native path is denied: /api/agent/native/v1/initiatives/01900000-0000-7000-8000-000000000001/claim
+  PASS  non-allowlisted native path is denied: /api/agent/native/v1/private-localities/unknown
+  PASS  non-allowlisted native path is denied: /api/agent/native/v1/places
+  PASS  non-allowlisted native path is denied: /api/agent/native/v1/parent-confirmations
+  PASS  non-allowlisted native path is denied: /api/agent/native/v1/relationships/parent-confirmations
+  PASS  non-allowlisted native path is denied: /api/agent/native/v1/operator-rollout/phase3-readiness
+  PASS  non-allowlisted native path is denied: /api/agent/native/v1/operator-rollout/phase3-readiness?debug=1
+  PASS  non-allowlisted native path is denied: /api/agent/native/v1/snapshot?url=https://attacker.invalid
+  PASS  non-allowlisted native path is denied: /api/agent/native/v1/memory-transactions/not-a-uuid
+
+59 pass · 0 fail
+web_gateway_path_security_test: 10 pass · 0 fail
+
+=== npm run test:resilience [exit 0] ===
+
+> home@0.1.1 test:resilience
+> node tools/run-resilience-tests.js
+
+
+fetch_with_retry_test
+  PASS  200 first try returns the response
+  PASS  200 first try makes exactly one fetch
+  PASS  502x2 then 200 eventually succeeds
+  PASS  502x2 then 200 makes three fetches
+  PASS  backoff is observed for two retries
+  PASS  backoff grows between attempts
+  PASS  HTTP 400 makes exactly one fetch
+  PASS  HTTP 400 throws reason "http"
+  PASS  HTTP 400 reports lastStatus
+  PASS  HTTP 401 makes exactly one fetch
+  PASS  HTTP 401 throws reason "http"
+  PASS  HTTP 401 reports lastStatus
+  PASS  HTTP 403 makes exactly one fetch
+  PASS  HTTP 403 throws reason "http"
+  PASS  HTTP 403 reports lastStatus
+  PASS  HTTP 404 makes exactly one fetch
+  PASS  HTTP 404 throws reason "http"
+  PASS  HTTP 404 reports lastStatus
+  PASS  HTTP 409 makes exactly one fetch
+  PASS  HTTP 409 throws reason "http"
+  PASS  HTTP 409 reports lastStatus
+  PASS  all-timeout throws reason "abort"
+  PASS  all-timeout reports attempts === maxAttempts
+  PASS  all-timeout makes maxAttempts fetches
+  PASS  Retry-After eventually succeeds
+  PASS  Retry-After: 2 schedules a 2000ms delay
+  PASS  Retry-After: 2 actually waits >= ~2s
+  PASS  jitter produces more than one distinct delay
+
+service_worker_precache_test
+  PASS  install handler is registered
+  PASS  install skips waiting
+  PASS  install passes a promise to waitUntil
+  PASS  install opens the per-deploy cache
+  PASS  install addAll receives the expected shell list
+  PASS  precache list does not include the service worker itself
+  PASS  precache list excludes heavy apartment assets
+  PASS  precache list excludes executable app code
+  PASS  addAll failure is swallowed and install does not reject
+
+gateway_healthz_test
+  PASS  GET /healthz returns 200
+  PASS  GET /healthz sets Cache-Control: no-store
+  PASS  GET /healthz is application/json
+  PASS  GET /healthz body has status: ok
+  PASS  GET /healthz body has a non-empty commit string
+  PASS  GET /healthz body has a numeric uptime
+  PASS  HEAD /healthz returns 200
+  PASS  HEAD /healthz sets Cache-Control: no-store
+  PASS  HEAD /healthz has an empty body
+  PASS  GET /reset-cache returns 200
+  PASS  GET /reset-cache sets Cache-Control: no-store
+  PASS  GET /reset-cache unregisters service workers
+  PASS  GET /reset-cache clears home web static caches
+  PASS  GET /reset-cache reloads a fresh build URL
+  PASS  unresponsive proxy upstreams return 504
+  PASS  unresponsive proxy upstreams release the request promptly
+  PASS  proxy timeout response is explicit JSON
+
+54 pass . 0 fail
+
+=== npm run test:apartment3d [exit 0] ===
+
+> home@0.1.1 test:apartment3d
+> node tools/run-apartment-3d-contract-tests.js
+
+
+apartment_mesh_mode_contract_test
+  PASS  Spark renderer starts hidden
+  PASS  visibleFor computes splatActive
+  PASS  mesh/non-photo mode hides SplatMesh
+  PASS  mesh/non-photo mode hides SparkRenderer
+  PASS  hidden splat opacity is forced to zero
+  PASS  tickSpark is gated to active photo/fade modes
+  PASS  mode debug reports Spark visibility
+  PASS  mesh fallback does not use neon normal material
+  PASS  mobile mesh can prefer optional bounded asset
+  PASS  loader asset target is device-stable rather than viewport-width based
+  PASS  Apartment engine and prewarmer share one client target classifier
+  PASS  world surface cannot resolve Apartment scan assets for a parcel cutaway
+  PASS  prewarmer and loader consume one target-plus-user-mode asset plan
+  PASS  resident Apartment renderer applies budget changes and unsubscribes on disposal
+  PASS  Apartment renderer registers and releases its sampling authority
+  PASS  mesh debug reports fallback source
+  PASS  mesh disables child frustum culling for inside-camera snaps
+  PASS  prewarm follows stable target and persisted user quality
+  PASS  prewarm prefers optional mobile mesh only on mobile targets
+  PASS  adaptive mobile loads bounded photo and mesh first
+  PASS  max-fidelity mobile explicitly loads full photo and mesh first
+  PASS  max-fidelity copy promises configured budgets, not native DPR
+  PASS  mode loader can parse photo, mesh, and collision proxy in the background
+  PASS  preloaded photo and mesh remain hidden until selected
+  PASS  mode debug reports splat source and count
+
+apartment_zoom_control_contract_test
+  PASS  AptZoomButton component exists
+  PASS  zoom controls have an accessible group label
+  PASS  zoom in button calls rig zoom in
+  PASS  zoom out button calls rig zoom out
+  PASS  zoom controls hide during camera pose
+  PASS  debug API exposes zoomIn
+  PASS  debug API exposes zoomOut
+  PASS  apartment view quietly preloads photo and mesh after cloud is ready
+
+apartment_semantic_navigation_contract_test
+  PASS  engine bridges the classic Apartment view to the pure semantic module
+  PASS  semantic navigator is a named native non-canvas navigation surface
+  PASS  semantic navigator stays out of permanent chrome but becomes visible with keyboard focus
+  PASS  view derives semantic targets through the engine boundary
+  PASS  semantic devices expose separate browse and explicit open controls
+  PASS  choosing a stable room filters the device selector without dropping unpositioned devices
+  PASS  n and p cycle every semantic device including devices without markers
+  PASS  semantic selection has one bounded polite atomic live region
+  PASS  semantic device projection uses an exact DOM-facing allowlist
+  PASS  browsing a semantic device keeps its card closed until explicit open and close actions
+
+apartment_camera_snap_contract_test
+  PASS  mobile camera frame helper exists
+  PASS  camera snap stores the target camera immediately
+  PASS  camera snap keeps feed hidden through mesh load and camera flight
+  PASS  camera snap still loads mesh before fly-to-camera
+  PASS  camera feed reveal polls until pose is held
+  PASS  feed reveal waits for settled camera pose
+  PASS  debug snapshot exposes live feed status
+  PASS  debug snapshot exposes camera frame
+  PASS  debug snapshot exposes render mode diagnostics
+  PASS  raw camera frame remains visible before warp
+  PASS  warped camera frame appears only after first draw
+  PASS  camera alignment helper distinguishes estimated vs calibrated
+  PASS  camera snap requires exact alignment metadata
+  PASS  camera debug snapshot exposes alignment status
+  PASS  mobile live feed uses snapshot refresh fallback
+  PASS  mobile calibrated feed avoids iOS gray WebGL canvas path
+  PASS  mobile camera feed prefers HA stream before snapshot fallback
+  PASS  snapshot refresh keeps the calibrated frame cache-busted
+  PASS  snapshot refresh preloads before swapping visible frames
+  PASS  snapshot refresh waits for image load before the next frame
+  PASS  snapshot refresh has a slow-network retry watchdog
+  PASS  camera feed maps pixels into the shared projection frame
+  PASS  calibrated mobile camera snaps render mesh around uninterrupted video
+  PASS  mobile camera snap passes video sub-rect into calibrated projection
+  PASS  camera surround waits for held pose before expanding canvas
+  PASS  mesh is not drawn as a material overlay on top of video
+  PASS  3d renderer supports transparent camera compositing
+
+apartment_photo_mobile_asset_contract_test
+  PASS  adaptive mobile photo mode prefers bounded splat before full fallbacks
+  PASS  splat load has a timeout instead of hanging forever
+
+apartment_light_control_contract_test
+  PASS  card buttons are real touch targets
+  PASS  card controls stop canvas gesture propagation
+  PASS  apartment service calls support HA callService and raw call
+  PASS  apartment service payload uses HA target fields
+  PASS  apartment data exposes HA readback helper
+  PASS  apartment controls optimistically update selected state
+  PASS  apartment controls wait for guarded dispatch before optimistic state
+  PASS  apartment controls verify scoped state after accepted HA service calls
+  PASS  apartment debug API can open a controllable card for button audits
+
+home_light_state_query_contract_test
+  PASS  home app detects direct light-state questions
+  PASS  home app answers light-state questions from fresh HA get_states
+  PASS  direct light-state answer runs before external/local router
+  PASS  direct light-state answer includes apartment switch-backed lamps
+
+apartment_calibrated_projection_contract_test
+  PASS  engine reads solved camera center C
+  PASS  engine builds projection from intrinsics K
+  PASS  engine maps calibrated projection into optional video sub-rect
+  PASS  engine passes calibrated projection into rig
+  PASS  rig preserves custom projection while held
+  PASS  rig exposes settled camera pose separately from in-flight pose
+
+apartment_tracker_model_fallback_contract_test
+  PASS  data layer has a tracker model fallback
+  PASS  tracker fallback converts websocket bases to http
+  PASS  tracker fallback fetches live /model
+  PASS  tracker model is tried before the non-simulation remote-cache fallback
+  PASS  HA model can be enriched from tracker calibration
+  PASS  tracker enrichment is limited to cameras missing calibration
+
+apartment_named_targets_contract_test
+  PASS  apartment model normalizes a targets collection
+  PASS  edit mode offers table, island, art, custom point, and custom surface targets
+  PASS  target placement uses an exact mesh point and face normal
+  PASS  surface targets fail closed when the collision mesh is unavailable
+  PASS  target overlay renders named point/surface geometry
+  PASS  target editor exposes direct move, rotate, resize, finish, and cancel controls
+  PASS  target drag preserves surface-plane rotation
+  PASS  direct target drag preserves horizontal-table and vertical-art constraints
+  PASS  edit survey pose remains orbitable and restores the previous view
+  PASS  target placement distinguishes a click from an orbit drag
+  PASS  edit UI provides bottom left and right orbit controls
+  PASS  local static preview resolves the real runtime mesh service before web fallback
+  PASS  view syncs first-class targets into the 3D overlay
+  PASS  seed contains table, island, and art target categories
+
+apartment_zone_editing_contract_test
+  PASS  zone overlay exposes pickable shaded bodies and draggable vertex handles
+  PASS  zone editor distinguishes whole-boundary and individual-corner drags
+  PASS  zone rail explains direct manipulation and offers an explicit new-zone workflow
+  PASS  zone inspector supports exact corner coordinates and topology changes
+  PASS  new-zone clicks have a visible 3D draft and cannot accidentally drag an existing room
+  PASS  zone boundary changes refresh target and device room assignments
+
+apartment_live_mapping_contract_test
+  PASS  editor identifies model source, revision, HA connection, and save state
+  PASS  fixture mapping distinguishes mapped, unplaced, and non-fixture lights
+  PASS  fixture links are deliberate and duplicate placement is blocked
+  PASS  fixture identity reconciliation has an explicit geometry-locked workflow
+  PASS  placing a light requires an explicit ceiling-fixture or other-light choice
+  PASS  simulation saves are disabled before local draft persistence
+  PASS  local drafts require a read-only live comparison before explicit publish
+  PASS  save conflicts preserve the displayed local draft and load only a comparison copy
+  PASS  Apartment diagnostics expose a read-only model snapshot for verified backups
+
+apartment_fixture_tape_contract_test
+  PASS  ceiling lights normalize a fixture-bottom calibration worksheet
+  PASS  two perpendicular wall measurements solve fixture x/y
+  PASS  floor/ceiling and fixture drop solve practical aim height
+  PASS  edit UI captures two wall tapes and vertical verification
+  PASS  fixture measurements are presented as position rather than an unexplained tape tool
+  PASS  edit rails sit above the WebGL host and receive pointer input
+  PASS  fixture overlay uses a distinct survey color and labels
+  PASS  all seeded ceiling lights carry a proposed worksheet
+
+apartment_engineered_aiming_contract_test
+  PASS  engineered fixture adoption is explicit and lazy
+  PASS  current and Engineered identities share one mount with explicit view modes
+  PASS  offline Engineered view is visibly simulated and renders a dashed preview
+  PASS  ordinary primary fixture links do not imply spotlight roles
+  PASS  client blocks duplicate engineered entity roles
+  PASS  backend validates optional v1 engineered fixture fields
+  PASS  simulation has a deterministic engineered fixture and all requested target flows
+  PASS  simulation adapter is isolated from HA
+  PASS  simulation can clone the saved Apartment layout without persisting adoption
+
+apartment_beam_and_collision_contract_test
+  PASS  hidden collision proxy loads independently from display mesh
+  PASS  Aim mode exact mesh hits use the collision proxy
+  PASS  screen picking resets beam-limited raycaster range
+  PASS  beam renderer distinguishes preview, current, off, stale, and obstruction
+  PASS  beam trace uses first-hit boundary sampling and marks sparse contours partial
+  PASS  FWHM contour is explicitly separated from qualitative fill
+  PASS  persistent beams use Kelvin-aware volume and dotted off cones
+  PASS  selected beam volume terminates in the destination surface plane
+  PASS  simulation exposes an explicit preview-to-current destination action
+  PASS  simulation keeps current aim stable until the preview is confirmed
+  PASS  confirmed simulation aims animate once and honor reduced motion
+  PASS  mirror wash and radial 3D segments are explicit simulation interactions
+
+apartment_aim_inspector_contract_test
+  PASS  Aim mode has fixture, target, and exact mesh selection
+  PASS  clicking an engineered fixture opens its Lighting inspector instead of the generic simulation card
+  PASS  inspector exposes raw and calibrated pose with provenance
+  PASS  inspector exposes tape worksheet fields and practical origin
+  PASS  Product Aim request lives in the command ladder with Copy request disabled
+  PASS  mobile Aim controls meet the 44px target and reduced motion is honored
+
+apartment_gimbal_telemetry_contract_test
+  PASS  browser adapter makes no loopback request
+  PASS  Tauri adapter verifies health before starting the read-only poll loop
+  PASS  telemetry module exposes no write method
+  PASS  polling pauses while Apartment is hidden
+
+apartment_ha_radial_control_contract_test
+  PASS  six radial mappings are deliberate and removable
+  PASS  HA controls are capability and Kelvin-bound aware
+  PASS  batch writes use one typed call with current context followed by readback
+  PASS  zone identification restores only after safe readback and offers Restore
+  PASS  copy-to-all reports incompatible and unmapped zones
+
+apartment_aim_cache_contract_test
+  PASS  new aiming modules are ordered before the Apartment view
+  PASS  new aiming modules are deferred feature members
+  PASS  Apartment lazy-feature loader includes aiming dependencies in order
+  PASS  service worker explicitly keeps aiming modules network fresh
+
+174 pass . 0 fail
+
+=== npm run test:apartment-aiming [exit 0] ===
+
+> home@0.1.1 test:apartment-aiming
+> node tools/run-apartment-aiming-tests.js
+
+ok 1 - compiled collision identity is a full SHA-256 for the known runtime proxy
+ok 2 - cardinal pan directions use +Y as the calibrated reference
+ok 3 - positive tilt points down and negative tilt points up
+ok 4 - vertical destinations retain preview but are non-executable
+ok 5 - limits are reported without clipping or wrapping
+ok 6 - raw and mechanical angles round trip with explicit signs and offsets
+ok 7 - missing axis signs fail closed
+ok 8 - actual raw destination and physical travel are exposed
+ok 9 - beam radius is distance times tangent of half FWHM
+ok 10 - normal and oblique planes produce bounded footprints
+ok 11 - surface footprint boundary lies in the selected destination plane
+ok 12 - grazing projection is partial instead of a false ellipse
+ok 13 - first-hit obstruction requires a hit before the destination
+ok 14 - six radial zones honor floor-view order and fine adjustment
+ok 15 - fresh matching motor telemetry is accepted
+ok 16 - canonical bench USB and Product Aim fields form the stable identity
+ok 17 - telemetry ages monotonically and cannot become fresh by repetition
+ok 18 - non-motor, missing session, identity mismatch, and profile mismatch fail
+ok 19 - telemetry requires an explicit fixture and profile binding
+ok 20 - disconnect, reboot, and non-monotonic sequence form continuity boundaries
+ok 21 - light capabilities use modern Kelvin bounds
+ok 22 - light capabilities fall back to legacy mired bounds
+ok 23 - automatic shared-mount view prefers an available Engineered profile
+ok 24 - automatic shared-mount view falls back to the current light
+ok 25 - explicit Engineered view remains a clearly simulated preview while offline
+ok 26 - both view keeps co-located identities visible without changing availability
+ok 27 - explicit spotlight and radial mappings prevent duplicates across roles
+ok 28 - normalization is lazy and preserves ordinary fixtures
+ok 29 - adding an Engineered profile preserves shared-mount geometry and tape
+ok 30 - Product request fails without a qualified frame binding
+ok 31 - simulation Product plane emits only the exact accepted body
+ok 32 - off-plane Product destination is rejected
+ok 33 - Product plane descriptor is invalidated by a profile digest change
+1..33
+
+=== npm run test:chat-dedupe [exit 0] ===
+
+> home@0.1.1 test:chat-dedupe
+> node tools/run-chat-dedupe-tests.js
+
+
+chat_dedupe_tests
+  PASS  snapshot stream replaces the previous prefix
+  PASS  true token delta still appends
+  PASS  duplicate snapshot does not append twice
+  PASS  grounded-look cumulative snapshots settle to one sentence
+  PASS  stream overlap keeps one full camera answer
+  PASS  suffix after full camera answer is ignored
+  PASS  near-duplicate partial is replaced by canonical final answer
+  PASS  prefix full suffix fragments collapse across lines
+  PASS  prefix full suffix fragments collapse without newlines
+  PASS  near-duplicate answer fragments collapse into one final answer
+  PASS  travel-mode blocked response keeps one final sentence
+  PASS  travel-mode blocked streaming merge keeps one final sentence
+  PASS  camera answer drops orphan fragment between duplicate finals
+  PASS  camera answer final transcript replaces partial duplicate draft
+  PASS  conversation finished final transcript replaces stale streamed draft
+  PASS  intent-end final answer replaces streamed duplicate draft
+  PASS  persisted duplicated streaming event is normalized and settled
+  PASS  similar final answer matches active partial bubble
+  PASS  adjacent duplicate paragraphs collapse
+  PASS  adjacent duplicate word-runs collapse when long enough
+  PASS  intent-end final answer replaces abstract visual duplicate draft
+  PASS  screenshot apartment status duplicate paragraph collapses
+  PASS  screenshot apartment status final merge stays single
+  PASS  screenshot apartment status duplicated final merge collapses
+  PASS  screenshot full-picture duplicate paragraph collapses
+  PASS  delayed duplicate assistant answer is found within same turn
+  PASS  same assistant answer after a new user turn is preserved
+  PASS  active streaming assistant is found across interleaved system/perception events
+  PASS  active streaming assistant search stops at a newer user turn
+  PASS  short repeated phrases are preserved
+  PASS  recent duplicate user/voice text is detected across kind names
+  PASS  same user text in a distinct keyed turn is preserved
+  PASS  recent duplicate assistant text is detected
+  PASS  perception card repeating recent assistant answer is suppressed
+  PASS  grounded-look image survives duplicate-caption suppression
+  PASS  explicit unavailable-image state survives duplicate-caption suppression
+  PASS  three assistant sources coalesce into one grounded-look bubble
+  PASS  turn identity replaces a different streamed draft with its final
+  PASS  identical answers across separate user turns remain separate
+  PASS  unscoped identical assistant events far apart remain separate
+  PASS  distinct perception card after assistant answer is preserved
+  PASS  recent similar assistant text is detected
+  PASS  distinct assistant text is not treated as duplicate
+  PASS  travel mode suppresses execute_services light action cards
+  PASS  travel mode does not suppress harmless turn_off cards
+  PASS  travel mode does not suppress non-light action cards
+
+46 pass . 0 fail
+
+=== npm run test:natural-look [exit 0] ===
+
+> home@0.1.1 test:natural-look
+> node tools/run-natural-look-routing-tests.js
+
+
+normalization_scenarios
+  PASS  smart apostrophes normalize to the routing apostrophe
+
+abstract_visual_positive_scenarios
+  PASS  triggers visual routing: what do you see in my apartment
+  PASS  triggers visual routing: what's going on inside
+  PASS  triggers visual routing: check my apartment visually
+  PASS  triggers visual routing: what's happening in the kitchen
+  PASS  triggers visual routing: what do you see on my coffee table
+  PASS  triggers visual routing: What’s on my coffee table
+  PASS  triggers visual routing: What's on my coffee table
+  PASS  triggers visual routing: What is on my coffee table
+  PASS  triggers visual routing: What’s at my coffee table
+  PASS  triggers visual routing: What is at the kitchen counter
+  PASS  triggers visual routing: look at the driveway
+  PASS  triggers visual routing: does anything look weird
+  PASS  triggers visual routing: describe everything in the kitchen
+  PASS  triggers visual routing: give me a visual status
+
+abstract_visual_negative_scenarios
+  PASS  does not trigger visual routing: turn off all my lights
+  PASS  does not trigger visual routing: dim the kitchen
+  PASS  does not trigger visual routing: which lights are on
+  PASS  does not trigger visual routing: turn travel mode on
+  PASS  does not trigger visual routing: are my models online
+  PASS  does not trigger visual routing: what's going on with my models
+  PASS  does not trigger visual routing: deploy the app
+  PASS  does not trigger visual routing: what is my stack token
+  PASS  does not trigger visual routing: what's going on with the app
+  PASS  does not trigger visual routing: describe the implementation plan
+  PASS  does not trigger visual routing: what do you think about this release
+  PASS  does not trigger visual routing: what's going on with the website
+  PASS  does not trigger visual routing: what do you see in this UI bug
+  PASS  does not trigger visual routing: look at the test output
+  PASS  does not trigger visual routing: describe the desktop build error
+  PASS  does not trigger visual routing: What's on my coffee table yesterday?
+  PASS  does not trigger visual routing: What's on my coffee table according to memory?
+  PASS  does not trigger visual routing: What do you remember was on my coffee table?
+  PASS  does not trigger visual routing: What's on my coffee table in the photo I sent?
+  PASS  does not trigger visual routing: What's on my coffee table in this screenshot?
+  PASS  does not trigger visual routing: What's on my coffee table in the recorded clip?
+  PASS  does not trigger visual routing: What's on my coffee table test checklist?
+  PASS  does not trigger visual routing: What's on the periodic table?
+  PASS  does not trigger visual routing: What's on my carpet?
+
+camera_selection_scenarios
+  PASS  apartment default excludes driveway
+  PASS  home scope can include driveway
+  PASS  explicit camera wins over occupied smart ranking
+  PASS  occupied rooms rank first
+  PASS  fresh Frigate perception hints rank camera first
+  PASS  stale Frigate perception hints do not rank camera
+  PASS  malformed roomContext still returns safe indoor defaults
+  PASS  camera selection caps at requested limit
+
+mocked_submit_success_scenario
+  PASS  successful abstract prompt is handled
+  PASS  feature loader is called for look natural-language
+  PASS  look runner called once per selected camera
+  PASS  broad abstract prompt sends focused monitoring instruction
+  PASS  broad abstract prompt asks for zoom or segmentation
+  PASS  HA fallback is not called on look success
+  PASS  one user event is emitted
+  PASS  transcript shows looking deeply
+  PASS  transcript includes one final grounded answer
+  PASS  perception cards carry annotated segmentation image mode
+  PASS  perception cards prefer full-frame annotated images over zoom crops
+  PASS  final broad answer is focused, not room-label inventory
+  PASS  abstract prompt is not echoed as slash look
+
+coffee_table_targeted_scenario
+  PASS  coffee table question is handled by natural look
+  PASS  coffee table routes to living room camera
+  PASS  targeted coffee table look asks for zoom/segmentation
+
+focused_summary_scenarios
+  PASS  broad low-signal inventory becomes quiet status
+  PASS  broad notable activity stays focused
+  PASS  notable action grammar stays natural
+  PASS  there-is grammar lowercases after room clause
+  PASS  package grammar stays natural
+  PASS  duplicated model text collapses before final answer
+  PASS  detailed mode preserves useful inventory
+  PASS  uncertain visual results are not overstated
+
+mocked_submit_partial_failure_scenario
+  PASS  partial failure is still handled without HA fallback
+  PASS  partial failure does not spam visible diagnostics
+  PASS  partial failure final answer names failed camera
+
+mocked_submit_all_failure_scenario
+  PASS  all failures fall back to HA
+  PASS  fallback uses echoUser false
+  PASS  all failures emit concise fallback reason
+  PASS  user text is still emitted only once
+
+mocked_submit_feature_failure_scenarios
+  PASS  feature-load failure falls back
+  PASS  feature-load failure is visible
+  PASS  missing runner falls back
+  PASS  missing runner is visible
+
+mocked_submit_malformed_response_scenario
+  PASS  malformed response becomes failure and fallback
+  PASS  malformed response is not exposed as transcript noise
+
+simulation_and_non_visual_scenarios
+  PASS  simulation mode does not invoke look
+  PASS  non-visual prompt is not handled by look
+
+86 pass . 0 fail
+
+=== npm run test:frigate-perception [exit 0] ===
+
+> home@0.1.1 test:frigate-perception
+> node tools/run-frigate-perception-tests.js
+
+
+frigate_perception_normalizer_tests
+  PASS  normalizes frigate/reviews payload
+  PASS  review event has required fresh window
+  PASS  indoor identity is allowed
+  PASS  thumbnail URL is preserved
+  PASS  semantic event source is detected
+  PASS  driveway identity is never allowed
+  PASS  semantic hint is preserved
+  PASS  confidence is numeric
+  PASS  malformed payload without camera is ignored
+
+frigate_perception_dedupe_tests
+  PASS  feed event is passive perception only
+  PASS  feed event does not look like assistant text
+  PASS  duplicate review is detected by perception key
+  PASS  distinct camera/event is not deduped
+  PASS  Frigate event id derives thumbnail URL for perception card
+  PASS  raw object events still normalize for routing hints
+  PASS  raw object events do not render as perception feed cards
+  PASS  automatic HA perception subscription stores hidden hints instead of appending feed cards
+
+frigate_perception_freshness_tests
+  PASS  fresh hints include current events
+  PASS  stale hints are excluded
+
+frigate_live_shape_contract_tests
+  PASS  live Frigate API-style zones are preserved
+  PASS  live Frigate API-style nested score is preserved
+  PASS  live driveway person remains identity-disallowed
+
+22 pass . 0 fail
+
+=== npm run stack:upgrade:test [exit 0] ===
+
+> home@0.1.1 stack:upgrade:test
+> node tools/run-stack-upgrade-plan-tests.js
+
+
+stack_upgrade_candidate_matrix
+  PASS  schema is current
+  PASS  production rule forbids broad travel upgrades
+  PASS  candidate tracks exist
+  PASS  track ids are unique
+  PASS  each track has gates and rollback
+  PASS  runtime is maintenance-window-only
+  PASS  frontend is lower priority than AI tracks
+
+stack_upgrade_inventory_contract
+  PASS  inventory emits parseable json
+  PASS  inventory captures vllm model
+  PASS  inventory captures served model name
+  PASS  inventory flags compose model mismatch or unpinned image
+  PASS  inventory captures torch pins
+  PASS  inventory includes production rule
+
+stack upgrade plan tests: 13 passed, 0 failed
+
+=== npm run llm:test:deterministic [exit 0] ===
+
+> home@0.1.1 llm:test:deterministic
+> node tools/run-chat-dedupe-tests.js && py -3 tools/test-workflow-scenarios.py
+
+
+chat_dedupe_tests
+  PASS  snapshot stream replaces the previous prefix
+  PASS  true token delta still appends
+  PASS  duplicate snapshot does not append twice
+  PASS  grounded-look cumulative snapshots settle to one sentence
+  PASS  stream overlap keeps one full camera answer
+  PASS  suffix after full camera answer is ignored
+  PASS  near-duplicate partial is replaced by canonical final answer
+  PASS  prefix full suffix fragments collapse across lines
+  PASS  prefix full suffix fragments collapse without newlines
+  PASS  near-duplicate answer fragments collapse into one final answer
+  PASS  travel-mode blocked response keeps one final sentence
+  PASS  travel-mode blocked streaming merge keeps one final sentence
+  PASS  camera answer drops orphan fragment between duplicate finals
+  PASS  camera answer final transcript replaces partial duplicate draft
+  PASS  conversation finished final transcript replaces stale streamed draft
+  PASS  intent-end final answer replaces streamed duplicate draft
+  PASS  persisted duplicated streaming event is normalized and settled
+  PASS  similar final answer matches active partial bubble
+  PASS  adjacent duplicate paragraphs collapse
+  PASS  adjacent duplicate word-runs collapse when long enough
+  PASS  intent-end final answer replaces abstract visual duplicate draft
+  PASS  screenshot apartment status duplicate paragraph collapses
+  PASS  screenshot apartment status final merge stays single
+  PASS  screenshot apartment status duplicated final merge collapses
+  PASS  screenshot full-picture duplicate paragraph collapses
+  PASS  delayed duplicate assistant answer is found within same turn
+  PASS  same assistant answer after a new user turn is preserved
+  PASS  active streaming assistant is found across interleaved system/perception events
+  PASS  active streaming assistant search stops at a newer user turn
+  PASS  short repeated phrases are preserved
+  PASS  recent duplicate user/voice text is detected across kind names
+  PASS  same user text in a distinct keyed turn is preserved
+  PASS  recent duplicate assistant text is detected
+  PASS  perception card repeating recent assistant answer is suppressed
+  PASS  grounded-look image survives duplicate-caption suppression
+  PASS  explicit unavailable-image state survives duplicate-caption suppression
+  PASS  three assistant sources coalesce into one grounded-look bubble
+  PASS  turn identity replaces a different streamed draft with its final
+  PASS  identical answers across separate user turns remain separate
+  PASS  unscoped identical assistant events far apart remain separate
+  PASS  distinct perception card after assistant answer is preserved
+  PASS  recent similar assistant text is detected
+  PASS  distinct assistant text is not treated as duplicate
+  PASS  travel mode suppresses execute_services light action cards
+  PASS  travel mode does not suppress harmless turn_off cards
+  PASS  travel mode does not suppress non-light action cards
+
+46 pass . 0 fail
+
+Workflow scenario contracts
+
+  PASS  workflow scenario registry shape is stable
+  PASS  write-gated filter keeps the default live suite read-only
+  PASS  fresh visual scenarios accept the current look tool
+  PASS  DOC-S58 through DOC-S68 planning contracts are complete and local-only
+  PASS  multi-step planning contracts pin scene-specific guards
+  PASS  abstract intent contracts pin inference and fallback guards
+  PASS  safe entity guard permits only allowlisted targets
+  PASS  travel mode guard blocks energizing light and switch service calls
+  PASS  live runner preserves stateful helper state
+  PASS  cross-cutting invariants catch malformed or hallucinated planner output
+  PASS  phase 3 mute scenarios are scored with explicit silence and SSE-alias semantics
+  PASS  relax/cozy and focus predicates remain distinct
+  PASS  live workflow runner applies safety guard and invariants
+
+13 pass . 0 fail
+
+=== npm run llm:test:ui [exit 0] ===
+
+> home@0.1.1 llm:test:ui
+> node tools/run-chat-ui-regression.js
+
+PASS canonical chat normalization helper exists - home-app.jsx
+PASS streaming merge helper exists - home-app.jsx
+PASS recent duplicate guard exists - home-app.jsx
+PASS assistant-like replacement guard exists - home-app.jsx
+PASS final answers settle active assistant streaming bubble - home-app.jsx
+PASS persisted events are sanitized before save - home-app.jsx
+PASS orphan streaming bubbles auto-settle when idle - home-app.jsx
+PASS home renderer normalizes duplicated text - home-events.jsx
+PASS artifact perception bypasses text-only duplicate suppression - home-app.jsx
+PASS grounded artifacts use the narrow browser result route - home-app.jsx
+PASS grounded artifact fetch rejects cross-camera latest-result races - home-app.jsx
+PASS slow local tool turns retain their user-turn identity - home-app.jsx
+PASS broken perception image is visible to the user - home-events.jsx
+PASS input remains single command source - home-app.jsx
+PASS stop streaming control is state-backed - home-app.jsx
+PASS live browser regression skipped - set HOME_APP_URL and HOME_LLM_UI_PROMPT to drive the rendered app
+
+16 pass . 0 fail
+
+=== npm run test:home2 [exit 0] ===
+
+> home@0.1.1 test:home2
+> npm --workspace apps/home-2 run test
+
+
+> @home/home-2@0.1.0 test
+> vitest run
+
+
+ RUN  v2.1.9 C:/Claude/home-ds-phase2/apps/home-2
+
+ ✓ src/scene/ply.test.ts (1 test) 2ms
+ ✓ src/lib/home-core/config.test.ts (3 tests) 2ms
+
+ Test Files  2 passed (2)
+      Tests  4 passed (4)
+   Start at  12:13:48
+   Duration  901ms (transform 47ms, setup 30ms, collect 37ms, tests 4ms, environment 1.14s, prepare 193ms)
+
+=== npm run test:design-tokens [exit 0] ===
+
+> home@0.1.1 test:design-tokens
+> node --test tools/test-design-tokens.mjs
+
+✔ committed properties match the canonical JSON and do not style an app element (3.857ms)
+✔ CLI check detects a stale sheet and preserves the file (107.1598ms)
+✔ four colour roles, every defined ladder step and contrast pair match revision 5 (0.8972ms)
+✔ all spring durations and linear stops, curve presets, fades, delays and holds match (0.2219ms)
+✔ NumberFlow shares the source transitions and the reduced busy glyph pulses in place (0.1038ms)
+✔ custom properties preserve the units and aliases of common composition recipes (0.0722ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 173.4009
+
+=== node tools/run-apartment-data-tests.js [exit 0] ===
+
+apartment_data_exports_test
+  PASS  HomeApartmentData exported
+  PASS  model helpers exported
+  PASS  HA helpers exported
+  PASS  tracker helper exported
+  PASS  EMPTY_MODEL has stable shape
+  PASS  target/fixture helpers exported
+  PASS  source and fixture-mapping helpers exported
+
+apartment_fixture_calibration_helpers_test
+  PASS  model normalization adds targets array
+  PASS  every ceiling light gets a proposed fixture-bottom worksheet
+  PASS  default wall references are the closest perpendicular pair
+  PASS  switch-backed lamps are not ceiling fixtures
+  PASS  tape parser accepts feet/inches and metric
+  PASS  tape formatter emits feet and inches
+  PASS  two wall tapes solve fixture x/y
+  PASS  fixture bottom is the derived practical aiming height
+  PASS  fixture drops larger than the ceiling height stay measured/incomplete and do not move z
+
+apartment_model_load_test
+  PASS  sim getModel returns isolated fixture
+  PASS  sim getModel preserves named targets
+  PASS  sim getModel defaults to existing empty model
+  PASS  remote getModel uses tauriFetch when available
+  PASS  remote getModel trims endpoint and uses auth/no-store
+  PASS  remote getModel returns revisioned live HA model
+  PASS  remote getModel caches last good remote doc
+  PASS  recovery draft survives reload and reconnect
+  PASS  recovery draft is not replaced by an automatic live read
+  PASS  authoritative read bypasses draft precedence without replacing the draft
+  PASS  model comparison reports revision safety and per-collection changes
+  PASS  model comparison blocks publish when authoritative revision changed
+  PASS  empty remote model overlays generated seed
+  PASS  recovery draft outranks cached live data
+  PASS  offline fallback uses draft before seed
+  PASS  offline fallback uses generated seed when no cache/draft
+
+apartment_model_save_test
+  PASS  saveModel always stores sanitized draft
+  PASS  saveModel without endpoint/token reports offline
+  PASS  saveModel sim mode does not report live success
+  PASS  saveModel sim mode cannot replace the non-simulation draft
+  PASS  saveModel posts remote document
+  PASS  saveModel remote request has auth and json body
+  PASS  saveModel returns revision on success
+  PASS  successful save refreshes live cache and clears recovery draft
+  PASS  saveModel maps 409 to conflict
+  PASS  saveModel maps HTTP errors
+  PASS  saveModel maps thrown errors
+
+apartment_registry_palette_test
+  PASS  getRegistry calls all HA registry/state endpoints
+  PASS  getRegistry maps states by entity id
+  PASS  getRegistry null client returns empty registry
+  PASS  buildPalette groups by entity area
+  PASS  buildPalette groups by device area and friendly name
+  PASS  buildPalette excludes bound, hidden, and unsupported entities
+  PASS  fixture mapping separates mapped fixtures, unplaced HA lights, and non-fixture lights
+  PASS  fixture mapping resolves seed fixtures by stable id/entity and leaves unmatched fixtures for review
+  PASS  fixture mapping flags unlinked and missing live entity links for manual review
+  PASS  fixture mapping reports duplicate HA entity links
+  PASS  link-only reconciliation preserves every spatial and tape field
+  PASS  spatial comparison detects coordinate drift independently from identity links
+  PASS  link-only reconciliation rejects duplicates without returning a mutated model
+
+apartment_state_binding_and_service_test
+  PASS  bindStates emits initial bound states only
+  PASS  readStates can read all HA states
+  PASS  readStates filters requested HA ids
+  PASS  bindStates filters state_changed events to bound ids
+  PASS  bindStates cleanup calls subscription unsubscribe
+  PASS  callService shapes entity target and service_data
+  PASS  callService maps HA target data out of service_data
+
+apartment_tracks_test
+  PASS  openTracks sim mode reports sim status
+  PASS  openTracks sim mode uses 5Hz interval
+  PASS  openTracks sim interval emits fixture tracks
+  PASS  openTracks sim cleanup clears interval
+  PASS  openTracks sim without fixture reports sim-empty
+  PASS  openTracks connects to stored tracker base with replay query
+  PASS  openTracks live status and tracks are emitted
+  PASS  openTracks schedules reconnect with initial backoff
+  PASS  openTracks cleanup closes websocket
+  PASS  openTracks uses default tracker base when unset
+  PASS  openTracks maps web tracker default to same-origin wss
+  PASS  dirtySites is empty before any parked work
+  PASS  dirtySites names a home with parked unsaved work
+  PASS  a clean parked workspace drops the mark
+  PASS  a new authority clears every mark
+
+78 pass . 0 fail
+
+=== node tools/run-apartment-shell-tests.js [exit 0] ===
+✔ Apartment is the default and invalid saved preferences do not strand startup (0.6304ms)
+✔ explicit redesign on and off outrank legacy links and either saved choice (0.1697ms)
+✔ every recognized explicit legacy layout value survives the default change (0.1743ms)
+✔ legacy bare spatial switches and the empty home2 shorthand stay usable (0.0646ms)
+✔ the namespaced saved choice outranks the new default without reviving legacy storage (0.086ms)
+✔ unknown redesign values fall through to a recognized legacy link or saved choice (0.1119ms)
+✔ unknown legacy values preserve the saved redesign choice and safe default (0.0775ms)
+✔ explicit routes remain usable with blocked storage and do not consult household preferences (0.4218ms)
+✔ layout resolution reads only its namespaced preference and never mutates storage (0.1514ms)
+✔ Lights askExternal prepares a reviewable /ask draft and reveals/focuses unified Chat (36.1088ms)
+✔ Lights askExternal prepares a reviewable /ask draft in classic Home (44.8187ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 87.8127
+
+=== node tools/run-focus-visibility-tests.js [exit 0] ===
+
+focus_ring_suppression_test
+  PASS  no inline outline suppression or all:unset resets in app/src
+
+focus_ring_tokens_test
+  PASS  global keyboard focus ring exists (button:focus-visible)
+  PASS  legacy .hg-focusable ring is preserved
+  PASS  engine-neutral slider focus ring exists (Firefox has no thumb glow)
+
+reduced_motion_test
+  PASS  tokens.css has the global prefers-reduced-motion block
+  PASS  3D rig gates camera tweens and hover pivot on reduced motion
+
+focus_shortcut_test
+  PASS  Ctrl+K targets the command input by accessible name, not class
+
+all green
+
+=== node tools/run-native-agent-gateway-tests.js [exit 0] ===
+
+native_agent_gateway_security_test
+  PASS  gateway bounds native bodies and global header/socket resources
+  authored gateway ready after 336 ms
+  PASS  stale HA target cannot enable the quarantined broad proxy
+  PASS  legacy Home UI explains that its HA proxy is quarantined
+  PASS  OAuth client metadata is public and small
+  PASS  metadata contains the exact locked redirect link
+  PASS  metadata has a deny-all CSP
+  PASS  OAuth metadata is absent from the legacy origin
+  PASS  dedicated Agent origin serves only its local app without gateway Basic
+  PASS  browser Agent session route is available on the exact Agent origin
+  PASS  OAuth start is routed only through the exact Agent origin
+  PASS  OAuth callback remains reachable on the Agent origin
+  PASS  legacy-origin XSS is rejected before BFF even on the Agent host
+  PASS  Agent origin denies legacy surface: /
+  PASS  Agent origin denies legacy surface: /auth
+  PASS  Agent origin denies legacy surface: /healthz
+  PASS  Agent origin denies legacy surface: /native-oauth-client
+  PASS  Agent origin denies legacy surface: /proxy/ha/api/states
+  PASS  native origin denies browser/legacy surface: /
+  PASS  native origin denies browser/legacy surface: /home-agent/index.html
+  PASS  native origin denies browser/legacy surface: /api/agent/auth/session
+  PASS  browser Agent origin rejects websocket upgrades before legacy proxying
+  PASS  native Agent origin rejects websocket upgrades before legacy proxying
+  PASS  legacy origin denies browser Agent surface: /home-agent/index.html
+  PASS  legacy origin denies browser Agent surface: /api/agent/auth/session
+  PASS  legacy origin denies browser Agent surface: /api/agent/v1/snapshot
+  PASS  exact native route bypasses Basic but BFF rejects missing HA bearer
+  PASS  missing-bearer request reaches only the BFF
+  PASS  exact native route accepts HA bearer
+  PASS  gateway preserves native HA bearer
+  PASS  gateway preserves only the native proof header needed by the BFF
+  PASS  native ingress strips cookies and all client identity assertions
+  PASS  native responses cannot set browser cookies
+  PASS  exact private native route is allowed: /api/agent/native/v1/attestation/challenge
+  PASS  exact private native route is allowed: /api/agent/native/v1/initiatives
+  PASS  exact private native route is allowed: /api/agent/native/v1/initiatives/01900000-0000-7000-8000-000000000001/claim
+  PASS  exact private native route is allowed: /api/agent/native/v1/private-localities
+  PASS  exact private native route is allowed: /api/agent/native/v1/private-localities/preview
+  PASS  exact private native route is allowed: /api/agent/native/v1/private-localities/confirm
+  PASS  exact private native route is allowed: /api/agent/native/v1/places/01900000-0000-7000-8000-000000000002/descriptor-relationship
+  PASS  exact private native route is allowed: /api/agent/native/v1/places/01900000-0000-7000-8000-000000000002/parents/current-presence
+  PASS  browser Agent host cannot relay a native proof
+  PASS  native proof cannot traverse a noncanonical gateway alias
+  PASS  native ingress rejects an oversized body before the BFF
+  PASS  gateway Basic is never forwarded through native ingress
+  PASS  native upstream redirects are converted to a contained 502
+  PASS  legacy origin cannot reach browser Agent routes with an HA bearer
+  PASS  legacy-origin browser route never reaches BFF
+  PASS  browser Agent route reaches BFF only on the Agent origin
+  PASS  gateway Basic credential is stripped at the Agent boundary
+  PASS  non-allowlisted native path is denied: /api/agent/native/v1/initiatives/claim
+  PASS  non-allowlisted native path is denied: /api/agent/native/v1/initiatives/01900000-0000-7000-8000-000000000001/claim
+  PASS  non-allowlisted native path is denied: /api/agent/native/v1/private-localities/unknown
+  PASS  non-allowlisted native path is denied: /api/agent/native/v1/places
+  PASS  non-allowlisted native path is denied: /api/agent/native/v1/parent-confirmations
+  PASS  non-allowlisted native path is denied: /api/agent/native/v1/relationships/parent-confirmations
+  PASS  non-allowlisted native path is denied: /api/agent/native/v1/operator-rollout/phase3-readiness
+  PASS  non-allowlisted native path is denied: /api/agent/native/v1/operator-rollout/phase3-readiness?debug=1
+  PASS  non-allowlisted native path is denied: /api/agent/native/v1/snapshot?url=https://attacker.invalid
+  PASS  non-allowlisted native path is denied: /api/agent/native/v1/memory-transactions/not-a-uuid
+
+59 pass · 0 fail
+
+=== node tools/run-native-agent-security-tests.js [exit 0] ===
+
+native_agent_desktop_security_test
+  PASS  broad Tauri HTTP and default core capabilities are removed
+  PASS  refresh tokens use Windows Credential Manager
+  PASS  per-install ES256 key is generated natively and persisted only through Credential Manager
+  PASS  access tokens are kept in zeroizing Rust memory
+  PASS  OAuth uses exact metadata and one-time loopback binding without ignored PKCE parameters
+  PASS  OAuth callback is locked to loopback port 43821
+  PASS  logout enters durable revocation-pending state before active deletion
+  PASS  invalid refresh is a terminal local logout
+  PASS  off-Windows and missing configuration fail closed
+  PASS  main legacy window is explicitly denied native authority
+  PASS  every remaining auth/mutation command is guarded by caller window label
+  PASS  Tauri creates a separate hidden local Agent window
+  PASS  Agent capability is scoped only to local auth-event observation
+  PASS  Agent document has a script-strict local CSP
+  PASS  Agent document has no runtime compiler, inline script, inline style, or native navigation link
+  PASS  only the browser linking card can navigate to its provisioned Victoria origin
+  PASS  Agent document has no parent-origin asset dependency
+  PASS  Agent source and generated bundle remain clean UTF-8 without mojibake canaries
+  PASS  legacy app opens Agent through Rust instead of navigating its own webview
+  PASS  native command surface cannot navigate or evaluate the Agent window
+  PASS  Agent close hides the fixed authority window and main close destroys it
+  PASS  native Rust has no generic network command or privileged excluded mutation
+  PASS  login refuses to overwrite an active refresh credential
+  PASS  logout and account changes clear every principal-private panel state
+  PASS  browser and native panels retain only disable-only state outside canary
+  PASS  private greeting presentation is native-attested and doubly consent-gated
+  PASS  browser identity preview is fixed, explicit, and keeps confirmation disabled
+  PASS  principal-operation tickets expire on reset, logout, and account switch
+  PASS  enrollment card selects only public native material and stays hidden in browsers
+  PASS  contained preference state retains only revocable booleans and rollout status
+  PASS  every private async panel handler discards stale principal results
+  PASS  sign-out invalidates private authority before network revocation
+  PASS  native client rejects browser-only principal binding authority
+  PASS  native client rejects browser-only principal binding authority
+  PASS  native client rejects browser-only principal binding authority
+  PASS  native client rejects browser-only principal binding authority
+  PASS  native client rejects browser-only parent relationship authority
+  PASS  native client rejects browser-only parent relationship authority
+  PASS  native client rejects browser-only parent relationship authority
+  PASS  native webview uses typed Rust invokes and never fetch
+  PASS  native rollback opt-out is direction-fixed
+  PASS  native client exposes only typed initiative, locality, and place operations
+  PASS  every api.js export is reachable from a separate browser script
+  PASS  the panel's cross-script dependencies exist in a browser
+  PASS  browser binding API uses only the four exact semantic routes
+  PASS  browser binding writes carry CSRF and no client-supplied identity IDs
+  PASS  browser rollback opt-out is a CSRF-bound direction-fixed PUT
+
+47 pass · 0 fail
+
+=== node tools/run-resilience-tests.js [exit 0] ===
+
+fetch_with_retry_test
+  PASS  200 first try returns the response
+  PASS  200 first try makes exactly one fetch
+  PASS  502x2 then 200 eventually succeeds
+  PASS  502x2 then 200 makes three fetches
+  PASS  backoff is observed for two retries
+  PASS  backoff grows between attempts
+  PASS  HTTP 400 makes exactly one fetch
+  PASS  HTTP 400 throws reason "http"
+  PASS  HTTP 400 reports lastStatus
+  PASS  HTTP 401 makes exactly one fetch
+  PASS  HTTP 401 throws reason "http"
+  PASS  HTTP 401 reports lastStatus
+  PASS  HTTP 403 makes exactly one fetch
+  PASS  HTTP 403 throws reason "http"
+  PASS  HTTP 403 reports lastStatus
+  PASS  HTTP 404 makes exactly one fetch
+  PASS  HTTP 404 throws reason "http"
+  PASS  HTTP 404 reports lastStatus
+  PASS  HTTP 409 makes exactly one fetch
+  PASS  HTTP 409 throws reason "http"
+  PASS  HTTP 409 reports lastStatus
+  PASS  all-timeout throws reason "abort"
+  PASS  all-timeout reports attempts === maxAttempts
+  PASS  all-timeout makes maxAttempts fetches
+  PASS  Retry-After eventually succeeds
+  PASS  Retry-After: 2 schedules a 2000ms delay
+  PASS  Retry-After: 2 actually waits >= ~2s
+  PASS  jitter produces more than one distinct delay
+
+service_worker_precache_test
+  PASS  install handler is registered
+  PASS  install skips waiting
+  PASS  install passes a promise to waitUntil
+  PASS  install opens the per-deploy cache
+  PASS  install addAll receives the expected shell list
+  PASS  precache list does not include the service worker itself
+  PASS  precache list excludes heavy apartment assets
+  PASS  precache list excludes executable app code
+  PASS  addAll failure is swallowed and install does not reject
+
+gateway_healthz_test
+  PASS  GET /healthz returns 200
+  PASS  GET /healthz sets Cache-Control: no-store
+  PASS  GET /healthz is application/json
+  PASS  GET /healthz body has status: ok
+  PASS  GET /healthz body has a non-empty commit string
+  PASS  GET /healthz body has a numeric uptime
+  PASS  HEAD /healthz returns 200
+  PASS  HEAD /healthz sets Cache-Control: no-store
+  PASS  HEAD /healthz has an empty body
+  PASS  GET /reset-cache returns 200
+  PASS  GET /reset-cache sets Cache-Control: no-store
+  PASS  GET /reset-cache unregisters service workers
+  PASS  GET /reset-cache clears home web static caches
+  PASS  GET /reset-cache reloads a fresh build URL
+  PASS  unresponsive proxy upstreams return 504
+  PASS  unresponsive proxy upstreams release the request promptly
+  PASS  proxy timeout response is explicit JSON
+
+54 pass . 0 fail
+
+=== node tools/run-web-gateway-grounded-vision-tests.js [exit 0] ===
+
+web_gateway_grounded_vision_test
+  PASS  health advertises the narrow result route
+  PASS  health keeps the compatibility vision route during migration
+  PASS  result metadata requires gateway authentication
+  PASS  unauthenticated metadata does not reach vision
+  PASS  authenticated result metadata is proxied
+  PASS  metadata is never cached
+  PASS  metadata content type is pinned to JSON
+  PASS  result responses are same-origin resources
+  PASS  upstream CORS headers are removed
+  PASS  upstream auth challenges and cookies are removed
+  PASS  browser credentials are stripped upstream
+  PASS  successful gateway authentication issues a session cookie
+  PASS  annotated grounded-look image is proxied
+  PASS  cache-busted image is briefly immutable
+  PASS  session cookie is stripped upstream
+  PASS  authenticated image can be read with an unrelated browser bearer present
+  PASS  all browser authorization is stripped upstream
+  PASS  HEAD is allowed for zoom result images
+  PASS  HEAD is preserved upstream
+  PASS  describe metadata is available read-only
+  PASS  camera-scoped describe snapshot is available read-only
+  PASS  POST /proxy/vision-results/reason/latest is denied
+  PASS  GET /proxy/vision-results/reason/latest?within_ms=999999 is denied
+  PASS  GET /proxy/vision-results/reason is denied
+  PASS  POST /proxy/vision-results/reason_zoom is denied
+  PASS  GET /proxy/vision-results/api/status is denied
+  PASS  GET /proxy/vision-results/reason/living_room/annotated.jpg?cb=not-a-number is denied
+  PASS  GET /proxy/vision-results/reason/living_room/annotated.jpg?cb=1&extra=1 is denied
+  PASS  GET /proxy/vision-results/snapshot/living_room/current.jpg is denied
+  PASS  denied narrow-route requests never reach vision
+  PASS  existing natural-look compatibility route still works
+  PASS  compatibility route strips vision-adapter cookies
+  PASS  compatibility request reaches vision only after authentication
+  PASS  natural-look reason_zoom POST remains available
+  PASS  compatibility vision POST strips browser authorization
+  PASS  compatibility route no longer exposes arbitrary vision API paths
+  PASS  compatibility route rejects mutation methods
+  PASS  browser runtime publishes the dedicated grounded result base
+
+38 pass . 0 fail
+
+=== node tools/run-web-gateway-lighting-brain-tests.mjs [exit 0] ===
+
+web_gateway_lighting_brain_test
+  PASS  healthz lists the lighting-brain route without websocket
+  PASS  healthz reports den-ops status enabled with two monitors
+  PASS  state without a session is 401
+  PASS  unauthenticated state never reaches the brain
+  PASS  state with gateway Basic is proxied
+  PASS  Basic login sets the session cookie
+  PASS  brain sees no gateway credential
+  PASS  brain sees the configured path
+  PASS  state with the session cookie is proxied
+  PASS  a browser bearer is not forwarded on session routes
+  PASS  a producer bearer cannot read state
+  PASS  stream is proxied as text/event-stream
+  PASS  stream keeps X-Accel-Buffering: no
+  PASS  first frame arrives before the second is sent (no buffering)
+  PASS  stream outlives the 250 ms response-header timeout
+  PASS  closing the client closes the upstream stream
+  PASS  stream without a session is 401
+  PASS  override without the CSRF header is 403
+  PASS  override with a wrong CSRF value is 403
+  PASS  override with CSRF but no session is 401
+  PASS  a producer bearer cannot post an override
+  PASS  refused overrides never reach the brain
+  PASS  override with session and CSRF is proxied
+  PASS  override body reaches the brain intact
+  PASS  override reaches the brain without cookie or CSRF header
+  PASS  DELETE override with session and CSRF is proxied
+  PASS  DELETE override without CSRF is 403
+  PASS  producer events with a bearer are proxied without a session
+  PASS  the producer bearer reaches the brain
+  PASS  producer ingress strips cookie, forwarding and principal headers
+  PASS  producer ingress keeps the user agent and body
+  PASS  events with only a session are 401 (producers need a bearer)
+  PASS  events with gateway Basic are 401
+  PASS  events without a bearer never reach the brain
+  PASS  GET /api/lighting-brain/healthz is not proxied
+  PASS  GET /api/lighting-brain/v1/homes/victoria/state?debug=1 is not proxied
+  PASS  PUT /api/lighting-brain/v1/homes/victoria/overrides is not proxied
+  PASS  GET /api/lighting-brain/v1/homes/victoria/overrides is not proxied
+  PASS  POST /api/lighting-brain/v1/homes/victoria/state is not proxied
+  PASS  GET /api/lighting-brain/v1/homes/Victoria/state is not proxied
+  PASS  DELETE /api/lighting-brain/v1/homes/victoria/overrides/a%2Fb is not proxied
+  PASS  GET /api/lighting-brain/v2/homes/victoria/state is not proxied
+  PASS  a bearer on an unlisted path is 401, not proxied
+  PASS  den-ops banner starts empty
+  PASS  den-ops banner needs a session or monitor token
+  PASS  a monitor posts its own status
+  PASS  a second monitor posts its status
+  PASS  banner carries the worst level as an alert
+  PASS  banner lists both hosts
+  PASS  a monitor token can read the aggregate
+  PASS  a monitor cannot post for another host
+  PASS  a browser session cannot post a monitor status
+  PASS  a status whose step disagrees with its level is 422
+  PASS  an oversized status is 413
+  PASS  refused posts leave the stored status unchanged
+  PASS  hosts that stop posting turn stale and drop out of the level
+  PASS  stale hosts raise a 'monitor silent' warning
+  PASS  brain down gives a JSON 502
+  PASS  den-ops status is a disabled capability without monitor tokens
+
+59 pass . 0 fail
+
+=== node tools/run-web-gateway-stack-token-tests.js [exit 0] ===
+
+web_gateway_stack_token_proxy_test
+  PASS  health reports token proxy enabled
+  PASS  health reports token source without token value
+  PASS  malformed cookie cannot terminate the gateway
+  PASS  gateway remains alive after malformed cookie
+  PASS  index serves successfully
+  PASS  index exposes gateway proxy marker
+  PASS  index does not expose real token
+  PASS  missing Agent-origin configuration fails closed: /home-agent/index.html
+  PASS  missing Agent-origin configuration fails closed: /api/agent/auth/session
+  PASS  missing Agent-origin configuration fails closed: /native-oauth-client
+  PASS  stack API request succeeds through proxy
+  PASS  stack API receives gateway token
+  PASS  supervisor health request succeeds through proxy
+  PASS  supervisor health receives no browser token
+  PASS  explicit operator opt-in enables the reviewed legacy HA proxy
+  PASS  opted-in HA proxy reaches only the configured target
+
+16 pass . 0 fail
+
+=== node tools/test-apartment-travel-guard.cjs [exit 0] ===
+✔ all Apartment lighting output families require an actual off helper before either transport (10.3721ms)
+✔ confirmed off dispatches once and cached on cannot substitute for live confirmation (1.0043ms)
+✔ missing, unavailable, unknown, malformed and failed helper reads refuse without output (2.9738ms)
+✔ off operations and unrelated media controls remain available without a Travel helper (2.6878ms)
+✔ lighting output needs a current caller context and an actual get_states reader (0.5382ms)
+✔ site, client, authority and generation changes during the helper read cannot dispatch (1.7578ms)
+✔ on received while a helper read is pending stays blocked even if a later off event arrives (0.5684ms)
+✔ cross-tab on during a pending read blocks and cannot be renewed by the returned old off (0.4962ms)
+✔ the pending-on latch remains installed until the final transport boundary (0.4946ms)
+✔ a pending helper read cannot replace the submitted target or brightness (0.8863ms)
+✔ a timed-out read releases listeners and late off cannot dispatch (0.5582ms)
+✔ reconnect requires a fresh off read and never replays a refused command (0.5526ms)
+✔ incumbent Victoria and rehearsal refusal applies before any state or service call (0.4783ms)
+✔ actual Aim sender uses the final guard for radial, spotlight, identify and copy-all output (3.718ms)
+✔ actual Aim sender preserves explicit off while avoiding stale accepted/readback state (1.3721ms)
+✔ superseded Aim refusals do not write failed status or notices into a newer fixture context (3.1768ms)
+✔ actual host accepts legacy ready context without an interior-session object (1.1973ms)
+✔ actual host Travel refusal preserves a newer subscribed device state without optimistic rollback (0.9716ms)
+✔ actual host rejects pending on and immediate off when its current connection or authority changes (1.9634ms)
+✔ actual host renews future command context after a canceled or unchanged spatial intent (0.8843ms)
+✔ actual bound-state owner publishes Travel helper observations even with zero mapped devices (1.9911ms)
+✔ actual bound helper on from another HA client blocks an already pending lighting check (0.6609ms)
+✔ helper withdrawal while a read is pending cannot be replaced by its returned old off (1.4167ms)
+✔ stale, foreign-site, replaced-client and disposed helper subscriptions cannot publish (1.9502ms)
+✔ missing snapshot helper withdraws old off and late foreign-site snapshots cannot publish (0.8373ms)
+ℹ tests 25
+ℹ suites 0
+ℹ pass 25
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 46.6252
+
+=== node tools/test-base-ui-vendor-browser.mjs [exit 0] ===
+{"receipt":"C:\\Claude\\home-ds-phase2\\.tmp\\base-ui-vendor-browser\\run-1796415714149\\receipt.json","passed":true,"checks":18}
+✔ vendored Base UI runs on Home React 18 UMD: slider commits once, non-modal tray, focus and Escape (1416.7272ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1419.5782
+
+=== node tools/test-home-app-source-contracts.cjs [exit 0] ===
+✔ actual Home controller passes behavior and authentication contracts through its wrapper (306.8502ms)
+✔ accepted direct handlers without rehearsal preserve browser remember intent (32.7804ms)
+✔ controller discovery accepts direct, renamed and wrapped live controllers (66.3584ms)
+✔ network priority contracts reject an absent gate and missing rehearsal/web boundaries (45.8814ms)
+✔ initialization contracts reject stored-history online claims and live credentials during rehearsal (31.8349ms)
+✔ FirstRun contracts reject losing rehearsal isolation or explicit manual connection intent (13.6398ms)
+✔ authentication contracts reject native bearer bypass, lost remember intent and generic token persistence (10.616ms)
+✔ hook-order contracts reject dependencies before Simulation initialization and a missing hook (2.9033ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 527.8956
+
+=== node tools/test-web-gateway-apartment-browser.mjs [exit 0] ===
+[BABEL] Note: The code generator has deoptimised the styling of /home-apartment.jsx as it exceeds the max of 500KB.
+[BABEL] Note: The code generator has deoptimised the styling of /home-app.jsx as it exceeds the max of 500KB.
+{"receipt":"C:\\Claude\\home-ds-phase2\\.tmp\\gateway-apartment-browser-run-iCQ17Y\\receipt.json","result":"passed","checks":8}
+✔ authenticated production gateway executes Apartment modules, renders both authored homes and loads its private manifest (22352.0267ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 24354.7729

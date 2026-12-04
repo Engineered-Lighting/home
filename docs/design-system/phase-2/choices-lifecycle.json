@@ -1,0 +1,235 @@
+{
+  "component": "choices",
+  "tokenMilliseconds": {
+    "busyDelay": 200,
+    "busyHold": 500,
+    "fail": 4000,
+    "receipt": 8000,
+    "note": 4000
+  },
+  "firstGlyphDelayMs": 208.8,
+  "firstGlyphHoldMs": 500,
+  "timeoutMs": 4001.9,
+  "events": [
+    {
+      "ms": 0,
+      "name": "choices",
+      "phase": "sending",
+      "busy": false,
+      "operation": "send",
+      "value": "Wrong lamp",
+      "previous": ""
+    },
+    {
+      "ms": 205.1,
+      "name": "choices",
+      "phase": "sending",
+      "busy": true,
+      "operation": "send",
+      "value": "Wrong lamp",
+      "previous": ""
+    },
+    {
+      "ms": 356.1,
+      "name": "choices",
+      "phase": "sending",
+      "busy": true,
+      "operation": "send",
+      "value": "Wrong lamp",
+      "confirmed": "Wrong lamp",
+      "previous": ""
+    },
+    {
+      "ms": 704.6,
+      "name": "choices",
+      "phase": "confirmed",
+      "busy": false,
+      "operation": "send",
+      "value": "Wrong lamp",
+      "confirmed": "Wrong lamp",
+      "previous": ""
+    },
+    {
+      "ms": 730.7,
+      "name": "choices",
+      "phase": "sending",
+      "busy": false,
+      "operation": "undo",
+      "value": "",
+      "confirmed": "Wrong lamp",
+      "previous": "Wrong lamp"
+    },
+    {
+      "ms": 937.8,
+      "name": "choices",
+      "phase": "sending",
+      "busy": true,
+      "operation": "undo",
+      "value": "",
+      "confirmed": "Wrong lamp",
+      "previous": "Wrong lamp"
+    },
+    {
+      "ms": 1087.4,
+      "name": "choices",
+      "phase": "sending",
+      "busy": true,
+      "operation": "undo",
+      "value": "",
+      "confirmed": "",
+      "previous": "Wrong lamp"
+    },
+    {
+      "ms": 1438.4,
+      "name": "choices",
+      "phase": "restored",
+      "busy": false,
+      "operation": "undo",
+      "value": "",
+      "confirmed": "",
+      "previous": "Wrong lamp"
+    },
+    {
+      "ms": 1469.8,
+      "name": "choices",
+      "phase": "sending",
+      "busy": false,
+      "operation": "send",
+      "value": "Too dim",
+      "confirmed": "",
+      "previous": ""
+    },
+    {
+      "ms": 1671.4,
+      "name": "choices",
+      "phase": "sending",
+      "busy": true,
+      "operation": "send",
+      "value": "Too dim",
+      "confirmed": "",
+      "previous": ""
+    },
+    {
+      "ms": 2171.4,
+      "name": "choices",
+      "phase": "failed",
+      "busy": false,
+      "operation": "send",
+      "value": "Too dim",
+      "confirmed": "",
+      "previous": ""
+    },
+    {
+      "ms": 2205.8,
+      "name": "choices",
+      "phase": "sending",
+      "busy": false,
+      "operation": "retry",
+      "value": "Too dim",
+      "confirmed": "",
+      "previous": ""
+    },
+    {
+      "ms": 2410.3,
+      "name": "choices",
+      "phase": "sending",
+      "busy": true,
+      "operation": "retry",
+      "value": "Too dim",
+      "confirmed": "",
+      "previous": ""
+    },
+    {
+      "ms": 2556.1,
+      "name": "choices",
+      "phase": "sending",
+      "busy": true,
+      "operation": "retry",
+      "value": "Too dim",
+      "confirmed": "Too dim",
+      "previous": ""
+    },
+    {
+      "ms": 2916.9,
+      "name": "choices",
+      "phase": "confirmed",
+      "busy": false,
+      "operation": "retry",
+      "value": "Too dim",
+      "confirmed": "Too dim",
+      "previous": ""
+    },
+    {
+      "ms": 2963.8,
+      "name": "choices",
+      "phase": "sending",
+      "busy": false,
+      "operation": "send",
+      "value": "Wrong lamp",
+      "confirmed": "Too dim",
+      "previous": "Too dim"
+    },
+    {
+      "ms": 3167.2,
+      "name": "choices",
+      "phase": "sending",
+      "busy": true,
+      "operation": "send",
+      "value": "Wrong lamp",
+      "confirmed": "Too dim",
+      "previous": "Too dim"
+    },
+    {
+      "ms": 6965.7,
+      "name": "choices",
+      "phase": "failed",
+      "busy": false,
+      "operation": "send",
+      "value": "Wrong lamp",
+      "confirmed": "Too dim",
+      "previous": "Too dim"
+    }
+  ],
+  "paintedGlyphs": [
+    {
+      "ms": 208.8,
+      "visible": true
+    },
+    {
+      "ms": 708.8,
+      "visible": false
+    },
+    {
+      "ms": 940.7,
+      "visible": true
+    },
+    {
+      "ms": 1441.6,
+      "visible": false
+    },
+    {
+      "ms": 1674.5,
+      "visible": true
+    },
+    {
+      "ms": 2174.3,
+      "visible": false
+    },
+    {
+      "ms": 2413,
+      "visible": true
+    },
+    {
+      "ms": 2920.2,
+      "visible": false
+    },
+    {
+      "ms": 3170.9,
+      "visible": true
+    },
+    {
+      "ms": 6968.7,
+      "visible": false
+    }
+  ]
+}

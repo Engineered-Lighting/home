@@ -15,6 +15,9 @@ test('Segmented roves without activating, skips unavailable values and uses 44px
     await page.keyboard.press('Enter'); assert.equal(await wall.getAttribute('aria-pressed'),'true');
     await page.keyboard.press('Enter'); assert.equal(await wall.getAttribute('aria-pressed'),'true');
     await page.keyboard.press('Home'); assert.equal(await desk.evaluate(el=>el===document.activeElement),true);
+    await page.keyboard.press('Tab'); await page.keyboard.press('Shift+Tab');
+    assert.equal(await wall.evaluate(el=>el===document.activeElement),true,'Tab re-enters at the chosen value');
+    await desk.focus();
     const size=await group.boundingBox(); assert.equal(size.height,44);
     assert.equal(await group.locator('.ds-segment-pill').count(),1);
     await page.emulateMedia({reducedMotion:'reduce',forcedColors:'active'});

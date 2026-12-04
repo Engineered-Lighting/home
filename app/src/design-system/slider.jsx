@@ -23,17 +23,18 @@
   }
 
   function RangeControl({kind = 'level', role = 'neutral', size = 'desktop', power = 'on',
-    disabled = false, state = 'none', reducedMotion = false, label, ariaLabel, min, max, step,
-    value, pending, tracking = false, width, fill, onValueChange, onValueCommitted,
+    disabled: disabledProp, state = 'none', reducedMotion: motionProp, label, ariaLabel, min, max, step,
+    value, pending, tracking: trackingProp, width, fill: fillProp, onValueChange, onValueCommitted,
     onFocus, onBlur, onAnnounce, describedBy, 'aria-label': accessibleName, 'aria-describedby': description,
     'on-value-change': boardChange, 'on-value-committed': boardCommit}, forwardedRef) {
     const isVirtual = role === 'virtual';
+    const disabled = model.booleanProp(disabledProp), reducedMotion = model.booleanProp(motionProp);
+    const tracking = model.booleanProp(trackingProp), fill = model.booleanProp(fillProp);
     const range = model.sliderRange(kind, role, min, max, step);
     const name = label ?? (range.warmth ? 'Warmth' : 'Brightness');
     const unavailable = disabled || (range.warmth && power === 'off');
     const off = !range.warmth && power === 'off';
     const control = useRef(null);
-    const root = useRef(null);
     const gesture = useRef(null);
     const [draft, setDraft] = useState(null);
     const [keyFocus, setKeyFocus] = useState(false);
@@ -135,7 +136,7 @@
       style['--sl-spectrum'] = 'linear-gradient(to right in oklab,' +
         [range.min,...kelvins.filter(k => k > range.min && k < range.max),range.max].map(stop).join(',') + ')';
     }
-    return <Base.Root ref={root} className="ds-slider" style={style} data-size={size} data-kind={kind} data-role={role}
+    return <Base.Root className="ds-slider" style={style} data-size={size} data-kind={kind} data-role={role}
       data-fill={Boolean(fill)} data-state={state} data-empty={!name} data-own={own} data-down={f < c}
       data-held={draft?.held || state === 'pressed' || false} data-follow={trackingHand} data-zero={confirmed === 0 && !range.warmth}
       data-read-off={readOff} data-inactive={unavailable} data-reduced={reducedMotion} data-key-focus={keyFocus}

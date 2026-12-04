@@ -58,11 +58,12 @@
 }
 @keyframes ds-switch-pulse { from { opacity: var(--ds-motion-reduced-busy-from); } to { opacity: var(--ds-motion-reduced-busy-to); } }
 @media (forced-colors: active) {
-  .ds-switch .ds-switch-track { forced-color-adjust: none; border-color: ButtonText; background: Canvas; }
-  .ds-switch .ds-switch-knob { background: ButtonText; color: Canvas; }
-  .ds-switch[data-filled="true"] .ds-switch-track { background: Highlight; }
-  .ds-switch[data-filled="true"] .ds-switch-knob { background: HighlightText; color: Highlight; }
-  .ds-switch:disabled .ds-switch-track { border-color: GrayText; }
-  .ds-switch:disabled[data-filled="false"] .ds-switch-knob, .ds-switch:disabled[data-filled="true"] .ds-switch-track { background: GrayText; }
-  .ds-switch:is(:focus-visible,[data-state="focus"]) .ds-switch-track { outline-color: Highlight; }
+  .ds-switch .ds-switch-track { forced-color-adjust: none; border-color: CanvasText !important; background: Canvas !important; }
+  .ds-switch .ds-switch-knob { forced-color-adjust: none; background: CanvasText !important; color: Canvas !important; }
+  .ds-switch[data-filled="true"] .ds-switch-track { background: Highlight !important; border-color: Highlight !important; }
+  .ds-switch[data-filled="true"] .ds-switch-knob { background: HighlightText !important; color: Highlight !important; }
+  .ds-switch:disabled .ds-switch-track { border-color: GrayText !important; }
+  .ds-switch:disabled[data-filled="false"] .ds-switch-knob, .ds-switch:disabled[data-filled="true"] .ds-switch-track { background: GrayText !important; }
+  .ds-switch:disabled[data-filled="true"] .ds-switch-knob { background: Canvas !important; }
+  .ds-switch:is(:focus-visible,[data-state="focus"]) .ds-switch-track { outline-color: CanvasText !important; box-shadow: none; }
 }

@@ -165,7 +165,7 @@
         return;
       }
       const modified = event.ctrlKey || event.metaKey;
-      if (listOpen && matches.length && !modified && !event.shiftKey && (event.key === 'Tab' || event.key === 'Enter')) {
+      if (listOpen && matches.length && !modified && !event.shiftKey && (event.key === 'Tab' || (!phone && event.key === 'Enter'))) {
         event.preventDefault(); if (!event.repeat) complete(matches[selected]); return;
       }
       if (event.key === 'Enter' && (modified || (!phone && !event.shiftKey))) {

@@ -1,0 +1,1553 @@
+{
+  "name": "text-field",
+  "board": "UiTextField.dc.html",
+  "notes": [],
+  "measurements": [
+    {
+      "width": 1440,
+      "label": "Composer",
+      "property": "height",
+      "board": "40px",
+      "specimen": "40px",
+      "match": true,
+      "boardSelector": ".tf-comp:not(.tf-p) .tf-box",
+      "specimenSelector": "[data-case=\"Rest\"] .ds-field-box"
+    },
+    {
+      "width": 1440,
+      "label": "Composer",
+      "property": "padding-top",
+      "board": "3px",
+      "specimen": "3px",
+      "match": true,
+      "boardSelector": ".tf-comp:not(.tf-p) .tf-box",
+      "specimenSelector": "[data-case=\"Rest\"] .ds-field-box"
+    },
+    {
+      "width": 1440,
+      "label": "Composer",
+      "property": "padding-left",
+      "board": "3px",
+      "specimen": "3px",
+      "match": true,
+      "boardSelector": ".tf-comp:not(.tf-p) .tf-box",
+      "specimenSelector": "[data-case=\"Rest\"] .ds-field-box"
+    },
+    {
+      "width": 1440,
+      "label": "Composer",
+      "property": "column-gap",
+      "board": "4px",
+      "specimen": "4px",
+      "match": true,
+      "boardSelector": ".tf-comp:not(.tf-p) .tf-box",
+      "specimenSelector": "[data-case=\"Rest\"] .ds-field-box"
+    },
+    {
+      "width": 1440,
+      "label": "Composer",
+      "property": "background-color",
+      "board": "rgba(255, 255, 255, 0.03)",
+      "specimen": "rgba(255, 255, 255, 0.03)",
+      "match": true,
+      "boardSelector": ".tf-comp:not(.tf-p) .tf-box",
+      "specimenSelector": "[data-case=\"Rest\"] .ds-field-box"
+    },
+    {
+      "width": 1440,
+      "label": "Composer",
+      "property": "border-top-width",
+      "board": "1px",
+      "specimen": "1px",
+      "match": true,
+      "boardSelector": ".tf-comp:not(.tf-p) .tf-box",
+      "specimenSelector": "[data-case=\"Rest\"] .ds-field-box"
+    },
+    {
+      "width": 1440,
+      "label": "Composer",
+      "property": "border-top-color",
+      "board": "rgba(255, 255, 255, 0.45)",
+      "specimen": "rgba(255, 255, 255, 0.45)",
+      "match": true,
+      "boardSelector": ".tf-comp:not(.tf-p) .tf-box",
+      "specimenSelector": "[data-case=\"Rest\"] .ds-field-box"
+    },
+    {
+      "width": 1440,
+      "label": "Composer",
+      "property": "border-top-left-radius",
+      "board": "12px",
+      "specimen": "12px",
+      "match": true,
+      "boardSelector": ".tf-comp:not(.tf-p) .tf-box",
+      "specimenSelector": "[data-case=\"Rest\"] .ds-field-box"
+    },
+    {
+      "width": 1440,
+      "label": "Composer",
+      "property": "background-clip",
+      "board": "padding-box",
+      "specimen": "padding-box",
+      "match": true,
+      "boardSelector": ".tf-comp:not(.tf-p) .tf-box",
+      "specimenSelector": "[data-case=\"Rest\"] .ds-field-box"
+    },
+    {
+      "width": 1440,
+      "label": "Composer",
+      "property": "transition-duration",
+      "board": "0.12s",
+      "specimen": "0.12s",
+      "match": true,
+      "boardSelector": ".tf-comp:not(.tf-p) .tf-box",
+      "specimenSelector": "[data-case=\"Rest\"] .ds-field-box"
+    },
+    {
+      "width": 1440,
+      "label": "Draft",
+      "property": "height",
+      "board": "32px",
+      "specimen": "32px",
+      "match": true,
+      "boardSelector": ".tf-comp:not(.tf-p) .tf-in",
+      "specimenSelector": "[data-case=\"Rest\"] .ds-field-area"
+    },
+    {
+      "width": 1440,
+      "label": "Draft",
+      "property": "padding-left",
+      "board": "8px",
+      "specimen": "8px",
+      "match": true,
+      "boardSelector": ".tf-comp:not(.tf-p) .tf-in",
+      "specimenSelector": "[data-case=\"Rest\"] .ds-field-area"
+    },
+    {
+      "width": 1440,
+      "label": "Draft",
+      "property": "padding-top",
+      "board": "7px",
+      "specimen": "7px",
+      "match": true,
+      "boardSelector": ".tf-comp:not(.tf-p) .tf-in",
+      "specimenSelector": "[data-case=\"Rest\"] .ds-field-area"
+    },
+    {
+      "width": 1440,
+      "label": "Draft",
+      "property": "color",
+      "board": "rgb(237, 237, 237)",
+      "specimen": "rgb(237, 237, 237)",
+      "match": true,
+      "boardSelector": ".tf-comp:not(.tf-p) .tf-in",
+      "specimenSelector": "[data-case=\"Rest\"] .ds-field-area"
+    },
+    {
+      "width": 1440,
+      "label": "Draft",
+      "property": "font-size",
+      "board": "13px",
+      "specimen": "13px",
+      "match": true,
+      "boardSelector": ".tf-comp:not(.tf-p) .tf-in",
+      "specimenSelector": "[data-case=\"Rest\"] .ds-field-area"
+    },
+    {
+      "width": 1440,
+      "label": "Draft",
+      "property": "font-weight",
+      "board": "400",
+      "specimen": "400",
+      "match": true,
+      "boardSelector": ".tf-comp:not(.tf-p) .tf-in",
+      "specimenSelector": "[data-case=\"Rest\"] .ds-field-area"
+    },
+    {
+      "width": 1440,
+      "label": "Draft",
+      "property": "line-height",
+      "board": "18px",
+      "specimen": "18px",
+      "match": true,
+      "boardSelector": ".tf-comp:not(.tf-p) .tf-in",
+      "specimenSelector": "[data-case=\"Rest\"] .ds-field-area"
+    },
+    {
+      "width": 1440,
+      "label": "Draft",
+      "property": "letter-spacing",
+      "board": "-0.065px",
+      "specimen": "-0.065px",
+      "match": true,
+      "boardSelector": ".tf-comp:not(.tf-p) .tf-in",
+      "specimenSelector": "[data-case=\"Rest\"] .ds-field-area"
+    },
+    {
+      "width": 1440,
+      "label": "Draft",
+      "property": "caret-color",
+      "board": "rgb(255, 255, 255)",
+      "specimen": "rgb(255, 255, 255)",
+      "match": true,
+      "boardSelector": ".tf-comp:not(.tf-p) .tf-in",
+      "specimenSelector": "[data-case=\"Rest\"] .ds-field-area"
+    },
+    {
+      "width": 1440,
+      "label": "Draft",
+      "property": "transition-duration",
+      "board": "0.279s",
+      "specimen": "0.279s",
+      "match": true,
+      "boardSelector": ".tf-comp:not(.tf-p) .tf-in",
+      "specimenSelector": "[data-case=\"Rest\"] .ds-field-area"
+    },
+    {
+      "width": 1440,
+      "label": "Draft",
+      "property": "transition-timing-function",
+      "board": "linear(0 0%, 0.0015 0.63%, 0.0056 1.25%, 0.0128 1.92%, 0.0232 2.63%, 0.0369 3.38%, 0.0531 4.13%, 0.0726 4.92%, 0.0952 5.75%, 0.1366 7.13%, 0.1872 8.67%, 0.2421 10.25%, 0.4121 15.04%, 0.4661 16.63%, 0.5152 18.13%, 0.5671 19.79%, 0.6133 21.38%, 0.6564 22.96%, 0.6954 24.5%, 0.7313 26.04%, 0.765 27.63%, 0.7957 29.21%, 0.8235 30.79%, 0.849 32.42%, 0.8724 34.08%, 0.8934 35.79%, 0.9127 37.58%, 0.9304 39.5%, 0.9458 41.46%, 0.9593 43.54%, 0.9709 45.71%, 0.9806 48%, 0.9885 50.42%, 0.9948 53%, 0.9996 55.83%, 1.0026 58.42%, 1.0047 61.21%, 1.0063 67.96%, 1.0011 98.96%, 1 100%)",
+      "specimen": "linear(0 0%, 0.0015 0.63%, 0.0056 1.25%, 0.0128 1.92%, 0.0232 2.63%, 0.0369 3.38%, 0.0531 4.13%, 0.0726 4.92%, 0.0952 5.75%, 0.1366 7.13%, 0.1872 8.67%, 0.2421 10.25%, 0.4121 15.04%, 0.4661 16.63%, 0.5152 18.13%, 0.5671 19.79%, 0.6133 21.38%, 0.6564 22.96%, 0.6954 24.5%, 0.7313 26.04%, 0.765 27.63%, 0.7957 29.21%, 0.8235 30.79%, 0.849 32.42%, 0.8724 34.08%, 0.8934 35.79%, 0.9127 37.58%, 0.9304 39.5%, 0.9458 41.46%, 0.9593 43.54%, 0.9709 45.71%, 0.9806 48%, 0.9885 50.42%, 0.9948 53%, 0.9996 55.83%, 1.0026 58.42%, 1.0047 61.21%, 1.0063 67.96%, 1.0011 98.96%, 1 100%)",
+      "match": true,
+      "boardSelector": ".tf-comp:not(.tf-p) .tf-in",
+      "specimenSelector": "[data-case=\"Rest\"] .ds-field-area"
+    },
+    {
+      "width": 1440,
+      "label": "Placeholder",
+      "property": "color",
+      "board": "rgb(161, 161, 161)",
+      "specimen": "rgb(161, 161, 161)",
+      "match": true,
+      "boardSelector": ".tf-comp:not(.tf-p) .tf-in",
+      "specimenSelector": "[data-case=\"Rest\"] .ds-field-area"
+    },
+    {
+      "width": 1440,
+      "label": "Voice",
+      "property": "width",
+      "board": "32px",
+      "specimen": "32px",
+      "match": true,
+      "boardSelector": ".tf-comp:not(.tf-p) .tf-btn.tf-gh",
+      "specimenSelector": "[data-case=\"Rest\"] .ds-field-tool"
+    },
+    {
+      "width": 1440,
+      "label": "Voice",
+      "property": "height",
+      "board": "32px",
+      "specimen": "32px",
+      "match": true,
+      "boardSelector": ".tf-comp:not(.tf-p) .tf-btn.tf-gh",
+      "specimenSelector": "[data-case=\"Rest\"] .ds-field-tool"
+    },
+    {
+      "width": 1440,
+      "label": "Voice",
+      "property": "color",
+      "board": "rgb(237, 237, 237)",
+      "specimen": "rgb(237, 237, 237)",
+      "match": true,
+      "boardSelector": ".tf-comp:not(.tf-p) .tf-btn.tf-gh",
+      "specimenSelector": "[data-case=\"Rest\"] .ds-field-tool"
+    },
+    {
+      "width": 1440,
+      "label": "Voice",
+      "property": "border-radius",
+      "board": "8px",
+      "specimen": "8px",
+      "match": true,
+      "boardSelector": ".tf-comp:not(.tf-p) .tf-btn.tf-gh",
+      "specimenSelector": "[data-case=\"Rest\"] .ds-field-tool"
+    },
+    {
+      "width": 1440,
+      "label": "Voice",
+      "property": "transition-duration",
+      "board": "0.12s, 0.12s, 0.12s, 0.279s",
+      "specimen": "0.12s, 0.12s, 0.12s, 0.279s",
+      "match": true,
+      "boardSelector": ".tf-comp:not(.tf-p) .tf-btn.tf-gh",
+      "specimenSelector": "[data-case=\"Rest\"] .ds-field-tool"
+    },
+    {
+      "width": 1440,
+      "label": "Voice",
+      "property": "transition-timing-function",
+      "board": "ease-out, ease-out, ease-out, linear(0 0%, 0.0015 0.63%, 0.0056 1.25%, 0.0128 1.92%, 0.0232 2.63%, 0.0369 3.38%, 0.0531 4.13%, 0.0726 4.92%, 0.0952 5.75%, 0.1366 7.13%, 0.1872 8.67%, 0.2421 10.25%, 0.4121 15.04%, 0.4661 16.63%, 0.5152 18.13%, 0.5671 19.79%, 0.6133 21.38%, 0.6564 22.96%, 0.6954 24.5%, 0.7313 26.04%, 0.765 27.63%, 0.7957 29.21%, 0.8235 30.79%, 0.849 32.42%, 0.8724 34.08%, 0.8934 35.79%, 0.9127 37.58%, 0.9304 39.5%, 0.9458 41.46%, 0.9593 43.54%, 0.9709 45.71%, 0.9806 48%, 0.9885 50.42%, 0.9948 53%, 0.9996 55.83%, 1.0026 58.42%, 1.0047 61.21%, 1.0063 67.96%, 1.0011 98.96%, 1 100%)",
+      "specimen": "ease-out, ease-out, ease-out, linear(0 0%, 0.0015 0.63%, 0.0056 1.25%, 0.0128 1.92%, 0.0232 2.63%, 0.0369 3.38%, 0.0531 4.13%, 0.0726 4.92%, 0.0952 5.75%, 0.1366 7.13%, 0.1872 8.67%, 0.2421 10.25%, 0.4121 15.04%, 0.4661 16.63%, 0.5152 18.13%, 0.5671 19.79%, 0.6133 21.38%, 0.6564 22.96%, 0.6954 24.5%, 0.7313 26.04%, 0.765 27.63%, 0.7957 29.21%, 0.8235 30.79%, 0.849 32.42%, 0.8724 34.08%, 0.8934 35.79%, 0.9127 37.58%, 0.9304 39.5%, 0.9458 41.46%, 0.9593 43.54%, 0.9709 45.71%, 0.9806 48%, 0.9885 50.42%, 0.9948 53%, 0.9996 55.83%, 1.0026 58.42%, 1.0047 61.21%, 1.0063 67.96%, 1.0011 98.96%, 1 100%)",
+      "match": true,
+      "boardSelector": ".tf-comp:not(.tf-p) .tf-btn.tf-gh",
+      "specimenSelector": "[data-case=\"Rest\"] .ds-field-tool"
+    },
+    {
+      "width": 1440,
+      "label": "Empty Send",
+      "property": "width",
+      "board": "32px",
+      "specimen": "32px",
+      "match": true,
+      "boardSelector": ".tf-comp:not(.tf-p) .tf-sd",
+      "specimenSelector": "[data-case=\"Rest\"] .ds-field-send"
+    },
+    {
+      "width": 1440,
+      "label": "Empty Send",
+      "property": "height",
+      "board": "32px",
+      "specimen": "32px",
+      "match": true,
+      "boardSelector": ".tf-comp:not(.tf-p) .tf-sd",
+      "specimenSelector": "[data-case=\"Rest\"] .ds-field-send"
+    },
+    {
+      "width": 1440,
+      "label": "Empty Send",
+      "property": "color",
+      "board": "rgb(128, 128, 128)",
+      "specimen": "rgb(128, 128, 128)",
+      "match": true,
+      "boardSelector": ".tf-comp:not(.tf-p) .tf-sd",
+      "specimenSelector": "[data-case=\"Rest\"] .ds-field-send"
+    },
+    {
+      "width": 1440,
+      "label": "Empty Send",
+      "property": "background-color",
+      "board": "rgba(255, 255, 255, 0.03)",
+      "specimen": "rgba(255, 255, 255, 0.03)",
+      "match": true,
+      "boardSelector": ".tf-comp:not(.tf-p) .tf-sd",
+      "specimenSelector": "[data-case=\"Rest\"] .ds-field-send"
+    },
+    {
+      "width": 1440,
+      "label": "Empty Send",
+      "property": "border-top-color",
+      "board": "rgba(255, 255, 255, 0.2)",
+      "specimen": "rgba(255, 255, 255, 0.2)",
+      "match": true,
+      "boardSelector": ".tf-comp:not(.tf-p) .tf-sd",
+      "specimenSelector": "[data-case=\"Rest\"] .ds-field-send"
+    },
+    {
+      "width": 1440,
+      "label": "Empty Send",
+      "property": "border-top-left-radius",
+      "board": "8px",
+      "specimen": "8px",
+      "match": true,
+      "boardSelector": ".tf-comp:not(.tf-p) .tf-sd",
+      "specimenSelector": "[data-case=\"Rest\"] .ds-field-send"
+    },
+    {
+      "width": 1440,
+      "label": "Hover",
+      "property": "background-color",
+      "board": "rgba(255, 255, 255, 0.06)",
+      "specimen": "rgba(255, 255, 255, 0.06)",
+      "match": true,
+      "boardSelector": ".tf-box.is-hover",
+      "specimenSelector": "[data-case=\"Hovered\"] .ds-field-box"
+    },
+    {
+      "width": 1440,
+      "label": "Focus",
+      "property": "outline-width",
+      "board": "2px",
+      "specimen": "2px",
+      "match": true,
+      "boardSelector": ".tf-box.is-ring",
+      "specimenSelector": "[data-case=\"Focused\"] .ds-field-box"
+    },
+    {
+      "width": 1440,
+      "label": "Focus",
+      "property": "outline-color",
+      "board": "rgb(237, 237, 237)",
+      "specimen": "rgb(237, 237, 237)",
+      "match": true,
+      "boardSelector": ".tf-box.is-ring",
+      "specimenSelector": "[data-case=\"Focused\"] .ds-field-box"
+    },
+    {
+      "width": 1440,
+      "label": "Focus",
+      "property": "outline-offset",
+      "board": "2px",
+      "specimen": "2px",
+      "match": true,
+      "boardSelector": ".tf-box.is-ring",
+      "specimenSelector": "[data-case=\"Focused\"] .ds-field-box"
+    },
+    {
+      "width": 1440,
+      "label": "Focus",
+      "property": "box-shadow",
+      "board": "rgb(0, 0, 0) 0px 0px 0px 2px",
+      "specimen": "rgb(0, 0, 0) 0px 0px 0px 2px",
+      "match": true,
+      "boardSelector": ".tf-box.is-ring",
+      "specimenSelector": "[data-case=\"Focused\"] .ds-field-box"
+    },
+    {
+      "width": 1440,
+      "label": "Disabled",
+      "property": "border-top-color",
+      "board": "rgba(255, 255, 255, 0.06)",
+      "specimen": "rgba(255, 255, 255, 0.06)",
+      "match": true,
+      "boardSelector": ".tf-box.is-dis",
+      "specimenSelector": "[data-case=\"Disabled\"] .ds-field-box"
+    },
+    {
+      "width": 1440,
+      "label": "Disabled",
+      "property": "background-color",
+      "board": "rgba(0, 0, 0, 0)",
+      "specimen": "rgba(0, 0, 0, 0)",
+      "match": true,
+      "boardSelector": ".tf-box.is-dis",
+      "specimenSelector": "[data-case=\"Disabled\"] .ds-field-box"
+    },
+    {
+      "width": 1440,
+      "label": "Keycap",
+      "property": "height",
+      "board": "20px",
+      "specimen": "20px",
+      "match": true,
+      "boardSelector": ".tf-kbd",
+      "specimenSelector": "[data-case=\"Focused\"] .ds-field-key kbd"
+    },
+    {
+      "width": 1440,
+      "label": "Keycap",
+      "property": "min-width",
+      "board": "20px",
+      "specimen": "20px",
+      "match": true,
+      "boardSelector": ".tf-kbd",
+      "specimenSelector": "[data-case=\"Focused\"] .ds-field-key kbd"
+    },
+    {
+      "width": 1440,
+      "label": "Keycap",
+      "property": "font-size",
+      "board": "12px",
+      "specimen": "12px",
+      "match": true,
+      "boardSelector": ".tf-kbd",
+      "specimenSelector": "[data-case=\"Focused\"] .ds-field-key kbd"
+    },
+    {
+      "width": 1440,
+      "label": "Keycap",
+      "property": "line-height",
+      "board": "16px",
+      "specimen": "16px",
+      "match": true,
+      "boardSelector": ".tf-kbd",
+      "specimenSelector": "[data-case=\"Focused\"] .ds-field-key kbd"
+    },
+    {
+      "width": 1440,
+      "label": "Keycap",
+      "property": "border-top-color",
+      "board": "rgba(255, 255, 255, 0.2)",
+      "specimen": "rgba(255, 255, 255, 0.2)",
+      "match": true,
+      "boardSelector": ".tf-kbd",
+      "specimenSelector": "[data-case=\"Focused\"] .ds-field-key kbd"
+    },
+    {
+      "width": 1440,
+      "label": "Keycap",
+      "property": "border-radius",
+      "board": "4px",
+      "specimen": "4px",
+      "match": true,
+      "boardSelector": ".tf-kbd",
+      "specimenSelector": "[data-case=\"Focused\"] .ds-field-key kbd"
+    },
+    {
+      "width": 1440,
+      "label": "Field",
+      "property": "height",
+      "board": "32px",
+      "specimen": "32px",
+      "match": true,
+      "boardSelector": ".tf-f:not(.tf-f-p) .tf-f-in.is-ring:not(.is-bad)",
+      "specimenSelector": "[data-case=\"Name\"] .ds-field-input"
+    },
+    {
+      "width": 1440,
+      "label": "Field",
+      "property": "padding-left",
+      "board": "12px",
+      "specimen": "12px",
+      "match": true,
+      "boardSelector": ".tf-f:not(.tf-f-p) .tf-f-in.is-ring:not(.is-bad)",
+      "specimenSelector": "[data-case=\"Name\"] .ds-field-input"
+    },
+    {
+      "width": 1440,
+      "label": "Field",
+      "property": "border-top-color",
+      "board": "rgba(255, 255, 255, 0.45)",
+      "specimen": "rgba(255, 255, 255, 0.45)",
+      "match": true,
+      "boardSelector": ".tf-f:not(.tf-f-p) .tf-f-in.is-ring:not(.is-bad)",
+      "specimenSelector": "[data-case=\"Name\"] .ds-field-input"
+    },
+    {
+      "width": 1440,
+      "label": "Field",
+      "property": "background-color",
+      "board": "rgba(0, 0, 0, 0)",
+      "specimen": "rgba(0, 0, 0, 0)",
+      "match": true,
+      "boardSelector": ".tf-f:not(.tf-f-p) .tf-f-in.is-ring:not(.is-bad)",
+      "specimenSelector": "[data-case=\"Name\"] .ds-field-input"
+    },
+    {
+      "width": 1440,
+      "label": "Field",
+      "property": "border-radius",
+      "board": "8px",
+      "specimen": "8px",
+      "match": true,
+      "boardSelector": ".tf-f:not(.tf-f-p) .tf-f-in.is-ring:not(.is-bad)",
+      "specimenSelector": "[data-case=\"Name\"] .ds-field-input"
+    },
+    {
+      "width": 1440,
+      "label": "Field",
+      "property": "font-weight",
+      "board": "400",
+      "specimen": "400",
+      "match": true,
+      "boardSelector": ".tf-f:not(.tf-f-p) .tf-f-in.is-ring:not(.is-bad)",
+      "specimenSelector": "[data-case=\"Name\"] .ds-field-input"
+    },
+    {
+      "width": 1440,
+      "label": "Field",
+      "property": "line-height",
+      "board": "18px",
+      "specimen": "18px",
+      "match": true,
+      "boardSelector": ".tf-f:not(.tf-f-p) .tf-f-in.is-ring:not(.is-bad)",
+      "specimenSelector": "[data-case=\"Name\"] .ds-field-input"
+    },
+    {
+      "width": 1440,
+      "label": "Field",
+      "property": "transition-duration",
+      "board": "0.12s",
+      "specimen": "0.12s",
+      "match": true,
+      "boardSelector": ".tf-f:not(.tf-f-p) .tf-f-in.is-ring:not(.is-bad)",
+      "specimenSelector": "[data-case=\"Name\"] .ds-field-input"
+    },
+    {
+      "width": 1440,
+      "label": "Label",
+      "property": "font-size",
+      "board": "12px",
+      "specimen": "12px",
+      "match": true,
+      "boardSelector": ".tf-f-lab",
+      "specimenSelector": "[data-case=\"Name\"] .ds-field-label"
+    },
+    {
+      "width": 1440,
+      "label": "Label",
+      "property": "font-weight",
+      "board": "500",
+      "specimen": "500",
+      "match": true,
+      "boardSelector": ".tf-f-lab",
+      "specimenSelector": "[data-case=\"Name\"] .ds-field-label"
+    },
+    {
+      "width": 1440,
+      "label": "Label",
+      "property": "line-height",
+      "board": "16px",
+      "specimen": "16px",
+      "match": true,
+      "boardSelector": ".tf-f-lab",
+      "specimenSelector": "[data-case=\"Name\"] .ds-field-label"
+    },
+    {
+      "width": 1440,
+      "label": "Label",
+      "property": "color",
+      "board": "rgb(161, 161, 161)",
+      "specimen": "rgb(161, 161, 161)",
+      "match": true,
+      "boardSelector": ".tf-f-lab",
+      "specimenSelector": "[data-case=\"Name\"] .ds-field-label"
+    },
+    {
+      "width": 1440,
+      "label": "Invalid",
+      "property": "border-top-color",
+      "board": "rgb(255, 98, 95)",
+      "specimen": "rgb(255, 98, 95)",
+      "match": true,
+      "boardSelector": ".tf-f-in.is-bad",
+      "specimenSelector": "[data-case=\"Invalid\"] .ds-field-input"
+    },
+    {
+      "width": 1440,
+      "label": "List",
+      "property": "border-top-color",
+      "board": "rgba(255, 255, 255, 0.1)",
+      "specimen": "rgba(255, 255, 255, 0.1)",
+      "match": true,
+      "boardSelector": ".tf-menu.is-static",
+      "specimenSelector": "[data-case=\"Commands\"] .ds-field-popup"
+    },
+    {
+      "width": 1440,
+      "label": "List",
+      "property": "padding-top",
+      "board": "3px",
+      "specimen": "3px",
+      "match": true,
+      "boardSelector": ".tf-menu.is-static",
+      "specimenSelector": "[data-case=\"Commands\"] .ds-field-popup"
+    },
+    {
+      "width": 1440,
+      "label": "List",
+      "property": "border-top-left-radius",
+      "board": "12px",
+      "specimen": "12px",
+      "match": true,
+      "boardSelector": ".tf-menu.is-static",
+      "specimenSelector": "[data-case=\"Commands\"] .ds-field-popup"
+    },
+    {
+      "width": 1440,
+      "label": "List",
+      "property": "background-color",
+      "board": "rgb(25, 25, 25)",
+      "specimen": "rgb(25, 25, 25)",
+      "match": true,
+      "boardSelector": ".tf-menu.is-static",
+      "specimenSelector": "[data-case=\"Commands\"] .ds-field-popup"
+    },
+    {
+      "width": 1440,
+      "label": "Option",
+      "property": "height",
+      "board": "32px",
+      "specimen": "32px",
+      "match": true,
+      "boardSelector": ".tf-comp:not(.tf-p) .tf-opt.is-sel",
+      "specimenSelector": "[data-case=\"Commands\"] .ds-field-list [aria-selected=\"true\"]"
+    },
+    {
+      "width": 1440,
+      "label": "Option",
+      "property": "padding-left",
+      "board": "7px",
+      "specimen": "7px",
+      "match": true,
+      "boardSelector": ".tf-comp:not(.tf-p) .tf-opt.is-sel",
+      "specimenSelector": "[data-case=\"Commands\"] .ds-field-list [aria-selected=\"true\"]"
+    },
+    {
+      "width": 1440,
+      "label": "Option",
+      "property": "border-top-color",
+      "board": "rgba(255, 255, 255, 0.3)",
+      "specimen": "rgba(255, 255, 255, 0.3)",
+      "match": true,
+      "boardSelector": ".tf-comp:not(.tf-p) .tf-opt.is-sel",
+      "specimenSelector": "[data-case=\"Commands\"] .ds-field-list [aria-selected=\"true\"]"
+    },
+    {
+      "width": 1440,
+      "label": "Option",
+      "property": "background-color",
+      "board": "rgba(255, 255, 255, 0.1)",
+      "specimen": "rgba(255, 255, 255, 0.1)",
+      "match": true,
+      "boardSelector": ".tf-comp:not(.tf-p) .tf-opt.is-sel",
+      "specimenSelector": "[data-case=\"Commands\"] .ds-field-list [aria-selected=\"true\"]"
+    },
+    {
+      "width": 1440,
+      "label": "Option",
+      "property": "border-radius",
+      "board": "8px",
+      "specimen": "8px",
+      "match": true,
+      "boardSelector": ".tf-comp:not(.tf-p) .tf-opt.is-sel",
+      "specimenSelector": "[data-case=\"Commands\"] .ds-field-list [aria-selected=\"true\"]"
+    },
+    {
+      "width": 1440,
+      "label": "Command label",
+      "property": "font-size",
+      "board": "13px",
+      "specimen": "13px",
+      "match": true,
+      "boardSelector": ".tf-opt.is-sel .tf-opt-c",
+      "specimenSelector": "[data-case=\"Commands\"] .ds-field-list [aria-selected=\"true\"] span:first-child"
+    },
+    {
+      "width": 1440,
+      "label": "Command label",
+      "property": "font-weight",
+      "board": "500",
+      "specimen": "500",
+      "match": true,
+      "boardSelector": ".tf-opt.is-sel .tf-opt-c",
+      "specimenSelector": "[data-case=\"Commands\"] .ds-field-list [aria-selected=\"true\"] span:first-child"
+    },
+    {
+      "width": 1440,
+      "label": "Command label",
+      "property": "line-height",
+      "board": "18px",
+      "specimen": "18px",
+      "match": true,
+      "boardSelector": ".tf-opt.is-sel .tf-opt-c",
+      "specimenSelector": "[data-case=\"Commands\"] .ds-field-list [aria-selected=\"true\"] span:first-child"
+    },
+    {
+      "width": 1440,
+      "label": "Command label",
+      "property": "color",
+      "board": "rgb(255, 255, 255)",
+      "specimen": "rgb(255, 255, 255)",
+      "match": true,
+      "boardSelector": ".tf-opt.is-sel .tf-opt-c",
+      "specimenSelector": "[data-case=\"Commands\"] .ds-field-list [aria-selected=\"true\"] span:first-child"
+    },
+    {
+      "width": 1440,
+      "label": "Description",
+      "property": "font-size",
+      "board": "12px",
+      "specimen": "12px",
+      "match": true,
+      "boardSelector": ".tf-opt-d",
+      "specimenSelector": "[data-case=\"Commands\"] .ds-field-list [role=\"option\"] span:last-child"
+    },
+    {
+      "width": 1440,
+      "label": "Description",
+      "property": "font-weight",
+      "board": "400",
+      "specimen": "400",
+      "match": true,
+      "boardSelector": ".tf-opt-d",
+      "specimenSelector": "[data-case=\"Commands\"] .ds-field-list [role=\"option\"] span:last-child"
+    },
+    {
+      "width": 1440,
+      "label": "Description",
+      "property": "line-height",
+      "board": "16px",
+      "specimen": "16px",
+      "match": true,
+      "boardSelector": ".tf-opt-d",
+      "specimenSelector": "[data-case=\"Commands\"] .ds-field-list [role=\"option\"] span:last-child"
+    },
+    {
+      "width": 1440,
+      "label": "Description",
+      "property": "color",
+      "board": "rgb(161, 161, 161)",
+      "specimen": "rgb(161, 161, 161)",
+      "match": true,
+      "boardSelector": ".tf-opt-d",
+      "specimenSelector": "[data-case=\"Commands\"] .ds-field-list [role=\"option\"] span:last-child"
+    },
+    {
+      "width": 390,
+      "label": "Composer",
+      "property": "height",
+      "board": "52px",
+      "specimen": "52px",
+      "match": true,
+      "boardSelector": ".tf-comp.tf-p .tf-box",
+      "specimenSelector": "[data-case=\"Rest\"] .ds-field-box"
+    },
+    {
+      "width": 390,
+      "label": "Composer",
+      "property": "padding-top",
+      "board": "3px",
+      "specimen": "3px",
+      "match": true,
+      "boardSelector": ".tf-comp.tf-p .tf-box",
+      "specimenSelector": "[data-case=\"Rest\"] .ds-field-box"
+    },
+    {
+      "width": 390,
+      "label": "Composer",
+      "property": "padding-left",
+      "board": "3px",
+      "specimen": "3px",
+      "match": true,
+      "boardSelector": ".tf-comp.tf-p .tf-box",
+      "specimenSelector": "[data-case=\"Rest\"] .ds-field-box"
+    },
+    {
+      "width": 390,
+      "label": "Composer",
+      "property": "column-gap",
+      "board": "4px",
+      "specimen": "4px",
+      "match": true,
+      "boardSelector": ".tf-comp.tf-p .tf-box",
+      "specimenSelector": "[data-case=\"Rest\"] .ds-field-box"
+    },
+    {
+      "width": 390,
+      "label": "Composer",
+      "property": "background-color",
+      "board": "rgba(255, 255, 255, 0.03)",
+      "specimen": "rgba(255, 255, 255, 0.03)",
+      "match": true,
+      "boardSelector": ".tf-comp.tf-p .tf-box",
+      "specimenSelector": "[data-case=\"Rest\"] .ds-field-box"
+    },
+    {
+      "width": 390,
+      "label": "Composer",
+      "property": "border-top-width",
+      "board": "1px",
+      "specimen": "1px",
+      "match": true,
+      "boardSelector": ".tf-comp.tf-p .tf-box",
+      "specimenSelector": "[data-case=\"Rest\"] .ds-field-box"
+    },
+    {
+      "width": 390,
+      "label": "Composer",
+      "property": "border-top-color",
+      "board": "rgba(255, 255, 255, 0.45)",
+      "specimen": "rgba(255, 255, 255, 0.45)",
+      "match": true,
+      "boardSelector": ".tf-comp.tf-p .tf-box",
+      "specimenSelector": "[data-case=\"Rest\"] .ds-field-box"
+    },
+    {
+      "width": 390,
+      "label": "Composer",
+      "property": "border-top-left-radius",
+      "board": "12px",
+      "specimen": "12px",
+      "match": true,
+      "boardSelector": ".tf-comp.tf-p .tf-box",
+      "specimenSelector": "[data-case=\"Rest\"] .ds-field-box"
+    },
+    {
+      "width": 390,
+      "label": "Composer",
+      "property": "background-clip",
+      "board": "padding-box",
+      "specimen": "padding-box",
+      "match": true,
+      "boardSelector": ".tf-comp.tf-p .tf-box",
+      "specimenSelector": "[data-case=\"Rest\"] .ds-field-box"
+    },
+    {
+      "width": 390,
+      "label": "Composer",
+      "property": "transition-duration",
+      "board": "0.12s",
+      "specimen": "0.12s",
+      "match": true,
+      "boardSelector": ".tf-comp.tf-p .tf-box",
+      "specimenSelector": "[data-case=\"Rest\"] .ds-field-box"
+    },
+    {
+      "width": 390,
+      "label": "Draft",
+      "property": "height",
+      "board": "44px",
+      "specimen": "44px",
+      "match": true,
+      "boardSelector": ".tf-comp.tf-p .tf-in",
+      "specimenSelector": "[data-case=\"Rest\"] .ds-field-area"
+    },
+    {
+      "width": 390,
+      "label": "Draft",
+      "property": "padding-left",
+      "board": "12px",
+      "specimen": "12px",
+      "match": true,
+      "boardSelector": ".tf-comp.tf-p .tf-in",
+      "specimenSelector": "[data-case=\"Rest\"] .ds-field-area"
+    },
+    {
+      "width": 390,
+      "label": "Draft",
+      "property": "padding-top",
+      "board": "13px",
+      "specimen": "13px",
+      "match": true,
+      "boardSelector": ".tf-comp.tf-p .tf-in",
+      "specimenSelector": "[data-case=\"Rest\"] .ds-field-area"
+    },
+    {
+      "width": 390,
+      "label": "Draft",
+      "property": "color",
+      "board": "rgb(237, 237, 237)",
+      "specimen": "rgb(237, 237, 237)",
+      "match": true,
+      "boardSelector": ".tf-comp.tf-p .tf-in",
+      "specimenSelector": "[data-case=\"Rest\"] .ds-field-area"
+    },
+    {
+      "width": 390,
+      "label": "Draft",
+      "property": "font-size",
+      "board": "13px",
+      "specimen": "13px",
+      "match": true,
+      "boardSelector": ".tf-comp.tf-p .tf-in",
+      "specimenSelector": "[data-case=\"Rest\"] .ds-field-area"
+    },
+    {
+      "width": 390,
+      "label": "Draft",
+      "property": "font-weight",
+      "board": "400",
+      "specimen": "400",
+      "match": true,
+      "boardSelector": ".tf-comp.tf-p .tf-in",
+      "specimenSelector": "[data-case=\"Rest\"] .ds-field-area"
+    },
+    {
+      "width": 390,
+      "label": "Draft",
+      "property": "line-height",
+      "board": "18px",
+      "specimen": "18px",
+      "match": true,
+      "boardSelector": ".tf-comp.tf-p .tf-in",
+      "specimenSelector": "[data-case=\"Rest\"] .ds-field-area"
+    },
+    {
+      "width": 390,
+      "label": "Draft",
+      "property": "letter-spacing",
+      "board": "-0.065px",
+      "specimen": "-0.065px",
+      "match": true,
+      "boardSelector": ".tf-comp.tf-p .tf-in",
+      "specimenSelector": "[data-case=\"Rest\"] .ds-field-area"
+    },
+    {
+      "width": 390,
+      "label": "Draft",
+      "property": "caret-color",
+      "board": "rgb(255, 255, 255)",
+      "specimen": "rgb(255, 255, 255)",
+      "match": true,
+      "boardSelector": ".tf-comp.tf-p .tf-in",
+      "specimenSelector": "[data-case=\"Rest\"] .ds-field-area"
+    },
+    {
+      "width": 390,
+      "label": "Draft",
+      "property": "transition-duration",
+      "board": "0.279s",
+      "specimen": "0.279s",
+      "match": true,
+      "boardSelector": ".tf-comp.tf-p .tf-in",
+      "specimenSelector": "[data-case=\"Rest\"] .ds-field-area"
+    },
+    {
+      "width": 390,
+      "label": "Draft",
+      "property": "transition-timing-function",
+      "board": "linear(0 0%, 0.0015 0.63%, 0.0056 1.25%, 0.0128 1.92%, 0.0232 2.63%, 0.0369 3.38%, 0.0531 4.13%, 0.0726 4.92%, 0.0952 5.75%, 0.1366 7.13%, 0.1872 8.67%, 0.2421 10.25%, 0.4121 15.04%, 0.4661 16.63%, 0.5152 18.13%, 0.5671 19.79%, 0.6133 21.38%, 0.6564 22.96%, 0.6954 24.5%, 0.7313 26.04%, 0.765 27.63%, 0.7957 29.21%, 0.8235 30.79%, 0.849 32.42%, 0.8724 34.08%, 0.8934 35.79%, 0.9127 37.58%, 0.9304 39.5%, 0.9458 41.46%, 0.9593 43.54%, 0.9709 45.71%, 0.9806 48%, 0.9885 50.42%, 0.9948 53%, 0.9996 55.83%, 1.0026 58.42%, 1.0047 61.21%, 1.0063 67.96%, 1.0011 98.96%, 1 100%)",
+      "specimen": "linear(0 0%, 0.0015 0.63%, 0.0056 1.25%, 0.0128 1.92%, 0.0232 2.63%, 0.0369 3.38%, 0.0531 4.13%, 0.0726 4.92%, 0.0952 5.75%, 0.1366 7.13%, 0.1872 8.67%, 0.2421 10.25%, 0.4121 15.04%, 0.4661 16.63%, 0.5152 18.13%, 0.5671 19.79%, 0.6133 21.38%, 0.6564 22.96%, 0.6954 24.5%, 0.7313 26.04%, 0.765 27.63%, 0.7957 29.21%, 0.8235 30.79%, 0.849 32.42%, 0.8724 34.08%, 0.8934 35.79%, 0.9127 37.58%, 0.9304 39.5%, 0.9458 41.46%, 0.9593 43.54%, 0.9709 45.71%, 0.9806 48%, 0.9885 50.42%, 0.9948 53%, 0.9996 55.83%, 1.0026 58.42%, 1.0047 61.21%, 1.0063 67.96%, 1.0011 98.96%, 1 100%)",
+      "match": true,
+      "boardSelector": ".tf-comp.tf-p .tf-in",
+      "specimenSelector": "[data-case=\"Rest\"] .ds-field-area"
+    },
+    {
+      "width": 390,
+      "label": "Placeholder",
+      "property": "color",
+      "board": "rgb(161, 161, 161)",
+      "specimen": "rgb(161, 161, 161)",
+      "match": true,
+      "boardSelector": ".tf-comp.tf-p .tf-in",
+      "specimenSelector": "[data-case=\"Rest\"] .ds-field-area"
+    },
+    {
+      "width": 390,
+      "label": "Voice",
+      "property": "width",
+      "board": "44px",
+      "specimen": "44px",
+      "match": true,
+      "boardSelector": ".tf-comp.tf-p .tf-btn.tf-gh",
+      "specimenSelector": "[data-case=\"Rest\"] .ds-field-tool"
+    },
+    {
+      "width": 390,
+      "label": "Voice",
+      "property": "height",
+      "board": "44px",
+      "specimen": "44px",
+      "match": true,
+      "boardSelector": ".tf-comp.tf-p .tf-btn.tf-gh",
+      "specimenSelector": "[data-case=\"Rest\"] .ds-field-tool"
+    },
+    {
+      "width": 390,
+      "label": "Voice",
+      "property": "color",
+      "board": "rgb(237, 237, 237)",
+      "specimen": "rgb(237, 237, 237)",
+      "match": true,
+      "boardSelector": ".tf-comp.tf-p .tf-btn.tf-gh",
+      "specimenSelector": "[data-case=\"Rest\"] .ds-field-tool"
+    },
+    {
+      "width": 390,
+      "label": "Voice",
+      "property": "border-radius",
+      "board": "8px",
+      "specimen": "8px",
+      "match": true,
+      "boardSelector": ".tf-comp.tf-p .tf-btn.tf-gh",
+      "specimenSelector": "[data-case=\"Rest\"] .ds-field-tool"
+    },
+    {
+      "width": 390,
+      "label": "Voice",
+      "property": "transition-duration",
+      "board": "0.12s, 0.12s, 0.12s, 0.279s",
+      "specimen": "0.12s, 0.12s, 0.12s, 0.279s",
+      "match": true,
+      "boardSelector": ".tf-comp.tf-p .tf-btn.tf-gh",
+      "specimenSelector": "[data-case=\"Rest\"] .ds-field-tool"
+    },
+    {
+      "width": 390,
+      "label": "Voice",
+      "property": "transition-timing-function",
+      "board": "ease-out, ease-out, ease-out, linear(0 0%, 0.0015 0.63%, 0.0056 1.25%, 0.0128 1.92%, 0.0232 2.63%, 0.0369 3.38%, 0.0531 4.13%, 0.0726 4.92%, 0.0952 5.75%, 0.1366 7.13%, 0.1872 8.67%, 0.2421 10.25%, 0.4121 15.04%, 0.4661 16.63%, 0.5152 18.13%, 0.5671 19.79%, 0.6133 21.38%, 0.6564 22.96%, 0.6954 24.5%, 0.7313 26.04%, 0.765 27.63%, 0.7957 29.21%, 0.8235 30.79%, 0.849 32.42%, 0.8724 34.08%, 0.8934 35.79%, 0.9127 37.58%, 0.9304 39.5%, 0.9458 41.46%, 0.9593 43.54%, 0.9709 45.71%, 0.9806 48%, 0.9885 50.42%, 0.9948 53%, 0.9996 55.83%, 1.0026 58.42%, 1.0047 61.21%, 1.0063 67.96%, 1.0011 98.96%, 1 100%)",
+      "specimen": "ease-out, ease-out, ease-out, linear(0 0%, 0.0015 0.63%, 0.0056 1.25%, 0.0128 1.92%, 0.0232 2.63%, 0.0369 3.38%, 0.0531 4.13%, 0.0726 4.92%, 0.0952 5.75%, 0.1366 7.13%, 0.1872 8.67%, 0.2421 10.25%, 0.4121 15.04%, 0.4661 16.63%, 0.5152 18.13%, 0.5671 19.79%, 0.6133 21.38%, 0.6564 22.96%, 0.6954 24.5%, 0.7313 26.04%, 0.765 27.63%, 0.7957 29.21%, 0.8235 30.79%, 0.849 32.42%, 0.8724 34.08%, 0.8934 35.79%, 0.9127 37.58%, 0.9304 39.5%, 0.9458 41.46%, 0.9593 43.54%, 0.9709 45.71%, 0.9806 48%, 0.9885 50.42%, 0.9948 53%, 0.9996 55.83%, 1.0026 58.42%, 1.0047 61.21%, 1.0063 67.96%, 1.0011 98.96%, 1 100%)",
+      "match": true,
+      "boardSelector": ".tf-comp.tf-p .tf-btn.tf-gh",
+      "specimenSelector": "[data-case=\"Rest\"] .ds-field-tool"
+    },
+    {
+      "width": 390,
+      "label": "Empty Send",
+      "property": "width",
+      "board": "44px",
+      "specimen": "44px",
+      "match": true,
+      "boardSelector": ".tf-comp.tf-p .tf-sd",
+      "specimenSelector": "[data-case=\"Rest\"] .ds-field-send"
+    },
+    {
+      "width": 390,
+      "label": "Empty Send",
+      "property": "height",
+      "board": "44px",
+      "specimen": "44px",
+      "match": true,
+      "boardSelector": ".tf-comp.tf-p .tf-sd",
+      "specimenSelector": "[data-case=\"Rest\"] .ds-field-send"
+    },
+    {
+      "width": 390,
+      "label": "Empty Send",
+      "property": "color",
+      "board": "rgb(128, 128, 128)",
+      "specimen": "rgb(128, 128, 128)",
+      "match": true,
+      "boardSelector": ".tf-comp.tf-p .tf-sd",
+      "specimenSelector": "[data-case=\"Rest\"] .ds-field-send"
+    },
+    {
+      "width": 390,
+      "label": "Empty Send",
+      "property": "background-color",
+      "board": "rgba(255, 255, 255, 0.03)",
+      "specimen": "rgba(255, 255, 255, 0.03)",
+      "match": true,
+      "boardSelector": ".tf-comp.tf-p .tf-sd",
+      "specimenSelector": "[data-case=\"Rest\"] .ds-field-send"
+    },
+    {
+      "width": 390,
+      "label": "Empty Send",
+      "property": "border-top-color",
+      "board": "rgba(255, 255, 255, 0.2)",
+      "specimen": "rgba(255, 255, 255, 0.2)",
+      "match": true,
+      "boardSelector": ".tf-comp.tf-p .tf-sd",
+      "specimenSelector": "[data-case=\"Rest\"] .ds-field-send"
+    },
+    {
+      "width": 390,
+      "label": "Empty Send",
+      "property": "border-top-left-radius",
+      "board": "8px",
+      "specimen": "8px",
+      "match": true,
+      "boardSelector": ".tf-comp.tf-p .tf-sd",
+      "specimenSelector": "[data-case=\"Rest\"] .ds-field-send"
+    },
+    {
+      "width": 390,
+      "label": "Hover",
+      "property": "background-color",
+      "board": "rgba(255, 255, 255, 0.06)",
+      "specimen": "rgba(255, 255, 255, 0.06)",
+      "match": true,
+      "boardSelector": ".tf-box.is-hover",
+      "specimenSelector": "[data-case=\"Hovered\"] .ds-field-box"
+    },
+    {
+      "width": 390,
+      "label": "Focus",
+      "property": "outline-width",
+      "board": "2px",
+      "specimen": "2px",
+      "match": true,
+      "boardSelector": ".tf-box.is-ring",
+      "specimenSelector": "[data-case=\"Focused\"] .ds-field-box"
+    },
+    {
+      "width": 390,
+      "label": "Focus",
+      "property": "outline-color",
+      "board": "rgb(237, 237, 237)",
+      "specimen": "rgb(237, 237, 237)",
+      "match": true,
+      "boardSelector": ".tf-box.is-ring",
+      "specimenSelector": "[data-case=\"Focused\"] .ds-field-box"
+    },
+    {
+      "width": 390,
+      "label": "Focus",
+      "property": "outline-offset",
+      "board": "2px",
+      "specimen": "2px",
+      "match": true,
+      "boardSelector": ".tf-box.is-ring",
+      "specimenSelector": "[data-case=\"Focused\"] .ds-field-box"
+    },
+    {
+      "width": 390,
+      "label": "Focus",
+      "property": "box-shadow",
+      "board": "rgb(0, 0, 0) 0px 0px 0px 2px",
+      "specimen": "rgb(0, 0, 0) 0px 0px 0px 2px",
+      "match": true,
+      "boardSelector": ".tf-box.is-ring",
+      "specimenSelector": "[data-case=\"Focused\"] .ds-field-box"
+    },
+    {
+      "width": 390,
+      "label": "Disabled",
+      "property": "border-top-color",
+      "board": "rgba(255, 255, 255, 0.06)",
+      "specimen": "rgba(255, 255, 255, 0.06)",
+      "match": true,
+      "boardSelector": ".tf-box.is-dis",
+      "specimenSelector": "[data-case=\"Disabled\"] .ds-field-box"
+    },
+    {
+      "width": 390,
+      "label": "Disabled",
+      "property": "background-color",
+      "board": "rgba(0, 0, 0, 0)",
+      "specimen": "rgba(0, 0, 0, 0)",
+      "match": true,
+      "boardSelector": ".tf-box.is-dis",
+      "specimenSelector": "[data-case=\"Disabled\"] .ds-field-box"
+    },
+    {
+      "width": 390,
+      "label": "Keycap",
+      "property": "height",
+      "board": "20px",
+      "specimen": "20px",
+      "match": true,
+      "boardSelector": ".tf-kbd",
+      "specimenSelector": "[data-case=\"Focused\"] .ds-field-key kbd"
+    },
+    {
+      "width": 390,
+      "label": "Keycap",
+      "property": "min-width",
+      "board": "20px",
+      "specimen": "20px",
+      "match": true,
+      "boardSelector": ".tf-kbd",
+      "specimenSelector": "[data-case=\"Focused\"] .ds-field-key kbd"
+    },
+    {
+      "width": 390,
+      "label": "Keycap",
+      "property": "font-size",
+      "board": "12px",
+      "specimen": "12px",
+      "match": true,
+      "boardSelector": ".tf-kbd",
+      "specimenSelector": "[data-case=\"Focused\"] .ds-field-key kbd"
+    },
+    {
+      "width": 390,
+      "label": "Keycap",
+      "property": "line-height",
+      "board": "16px",
+      "specimen": "16px",
+      "match": true,
+      "boardSelector": ".tf-kbd",
+      "specimenSelector": "[data-case=\"Focused\"] .ds-field-key kbd"
+    },
+    {
+      "width": 390,
+      "label": "Keycap",
+      "property": "border-top-color",
+      "board": "rgba(255, 255, 255, 0.2)",
+      "specimen": "rgba(255, 255, 255, 0.2)",
+      "match": true,
+      "boardSelector": ".tf-kbd",
+      "specimenSelector": "[data-case=\"Focused\"] .ds-field-key kbd"
+    },
+    {
+      "width": 390,
+      "label": "Keycap",
+      "property": "border-radius",
+      "board": "4px",
+      "specimen": "4px",
+      "match": true,
+      "boardSelector": ".tf-kbd",
+      "specimenSelector": "[data-case=\"Focused\"] .ds-field-key kbd"
+    },
+    {
+      "width": 390,
+      "label": "Field",
+      "property": "height",
+      "board": "44px",
+      "specimen": "44px",
+      "match": true,
+      "boardSelector": ".tf-f-p .tf-f-in",
+      "specimenSelector": "[data-case=\"Name\"] .ds-field-input"
+    },
+    {
+      "width": 390,
+      "label": "Field",
+      "property": "padding-left",
+      "board": "16px",
+      "specimen": "16px",
+      "match": true,
+      "boardSelector": ".tf-f-p .tf-f-in",
+      "specimenSelector": "[data-case=\"Name\"] .ds-field-input"
+    },
+    {
+      "width": 390,
+      "label": "Field",
+      "property": "border-top-color",
+      "board": "rgba(255, 255, 255, 0.45)",
+      "specimen": "rgba(255, 255, 255, 0.45)",
+      "match": true,
+      "boardSelector": ".tf-f-p .tf-f-in",
+      "specimenSelector": "[data-case=\"Name\"] .ds-field-input"
+    },
+    {
+      "width": 390,
+      "label": "Field",
+      "property": "background-color",
+      "board": "rgba(0, 0, 0, 0)",
+      "specimen": "rgba(0, 0, 0, 0)",
+      "match": true,
+      "boardSelector": ".tf-f-p .tf-f-in",
+      "specimenSelector": "[data-case=\"Name\"] .ds-field-input"
+    },
+    {
+      "width": 390,
+      "label": "Field",
+      "property": "border-radius",
+      "board": "8px",
+      "specimen": "8px",
+      "match": true,
+      "boardSelector": ".tf-f-p .tf-f-in",
+      "specimenSelector": "[data-case=\"Name\"] .ds-field-input"
+    },
+    {
+      "width": 390,
+      "label": "Field",
+      "property": "font-weight",
+      "board": "400",
+      "specimen": "400",
+      "match": true,
+      "boardSelector": ".tf-f-p .tf-f-in",
+      "specimenSelector": "[data-case=\"Name\"] .ds-field-input"
+    },
+    {
+      "width": 390,
+      "label": "Field",
+      "property": "line-height",
+      "board": "18px",
+      "specimen": "18px",
+      "match": true,
+      "boardSelector": ".tf-f-p .tf-f-in",
+      "specimenSelector": "[data-case=\"Name\"] .ds-field-input"
+    },
+    {
+      "width": 390,
+      "label": "Field",
+      "property": "transition-duration",
+      "board": "0.12s",
+      "specimen": "0.12s",
+      "match": true,
+      "boardSelector": ".tf-f-p .tf-f-in",
+      "specimenSelector": "[data-case=\"Name\"] .ds-field-input"
+    },
+    {
+      "width": 390,
+      "label": "Label",
+      "property": "font-size",
+      "board": "12px",
+      "specimen": "12px",
+      "match": true,
+      "boardSelector": ".tf-f-lab",
+      "specimenSelector": "[data-case=\"Name\"] .ds-field-label"
+    },
+    {
+      "width": 390,
+      "label": "Label",
+      "property": "font-weight",
+      "board": "500",
+      "specimen": "500",
+      "match": true,
+      "boardSelector": ".tf-f-lab",
+      "specimenSelector": "[data-case=\"Name\"] .ds-field-label"
+    },
+    {
+      "width": 390,
+      "label": "Label",
+      "property": "line-height",
+      "board": "16px",
+      "specimen": "16px",
+      "match": true,
+      "boardSelector": ".tf-f-lab",
+      "specimenSelector": "[data-case=\"Name\"] .ds-field-label"
+    },
+    {
+      "width": 390,
+      "label": "Label",
+      "property": "color",
+      "board": "rgb(161, 161, 161)",
+      "specimen": "rgb(161, 161, 161)",
+      "match": true,
+      "boardSelector": ".tf-f-lab",
+      "specimenSelector": "[data-case=\"Name\"] .ds-field-label"
+    },
+    {
+      "width": 390,
+      "label": "Invalid",
+      "property": "border-top-color",
+      "board": "rgb(255, 98, 95)",
+      "specimen": "rgb(255, 98, 95)",
+      "match": true,
+      "boardSelector": ".tf-f-in.is-bad",
+      "specimenSelector": "[data-case=\"Invalid\"] .ds-field-input"
+    },
+    {
+      "width": 390,
+      "label": "List",
+      "property": "border-top-color",
+      "board": "rgba(255, 255, 255, 0.1)",
+      "specimen": "rgba(255, 255, 255, 0.1)",
+      "match": true,
+      "boardSelector": ".tf-menu.is-static",
+      "specimenSelector": "[data-case=\"Commands\"] .ds-field-popup"
+    },
+    {
+      "width": 390,
+      "label": "List",
+      "property": "padding-top",
+      "board": "3px",
+      "specimen": "3px",
+      "match": true,
+      "boardSelector": ".tf-menu.is-static",
+      "specimenSelector": "[data-case=\"Commands\"] .ds-field-popup"
+    },
+    {
+      "width": 390,
+      "label": "List",
+      "property": "border-top-left-radius",
+      "board": "12px",
+      "specimen": "12px",
+      "match": true,
+      "boardSelector": ".tf-menu.is-static",
+      "specimenSelector": "[data-case=\"Commands\"] .ds-field-popup"
+    },
+    {
+      "width": 390,
+      "label": "List",
+      "property": "background-color",
+      "board": "rgb(25, 25, 25)",
+      "specimen": "rgb(25, 25, 25)",
+      "match": true,
+      "boardSelector": ".tf-menu.is-static",
+      "specimenSelector": "[data-case=\"Commands\"] .ds-field-popup"
+    },
+    {
+      "width": 390,
+      "label": "Option",
+      "property": "height",
+      "board": "44px",
+      "specimen": "44px",
+      "match": true,
+      "boardSelector": ".tf-p .tf-opt.is-sel",
+      "specimenSelector": "[data-case=\"Commands\"] .ds-field-list [aria-selected=\"true\"]"
+    },
+    {
+      "width": 390,
+      "label": "Option",
+      "property": "padding-left",
+      "board": "11px",
+      "specimen": "11px",
+      "match": true,
+      "boardSelector": ".tf-p .tf-opt.is-sel",
+      "specimenSelector": "[data-case=\"Commands\"] .ds-field-list [aria-selected=\"true\"]"
+    },
+    {
+      "width": 390,
+      "label": "Option",
+      "property": "border-top-color",
+      "board": "rgba(255, 255, 255, 0.3)",
+      "specimen": "rgba(255, 255, 255, 0.3)",
+      "match": true,
+      "boardSelector": ".tf-p .tf-opt.is-sel",
+      "specimenSelector": "[data-case=\"Commands\"] .ds-field-list [aria-selected=\"true\"]"
+    },
+    {
+      "width": 390,
+      "label": "Option",
+      "property": "background-color",
+      "board": "rgba(255, 255, 255, 0.1)",
+      "specimen": "rgba(255, 255, 255, 0.1)",
+      "match": true,
+      "boardSelector": ".tf-p .tf-opt.is-sel",
+      "specimenSelector": "[data-case=\"Commands\"] .ds-field-list [aria-selected=\"true\"]"
+    },
+    {
+      "width": 390,
+      "label": "Option",
+      "property": "border-radius",
+      "board": "8px",
+      "specimen": "8px",
+      "match": true,
+      "boardSelector": ".tf-p .tf-opt.is-sel",
+      "specimenSelector": "[data-case=\"Commands\"] .ds-field-list [aria-selected=\"true\"]"
+    },
+    {
+      "width": 390,
+      "label": "Command label",
+      "property": "font-size",
+      "board": "13px",
+      "specimen": "13px",
+      "match": true,
+      "boardSelector": ".tf-opt.is-sel .tf-opt-c",
+      "specimenSelector": "[data-case=\"Commands\"] .ds-field-list [aria-selected=\"true\"] span:first-child"
+    },
+    {
+      "width": 390,
+      "label": "Command label",
+      "property": "font-weight",
+      "board": "500",
+      "specimen": "500",
+      "match": true,
+      "boardSelector": ".tf-opt.is-sel .tf-opt-c",
+      "specimenSelector": "[data-case=\"Commands\"] .ds-field-list [aria-selected=\"true\"] span:first-child"
+    },
+    {
+      "width": 390,
+      "label": "Command label",
+      "property": "line-height",
+      "board": "18px",
+      "specimen": "18px",
+      "match": true,
+      "boardSelector": ".tf-opt.is-sel .tf-opt-c",
+      "specimenSelector": "[data-case=\"Commands\"] .ds-field-list [aria-selected=\"true\"] span:first-child"
+    },
+    {
+      "width": 390,
+      "label": "Command label",
+      "property": "color",
+      "board": "rgb(255, 255, 255)",
+      "specimen": "rgb(255, 255, 255)",
+      "match": true,
+      "boardSelector": ".tf-opt.is-sel .tf-opt-c",
+      "specimenSelector": "[data-case=\"Commands\"] .ds-field-list [aria-selected=\"true\"] span:first-child"
+    },
+    {
+      "width": 390,
+      "label": "Description",
+      "property": "font-size",
+      "board": "12px",
+      "specimen": "12px",
+      "match": true,
+      "boardSelector": ".tf-opt-d",
+      "specimenSelector": "[data-case=\"Commands\"] .ds-field-list [role=\"option\"] span:last-child"
+    },
+    {
+      "width": 390,
+      "label": "Description",
+      "property": "font-weight",
+      "board": "400",
+      "specimen": "400",
+      "match": true,
+      "boardSelector": ".tf-opt-d",
+      "specimenSelector": "[data-case=\"Commands\"] .ds-field-list [role=\"option\"] span:last-child"
+    },
+    {
+      "width": 390,
+      "label": "Description",
+      "property": "line-height",
+      "board": "16px",
+      "specimen": "16px",
+      "match": true,
+      "boardSelector": ".tf-opt-d",
+      "specimenSelector": "[data-case=\"Commands\"] .ds-field-list [role=\"option\"] span:last-child"
+    },
+    {
+      "width": 390,
+      "label": "Description",
+      "property": "color",
+      "board": "rgb(161, 161, 161)",
+      "specimen": "rgb(161, 161, 161)",
+      "match": true,
+      "boardSelector": ".tf-opt-d",
+      "specimenSelector": "[data-case=\"Commands\"] .ds-field-list [role=\"option\"] span:last-child"
+    }
+  ],
+  "screenshots": [
+    "text-field-1440.png",
+    "text-field-390.png"
+  ],
+  "boardSha256": "a72d73662c1840614fb3f39ee0e3b028ec2773a9c14d4b9f03319c7a320b6f7e",
+  "differences": []
+}

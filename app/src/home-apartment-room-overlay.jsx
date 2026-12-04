@@ -90,6 +90,10 @@ function AptSpotPendingDot({ store, siteId, descriptor, tool }) {
 function AptRoomOverlay({ presentation, store, siteId, fixtures = [], selectedId = null, hoverId = null,
   pillFixtureId = null, aim = null, onSelect, onHover, onAimStart, onPropose, onSet, onDiscard, onReticleGrab }) {
   const rootRef = useRef(null), reticleRef = useRef(null);
+  const scanBus = window.HomeDS?.DenScanBus;
+  const scan = React.useSyncExternalStore(scanBus?.subscribe || APT_ROOM_OVERLAY_NO_SUBSCRIBE,
+    scanBus?.get || (() => null));
+  const scanFixtures = siteId === 'victoria' && scan?.active && window.HomeDS?.DenScanFixtures;
   useAptAimStore(store);
   const view = React.useSyncExternalStore(presentation?.subscribe || APT_ROOM_OVERLAY_NO_SUBSCRIBE,
     presentation?.getSnapshot || (() => APT_ROOM_OVERLAY_NO_VIEW), presentation?.getSnapshot || (() => APT_ROOM_OVERLAY_NO_VIEW));
@@ -104,7 +108,7 @@ function AptRoomOverlay({ presentation, store, siteId, fixtures = [], selectedId
 
   useLayoutEffect(() => {
     if (presentation && rootRef.current) return presentation.attach(rootRef.current);
-  }, [presentation, fixtureKey]);
+  }, [presentation, fixtureKey, !!scanFixtures]);
   useLayoutEffect(() => {
     if (!presentation) return;
     presentation.sync({ fixtures, selectedId, hoverId, pillFixtureId, aim: aimable && scope ? aim : null, proposal });
@@ -178,10 +182,12 @@ function AptRoomOverlay({ presentation, store, siteId, fixtures = [], selectedId
   };
 
   if (!presentation) return null;
-  return <div ref={rootRef} className="apt-room-overlay" data-apt-room-overlay=""
+  return <div ref={rootRef} className="apt-room-overlay" data-apt-room-overlay="" data-den-scan-room={scanFixtures ? '' : undefined}
+    role={scanFixtures ? 'group' : undefined} tabIndex={scanFixtures ? 0 : undefined} aria-label={scanFixtures ? 'Den scan' : undefined}
+    aria-describedby={scanFixtures ? 'den-scan-key-help' : undefined}
     style={{ position: "absolute", inset: 0, pointerEvents: "none", overflow: "hidden", zIndex: 5 }}>
     <style>{APT_ROOM_OVERLAY_CSS}</style>
-    {fixtures.map(fixture => {
+    {scanFixtures ? <window.HomeDS.DenScanFixtures presentation={presentation} fixtures={fixtures} scan={scan}/> : fixtures.map(fixture => {
       const id = fixture.fixture_id, full = id === selectedId || id === hoverId || !few;
       return <React.Fragment key={id}>
         <span className="apt-room-at apt-room-ring" data-apt-fixture-ring={id} data-state="idle" aria-hidden="true" hidden />

@@ -2,9 +2,9 @@
 const base = '/api/den-live/v1/homes/den/coordinator';
 const entities = ['light.den_front_left','light.front_right','light.den_rear_right','light.den_rear_left'];
 const names = ['Front left','Front right','Rear right','Rear left'];
-export async function installReplay(page) {
+export async function installReplay(page, {stream} = {}) {
   const runtime = {home:'den',site:'victoria',coordinator:base,installedControls:true,installedWrites:true,
-    installedControl:base+'/installed-control',householdFeedback:true};
+    installedControl:base+'/installed-control',householdFeedback:true,...(stream ? {stream} : {})};
   await page.addInitScript(config => { window.HomeDenLive = Object.freeze(config); }, runtime);
   const lights = names.map((name,i) => {
     const id = 'victoria-den-mount-0' + (i+1);

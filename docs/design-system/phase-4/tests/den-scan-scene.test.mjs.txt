@@ -1,0 +1,10 @@
+den-registered-marks evidence: C:\Claude\home-den-stack-4\.tmp\den-registered-marks\run-1796423287815\receipt.json
+✔ registered sensors and lens use the current room and open the original camera panel (35864.895ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 36920.9132

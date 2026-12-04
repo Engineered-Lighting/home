@@ -1,0 +1,116 @@
+
+> home@0.1.1 test:natural-look
+> node tools/run-natural-look-routing-tests.js
+
+
+normalization_scenarios
+  PASS  smart apostrophes normalize to the routing apostrophe
+
+abstract_visual_positive_scenarios
+  PASS  triggers visual routing: what do you see in my apartment
+  PASS  triggers visual routing: what's going on inside
+  PASS  triggers visual routing: check my apartment visually
+  PASS  triggers visual routing: what's happening in the kitchen
+  PASS  triggers visual routing: what do you see on my coffee table
+  PASS  triggers visual routing: What’s on my coffee table
+  PASS  triggers visual routing: What's on my coffee table
+  PASS  triggers visual routing: What is on my coffee table
+  PASS  triggers visual routing: What’s at my coffee table
+  PASS  triggers visual routing: What is at the kitchen counter
+  PASS  triggers visual routing: look at the driveway
+  PASS  triggers visual routing: does anything look weird
+  PASS  triggers visual routing: describe everything in the kitchen
+  PASS  triggers visual routing: give me a visual status
+
+abstract_visual_negative_scenarios
+  PASS  does not trigger visual routing: turn off all my lights
+  PASS  does not trigger visual routing: dim the kitchen
+  PASS  does not trigger visual routing: which lights are on
+  PASS  does not trigger visual routing: turn travel mode on
+  PASS  does not trigger visual routing: are my models online
+  PASS  does not trigger visual routing: what's going on with my models
+  PASS  does not trigger visual routing: deploy the app
+  PASS  does not trigger visual routing: what is my stack token
+  PASS  does not trigger visual routing: what's going on with the app
+  PASS  does not trigger visual routing: describe the implementation plan
+  PASS  does not trigger visual routing: what do you think about this release
+  PASS  does not trigger visual routing: what's going on with the website
+  PASS  does not trigger visual routing: what do you see in this UI bug
+  PASS  does not trigger visual routing: look at the test output
+  PASS  does not trigger visual routing: describe the desktop build error
+  PASS  does not trigger visual routing: What's on my coffee table yesterday?
+  PASS  does not trigger visual routing: What's on my coffee table according to memory?
+  PASS  does not trigger visual routing: What do you remember was on my coffee table?
+  PASS  does not trigger visual routing: What's on my coffee table in the photo I sent?
+  PASS  does not trigger visual routing: What's on my coffee table in this screenshot?
+  PASS  does not trigger visual routing: What's on my coffee table in the recorded clip?
+  PASS  does not trigger visual routing: What's on my coffee table test checklist?
+  PASS  does not trigger visual routing: What's on the periodic table?
+  PASS  does not trigger visual routing: What's on my carpet?
+
+camera_selection_scenarios
+  PASS  apartment default excludes driveway
+  PASS  home scope can include driveway
+  PASS  explicit camera wins over occupied smart ranking
+  PASS  occupied rooms rank first
+  PASS  fresh Frigate perception hints rank camera first
+  PASS  stale Frigate perception hints do not rank camera
+  PASS  malformed roomContext still returns safe indoor defaults
+  PASS  camera selection caps at requested limit
+
+mocked_submit_success_scenario
+  PASS  successful abstract prompt is handled
+  PASS  feature loader is called for look natural-language
+  PASS  look runner called once per selected camera
+  PASS  broad abstract prompt sends focused monitoring instruction
+  PASS  broad abstract prompt asks for zoom or segmentation
+  PASS  HA fallback is not called on look success
+  PASS  one user event is emitted
+  PASS  transcript shows looking deeply
+  PASS  transcript includes one final grounded answer
+  PASS  perception cards carry annotated segmentation image mode
+  PASS  perception cards prefer full-frame annotated images over zoom crops
+  PASS  final broad answer is focused, not room-label inventory
+  PASS  abstract prompt is not echoed as slash look
+
+coffee_table_targeted_scenario
+  PASS  coffee table question is handled by natural look
+  PASS  coffee table routes to living room camera
+  PASS  targeted coffee table look asks for zoom/segmentation
+
+focused_summary_scenarios
+  PASS  broad low-signal inventory becomes quiet status
+  PASS  broad notable activity stays focused
+  PASS  notable action grammar stays natural
+  PASS  there-is grammar lowercases after room clause
+  PASS  package grammar stays natural
+  PASS  duplicated model text collapses before final answer
+  PASS  detailed mode preserves useful inventory
+  PASS  uncertain visual results are not overstated
+
+mocked_submit_partial_failure_scenario
+  PASS  partial failure is still handled without HA fallback
+  PASS  partial failure does not spam visible diagnostics
+  PASS  partial failure final answer names failed camera
+
+mocked_submit_all_failure_scenario
+  PASS  all failures fall back to HA
+  PASS  fallback uses echoUser false
+  PASS  all failures emit concise fallback reason
+  PASS  user text is still emitted only once
+
+mocked_submit_feature_failure_scenarios
+  PASS  feature-load failure falls back
+  PASS  feature-load failure is visible
+  PASS  missing runner falls back
+  PASS  missing runner is visible
+
+mocked_submit_malformed_response_scenario
+  PASS  malformed response becomes failure and fallback
+  PASS  malformed response is not exposed as transcript noise
+
+simulation_and_non_visual_scenarios
+  PASS  simulation mode does not invoke look
+  PASS  non-visual prompt is not handled by look
+
+86 pass . 0 fail

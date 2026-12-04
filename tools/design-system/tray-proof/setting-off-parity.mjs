@@ -8,7 +8,10 @@ import { fileURLToPath } from 'node:url';
 import { runFullUiShell } from '../../fixtures/home-full-ui-harness.mjs';
 
 const root = fileURLToPath(new URL('../../../',import.meta.url));
-const out = path.join(root,'docs/design-system/phase-3/parity');
+process.env.M2_FULL_RASTER='1';
+const stage = process.env.DEN_GATE_PHASE || 'phase-3';
+assert.ok(['phase-3','phase-4','phase-5'].includes(stage));
+const out = path.join(root,'docs/design-system',stage,'parity');
 const source = path.join(root,'app/src');
 const baseline = path.resolve(process.argv[2] || '');
 assert.ok(process.argv[2] && (await stat(path.join(baseline,'index.html'))).isFile(),
@@ -48,7 +51,7 @@ async function compare(page,left,right) {
 }
 
 await mkdir(out,{recursive:true});
-for (const revision of ['phase-2','phase-3']) {
+for (const revision of ['phase-2',stage]) {
   await runFullUiShell('den-setting-off-'+revision,async ({page,origin,openShell,tab,homes,selectedHome,waitSite,receipt,writes})=>{
     const newResources=[];
     page.on('request',req=>{
@@ -81,7 +84,7 @@ for (const revision of ['phase-2','phase-3']) {
     await page.waitForFunction(()=>window.__APT_ENGINE?.overlay.virtualFixturesReadback().fixtures.length===4);
     await page.getByRole('button',{name:'All off',exact:true}).waitFor();
     assert.equal(await page.evaluate(key=>localStorage.getItem(key),settingKey),null);
-    if(revision==='phase-3') assert.equal(await page.evaluate(()=>window.HomeDenLayout.read()),false);
+    if(revision===stage) assert.equal(await page.evaluate(()=>window.HomeDenLayout.read()),false);
     // The real scan animates even when CSS motion is reduced. Sample identical
     // renderer RAF timestamps in both runs, without masking or replacing the canvas.
     await page.clock.pauseAt(new Date('2026-12-04T18:01:00Z'));
@@ -97,7 +100,10 @@ for (const revision of ['phase-2','phase-3']) {
         await page.mouse.move(0,0);
         await page.evaluate(()=>document.fonts.ready);
         await page.clock.runFor(360);
-        await page.evaluate(()=>{window.__parityFrameMs=performance.now()+32;});
+        // Shader time is measured from navigation start, which varies with local
+        // compilation speed. Sample a specified animation time in both browsers.
+        const sampleMs=(state==='controls-default'?62000:70000)+(1440-width);
+        await page.evaluate(ms=>{window.__parityFrameMs=ms;},sampleMs);
         await page.clock.runFor(40);
         assert.equal(await page.locator('.ds-den-tray,.apt-home-shell[data-den-design]').count(),0);
         const key=state+'-'+width, file=revision+'-'+key+'.png';
@@ -105,7 +111,9 @@ for (const revision of ['phase-2','phase-3']) {
         files.set(file,data);
         const renderer=await page.evaluate(()=>{
           const engine=window.__APT_ENGINE;
+          const status=document.querySelector('.apt-home-status-dot');
           return {mode:engine.modes.mode,camera:engine.camera.position.toArray(),timeMs:performance.now(),scanFrameSeconds:engine.pointsMaterial.uniforms.uTime.value,
+            headerStatus:{rect:status.getBoundingClientRect().toJSON(),background:getComputedStyle(status).backgroundColor,state:status.dataset.state},
             pixelRatio:engine.renderer.getPixelRatio(),canvas:[engine.renderer.domElement.width,engine.renderer.domElement.height]};
         });
         await page.evaluate(()=>{delete window.__parityFrameMs;});
@@ -117,7 +125,7 @@ for (const revision of ['phase-2','phase-3']) {
     }
     await capture('controls-default');
     await page.setViewportSize({width:1440,height:900});
-    if(revision==='phase-3') {
+    if(revision===stage) {
       await page.evaluate(()=>window.HomeDenLayout.set(false));
       assert.equal(await page.evaluate(key=>localStorage.getItem(key),settingKey),'0');
     }
@@ -136,7 +144,7 @@ const report={baselineRevision:ref,baselineAppTree,fixedTime,deviceScaleFactor:1
   states:{'controls-default':'A new browser profile with the setting absent, Victoria selected, legacy Controls open.',
     'fixture-stored-off':'First authored fixture open in the legacy inspector. Phase 3 has the explicit stored-off preference.'},
   captures,runs};
-assert.ok(captures.filter(c=>c.revision==='phase-3').every(c=>c.changedPixels===0),
-  'All six full-window screenshot pairs must match pixel-for-pixel.');
 for(const [name,data] of files) await writeFile(path.join(out,name),data);
 await writeFile(path.join(out,'setting-off-parity.json'),JSON.stringify(report,null,2)+'\n');
+assert.ok(captures.filter(c=>c.revision===stage).every(c=>c.changedPixels===0),
+  'All six full-window screenshot pairs must match pixel-for-pixel.');

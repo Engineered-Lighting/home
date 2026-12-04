@@ -1,0 +1,1638 @@
+[
+  {
+    "frame": "sf1-1",
+    "outcome": "Empty room from the explicit Frigate occupancy event",
+    "capability": "available",
+    "ownerRules": {
+      "viewport": [
+        1440,
+        900
+      ],
+      "reducedMotion": true,
+      "samples": [
+        {
+          "id": "Inovelli switch",
+          "tag": "BUTTON",
+          "color": "rgb(255, 255, 255)",
+          "hit": [
+            24,
+            24
+          ]
+        },
+        {
+          "id": "OAK-D Pro",
+          "tag": "BUTTON",
+          "color": "rgb(255, 255, 255)",
+          "hit": [
+            24,
+            24
+          ]
+        },
+        {
+          "id": "Occupancy: waiting for data",
+          "tag": "BUTTON",
+          "color": "rgb(255, 255, 255)",
+          "hit": [
+            156,
+            52
+          ]
+        },
+        {
+          "id": "Occupancy",
+          "tag": "SPAN",
+          "font": "12px",
+          "color": "rgb(161, 161, 161)"
+        },
+        {
+          "id": "—",
+          "tag": "SPAN",
+          "font": "15px",
+          "color": "rgb(161, 161, 161)"
+        },
+        {
+          "id": "Camera: Offline",
+          "tag": "BUTTON",
+          "color": "rgb(255, 255, 255)",
+          "hit": [
+            156,
+            52
+          ]
+        },
+        {
+          "id": "Camera",
+          "tag": "SPAN",
+          "font": "12px",
+          "color": "rgb(161, 161, 161)"
+        },
+        {
+          "id": "Offline",
+          "tag": "SPAN",
+          "font": "15px",
+          "color": "rgb(255, 98, 95)"
+        },
+        {
+          "id": "Perception: No one, 3 seconds ago, out of date",
+          "tag": "BUTTON",
+          "color": "rgb(255, 255, 255)",
+          "hit": [
+            156,
+            52
+          ]
+        },
+        {
+          "id": "Perception",
+          "tag": "SPAN",
+          "font": "12px",
+          "color": "rgb(161, 161, 161)"
+        },
+        {
+          "id": "No one · 3 s",
+          "tag": "SPAN",
+          "font": "15px",
+          "color": "rgb(161, 161, 161)"
+        },
+        {
+          "id": "Activity: waiting for data",
+          "tag": "BUTTON",
+          "color": "rgb(255, 255, 255)",
+          "hit": [
+            156,
+            52
+          ]
+        },
+        {
+          "id": "Activity",
+          "tag": "SPAN",
+          "font": "12px",
+          "color": "rgb(161, 161, 161)"
+        },
+        {
+          "id": "—",
+          "tag": "SPAN",
+          "font": "15px",
+          "color": "rgb(161, 161, 161)"
+        },
+        {
+          "id": "Light: No change",
+          "tag": "BUTTON",
+          "color": "rgb(255, 255, 255)",
+          "hit": [
+            156,
+            52
+          ]
+        },
+        {
+          "id": "Light",
+          "tag": "SPAN",
+          "font": "12px",
+          "color": "rgb(161, 161, 161)"
+        },
+        {
+          "id": "No change",
+          "tag": "SPAN",
+          "font": "15px",
+          "color": "rgb(255, 255, 255)"
+        },
+        {
+          "id": "View",
+          "tag": "BUTTON",
+          "color": "rgb(237, 237, 237)",
+          "hit": [
+            80,
+            32
+          ]
+        },
+        {
+          "id": "View",
+          "tag": "SPAN",
+          "font": "13px",
+          "color": "rgb(237, 237, 237)"
+        },
+        {
+          "id": "Victoria Den",
+          "tag": "BUTTON",
+          "color": "rgb(255, 255, 255)",
+          "hit": [
+            115,
+            32
+          ]
+        },
+        {
+          "id": "Victoria",
+          "tag": "SPAN",
+          "font": "13px",
+          "color": "rgb(255, 255, 255)"
+        },
+        {
+          "id": "Den",
+          "tag": "SMALL",
+          "font": "13px",
+          "color": "rgb(161, 161, 161)"
+        },
+        {
+          "id": "Installed",
+          "tag": "BUTTON",
+          "color": "rgb(255, 255, 255)",
+          "hit": [
+            72,
+            28
+          ]
+        },
+        {
+          "id": "Installed",
+          "tag": "SPAN",
+          "font": "13px",
+          "color": "rgb(255, 255, 255)"
+        },
+        {
+          "id": "Virtual",
+          "tag": "BUTTON",
+          "color": "rgb(161, 161, 161)",
+          "hit": [
+            72,
+            28
+          ]
+        },
+        {
+          "id": "Virtual",
+          "tag": "SPAN",
+          "font": "13px",
+          "color": "rgb(161, 161, 161)"
+        }
+      ],
+      "findings": [],
+      "horizontalOverflow": [],
+      "visibleScrollbars": []
+    },
+    "observations": 1,
+    "writes": []
+  },
+  {
+    "frame": "sf1-2",
+    "outcome": "New same-scan occupied measurement",
+    "capability": "available",
+    "ownerRules": {
+      "viewport": [
+        1440,
+        900
+      ],
+      "reducedMotion": true,
+      "samples": [
+        {
+          "id": "Inovelli switch",
+          "tag": "BUTTON",
+          "color": "rgb(255, 255, 255)",
+          "hit": [
+            24,
+            24
+          ]
+        },
+        {
+          "id": "OAK-D Pro",
+          "tag": "BUTTON",
+          "color": "rgb(255, 255, 255)",
+          "hit": [
+            24,
+            24
+          ]
+        },
+        {
+          "id": "Occupancy: waiting for data",
+          "tag": "BUTTON",
+          "color": "rgb(255, 255, 255)",
+          "hit": [
+            156,
+            52
+          ]
+        },
+        {
+          "id": "Occupancy",
+          "tag": "SPAN",
+          "font": "12px",
+          "color": "rgb(161, 161, 161)"
+        },
+        {
+          "id": "—",
+          "tag": "SPAN",
+          "font": "15px",
+          "color": "rgb(255, 255, 255)"
+        },
+        {
+          "id": "Camera: Offline",
+          "tag": "BUTTON",
+          "color": "rgb(255, 255, 255)",
+          "hit": [
+            156,
+            52
+          ]
+        },
+        {
+          "id": "Camera",
+          "tag": "SPAN",
+          "font": "12px",
+          "color": "rgb(161, 161, 161)"
+        },
+        {
+          "id": "Offline",
+          "tag": "SPAN",
+          "font": "15px",
+          "color": "rgb(255, 255, 255)"
+        },
+        {
+          "id": "Perception: 1 person, 3 seconds ago, out of date",
+          "tag": "BUTTON",
+          "color": "rgb(255, 255, 255)",
+          "hit": [
+            156,
+            52
+          ]
+        },
+        {
+          "id": "Perception",
+          "tag": "SPAN",
+          "font": "12px",
+          "color": "rgb(161, 161, 161)"
+        },
+        {
+          "id": "1 person · 3 s",
+          "tag": "SPAN",
+          "font": "15px",
+          "color": "rgb(255, 255, 255)"
+        },
+        {
+          "id": "Activity: waiting for data",
+          "tag": "BUTTON",
+          "color": "rgb(255, 255, 255)",
+          "hit": [
+            156,
+            52
+          ]
+        },
+        {
+          "id": "Activity",
+          "tag": "SPAN",
+          "font": "12px",
+          "color": "rgb(161, 161, 161)"
+        },
+        {
+          "id": "—",
+          "tag": "SPAN",
+          "font": "15px",
+          "color": "rgb(255, 255, 255)"
+        },
+        {
+          "id": "Light: No change",
+          "tag": "BUTTON",
+          "color": "rgb(255, 255, 255)",
+          "hit": [
+            156,
+            52
+          ]
+        },
+        {
+          "id": "Light",
+          "tag": "SPAN",
+          "font": "12px",
+          "color": "rgb(161, 161, 161)"
+        },
+        {
+          "id": "No change",
+          "tag": "SPAN",
+          "font": "15px",
+          "color": "rgb(255, 255, 255)"
+        },
+        {
+          "id": "View",
+          "tag": "BUTTON",
+          "color": "rgb(237, 237, 237)",
+          "hit": [
+            80,
+            32
+          ]
+        },
+        {
+          "id": "View",
+          "tag": "SPAN",
+          "font": "13px",
+          "color": "rgb(237, 237, 237)"
+        },
+        {
+          "id": "Victoria Den",
+          "tag": "BUTTON",
+          "color": "rgb(255, 255, 255)",
+          "hit": [
+            115,
+            32
+          ]
+        },
+        {
+          "id": "Victoria",
+          "tag": "SPAN",
+          "font": "13px",
+          "color": "rgb(255, 255, 255)"
+        },
+        {
+          "id": "Den",
+          "tag": "SMALL",
+          "font": "13px",
+          "color": "rgb(161, 161, 161)"
+        },
+        {
+          "id": "Installed",
+          "tag": "BUTTON",
+          "color": "rgb(255, 255, 255)",
+          "hit": [
+            72,
+            28
+          ]
+        },
+        {
+          "id": "Installed",
+          "tag": "SPAN",
+          "font": "13px",
+          "color": "rgb(255, 255, 255)"
+        },
+        {
+          "id": "Virtual",
+          "tag": "BUTTON",
+          "color": "rgb(161, 161, 161)",
+          "hit": [
+            72,
+            28
+          ]
+        },
+        {
+          "id": "Virtual",
+          "tag": "SPAN",
+          "font": "13px",
+          "color": "rgb(161, 161, 161)"
+        }
+      ],
+      "findings": [],
+      "horizontalOverflow": [],
+      "visibleScrollbars": []
+    },
+    "observations": 2,
+    "writes": []
+  },
+  {
+    "frame": "sf1-3",
+    "outcome": "1180 px arrival with five stations",
+    "capability": "available",
+    "ownerRules": {
+      "viewport": [
+        1180,
+        820
+      ],
+      "reducedMotion": true,
+      "samples": [
+        {
+          "id": "Inovelli switch",
+          "tag": "BUTTON",
+          "color": "rgb(255, 255, 255)",
+          "hit": [
+            24,
+            24
+          ]
+        },
+        {
+          "id": "OAK-D Pro",
+          "tag": "BUTTON",
+          "color": "rgb(255, 255, 255)",
+          "hit": [
+            24,
+            24
+          ]
+        },
+        {
+          "id": "Occupancy: Occupied",
+          "tag": "BUTTON",
+          "color": "rgb(255, 255, 255)",
+          "hit": [
+            128,
+            52
+          ]
+        },
+        {
+          "id": "Occupancy",
+          "tag": "SPAN",
+          "font": "12px",
+          "color": "rgb(161, 161, 161)"
+        },
+        {
+          "id": "Occupied",
+          "tag": "SPAN",
+          "font": "13px",
+          "color": "rgb(161, 161, 161)"
+        },
+        {
+          "id": "Camera: Live",
+          "tag": "BUTTON",
+          "color": "rgb(255, 255, 255)",
+          "hit": [
+            128,
+            52
+          ]
+        },
+        {
+          "id": "Camera",
+          "tag": "SPAN",
+          "font": "12px",
+          "color": "rgb(161, 161, 161)"
+        },
+        {
+          "id": "Live",
+          "tag": "SPAN",
+          "font": "13px",
+          "color": "rgb(255, 98, 95)"
+        },
+        {
+          "id": "Perception: 1 person",
+          "tag": "BUTTON",
+          "color": "rgb(255, 255, 255)",
+          "hit": [
+            128,
+            52
+          ]
+        },
+        {
+          "id": "Perception",
+          "tag": "SPAN",
+          "font": "12px",
+          "color": "rgb(161, 161, 161)"
+        },
+        {
+          "id": "1 person",
+          "tag": "SPAN",
+          "font": "13px",
+          "color": "rgb(161, 161, 161)"
+        },
+        {
+          "id": "Activity: Asking",
+          "tag": "BUTTON",
+          "color": "rgb(255, 255, 255)",
+          "hit": [
+            128,
+            52
+          ]
+        },
+        {
+          "id": "Activity",
+          "tag": "SPAN",
+          "font": "12px",
+          "color": "rgb(161, 161, 161)"
+        },
+        {
+          "id": "Asking",
+          "tag": "SPAN",
+          "font": "13px",
+          "color": "rgb(161, 161, 161)"
+        },
+        {
+          "id": "Light: No change",
+          "tag": "BUTTON",
+          "color": "rgb(255, 255, 255)",
+          "hit": [
+            128,
+            52
+          ]
+        },
+        {
+          "id": "Light",
+          "tag": "SPAN",
+          "font": "12px",
+          "color": "rgb(161, 161, 161)"
+        },
+        {
+          "id": "No change",
+          "tag": "SPAN",
+          "font": "13px",
+          "color": "rgb(255, 255, 255)"
+        },
+        {
+          "id": "View",
+          "tag": "BUTTON",
+          "color": "rgb(237, 237, 237)",
+          "hit": [
+            80,
+            32
+          ]
+        },
+        {
+          "id": "View",
+          "tag": "SPAN",
+          "font": "13px",
+          "color": "rgb(237, 237, 237)"
+        },
+        {
+          "id": "Victoria Den",
+          "tag": "BUTTON",
+          "color": "rgb(255, 255, 255)",
+          "hit": [
+            115,
+            32
+          ]
+        },
+        {
+          "id": "Victoria",
+          "tag": "SPAN",
+          "font": "13px",
+          "color": "rgb(255, 255, 255)"
+        },
+        {
+          "id": "Den",
+          "tag": "SMALL",
+          "font": "13px",
+          "color": "rgb(161, 161, 161)"
+        },
+        {
+          "id": "Installed",
+          "tag": "BUTTON",
+          "color": "rgb(255, 255, 255)",
+          "hit": [
+            72,
+            28
+          ]
+        },
+        {
+          "id": "Installed",
+          "tag": "SPAN",
+          "font": "13px",
+          "color": "rgb(255, 255, 255)"
+        },
+        {
+          "id": "Virtual",
+          "tag": "BUTTON",
+          "color": "rgb(161, 161, 161)",
+          "hit": [
+            72,
+            28
+          ]
+        },
+        {
+          "id": "Virtual",
+          "tag": "SPAN",
+          "font": "13px",
+          "color": "rgb(161, 161, 161)"
+        }
+      ],
+      "findings": [],
+      "horizontalOverflow": [],
+      "visibleScrollbars": []
+    },
+    "observations": 3,
+    "writes": []
+  },
+  {
+    "frame": "sf1-4",
+    "outcome": "390 px arrival",
+    "capability": "available",
+    "ownerRules": {
+      "viewport": [
+        390,
+        844
+      ],
+      "reducedMotion": true,
+      "samples": [
+        {
+          "id": "Inovelli switch",
+          "tag": "BUTTON",
+          "color": "rgb(255, 255, 255)",
+          "hit": [
+            44,
+            44
+          ]
+        },
+        {
+          "id": "OAK-D Pro",
+          "tag": "BUTTON",
+          "color": "rgb(255, 255, 255)",
+          "hit": [
+            44,
+            44
+          ]
+        },
+        {
+          "id": "Occupancy: waiting for data",
+          "tag": "BUTTON",
+          "color": "rgb(255, 255, 255)",
+          "hit": [
+            92,
+            48
+          ]
+        },
+        {
+          "id": "Occupancy",
+          "tag": "SPAN",
+          "font": "12px",
+          "color": "rgb(161, 161, 161)"
+        },
+        {
+          "id": "—",
+          "tag": "SPAN",
+          "font": "13px",
+          "color": "rgb(161, 161, 161)"
+        },
+        {
+          "id": "Perception: No video",
+          "tag": "BUTTON",
+          "color": "rgb(255, 255, 255)",
+          "hit": [
+            92,
+            48
+          ]
+        },
+        {
+          "id": "Perception",
+          "tag": "SPAN",
+          "font": "12px",
+          "color": "rgb(161, 161, 161)"
+        },
+        {
+          "id": "No video",
+          "tag": "SPAN",
+          "font": "13px",
+          "color": "rgb(255, 98, 95)"
+        },
+        {
+          "id": "Activity: waiting for data",
+          "tag": "BUTTON",
+          "color": "rgb(255, 255, 255)",
+          "hit": [
+            92,
+            48
+          ]
+        },
+        {
+          "id": "Activity",
+          "tag": "SPAN",
+          "font": "12px",
+          "color": "rgb(161, 161, 161)"
+        },
+        {
+          "id": "—",
+          "tag": "SPAN",
+          "font": "13px",
+          "color": "rgb(161, 161, 161)"
+        },
+        {
+          "id": "Light: No change",
+          "tag": "BUTTON",
+          "color": "rgb(255, 255, 255)",
+          "hit": [
+            92,
+            48
+          ]
+        },
+        {
+          "id": "Light",
+          "tag": "SPAN",
+          "font": "12px",
+          "color": "rgb(161, 161, 161)"
+        },
+        {
+          "id": "No change",
+          "tag": "SPAN",
+          "font": "13px",
+          "color": "rgb(255, 255, 255)"
+        },
+        {
+          "id": "View",
+          "tag": "BUTTON",
+          "color": "rgb(237, 237, 237)",
+          "hit": [
+            88,
+            44
+          ]
+        },
+        {
+          "id": "View",
+          "tag": "SPAN",
+          "font": "13px",
+          "color": "rgb(237, 237, 237)"
+        },
+        {
+          "id": "Victoria Den",
+          "tag": "BUTTON",
+          "color": "rgb(255, 255, 255)",
+          "hit": [
+            123,
+            44
+          ]
+        },
+        {
+          "id": "Victoria",
+          "tag": "SPAN",
+          "font": "13px",
+          "color": "rgb(255, 255, 255)"
+        },
+        {
+          "id": "Den",
+          "tag": "SMALL",
+          "font": "13px",
+          "color": "rgb(161, 161, 161)"
+        },
+        {
+          "id": "Installed",
+          "tag": "BUTTON",
+          "color": "rgb(255, 255, 255)",
+          "hit": [
+            72,
+            40
+          ]
+        },
+        {
+          "id": "Installed",
+          "tag": "SPAN",
+          "font": "13px",
+          "color": "rgb(255, 255, 255)"
+        },
+        {
+          "id": "Virtual",
+          "tag": "BUTTON",
+          "color": "rgb(161, 161, 161)",
+          "hit": [
+            72,
+            40
+          ]
+        },
+        {
+          "id": "Virtual",
+          "tag": "SPAN",
+          "font": "13px",
+          "color": "rgb(161, 161, 161)"
+        }
+      ],
+      "findings": [],
+      "horizontalOverflow": [],
+      "visibleScrollbars": []
+    },
+    "observations": 3,
+    "writes": []
+  },
+  {
+    "frame": "sf1-5",
+    "outcome": "Fresh Qwen reading report",
+    "capability": "available",
+    "ownerRules": {
+      "viewport": [
+        1440,
+        900
+      ],
+      "reducedMotion": true,
+      "samples": [
+        {
+          "id": "Inovelli switch",
+          "tag": "BUTTON",
+          "color": "rgb(255, 255, 255)",
+          "hit": [
+            24,
+            24
+          ]
+        },
+        {
+          "id": "OAK-D Pro",
+          "tag": "BUTTON",
+          "color": "rgb(255, 255, 255)",
+          "hit": [
+            24,
+            24
+          ]
+        },
+        {
+          "id": "Occupancy: Occupied",
+          "tag": "BUTTON",
+          "color": "rgb(255, 255, 255)",
+          "hit": [
+            156,
+            52
+          ]
+        },
+        {
+          "id": "Occupancy",
+          "tag": "SPAN",
+          "font": "12px",
+          "color": "rgb(161, 161, 161)"
+        },
+        {
+          "id": "Occupied",
+          "tag": "SPAN",
+          "font": "15px",
+          "color": "rgb(255, 255, 255)"
+        },
+        {
+          "id": "Camera: Live",
+          "tag": "BUTTON",
+          "color": "rgb(255, 255, 255)",
+          "hit": [
+            156,
+            52
+          ]
+        },
+        {
+          "id": "Camera",
+          "tag": "SPAN",
+          "font": "12px",
+          "color": "rgb(161, 161, 161)"
+        },
+        {
+          "id": "Live",
+          "tag": "SPAN",
+          "font": "15px",
+          "color": "rgb(255, 255, 255)"
+        },
+        {
+          "id": "Perception: 1 person",
+          "tag": "BUTTON",
+          "color": "rgb(255, 255, 255)",
+          "hit": [
+            156,
+            52
+          ]
+        },
+        {
+          "id": "Perception",
+          "tag": "SPAN",
+          "font": "12px",
+          "color": "rgb(161, 161, 161)"
+        },
+        {
+          "id": "1 person",
+          "tag": "SPAN",
+          "font": "15px",
+          "color": "rgb(255, 255, 255)"
+        },
+        {
+          "id": "Activity: Reading",
+          "tag": "BUTTON",
+          "color": "rgb(255, 255, 255)",
+          "hit": [
+            156,
+            52
+          ]
+        },
+        {
+          "id": "Activity",
+          "tag": "SPAN",
+          "font": "12px",
+          "color": "rgb(161, 161, 161)"
+        },
+        {
+          "id": "Reading",
+          "tag": "SPAN",
+          "font": "15px",
+          "color": "rgb(255, 255, 255)"
+        },
+        {
+          "id": "Light: No change",
+          "tag": "BUTTON",
+          "color": "rgb(255, 255, 255)",
+          "hit": [
+            156,
+            52
+          ]
+        },
+        {
+          "id": "Light",
+          "tag": "SPAN",
+          "font": "12px",
+          "color": "rgb(161, 161, 161)"
+        },
+        {
+          "id": "No change",
+          "tag": "SPAN",
+          "font": "15px",
+          "color": "rgb(255, 255, 255)"
+        },
+        {
+          "id": "View",
+          "tag": "BUTTON",
+          "color": "rgb(237, 237, 237)",
+          "hit": [
+            80,
+            32
+          ]
+        },
+        {
+          "id": "View",
+          "tag": "SPAN",
+          "font": "13px",
+          "color": "rgb(237, 237, 237)"
+        },
+        {
+          "id": "Victoria Den",
+          "tag": "BUTTON",
+          "color": "rgb(255, 255, 255)",
+          "hit": [
+            115,
+            32
+          ]
+        },
+        {
+          "id": "Victoria",
+          "tag": "SPAN",
+          "font": "13px",
+          "color": "rgb(255, 255, 255)"
+        },
+        {
+          "id": "Den",
+          "tag": "SMALL",
+          "font": "13px",
+          "color": "rgb(161, 161, 161)"
+        },
+        {
+          "id": "Installed",
+          "tag": "BUTTON",
+          "color": "rgb(255, 255, 255)",
+          "hit": [
+            72,
+            28
+          ]
+        },
+        {
+          "id": "Installed",
+          "tag": "SPAN",
+          "font": "13px",
+          "color": "rgb(255, 255, 255)"
+        },
+        {
+          "id": "Virtual",
+          "tag": "BUTTON",
+          "color": "rgb(161, 161, 161)",
+          "hit": [
+            72,
+            28
+          ]
+        },
+        {
+          "id": "Virtual",
+          "tag": "SPAN",
+          "font": "13px",
+          "color": "rgb(161, 161, 161)"
+        }
+      ],
+      "findings": [],
+      "horizontalOverflow": [],
+      "visibleScrollbars": []
+    },
+    "observations": 4,
+    "writes": []
+  },
+  {
+    "frame": "s09-1",
+    "outcome": "Turned off the graph from the five-layer View menu",
+    "capability": "available",
+    "ownerRules": {
+      "viewport": [
+        1440,
+        900
+      ],
+      "reducedMotion": true,
+      "samples": [
+        {
+          "id": "View",
+          "tag": "BUTTON",
+          "color": "rgb(237, 237, 237)",
+          "hit": [
+            80,
+            32
+          ]
+        },
+        {
+          "id": "View",
+          "tag": "SPAN",
+          "font": "13px",
+          "color": "rgb(237, 237, 237)"
+        },
+        {
+          "id": "Victoria Den",
+          "tag": "BUTTON",
+          "color": "rgb(255, 255, 255)",
+          "hit": [
+            115,
+            32
+          ]
+        },
+        {
+          "id": "Victoria",
+          "tag": "SPAN",
+          "font": "13px",
+          "color": "rgb(255, 255, 255)"
+        },
+        {
+          "id": "Den",
+          "tag": "SMALL",
+          "font": "13px",
+          "color": "rgb(161, 161, 161)"
+        },
+        {
+          "id": "Installed",
+          "tag": "BUTTON",
+          "color": "rgb(255, 255, 255)",
+          "hit": [
+            72,
+            28
+          ]
+        },
+        {
+          "id": "Installed",
+          "tag": "SPAN",
+          "font": "13px",
+          "color": "rgb(255, 255, 255)"
+        },
+        {
+          "id": "Virtual",
+          "tag": "BUTTON",
+          "color": "rgb(161, 161, 161)",
+          "hit": [
+            72,
+            28
+          ]
+        },
+        {
+          "id": "Virtual",
+          "tag": "SPAN",
+          "font": "13px",
+          "color": "rgb(161, 161, 161)"
+        },
+        {
+          "id": "Reset view",
+          "tag": "BUTTON",
+          "font": "13px",
+          "color": "rgb(237, 237, 237)",
+          "hit": [
+            244,
+            32
+          ]
+        },
+        {
+          "id": "Turn",
+          "tag": "SPAN",
+          "font": "13px",
+          "color": "rgb(237, 237, 237)"
+        },
+        {
+          "id": "Turn left",
+          "tag": "BUTTON",
+          "color": "rgb(237, 237, 237)",
+          "hit": [
+            32,
+            32
+          ]
+        },
+        {
+          "id": "Turn right",
+          "tag": "BUTTON",
+          "color": "rgb(237, 237, 237)",
+          "hit": [
+            32,
+            32
+          ]
+        },
+        {
+          "id": "Zoom",
+          "tag": "SPAN",
+          "font": "13px",
+          "color": "rgb(237, 237, 237)"
+        },
+        {
+          "id": "Zoom out",
+          "tag": "BUTTON",
+          "color": "rgb(128, 128, 128)",
+          "hit": [
+            32,
+            32
+          ]
+        },
+        {
+          "id": "Zoom in",
+          "tag": "BUTTON",
+          "color": "rgb(237, 237, 237)",
+          "hit": [
+            32,
+            32
+          ]
+        },
+        {
+          "id": "Cloud",
+          "tag": "BUTTON",
+          "color": "rgb(255, 255, 255)",
+          "hit": [
+            79,
+            28
+          ]
+        },
+        {
+          "id": "Cloud",
+          "tag": "SPAN",
+          "font": "13px",
+          "color": "rgb(255, 255, 255)"
+        },
+        {
+          "id": "Photo",
+          "tag": "BUTTON",
+          "color": "rgb(161, 161, 161)",
+          "hit": [
+            79,
+            28
+          ]
+        },
+        {
+          "id": "Photo",
+          "tag": "SPAN",
+          "font": "13px",
+          "color": "rgb(161, 161, 161)"
+        },
+        {
+          "id": "Mesh",
+          "tag": "BUTTON",
+          "color": "rgb(161, 161, 161)",
+          "hit": [
+            79,
+            28
+          ]
+        },
+        {
+          "id": "Mesh",
+          "tag": "SPAN",
+          "font": "13px",
+          "color": "rgb(161, 161, 161)"
+        },
+        {
+          "id": "Inference graph",
+          "tag": "BUTTON",
+          "color": "rgb(237, 237, 237)",
+          "hit": [
+            244,
+            32
+          ]
+        },
+        {
+          "id": "Inference graph",
+          "tag": "SPAN",
+          "font": "13px",
+          "color": "rgb(237, 237, 237)"
+        },
+        {
+          "id": "Lighting",
+          "tag": "BUTTON",
+          "color": "rgb(237, 237, 237)",
+          "hit": [
+            244,
+            32
+          ]
+        },
+        {
+          "id": "Lighting",
+          "tag": "SPAN",
+          "font": "13px",
+          "color": "rgb(237, 237, 237)"
+        },
+        {
+          "id": "Body",
+          "tag": "BUTTON",
+          "color": "rgb(237, 237, 237)",
+          "hit": [
+            244,
+            32
+          ]
+        },
+        {
+          "id": "Body",
+          "tag": "SPAN",
+          "font": "13px",
+          "color": "rgb(237, 237, 237)"
+        },
+        {
+          "id": "Labelled surfaces",
+          "tag": "BUTTON",
+          "color": "rgb(237, 237, 237)",
+          "hit": [
+            244,
+            32
+          ]
+        },
+        {
+          "id": "Labelled surfaces",
+          "tag": "SPAN",
+          "font": "13px",
+          "color": "rgb(237, 237, 237)"
+        },
+        {
+          "id": "Show virtual spotlights in 3D",
+          "tag": "BUTTON",
+          "color": "rgb(237, 237, 237)",
+          "hit": [
+            244,
+            32
+          ]
+        },
+        {
+          "id": "Show virtual spotlights in 3D",
+          "tag": "SPAN",
+          "font": "13px",
+          "color": "rgb(237, 237, 237)"
+        },
+        {
+          "id": "Gestures and keys",
+          "tag": "BUTTON",
+          "font": "13px",
+          "color": "rgb(237, 237, 237)",
+          "hit": [
+            244,
+            32
+          ]
+        }
+      ],
+      "findings": [],
+      "horizontalOverflow": [],
+      "visibleScrollbars": []
+    },
+    "observations": 6,
+    "writes": []
+  },
+  {
+    "frame": "s09-2",
+    "outcome": "Room remains operable with graph hidden",
+    "capability": "available",
+    "ownerRules": {
+      "viewport": [
+        1440,
+        900
+      ],
+      "reducedMotion": true,
+      "samples": [
+        {
+          "id": "Inovelli switch",
+          "tag": "BUTTON",
+          "color": "rgb(255, 255, 255)",
+          "hit": [
+            24,
+            24
+          ]
+        },
+        {
+          "id": "OAK-D Pro",
+          "tag": "BUTTON",
+          "color": "rgb(255, 255, 255)",
+          "hit": [
+            24,
+            24
+          ]
+        },
+        {
+          "id": "View",
+          "tag": "BUTTON",
+          "color": "rgb(237, 237, 237)",
+          "hit": [
+            80,
+            32
+          ]
+        },
+        {
+          "id": "View",
+          "tag": "SPAN",
+          "font": "13px",
+          "color": "rgb(237, 237, 237)"
+        },
+        {
+          "id": "Victoria Den",
+          "tag": "BUTTON",
+          "color": "rgb(255, 255, 255)",
+          "hit": [
+            115,
+            32
+          ]
+        },
+        {
+          "id": "Victoria",
+          "tag": "SPAN",
+          "font": "13px",
+          "color": "rgb(255, 255, 255)"
+        },
+        {
+          "id": "Den",
+          "tag": "SMALL",
+          "font": "13px",
+          "color": "rgb(161, 161, 161)"
+        },
+        {
+          "id": "Installed",
+          "tag": "BUTTON",
+          "color": "rgb(255, 255, 255)",
+          "hit": [
+            72,
+            28
+          ]
+        },
+        {
+          "id": "Installed",
+          "tag": "SPAN",
+          "font": "13px",
+          "color": "rgb(255, 255, 255)"
+        },
+        {
+          "id": "Virtual",
+          "tag": "BUTTON",
+          "color": "rgb(161, 161, 161)",
+          "hit": [
+            72,
+            28
+          ]
+        },
+        {
+          "id": "Virtual",
+          "tag": "SPAN",
+          "font": "13px",
+          "color": "rgb(161, 161, 161)"
+        }
+      ],
+      "findings": [],
+      "horizontalOverflow": [],
+      "visibleScrollbars": []
+    },
+    "observations": 7,
+    "writes": []
+  },
+  {
+    "frame": "s09-decision",
+    "outcome": "Light decision reachable in Controls with graph off",
+    "capability": "available",
+    "ownerRules": {
+      "viewport": [
+        1440,
+        900
+      ],
+      "reducedMotion": true,
+      "samples": [
+        {
+          "id": "Inovelli switch",
+          "tag": "BUTTON",
+          "color": "rgb(255, 255, 255)",
+          "hit": [
+            24,
+            24
+          ]
+        },
+        {
+          "id": "OAK-D Pro",
+          "tag": "BUTTON",
+          "color": "rgb(255, 255, 255)",
+          "hit": [
+            24,
+            24
+          ]
+        },
+        {
+          "id": "View",
+          "tag": "BUTTON",
+          "color": "rgb(237, 237, 237)",
+          "hit": [
+            80,
+            32
+          ]
+        },
+        {
+          "id": "View",
+          "tag": "SPAN",
+          "font": "13px",
+          "color": "rgb(237, 237, 237)"
+        },
+        {
+          "id": "Victoria Den",
+          "tag": "BUTTON",
+          "color": "rgb(255, 255, 255)",
+          "hit": [
+            115,
+            32
+          ]
+        },
+        {
+          "id": "Victoria",
+          "tag": "SPAN",
+          "font": "13px",
+          "color": "rgb(255, 255, 255)"
+        },
+        {
+          "id": "Den",
+          "tag": "SMALL",
+          "font": "13px",
+          "color": "rgb(161, 161, 161)"
+        },
+        {
+          "id": "Installed",
+          "tag": "BUTTON",
+          "color": "rgb(255, 255, 255)",
+          "hit": [
+            72,
+            28
+          ]
+        },
+        {
+          "id": "Installed",
+          "tag": "SPAN",
+          "font": "13px",
+          "color": "rgb(255, 255, 255)"
+        },
+        {
+          "id": "Virtual",
+          "tag": "BUTTON",
+          "color": "rgb(161, 161, 161)",
+          "hit": [
+            72,
+            28
+          ]
+        },
+        {
+          "id": "Virtual",
+          "tag": "SPAN",
+          "font": "13px",
+          "color": "rgb(161, 161, 161)"
+        },
+        {
+          "id": "Controls",
+          "tag": "BUTTON",
+          "color": "rgb(255, 255, 255)",
+          "hit": [
+            71,
+            28
+          ]
+        },
+        {
+          "id": "Controls",
+          "tag": "SPAN",
+          "font": "13px",
+          "color": "rgb(255, 255, 255)"
+        },
+        {
+          "id": "Chat",
+          "tag": "BUTTON",
+          "color": "rgb(161, 161, 161)",
+          "hit": [
+            71,
+            28
+          ]
+        },
+        {
+          "id": "Chat",
+          "tag": "SPAN",
+          "font": "13px",
+          "color": "rgb(161, 161, 161)"
+        },
+        {
+          "id": "Close controls",
+          "tag": "BUTTON",
+          "color": "rgb(237, 237, 237)",
+          "hit": [
+            32,
+            32
+          ]
+        },
+        {
+          "id": "Controls, back",
+          "tag": "BUTTON",
+          "color": "rgb(237, 237, 237)",
+          "hit": [
+            66,
+            18
+          ]
+        },
+        {
+          "id": "Controls",
+          "tag": "SPAN",
+          "font": "13px",
+          "color": "rgb(237, 237, 237)"
+        },
+        {
+          "id": "LightCoordinator",
+          "tag": "P",
+          "font": "12px",
+          "color": "rgb(161, 161, 161)"
+        },
+        {
+          "id": "Light",
+          "tag": "SPAN",
+          "font": "12px",
+          "color": "rgb(161, 161, 161)"
+        },
+        {
+          "id": "Previewed a lighting decision",
+          "tag": "H2",
+          "font": "20px",
+          "color": "rgb(255, 255, 255)"
+        },
+        {
+          "id": "Decided at 02:41 AM",
+          "tag": "P",
+          "font": "13px",
+          "color": "rgb(237, 237, 237)"
+        },
+        {
+          "id": "Why",
+          "tag": "BUTTON",
+          "color": "rgb(237, 237, 237)",
+          "hit": [
+            379,
+            48
+          ]
+        },
+        {
+          "id": "Why",
+          "tag": "SPAN",
+          "font": "13px",
+          "color": "rgb(255, 255, 255)"
+        },
+        {
+          "id": "Lights",
+          "tag": "BUTTON",
+          "color": "rgb(237, 237, 237)",
+          "hit": [
+            379,
+            48
+          ]
+        },
+        {
+          "id": "Lights",
+          "tag": "SPAN",
+          "font": "13px",
+          "color": "rgb(255, 255, 255)"
+        },
+        {
+          "id": "History",
+          "tag": "BUTTON",
+          "color": "rgb(237, 237, 237)",
+          "hit": [
+            379,
+            48
+          ]
+        },
+        {
+          "id": "History",
+          "tag": "SPAN",
+          "font": "13px",
+          "color": "rgb(255, 255, 255)"
+        },
+        {
+          "id": "Technical details",
+          "tag": "BUTTON",
+          "color": "rgb(237, 237, 237)",
+          "hit": [
+            379,
+            48
+          ]
+        },
+        {
+          "id": "Technical details",
+          "tag": "SPAN",
+          "font": "13px",
+          "color": "rgb(255, 255, 255)"
+        }
+      ],
+      "findings": [],
+      "horizontalOverflow": [],
+      "visibleScrollbars": []
+    },
+    "observations": 9,
+    "writes": []
+  }
+]

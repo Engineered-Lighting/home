@@ -4,7 +4,7 @@
   const endpoint = '/api/den-live/v1/homes/den/coordinator';
 
   // Load component styles only after the owner chooses this layout.
-  for (const name of ['controls','button','switch','slider','segmented','choices','text-field','status','den-tray','den-fixtures','den-detail','den-workspace']) {
+  for (const name of ['controls','button','switch','slider','segmented','choices','text-field','status','den-tray','den-fixtures','den-detail','den-workspace','den-scan-fixtures','den-scan-scene','den-scan-graph']) {
     const link = document.createElement('link');
     link.rel = 'stylesheet'; link.href = 'design-system/' + name + '.css';
     document.head.appendChild(link);
@@ -96,6 +96,21 @@
       unread, onFeature, theme, recordingBanner, simulation, videoLabelerAvailable, chatMenuItems}) {
     const [stack, setStack] = useState([]);
     const [mode, setMode] = useState('installed');
+    const [selectedId,setSelectedId] = useState(null);
+    const [echo,setEcho] = useState(null);
+    const [view,setView] = useState({graph:true,lighting:true,body:true,surfaces:true,spotlights:true,aimMode:'spot'});
+    useEffect(() => {
+      const sync=() => {
+        const state=window.HomeDenLabelsView?.layers?.();
+        if (state?.mounted) setView(old=>old.surfaces===state.surfaces?old:{...old,surfaces:state.surfaces});
+      };
+      sync(); window.addEventListener('home-den-labels-layers',sync);
+      return () => window.removeEventListener('home-den-labels-layers',sync);
+    },[]);
+    function changeView(next) {
+      if (next.surfaces!==view.surfaces) window.HomeDenLabelsView?.setLayers?.({surfaces:next.surfaces});
+      setView(next);
+    }
     const [correction, setCorrection] = useState(null);
     const [checking, setChecking] = useState(false);
     const [offlineSince, setOfflineSince] = useState('');
@@ -123,13 +138,13 @@
       setStack(s => s.slice(0,-1));
       requestAnimationFrame(() => { if (prev?.isConnected && prev.getClientRects().length) prev.focus({preventScroll:true}); });
     }
-    function switchMode(next) { setMode(next); setStack([]); priorFocus.current = []; }
+    function switchMode(next) { setMode(next); setStack([]); setSelectedId(null); priorFocus.current = []; }
     function selectTab(next) {
       setStack([]); priorFocus.current = [];
       onTabChange(next);
     }
     const previous = stack.at(-2);
-    const titles = {'room-tools':'Room tools',fixture:'Fixture',activity:'Activity',light:'Light',why:'Why',history:'History',technical:'Technical details',device:'Device',setup:'Setup',camera:'Den camera',aim:'Aim'};
+    const titles = {'room-tools':'Room tools',fixture:'Fixture',activity:'Activity',occupancy:'Occupancy',perception:'Perception',sensors:'Sensors',light:'Light',why:'Why',history:'History',technical:'Technical details',device:'Device',setup:'Setup',camera:'Den camera',aim:'Aim'};
     const pages = [
       ['room-tools','Room tools'],['activity','Activity'],['setup','Setup'],['perceptionLab','Perception Lab'],['metrics','Metrics'],['people','People'],
       ['intel','Intelligence'],...(videoLabelerAvailable ? [['labeler','Video labeler']] : []),['lights','Lights / Travel Mode'],
@@ -143,6 +158,19 @@
     }
     const f = page?.fixtureId ? fixtures.byId(page.fixtureId) : null;
     const data = {room,fixture:f,fixtures,activity,coordinator:coordinator.state,history:coordinator.history,hueMap:hue.map};
+    if (DS.denScanGraph) {
+      data.stations = DS.denScanGraph.values({scene:DS.denScanGraph.readScene?.() || {},brain:room.scanActions?.brain,
+        coordinator:coordinator.state,fixtures,correction,recording:room.scanScene?.recording,cameraOpen:room.scanScene?.cameraOpen,offline:coordinator.offline});
+    }
+    React.useLayoutEffect(() => {
+      DS.DenScanBus.publish({active:true,mode,fixtures,view,selectedId:page?.fixtureId || selectedId,selectFixture:setSelectedId,
+        onNavigate:navigate,echo,setEcho,coordinator:coordinator.state,geometry:room.scanScene,resetView:room.scanActions?.reset,activity,open,page});
+    });
+    React.useLayoutEffect(() => () => DS.DenScanBus.clear(),[]);
+    function station(kind) {
+      if (open && page?.kind === kind) { onOpenChange(false); setStack([]); }
+      else navigate({kind,from:'station'});
+    }
     const offline = fixtures.connection === 'offline' || coordinator.offline;
     useEffect(() => {
       setOfflineSince(offline ? new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}) : '');
@@ -164,22 +192,33 @@
         onHold={held => fixtures.hold(id,held)} onAction={action => action === 'undo' ? fixtures.undo(id) : fixtures.retry(id)}/></div>;
     }
     return <>
+      {DS.DenScanChrome && <DS.DenScanChrome room={room} fixtures={fixtures} mode={mode} coordinator={coordinator.state} activity={activity} correction={correction}
+        open={open} page={page} view={view} offline={offline} onViewChange={changeView} onModeChange={switchMode} onNavigate={navigate} onHideGraphDetail={back}
+        onStationToggle={station} onEcho={setEcho} echo={echo} look={room.scanActions?.look} scanActions={room.scanActions}
+        cameraOpen={!!room.scanScene?.cameraOpen} recording={!!room.scanScene?.recording}/>}
       <div className="den-place" ref={workspaceRef}><DS.DenPlacePicker home="victoria" room="den"
         homes={(room.sites || []).map(site => ({id:site.id,label:site.shortName}))} rooms={[{id:'den',label:'Den'}]}
         pages={pages} onPlace={place => { if (place.home !== 'victoria') room.selectHome?.(place.home); }} onPage={onPage} offline={offline}/>{recordingBanner}</div>
-      <div className="den-mode"><DS.Segmented options={[{value:'installed',label:'Installed'},{value:'virtual',label:'Virtual'}]}
-        value={mode} onValueChange={switchMode} ariaLabel="Fixture view" surface="glass"/></div>
+      <div className="den-mode">{room.scanScene?.cameraOpen ?
+        <DS.Button label="Return to room" layout={fixtures.size} surface="glass" onPress={()=>room.scanScene.returnCamera()}/> :
+        <DS.Segmented options={[{value:'installed',label:'Installed'},{value:'virtual',label:'Virtual'}]}
+          value={mode} onValueChange={switchMode} size={fixtures.size} ariaLabel="Fixture view" surface="glass"/>}</div>
       <DS.DenTray tab={tab === 'camera' ? 'controls' : tab} onTabChange={selectTab} open={open} onOpenChange={onOpenChange}
         page={tab === 'camera' ? {kind:'camera'} : page} backLabel={titles[previous?.kind] || 'Controls'} onBack={tab === 'camera' ? () => onTabChange('controls') : back}
         unread={unread} chatMenuItems={chatMenuItems} portalContainer={document.querySelector('.apt-home-shell')} legacyHostRef={legacyHostRef} cameraHostRef={cameraHostRef} chatHostRef={chatHostRef}
+        openedFrom={page?.from}
         offline={offline} offlineSince={offlineSince} retrying={checking || coordinator.retrying} onLayout={positionRoom} onRetry={reconnect} showTrigger>
-        {tab === 'camera' ? <h2 className="den-room-tools-title">Den camera</h2> : page ? (page.kind === 'room-tools' ? <h2 className="den-room-tools-title">Room tools</h2> : <DS.DenDetail key={[page.kind,page.fixtureId].join('/')}
+        {tab === 'camera' ? <h2 className="den-room-tools-title">Den camera</h2> : page ? (page.kind === 'room-tools' ? <><h2 className="den-room-tools-title">Room tools</h2>
+          {document.querySelector('.home-den-labels-toggle') && <DS.DenLinkRow label="Label objects in the den" onPress={() => {
+            onOpenChange(false); document.querySelector('.home-den-labels-toggle')?.click();
+          }}/>}</> : <DS.DenDetail key={[page.kind,page.fixtureId].join('/')}
           page={page} data={data} fixtures={fixtures} onNavigate={next => navigate(typeof next === 'string' ? {kind:next,fixtureId:page.fixtureId} : {...page,...next})}
           onBack={back} onCorrectActivity={setCorrection} onHueAction={hue.action}
           renderLesson={lesson}
           renderFixture={() => f && <DS.DenFixtureControls fixtures={fixtures} id={f.id} detail/>}
-          renderCamera={() => !room.hasPerception && <p className="ds-den-detail-note">Camera observation unavailable</p>}/>) :
-          <><DS.DenFixtureList fixtures={fixtures} onOpen={id => navigate({kind:'fixture',fixtureId:id})}/>
+          renderCamera={() => <>{!room.hasPerception && <p className="ds-den-detail-note">Camera observation unavailable</p>}
+            {room.scanScene?.cameraAvailable && <DS.Button label="Camera viewpoint" onPress={() => room.scanScene.enterCamera()}/>}</>}/>) :
+          <><DS.DenFixtureList fixtures={fixtures} selectedId={selectedId} onOpen={id => navigate({kind:'fixture',fixtureId:id})}/>
             <DS.DenLinkRow label="Light" meta={coordinator.state?.decision ? 'Latest decision' : 'No decision yet'} onPress={() => navigate('light')}/>
             <DS.DenLinkRow label="Den camera" meta={room.hasPerception ? 'Observation' : 'Unavailable'} onPress={() => navigate('camera')}/></>}
       </DS.DenTray>

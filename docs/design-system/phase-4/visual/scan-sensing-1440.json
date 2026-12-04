@@ -1,0 +1,143 @@
+{
+  "name": "scan-sensing-1440",
+  "reference": "sf5-3",
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "authoredFiles": {
+    "sf5-3.dc.html": "f534327a86dee26c784afa3822f3e18a84753ad32bd64c0b335898346f4bca45",
+    "ScanFirst.dc.html": "9b19bc0375938df312d4e3396cb4a3156944fdc653066221dffa8ff9290d9d94",
+    "UiScanFixture.dc.html": "6d143af143030604e064cc535a6c99528d3b663ae7505be337e1df1be30c9535",
+    "UiScanCamera.dc.html": "34bba5e8a3f9eaef2ad5423c94c90a6f3cc36bc10d09d7c791f51ed83e5edb9c",
+    "UiScanLabel.dc.html": "fa1b37ae352991b60825b3792e22ef85b764718a9af8b51ca9f1c1b51b3a6ada",
+    "UiScanSensing.dc.html": "991ac3aed74c211f73fbb607d30f314163311cb0749611e6566acc1938efece6",
+    "UiScanAim.dc.html": "1795d33b7dc015fddb0fe9fd11e6d99300138cc271c6aa2af68fabc87e0aacb5",
+    "UiGraph.dc.html": "86e7d83a5d3e4fb3b3daab71fe9df158709d2775736a694844f81c9ae5988578",
+    "UiNavigation.dc.html": "58e4898775e6604d905cd038f7fcd5f4c28e7a5bf99ef0eac9f581f6f43f3262",
+    "UiViewMenu.dc.html": "50395197ac19ea90ceebb7d62e4022d9c0849b2f71a0bf9cbc362bc4624791cf",
+    "UiSegmented.dc.html": "58424ddda2db7c278ccb90d668fe6c49e73fe2715519664725fa198cd4eb928b",
+    "UiButton.dc.html": "e21b94e1f2cca65f5cdf32febf94c6d87e6428af774e5a7e4a0278d81cd23028"
+  },
+  "crops": {
+    "board": "viewport",
+    "live": "viewport"
+  },
+  "sha256": {
+    "board": "8bf1ddf65fac3274957924dcae75f7d35a5a2e72e46cdb6b8ca3b21316e0e5b4",
+    "live": "eb6f6499c7743f8747480761d1decd480b1d3be24dee598e20bce0b357dd1c9a"
+  },
+  "measurements": [
+    {
+      "label": "scan-sensing target",
+      "property": "width",
+      "board": 24,
+      "live": 24,
+      "match": true,
+      "boardSelector": "[data-sf-device=\"pro\"]",
+      "liveSelector": "[data-scan-mark=\"pro\"]"
+    },
+    {
+      "label": "scan-sensing target",
+      "property": "height",
+      "board": 24,
+      "live": 24,
+      "match": true,
+      "boardSelector": "[data-sf-device=\"pro\"]",
+      "liveSelector": "[data-scan-mark=\"pro\"]"
+    },
+    {
+      "label": "scan-sensing target",
+      "property": "x",
+      "board": 715.640625,
+      "live": 883.453125,
+      "match": false,
+      "boardSelector": "[data-sf-device=\"pro\"]",
+      "liveSelector": "[data-scan-mark=\"pro\"]"
+    },
+    {
+      "label": "scan-sensing target",
+      "property": "y",
+      "board": 699.78125,
+      "live": 363.015625,
+      "match": false,
+      "boardSelector": "[data-sf-device=\"pro\"]",
+      "liveSelector": "[data-scan-mark=\"pro\"]"
+    },
+    {
+      "label": "scan-sensing target",
+      "property": "border-radius",
+      "board": "0px",
+      "live": "0px",
+      "match": true,
+      "boardSelector": "[data-sf-device=\"pro\"]",
+      "liveSelector": "[data-scan-mark=\"pro\"]"
+    },
+    {
+      "label": "scan-sensing target",
+      "property": "background-color",
+      "board": "rgb(107, 107, 107)",
+      "live": "rgba(0, 0, 0, 0)",
+      "match": false,
+      "boardSelector": "[data-sf-device=\"pro\"]",
+      "liveSelector": "[data-scan-mark=\"pro\"]"
+    },
+    {
+      "label": "scan-sensing target",
+      "property": "visibility",
+      "board": "visible",
+      "live": "visible",
+      "match": true,
+      "boardSelector": "[data-sf-device=\"pro\"]",
+      "liveSelector": "[data-scan-mark=\"pro\"]"
+    }
+  ],
+  "differences": [
+    {
+      "label": "scan-sensing target",
+      "property": "x",
+      "board": 715.640625,
+      "live": 883.453125,
+      "match": false,
+      "boardSelector": "[data-sf-device=\"pro\"]",
+      "liveSelector": "[data-scan-mark=\"pro\"]"
+    },
+    {
+      "label": "scan-sensing target",
+      "property": "y",
+      "board": 699.78125,
+      "live": 363.015625,
+      "match": false,
+      "boardSelector": "[data-sf-device=\"pro\"]",
+      "liveSelector": "[data-scan-mark=\"pro\"]"
+    },
+    {
+      "label": "scan-sensing target",
+      "property": "background-color",
+      "board": "rgb(107, 107, 107)",
+      "live": "rgba(0, 0, 0, 0)",
+      "match": false,
+      "boardSelector": "[data-sf-device=\"pro\"]",
+      "liveSelector": "[data-scan-mark=\"pro\"]"
+    }
+  ],
+  "pixels": {
+    "boardSize": [
+      1440,
+      900
+    ],
+    "liveSize": [
+      1440,
+      900
+    ],
+    "changedPixels": 381248,
+    "comparedPixels": 1296000,
+    "changedBounds": {
+      "left": 28,
+      "top": 6,
+      "right": 1422,
+      "bottom": 854
+    },
+    "samples": []
+  }
+}

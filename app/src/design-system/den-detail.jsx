@@ -229,6 +229,19 @@
       : status('No earlier decisions recorded.')}</>);
     if (kind==='decision') return pane('Earlier decision',<><Heading title={decisionTitle(evidence(page.entry))}/>
       <DenFacts items={[{key:'Time',value:timeOf(page.entry)},...decisionFacts(evidence(page.entry),page.entry)]}/><Observations decision={evidence(page.entry)}/></>);
+    if (kind==='occupancy' || kind==='perception') {
+      const station = data.stations?.[kind];
+      const title = kind === 'occupancy' ? 'Occupancy' : 'Perception';
+      return pane(title,<><Heading role={title} source={station?.source} title={station && station.text!=='—' ? station.text : 'Waiting for '+kind+' data'}/>
+        {links(kind==='occupancy' ? [['Sensors','sensors'],tech] : [['Camera','camera'],tech],open)}</>);
+    }
+    if (kind==='sensors') {
+      const registered = data.room?.scanScene?.registeredSensors?.() || [];
+      return pane('Sensors',<><Heading title="Sensors"/>
+        {registered.length ? <DenFacts items={registered.map(item=>({key:item.name,value:item.status || 'Registered position'}))}/> :
+          status('Sensor positions unavailable for this scan.')}
+        {links([['Technical details','technical',{source:'occupancy'}]],open)}</>);
+    }
     if (kind==='technical') {
       const facts=technicalFacts(decision,state,row,page.source || 'light').filter(f=>scalar(f.value));
       return pane('Technical details',<><Heading title="Technical details"/><DenFacts items={facts} size={size}/>
@@ -242,6 +255,7 @@
         disabled={!correction} onValueChange={value=>correction?.(value)}/></div>{renderLesson?.()}
       {links([['Picture','camera'],tech],open)}</>);
     if (kind==='camera') return pane('Den camera',<><Heading role="Camera" source="OAK-D Pro" title="Den camera" hidden/>
+      {data.room?.scanScene && !data.room.scanScene.cameraAvailable && status('Camera viewpoint unavailable. The picture is available in this panel when a frame is reported.')}
       {renderCamera?.()}{links([tech],open)}</>);
     if (kind==='fixture') return pane(fixtureLabel(row),<>
       {row && DS.DenFixtureControls && fixtures ? <DS.DenFixtureControls fixtures={fixtures} id={row.id} detail/> :
@@ -252,7 +266,8 @@
         <SocketSetup key={fixtureId} row={row} map={data.hueMap} perform={onHueAction} size={size}
           device={kind==='device'} onSetup={()=>open('setup')}/>);
     if (kind==='aim') return pane('Aim',<><Heading title="Aim" line={row?.mode==='virtual'?'Modeled fixture':''}/>
-      {data.renderAim?.(row) || (row?.mode==='virtual' ?
+      {data.room?.scanScene && row?.mode==='virtual' && ['02','03'].includes(row.number) && DS.DenScanModelControls ?
+        <DS.DenScanModelControls row={row} scene={data.room.scanScene} size={size}/> : data.renderAim?.(row) || (row?.mode==='virtual' ?
         <><DenFacts items={[{key:'Pan',value:Number.isFinite(row.state?.pan_deg)?row.state.pan_deg+'°':''},
           {key:'Tilt',value:Number.isFinite(row.state?.tilt_deg)?row.state.tilt_deg+'°':''}]}/>
           {links([['Open fixture tools','room-tools']],(next,extra)=>{ fixtures.activate(row.id); open(next,extra); })}</> :

@@ -1,0 +1,14 @@
+✔ build is incremental, drops failures and stale outputs, and the gateway serves only fresh entries (390.6545ms)
+✔ the regular build and gateway agree on control paths, source maps and freshness (77.0113ms)
+[BABEL] Note: The code generator has deoptimised the styling of /home-apartment.jsx as it exceeds the max of 500KB.
+[BABEL] Note: The code generator has deoptimised the styling of /home-app.jsx as it exceeds the max of 500KB.
+✔ browser loaders run precompiled JSX, fall back per file, and match in-browser Babel exactly (134816.5027ms)
+✔ index.html, the feature loader and the build share one Babel setup (1.4909ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 135289.7534

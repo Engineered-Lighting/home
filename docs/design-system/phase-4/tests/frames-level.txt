@@ -1,0 +1,7 @@
+sf2-1 Projected rear-right label with current readback
+sf2-2 40% to 60% by catching the projected ring. No command before release.
+sf2-3 Independent receipt at the room fixture
+sf2-4 Failed request retains last confirmed readback and exposes Try again
+sf7-1 Controls opened on all four fixtures
+sf7-2 Light detail shares the confirmed receiver change
+den-scan-level evidence: C:\Claude\home-den-stack-4\.tmp\den-scan-level\run-1796422887836\receipt.json

@@ -1,0 +1,12 @@
+✔ graph spans keep five spaced cards, then a joined four station strip (0.8802ms)
+✔ qualified camera, detection, activity ages, absent inputs and confirmed manual light (1.1833ms)
+scan-view-keyboard evidence: C:\Claude\home-den-stack-4\.tmp\scan-view-keyboard\run-1796423360555\receipt.json
+✔ View exposes five actual layers, keyboard help, navigation, and the four phone roles (22787.397ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 23345.6378

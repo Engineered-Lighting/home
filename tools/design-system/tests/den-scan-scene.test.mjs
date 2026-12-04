@@ -1,0 +1,66 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {withDen} from '../tray-proof/app-shell.mjs';
+import {sceneSelectors} from '../tray-proof/scene-replay.mjs';
+
+test('registered sensors and lens use the current room and open the original camera panel',async()=>{
+  await withDen('den-registered-marks',async({page,tray,replay})=>{
+    await tray.getByRole('button',{name:'Close controls'}).click();
+    await page.waitForFunction(()=>window.HomeDenLabelsView?.status().load==='ok',null,{timeout:20000});
+    for(const selector of Object.values(sceneSelectors)) await page.locator(selector).waitFor({state:'visible',timeout:20000});
+    const before=replay.commands.length;
+    await page.locator('.den-mode [data-value="virtual"]').click();
+    const zones=page.getByRole('button',{name:/02 .*modeled/i}).first();
+    await zones.focus();
+    await page.locator('[data-apt-radial-number]').first().waitFor({state:'attached'});
+    const zoneId=await zones.locator('xpath=ancestor::*[@data-scan-id][1]').getAttribute('data-scan-id');
+    const read=id=>page.evaluate(id=>window.__APT_ENGINE.overlay.virtualFixtureInteractionDescriptor(id),id);
+    const level=async()=>{const z=(await read(zoneId)).state.radials.find(z=>z.number===5);return Math.round(100*(z.on?z.brightness:0));};
+    await zones.press('ArrowRight');
+    const original=await level(),key=original>=95?'ArrowDown':'ArrowUp';
+    const changed=original+(key==='ArrowUp'?5:-5);
+    await page.keyboard.down(key);assert.equal(await level(),original);
+    await page.keyboard.press('Escape');await page.keyboard.up(key);assert.equal(await level(),original);
+    await zones.press(key);assert.equal(await level(),changed);
+    await page.getByRole('button',{name:'Undo Front right'}).click();assert.equal(await level(),original);
+    await zones.focus();await zones.press('Control+Shift+z');assert.equal(await level(),changed);
+    const spot=page.getByRole('button',{name:/03 .*modeled/i}).first();
+    await spot.focus();
+    const spotId=await spot.locator('xpath=ancestor::*[@data-scan-id][1]').getAttribute('data-scan-id');
+    const prior=(await read(spotId)).target;
+    await page.keyboard.down('ArrowRight');
+    await page.waitForFunction(()=>window.__APT_ENGINE.apartmentRoot.getObjectByName('aim-proposal-ray')?.visible);
+    assert.deepEqual((await read(spotId)).target,prior);
+    await page.keyboard.up('ArrowRight');
+    const aimed=(await read(spotId)).target;assert.ok(aimed && aimed.normal[2]>.65);
+    await page.getByRole('button',{name:'Undo Rear right'}).click();
+    assert.deepEqual((await read(spotId)).target,prior);
+    await spot.focus();await spot.press('Control+Shift+z');assert.deepEqual((await read(spotId)).target,aimed);
+    await page.keyboard.down('Shift');await page.keyboard.press('ArrowLeft');
+    await page.keyboard.up('Shift');
+    const next=(await read(spotId)).target;
+    assert.ok(Math.abs(Math.hypot(...next.point.map((v,i)=>v-aimed.point[i]))-.25)<.02);
+    await page.getByRole('button',{name:'Controls',exact:true}).click();
+    await tray.getByRole('button',{name:/Rear right, details/i}).click();
+    await tray.getByRole('button',{name:'Aim',exact:true}).click();
+    await tray.getByRole('button',{name:'Undo',exact:true}).click();assert.deepEqual((await read(spotId)).target,aimed);
+    await tray.getByRole('button',{name:'Redo',exact:true}).click();assert.deepEqual((await read(spotId)).target,next);
+    await tray.getByRole('button',{name:'Close controls'}).click();
+    await zones.focus();
+    await page.locator('.den-mode [data-value="installed"]').click();
+    await page.locator('[data-apt-radial-number]').first().waitFor({state:'detached'});
+    const pro=page.locator(sceneSelectors.pro);
+    await pro.focus();await page.keyboard.press('Enter');
+    await pro.locator('small').filter({hasText:'Illustrative pulse'}).waitFor();
+    await page.keyboard.press('Escape');
+    assert.equal(await pro.getAttribute('aria-pressed'),'false');
+    await page.locator(sceneSelectors.lens).focus();await page.keyboard.press('Enter');
+    await page.getByText(/Camera viewpoint unavailable/).waitFor();
+    assert.equal(replay.commands.length,before);
+    const labels=await page.evaluate(()=>({
+      wrong:window.HomeDenLabelsView.registeredLabels({siteId:'victoria',contentRevision:'another-scan'}),
+      verified:window.HomeDenLabelsView.registeredLabels(window.__APT_ENGINE).map(label=>label.id)}));
+    assert.deepEqual(labels.wrong,[]);
+    assert.equal(labels.verified.length,3);
+  },{width:1440,height:900,scene:true});
+});

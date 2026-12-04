@@ -992,6 +992,11 @@ export async function createEngine({ canvas, hostEl, sim = false, siteId = null,
 
     const engine = {
         scene, camera, renderer, rig, modes, overlay, picking, apartmentRoot,
+        async createScanPulse(origin, options) {
+            if (disposed || siteId!=='victoria' || !points) return null;
+            const {createScanPulse}=await sib('apartment-scan-pulse.mjs');
+            return disposed ? null : createScanPulse({siteId,apartmentRoot,residentScanPoints:()=>points},origin,options);
+        },
         pointsMaterial, pointsPromise,
         requestLightingRenderEvidence(context = {}) {
             return lightingRenderEvidence.request({ ...context,
@@ -1061,6 +1066,9 @@ export async function createEngine({ canvas, hostEl, sim = false, siteId = null,
          * it, and hairline floor cracks must not read as "no surface"
          * (picking.cutawayPickFilters). Without the cut-away the pick is
          * exactly the first accepted hit, as before. */
+        scanBounds() {
+            return lastFitLocalBox && { min: lastFitLocalBox.min.slice(), max: lastFitLocalBox.max.slice() };
+        },
         displaySurfaceHit(clientX, clientY) {
             const collision = modes.getCollision?.();
             if (!collision) return null;

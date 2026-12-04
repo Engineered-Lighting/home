@@ -53,6 +53,7 @@
 .ds-den-panel-frame[data-scroll-top=true]::before,.ds-den-panel-frame[data-scroll-bottom=true]::after {opacity:1;}
 .ds-den-back {flex:none;display:flex;align-items:center;height:var(--ds-size-row-list-mouse);padding-inline:var(--ds-den-inset-start) var(--den-end);}
 .ds-den-tray[data-band="phone"] .ds-den-back {height:var(--ds-size-row-list-phone);}
+.ds-den-tray[data-band="phone"] .ds-den-back button {min-height:44px;}
 .ds-den-notice {flex:none;display:flex;align-items:center;gap:var(--ds-space-8);box-sizing:border-box;min-height:41px;
   padding:var(--ds-space-12) var(--den-end) var(--ds-space-12) var(--ds-den-inset-start);border-bottom:1px solid var(--ds-color-line-subtle);
   color:var(--ds-color-role-wrong);font:400 var(--ds-type-styles-meta-size)/var(--ds-type-styles-meta-line-height) var(--ds-type-family-sans);font-variant-numeric:tabular-nums;}

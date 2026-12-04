@@ -23,7 +23,14 @@
 .den-place > .ds-den-place { position:static; }
 .ds-den-tray[data-band=phone] .ds-segment-option { position:relative; }
 .ds-den-tray[data-band=phone] .ds-segment-option::after { content:''; position:absolute; inset:-2px 0; }
+.apt-home-shell[data-den-band=phone] .den-mode {left:max(12px,env(safe-area-inset-left));}
+.apt-home-shell[data-den-band=phone] .den-mode .ds-segment-option::after { content:''; position:absolute; inset:-2px 0; }
 .ds-den-tray[data-band=phone] .ds-status-action { min-width:44px; }
 .ds-den-tray[data-band=phone] .ds-den-fixture-name::before {content:''; position:absolute; left:-4px; right:-4px; top:50%; height:44px; transform:translateY(-50%);}
 .ds-den-tray[data-band=phone] .ds-den-notice { min-height:44px; box-sizing:border-box; }
 .ds-den-tray[data-band=phone] .ds-den-notice button { min-height:44px; min-width:44px; }
+.den-legacy-room-toolbar .apt-ui-room-toolbar {position:static!important;inset:auto!important;transform:none!important;display:flex!important;flex-wrap:wrap;max-width:100%;}
+.apt-home-shell[data-den-design=on] :is(.den-mode,.den-place,.ds-den-controls-corner) {z-index:30;}
+.apt-home-shell[data-den-design=on] .home-den-labels:not(.is-open) .home-den-labels-toggle { display:none; }
+.apt-home-shell[data-den-design=on] [data-den-existing-tools] .home-den-live-chip {position:static!important;inset:auto!important;transform:none!important;max-width:100%;margin:8px 0;}
+.apt-home-shell[data-den-design=on] .apt-home-stage .home-den-live-chip {display:none;}

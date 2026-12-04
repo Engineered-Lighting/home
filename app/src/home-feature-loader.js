@@ -6,11 +6,14 @@
     denWorkspace: {
       label: "Den layout",
       files: [
+        ["design-system/den-scan-bus.js", false],
         ["design-system/delivery.js", false], ["design-system/power-range-model.js", false],
         ...["button", "switch", "slider", "segmented", "choices", "text-field", "status"]
           .map(name => ["design-system/" + name + ".jsx", true]),
         ["design-system/den-fixture-client.js", false], ["design-system/den-fixtures.jsx", true],
-        ["design-system/den-tray.jsx", true], ["design-system/den-detail.jsx", true], ["design-system/den-workspace.jsx", true],
+        ["design-system/den-tray.jsx", true], ["design-system/den-detail.jsx", true],
+        ["design-system/den-scan-fixtures.jsx", true], ["design-system/den-scan-graph.jsx", true],
+        ["design-system/den-scan-scene.jsx", true], ["design-system/den-workspace.jsx", true],
       ],
       ready: () => !!window.HomeDS?.DenWorkspace,
     },

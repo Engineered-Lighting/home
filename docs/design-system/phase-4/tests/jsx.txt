@@ -1,0 +1,7 @@
+  compiled design-system/den-detail.jsx in 127 ms
+  compiled design-system/den-scan-graph.jsx in 88 ms
+  compiled design-system/den-scan-scene.jsx in 83 ms
+[BABEL] Note: The code generator has deoptimised the styling of /home-apartment.jsx as it exceeds the max of 500KB.
+  compiled home-apartment.jsx in 5786 ms
+built app/src/precompiled: 4 compiled, 62 unchanged, 0 failed, 0 removed (6181 ms)
+checked app/src/precompiled: every JSX file is precompiled and fresh

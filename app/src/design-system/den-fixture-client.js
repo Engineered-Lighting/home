@@ -143,6 +143,7 @@
   class FixtureStore {
     constructor({client, room, delivery, timing, clock = global, uuid = requestId, now = Date.now}) {
       Object.assign(this, {client, room, delivery, timing, clock, uuid, now});
+      this.gestureOwner=Symbol();
       this.mode = 'installed'; this.rows = []; this.connection = 'unavailable'; this.state = null;
       this.entries = new Map(); this.histories = new Map(); this.repeats = new Map(); this.lessons = new Map();
       this.listeners = new Set(); this.version = 0; this.readId = 0; this.generation = 0; this.active = false;
@@ -217,7 +218,16 @@
       }
       return this.entries.get(id);
     }
-    hold(id, active) { this.entries.get(id)?.delivery.pause('host', active); }
+    hold(id, active, reason = 'host') { this.entries.get(id)?.delivery.pause(reason, active); }
+    captureGesture(id) {
+      return {owner:this.gestureOwner,id,generation:this.generation,mode:this.mode,
+        fence:Object.fromEntries(fenceKeys.map(key=>[key,this.state?.[key]]))};
+    }
+    gestureCurrent(id,gesture,checkControl=true) {
+      return !!gesture && gesture.owner===this.gestureOwner && gesture.id===id && gesture.generation===this.generation &&
+        gesture.mode===this.mode && this.active && (this.mode==='virtual' ||
+          fenceKeys.every(key=>(!checkControl && key==='control_revision') || this.state?.[key]===gesture.fence[key]));
+    }
     preview(id) {
       if (this.busy) return;
       for (const lesson of this.lessons.values()) lesson.inRow = false;
@@ -257,7 +267,7 @@
           (channel === 'brightness' ? value >= 1 && value <= 100 : channel === 'kelvin' && value >= row.minKelvin && value <= row.maxKelvin));
     }
     async change(id, channel, value, source = 'tray', action = {}) {
-      if (!this.active || this.busy) return false;
+      if (!this.active || this.busy || (action.gesture && !this.gestureCurrent(id,action.gesture))) return false;
       if (this.mode === 'virtual') return this.modelChange(id, channel, value);
       const row = this.byId(id);
       if (!this.canWrite(row, channel, value)) return false;
@@ -339,14 +349,15 @@
       if (ok && key) this.repeats.set(key, Math.max(0, (this.repeats.get(key) || 0) - 1));
       return ok;
     }
-    retry(id) {
+    retry(id, source) {
       const e = this.entries.get(id);
       if (!e || e.delivery.getState().phase !== 'failed') return false;
       if (e.op === 'withdraw' || e.op === 'save') return this.lesson(id, e.op === 'withdraw');
-      return this.change(id, e.channel, e.value, e.source, {op: e.op, packet: e.packet, reverse: e.reverse});
+      return this.change(id, e.channel, e.value, source || e.source, {op: e.op, packet: e.packet, reverse: e.reverse});
     }
-    async group(on, undo = false, retryId = null) {
+    async group(on, undo = false, retryId = null, gesture = this.captureGesture('group')) {
       if (!this.active || this.mode !== 'installed' || this.busy || !this.client?.writable || this.connection !== 'online') return false;
+      if (!this.gestureCurrent('group',gesture)) return false;
       const e = this.entry('group');
       const wanted = undo ? [...this.groupUndo] : this.rows.filter(r => r.on !== on && (!retryId || r.id === retryId))
         .map(r => ({id: r.id, value: on, previous: r.on}));
@@ -367,6 +378,9 @@
         if (bulk) bulkReceipt = (await this.physical('area:all', 'power', on)).receipt;
         for (const item of wanted) {
           if (gen !== this.generation) return false;
+          // A preceding socket may advance the control revision. A new mapping,
+          // visit or receiver always ends the remaining part of the gesture.
+          if(!this.gestureCurrent('group',gesture,false)){e.delivery.reset();return false;}
           const row = this.byId(item.id);
           if (undo && row?.on !== item.expected) continue;
           let receipt = bulkReceipt;

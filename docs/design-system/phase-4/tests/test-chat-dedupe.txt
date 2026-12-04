@@ -1,0 +1,54 @@
+
+> home@0.1.1 test:chat-dedupe
+> node tools/run-chat-dedupe-tests.js
+
+
+chat_dedupe_tests
+  PASS  snapshot stream replaces the previous prefix
+  PASS  true token delta still appends
+  PASS  duplicate snapshot does not append twice
+  PASS  grounded-look cumulative snapshots settle to one sentence
+  PASS  stream overlap keeps one full camera answer
+  PASS  suffix after full camera answer is ignored
+  PASS  near-duplicate partial is replaced by canonical final answer
+  PASS  prefix full suffix fragments collapse across lines
+  PASS  prefix full suffix fragments collapse without newlines
+  PASS  near-duplicate answer fragments collapse into one final answer
+  PASS  travel-mode blocked response keeps one final sentence
+  PASS  travel-mode blocked streaming merge keeps one final sentence
+  PASS  camera answer drops orphan fragment between duplicate finals
+  PASS  camera answer final transcript replaces partial duplicate draft
+  PASS  conversation finished final transcript replaces stale streamed draft
+  PASS  intent-end final answer replaces streamed duplicate draft
+  PASS  persisted duplicated streaming event is normalized and settled
+  PASS  similar final answer matches active partial bubble
+  PASS  adjacent duplicate paragraphs collapse
+  PASS  adjacent duplicate word-runs collapse when long enough
+  PASS  intent-end final answer replaces abstract visual duplicate draft
+  PASS  screenshot apartment status duplicate paragraph collapses
+  PASS  screenshot apartment status final merge stays single
+  PASS  screenshot apartment status duplicated final merge collapses
+  PASS  screenshot full-picture duplicate paragraph collapses
+  PASS  delayed duplicate assistant answer is found within same turn
+  PASS  same assistant answer after a new user turn is preserved
+  PASS  active streaming assistant is found across interleaved system/perception events
+  PASS  active streaming assistant search stops at a newer user turn
+  PASS  short repeated phrases are preserved
+  PASS  recent duplicate user/voice text is detected across kind names
+  PASS  same user text in a distinct keyed turn is preserved
+  PASS  recent duplicate assistant text is detected
+  PASS  perception card repeating recent assistant answer is suppressed
+  PASS  grounded-look image survives duplicate-caption suppression
+  PASS  explicit unavailable-image state survives duplicate-caption suppression
+  PASS  three assistant sources coalesce into one grounded-look bubble
+  PASS  turn identity replaces a different streamed draft with its final
+  PASS  identical answers across separate user turns remain separate
+  PASS  unscoped identical assistant events far apart remain separate
+  PASS  distinct perception card after assistant answer is preserved
+  PASS  recent similar assistant text is detected
+  PASS  distinct assistant text is not treated as duplicate
+  PASS  travel mode suppresses execute_services light action cards
+  PASS  travel mode does not suppress harmless turn_off cards
+  PASS  travel mode does not suppress non-light action cards
+
+46 pass . 0 fail

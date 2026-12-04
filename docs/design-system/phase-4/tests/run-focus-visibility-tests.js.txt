@@ -1,0 +1,17 @@
+
+focus_ring_suppression_test
+  PASS  no inline outline suppression or all:unset resets in app/src
+
+focus_ring_tokens_test
+  PASS  global keyboard focus ring exists (button:focus-visible)
+  PASS  legacy .hg-focusable ring is preserved
+  PASS  engine-neutral slider focus ring exists (Firefox has no thumb glow)
+
+reduced_motion_test
+  PASS  tokens.css has the global prefers-reduced-motion block
+  PASS  3D rig gates camera tweens and hover pivot on reduced motion
+
+focus_shortcut_test
+  PASS  Ctrl+K targets the command input by accessible name, not class
+
+all green

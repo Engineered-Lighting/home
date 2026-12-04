@@ -61,6 +61,7 @@ function staticSources(root) {
 
 function launchOptions(platform = process.platform) {
   const args = ['--disable-background-networking', '--renderer-process-limit=2', '--js-flags=--max-old-space-size=512'];
+  if (process.env.M2_FULL_RASTER === '1') args.push('--disable-partial-raster','--disable-gpu-rasterization');
   if (platform === 'win32') args.unshift(process.env.M2_SWIFTSHADER === '1' ? '--use-angle=swiftshader' : '--use-angle=d3d11');
   else if (platform === 'linux') args.unshift('--use-angle=swiftshader', '--enable-unsafe-swiftshader');
   const installed = fs.existsSync(chromium.executablePath());

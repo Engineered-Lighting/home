@@ -2,7 +2,7 @@
  * pointer ownership and lifecycle testable without React, WebGL or a network. */
 export function createDirectAimGestureController({ element, windowTarget = element?.ownerDocument?.defaultView || globalThis,
     pickFixture, surfaceHit, captureSnapshot, previewTarget, restoreSnapshot, getIdentity,
-    captureElement = element,
+    captureElement = element, scanView = () => null,
     onSelect = () => {}, onPreview = () => {}, onCommit = () => {}, isEnabled = () => true,
     requestFrame = callback => globalThis.requestAnimationFrame(callback),
     cancelFrame = id => globalThis.cancelAnimationFrame(id), thresholdPx = 5 } = {}) {
@@ -23,7 +23,8 @@ export function createDirectAimGestureController({ element, windowTarget = eleme
     function cancel(status = 'canceled') {
         if (!active) return;
         const gesture = active; active = null; unschedule();
-        if (identity() === gesture.identity) restoreSnapshot(gesture.fixture_id, clone(gesture.before));
+        if (gesture.orbit) gesture.view?.endOrbit?.(true);
+        else if (identity() === gesture.identity) restoreSnapshot(gesture.fixture_id, clone(gesture.before));
         release(gesture); report(gesture, status);
     }
     function current() {
@@ -54,7 +55,9 @@ export function createDirectAimGestureController({ element, windowTarget = eleme
         if (disposed || active || !isEnabled() || event.button !== 0 || event.isPrimary === false || event.defaultPrevented
             || event.shiftKey || event.ctrlKey || event.metaKey || event.altKey) return;
         const control = event.target?.closest?.('button,input,select,textarea,a,[data-aim-ignore]');
-        if (control && !control.matches?.('[data-apt-fixture-label],[data-apt-aim-reticle]')) return;
+        const view = scanView();
+        if (control && !control.matches?.('[data-apt-fixture-label],[data-apt-aim-reticle]') &&
+            !(view && control.closest?.('[data-apt-fixture-label]') && control.matches?.('[data-den-scan-device]'))) return;
         const picked = pickFixture(event.clientX, event.clientY, event.target);
         const fixture_id = typeof picked === 'string' ? picked : picked?.fixture_id;
         if (!fixture_id) return;
@@ -62,6 +65,7 @@ export function createDirectAimGestureController({ element, windowTarget = eleme
         if (!before) return;
         consume(event);
         active = { fixture_id, before: clone(before), identity: identity(), pointerId: event.pointerId,
+            view, at: event.timeStamp, touch: event.pointerType === 'touch', orbit: false,
             start: { x: event.clientX, y: event.clientY }, last: { x: event.clientX, y: event.clientY },
             dragging: false, target: null, after: null };
         try { captureElement.setPointerCapture(event.pointerId); }
@@ -71,14 +75,25 @@ export function createDirectAimGestureController({ element, windowTarget = eleme
     function move(event) {
         if (!active || active.pointerId !== event.pointerId) return;
         consume(event); if (!current()) return;
-        active.last = { x: event.clientX, y: event.clientY };
-        if (!active.dragging) active.dragging = Math.hypot(event.clientX - active.start.x, event.clientY - active.start.y) >= thresholdPx;
+        const dx = event.clientX - active.start.x, dy = event.clientY - active.start.y;
+        const elapsed = event.timeStamp - active.at;
+        const threshold = active.view && active.touch ? (elapsed < 420 ? 8 : 10) : thresholdPx;
+        if (!active.dragging && !active.orbit && Math.hypot(dx, dy) >= threshold) {
+            if (active.view && elapsed < (active.touch ? 420 : 150)) {
+                active.orbit = true; active.view.beginOrbit?.();
+            } else active.dragging = true;
+        }
+        if (active.orbit) { active.view.moveOrbit?.(dx, dy); return; }
+        active.last = { x: event.clientX, y: event.clientY - (active.view && active.touch ? 40 : 0) };
         if (active.dragging && frame == null) frame = requestFrame(process);
     }
     function up(event) {
         if (!active || active.pointerId !== event.pointerId) return;
         consume(event); if (!current()) return;
-        active.last = { x: event.clientX, y: event.clientY };
+        if (active.orbit) {
+            const gesture = active; active = null; release(gesture); gesture.view.endOrbit?.(); return;
+        }
+        active.last = { x: event.clientX, y: event.clientY - (active.view && active.touch ? 40 : 0) };
         unschedule(); process();
         if (!active) return;
         const gesture = active; active = null; release(gesture);

@@ -863,6 +863,15 @@ function start(attachLayer) {
             save: { ...S.save }, conflict: !!S.conflict, drawn: S.layer ? S.layer.count() : 0,
             quiet: quiet(), hover: S.hover, tapped: S.reveal, inUse: Object.fromEntries(S.use), layers: { ...layers } }),
         labels: () => clone(S.labels),
+        // Scan marks use saved geometry only. An edited, deleted or unchecked
+        // label cannot move a sensor, target or lens until its save succeeds.
+        registeredLabels(engine) {
+            if (!engine || S.engine!==engine || engine.siteId!=='victoria' || !engine.contentRevision ||
+                S.saved?.content_revision!==engine.contentRevision || S.load!=='ok') return [];
+            return clone(S.saved.labels.filter(label => label.status==='confirmed' &&
+                S.labels.some(current => current.id===label.id && current.status===label.status &&
+                    JSON.stringify(current.box)===JSON.stringify(label.box))));
+        },
         looks: () => S.layer?.looks() ?? {},
         names: () => [...tagEls].filter(([, el]) => el.classList.contains('is-shown') && el.style.display !== 'none')
             .map(([id, el]) => ({ id, text: el.textContent, lit: el.classList.contains('is-lit'), mode: ['focus', 'use', 'all'].find(m => el.classList.contains(`is-${m}`)) })),

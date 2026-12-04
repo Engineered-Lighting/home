@@ -4,19 +4,23 @@ import { installReplay } from './fixture-replay.mjs';
 export async function withDen(name, steps, size = {width:1440, height:900}) {
   await runFullUiShell(name, async shell => {
     const {page, openShell, homes, waitSite} = shell;
-    const replay = await installReplay(page);
+    const replay = await installReplay(page, size.scene ? {stream:'/api/den-live/v1/homes/den/stream'} : {});
+    const observations = size.scene ? await (await import('./people-replay.mjs')).installPeopleReplay(page,shell.victoria.revision,replay.runtime.stream) : null;
+    const scene = size.scene ? await (await import('./scene-replay.mjs')).installSceneReplay(page) : null;
     await page.addInitScript(() => localStorage.setItem('home.den.scanFirst.v1','1'));
-    await page.setViewportSize(size);
+    await page.setViewportSize({width:size.width,height:size.height});
     await page.emulateMedia({reducedMotion:'reduce'});
     page.on('console', m => { if (m.text().startsWith('[den]') || m.type() === 'error' && /ReferenceError|TypeError/.test(m.text())) console.warn(m.text()); });
     page.on('pageerror', e => console.error(e.stack));
     await openShell();
-    await homes().getByRole('button',{name:/Victoria/i}).click();
+    if (!(await page.locator('.apt-home-shell[data-den-design="on"]').isVisible()))
+      await homes().getByRole('button',{name:/Victoria/i}).click({timeout:45000});
     await waitSite('victoria');
     await page.locator('.apt-home-shell[data-den-design="on"]').waitFor({timeout:30000});
     const tray = page.locator('.ds-den-tray[data-open=true]');
+    if (!(await tray.isVisible())) await page.getByRole('button',{name:'Controls',exact:true}).click();
     await tray.getByRole('tab',{name:'Controls'}).click();
     await tray.locator('[data-fixture-id]').first().waitFor();
-    await steps({...shell, tray, replay});
+    await steps({...shell, tray, replay,scene,observations});
   });
 }

@@ -1,7 +1,7 @@
 // Record the visible authored controls, excluding the original room engine and legacy camera contents.
 export async function ownerRules(page) {
   return page.evaluate(() => {
-    const roots = [...document.querySelectorAll('.ds-den-tray[data-open=true],.ds-den-menu,.den-mode,.den-place,.den-scan-layer,.den-graph-rail,.den-view-menu,.den-chat')];
+    const roots = [...document.querySelectorAll('.ds-den-tray[data-open=true],.ds-den-menu,.den-mode,.den-place,.ds-scan-fixture,.ds-scan-rail,.ds-scan-view,.ds-scan-view-popup,.den-scene-mark,.den-chat')];
     const elements = [...new Set(roots.flatMap(el=>[el,...el.querySelectorAll('*')]))];
     const samples=[], findings=[], clips=[];
     function name(el) {return (el.getAttribute('aria-label')||el.textContent||el.className||el.tagName).trim?.().slice(0,64) || el.tagName;}

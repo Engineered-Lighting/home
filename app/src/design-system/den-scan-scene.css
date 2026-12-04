@@ -1,0 +1,21 @@
+.den-scene-marks {position:absolute;inset:0;pointer-events:none;z-index:6;}
+.den-model-history {display:flex;gap:var(--ds-space-12);}
+.den-scene-stem {position:absolute;inset:0;width:100%;height:100%;pointer-events:none;}
+.den-scene-stem path {fill:none;stroke:rgba(255,255,255,.6);stroke-width:1.5;filter:drop-shadow(0 0 1px black);}
+.den-scene-mark {position:absolute;transform:translate(-50%,-50%);display:grid;place-items:center;
+  width:24px;height:24px;min-width:0;min-height:0;padding:0;border:0;border-radius:var(--ds-radius-md);
+  background:transparent;color:var(--ds-color-text-strong);pointer-events:auto;cursor:pointer;touch-action:manipulation;}
+.den-scene-mark[hidden] {display:none;}
+.den-scene-mark:active:not(:disabled) {transform:translate(-50%,-50%);}
+.den-scene-mark svg {overflow:visible;pointer-events:none;}
+.den-scene-mark path {fill:none;stroke:rgba(255,255,255,.6);stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round;}
+.den-scene-mark .den-mark-under {stroke:rgba(0,0,0,.6);stroke-width:3.5;}
+.den-scene-mark:not(:hover,:focus-visible,[aria-pressed=true],[data-related]) path[data-part=outline] {stroke-dasharray:4 3;}
+.den-scene-mark[data-scan-mark=lens] path[data-part=outline] {stroke-dasharray:none;}
+.den-scene-mark:focus-visible {outline:2px solid var(--ds-color-text-default);outline-offset:2px;box-shadow:0 0 0 2px black;}
+.den-scan-mark-name {position:absolute;bottom:calc(100% + var(--ds-space-8));left:50%;transform:translateX(-50%);
+  font:var(--ds-type-styles-heading-weight) var(--ds-type-styles-body-size)/var(--ds-type-styles-body-line-height) var(--ds-type-family-sans);
+  color:var(--ds-color-text-strong);text-shadow:0 1px 2px black,0 0 4px black;white-space:nowrap;pointer-events:none;visibility:hidden;}
+.den-scan-mark-name small {display:block;color:var(--ds-color-role-virtual-step-9-hex);font:var(--ds-type-styles-meta-size)/var(--ds-type-styles-meta-line-height) var(--ds-type-family-sans);}
+.den-scan-mark-name[data-shown],.den-scene-mark:focus-visible .den-scan-mark-name {visibility:visible;}
+@media(pointer:coarse),(max-width:759px) { .den-scene-mark {width:44px;height:44px;} }

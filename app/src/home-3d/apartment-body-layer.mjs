@@ -318,6 +318,11 @@ export function attachApartmentBodyLayer(engine, { now = () => performance.now()
         updateMeasured,
         clear,
         tick,
+        setScanPalette(enabled) {
+            shared.uTint.value.set(...(enabled?[1,1,1]:look.tint));
+            shared.uCore.value.set(...(enabled?[1,1,1]:look.core));
+            objectMat.uniforms.uTint.value.set(...(enabled?[237/255,237/255,237/255]:look.object));
+        },
         /* The floor pool off (the Lighting view: a warm glow on the floor could read as a lamp's). */
         setPool(on) { poolOn = on !== false; },
         /* What the labels need, in the apartment frame: the interpolated joints, the smoothed centroid, ground speed,

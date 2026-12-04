@@ -1,46 +1,34 @@
-# Phase 3 · Den controls
+# Phase 4 · The Den scan
 
-[Pull request #470](https://github.com/Engineered-Lighting/home/pull/470) targets [backend PR #469](https://github.com/Engineered-Lighting/home/pull/469). This branch stacks on the two owner-lighting contracts. It includes the existing phase-one foundations and phase-two controls from PRs [467](https://github.com/Engineered-Lighting/home/pull/467) and [468](https://github.com/Engineered-Lighting/home/pull/468) because neither is in the backend base. The production change applies to the Victoria Den in the unified Home layout.
+The Victoria Den opens on the existing 3D room with Controls closed. Installed fixtures use the same independently verified delivery and preference handling as the tray. Virtual aiming, zone edits, the illustrative sensor pulse, orbit, and view changes operate inside the renderer. The original room tools are available from the Victoria Den menu.
 
-## Try the setting
+## Setting and base
 
-Open `/den-layout.html` on the app’s own origin, enable **Use the scan-first Den layout**, return to Home and select Victoria. The setting applies to this browser profile. To switch back, use **Victoria Den → Den layout**. Profiles that have never selected a layout continue to open the existing Home screen.
+This work stacks on [phase 3, PR #470](https://github.com/Engineered-Lighting/home/pull/470). Open `/den-layout.html` on the app’s own origin, select **Use the scan-first Den layout**, return to Home and choose Victoria. The per-browser key is `home.den.scanFirst.v1`. Existing profiles default to the original interface.
 
-## Gate evidence
+## Decisions and owner questions
 
-| Gate | Evidence |
-|---|---|
-| Component fit and visual review | Three viewport sizes for each of tray, rows, fixture row, detail, device, navigation and notices. The side-by-side plates, pixel maps and computed-property comparisons are in [visual](docs/design-system/phase-3/visual/). |
-| Owner rules | The tray uses the phase-two delivery and color tokens. Fixtures stay at verified readback until delivery. Virtual editing uses a local-only scene bridge. The visual gate records geometry, typography, gutters, disabled semantics and pointer targets. |
-| Default layout | Two baseline states at 1440×900, 1180×820 and 390×844. Every full-window image matched the clean phase-two export at the same authored scan frame. [Exact pixel counts, renderer state and PNG hashes](docs/design-system/phase-3/parity/setting-off-parity.json) |
-| Stories | Full production React shell, original 3D engine, local HTTP and WebSocket fixtures. The three run logs record owner actions and resulting command payload fields. [Controls](docs/design-system/phase-3/stories/controls.json) · [Details](docs/design-system/phase-3/stories/details.json) · [Phone](docs/design-system/phase-3/stories/phone.json) · [key moments](docs/design-system/phase-3/stories/) |
-| Accessible operation | Browser tests exercise tab and arrow keys, Back, Escape, return focus, displacement of action buttons, live status, pointer gestures, phone detents and reduced motion. [Tests and output](docs/design-system/phase-3/tests/) |
-| Existing suites | [Package scripts](docs/design-system/phase-3/tests/suites.txt) and [additional offline suites](docs/design-system/phase-3/tests/offline-contracts.txt) include the separate result for each command. Physical and live-model diagnostics were excluded. |
-| Self-review | Fixed a modeled edit that could release the existing follower over the network, prevented stale reads from confirming writes, preserved separate operator approval and corrected phone target and drawer geometry. Re-ran the production replay and baseline comparison. |
+- **Replacement hardware (story 14).** The tray can identify a replacement and verify its mapping from independent observations. The new device identity remains **Waiting for operator approval** until the existing operator configuration approves it. The waiting state follows *Not verified* in `device-blocks.md`. The receiver retains its device authorization check.
+- **Camera (sf6-2 and sf8-4).** Victoria’s current registration does not certify a calibrated lens pose. The lens opens the existing camera picture panel with **Camera viewpoint unavailable**. The owner can supply a calibrated registration through the existing configuration workflow. A saved label locates a mark but cannot authorize a camera flight.
+- **Inference.** Occupancy requires a reported occupancy observation. Camera status, person count and activity each retain their own source and freshness. Missing or expired input shows an unavailable value. The room uses registered sensor positions from the current scan revision.
+- **Room geometry.** The board shows one illustrated household scan. Production projects fixture and sensor positions against the current scan. The record uses an authored room, mock lights and synthetic observations. Measured position and whole-image differences are included with the board comparisons. No household image is embedded.
+- **Installed fixture channels.** Unavailable installed head channels retain the phase-three explanation. A newly discovered channel requires a backend capability before the owner can control it.
+- **Learning and automations.** The scan shares the manual UI writer from [PR #469](https://github.com/Engineered-Lighting/home/pull/469). Every autonomous rule and the existing operator configuration apply as before. A saved lesson covers brightness and warmth only.
 
-The final browser and unit controls suite passed 73 of 73. All 27 recorded screen states passed the computed type, semantic ink, phone-hit and overflow checks. The board comparisons found 993 of 1,023 measured CSS values equal and passed 29 geometry assertions. Every measured difference has a linked image and explanation. [Board comparison table](docs/design-system/phase-3/visual/README.md) · [Owner-rule results](docs/design-system/phase-3/tests/owner-rules.txt) · [Chat draft and focus check](docs/design-system/phase-3/tests/chat-handoff.txt)
+## Evidence
 
-## Owner stories
+All 81 design-control unit and browser tests passed in the final combined run. All 15 offline package suites and 11 supplementary checks passed, including JSX compilation/freshness and gateway tests. The static chat regression reported 16 passes with its optional live-browser action skipped. Live hardware diagnostics, deployment jobs and live-model tests were outside this run. [Controls](docs/design-system/phase-4/tests/test-design-controls.txt) · [Package suites](docs/design-system/phase-4/tests/suites.txt) · [Supplementary checks](docs/design-system/phase-4/tests/offline-contracts.txt)
 
-| Story | Recorded outcome |
-|---|---|
-| 01 | Four individual readbacks, front-left power off, rear-right brightness up, front-right warmth. |
-| 02 | A confirmed reading adjustment can be remembered. Removing the preference leaves the confirmed bulb level in place. |
-| 03 | A confirmed adjustment to the other reading lamp can supply the taught brightness. |
-| 05 | Rear-left Device shows socket facts and copies the entity ID from the mapper to the clipboard. |
-| 06 | Current Hue channels display. A future installed EL-1 model or mixed installation needs its own advertised hardware capabilities. |
-| 07 | Light → Why exposes evidence, History opens an observed decision, Technical details isolates provenance. A standing replaceable per-decision answer needs a matching feedback contract. |
-| 10 | The camera row is the final Controls entry and opens the existing source. No age or observation is inferred from an unavailable feed. |
-| 12 | An unconfirmed change kept its original level and a fresh retry was confirmed. |
-| 13 | Phone detents, installed warmth, virtual mode, return to installed, outage and reconnect. |
-| 14 | Removed the old assignment, identified the replacement, confirmed a first witness, verified a second flash and reached Waiting for operator approval. |
+The [frame records](docs/design-system/phase-4/frames/) include the actual local command log, observed transport count, screen capture and owner-rule measurements for each state. The [fixture and label plates](docs/design-system/phase-4/fixtures/) and [other component plates](docs/design-system/phase-4/visual/) include the board, mounted component, image difference and computed-property table at 1440, 1180 and 390. The [offline suites](docs/design-system/phase-4/tests/) contain individual command output. The [setting-off comparison](docs/design-system/phase-4/parity/) uses the full viewport with a synchronized renderer frame.
 
-## Decisions, departures and owner questions
+Keyboard tests cover opening a graph card, roving focus, layer and viewpoint controls, operating a fixture and leaving a sensor. Browser tests cover names, status elements, focus restoration and reduced motion. A person using VoiceOver or NVDA should verify scan reading order, the point at which receiver confirmation is spoken, the installed/virtual change and navigation between the rail and sheet.
 
-- Story 14 follows the owner’s December 4 decision. Optical verification can complete before the operator pins the new identity. The tray uses the closest Not verified block for the wait. A gateway without the existing mapping capability shows identification as unavailable.
-- The installed contract supplies power, brightness and warmth. Should a future release add authenticated EL‑1 inventory, head channels and commissioning? These controls cannot be inferred from the socket number or from a virtual model.
-- Should the owner commission a replaceable per-decision feedback answer for Why? The current main branch cannot persist the complete D52 answer. Corrected activity for an eligible brightness or warmth lesson already uses contract 2.
-- Meeting the owner’s no-egress rule for modeled controls required a dedicated *local* scene method. Existing room tools preserve the prior controls for the original layout. The mock replay uses registered geometry and synthetic decisions. Real room pixels, personal history and device identity are outside this gate.
-- The new place menu retains the original feature destinations. Its height depends on availability and can exceed the shorter board example. Live decision and device facts determine body height. See the per-property and full-image differences in the visual directory.
-- Which Windows and phone screen readers should receive final acceptance, and does each announce a single meaningful receipt and return to the expected control? Browser role, focus and live-region checks do not answer the listening question.
-- The [feature map](docs/design-system/phase-3/FEATURE-MAP.md) covers the old controls, coordinator, 3D tools, camera dock, Chat, settings and operator-only affordances.
+The [gate index](docs/design-system/phase-4/gate-index.json) covers all 25 numbered scan frames, the phone overview and three graph-to-controls states for story 09. The full screenshot and action record is available for each. The occupancy replay moved from empty to occupied and then to reading. Both desktop and touch brightness previews crossed the projected ring from 40% to 60% before a single release. The virtual spot landed on registered collision geometry; zone painting changed two independent model channels. The scan batch recorded zero receiver writes during the virtual interactions.
+
+All six setting-off comparisons recorded zero changed pixels and zero extra tray requests. The proof uses the same software WebGL renderer and full rasterization for both applications. During review, the operating system’s partial rasterization produced two and seven antialiasing differences around the original header’s green status dot. The comparison now logs its computed rectangle, state and color and renders the complete frame on each side.
+
+The 21 pairs of board and app screenshots include 414 computed values. Of these, 381 match and 33 differ. The [visual index](docs/design-system/phase-4/visual/README.md) explains those differences. The recorded owner-rule screens passed the automated color, type, pointer-target, scrollbar and horizontal-overflow checks. A measured head-to-graph line requires a fresh, qualified 3D head joint. The synthetic people stream reported XY tracking only. No head position was estimated for the pictures.
+
+Stories 04 and 11 add eight [key moments](docs/design-system/phase-4/frames/carry.json), bringing the screen inventory to 37. In story 04 the model first reported Resting. The owner selected Reading and saved a confirmed brightness, then used Working with confirmed warmth. Each stored preference had exactly one supported dimension and one socket. In story 11 the owner warmed the installed desk bulb, aimed a virtual spot at the authored Floor, and returned to the same four installed readbacks and saved preferences. A named sofa requires a corresponding reachable, verified surface.
+
+Self-review found an input that could span a change in socket identity. Both the scan and tray now bind physical gestures to the receiver, mapping, visit and control revision at acquisition. [Fence tests](docs/design-system/phase-4/tests/fixture-fences.txt) cover changed mappings and sequential groups. The measured-head callback runs only inside the opt-in layout. Browser tests also caught a hidden brightness thumb on drawer reopen and an inherited positional animation under reduced motion. Those regressions are covered in the [fixture tests](docs/design-system/phase-4/tests/scan-fixtures.txt) and [graph tests](docs/design-system/phase-4/tests/den-scan-chrome.test.mjs.txt).

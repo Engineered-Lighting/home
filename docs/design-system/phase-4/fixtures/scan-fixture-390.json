@@ -1,0 +1,77 @@
+{
+  "name": "scan-fixture-390",
+  "reference": "ScanFirst",
+  "probe": {
+    "width": 390,
+    "props": {
+      "scene": "level-03-sent",
+      "device": "phone",
+      "animate": "false"
+    }
+  },
+  "viewport": {
+    "width": 390,
+    "height": 844
+  },
+  "authoredFiles": {
+    "ScanFirst.dc.html": "9b19bc0375938df312d4e3396cb4a3156944fdc653066221dffa8ff9290d9d94",
+    "UiScanCamera.dc.html": "34bba5e8a3f9eaef2ad5423c94c90a6f3cc36bc10d09d7c791f51ed83e5edb9c",
+    "UiGraph.dc.html": "86e7d83a5d3e4fb3b3daab71fe9df158709d2775736a694844f81c9ae5988578",
+    "UiScanSensing.dc.html": "991ac3aed74c211f73fbb607d30f314163311cb0749611e6566acc1938efece6",
+    "UiScanFixture.dc.html": "6d143af143030604e064cc535a6c99528d3b663ae7505be337e1df1be30c9535",
+    "UiScanAim.dc.html": "1795d33b7dc015fddb0fe9fd11e6d99300138cc271c6aa2af68fabc87e0aacb5",
+    "UiScanLabel.dc.html": "fa1b37ae352991b60825b3792e22ef85b764718a9af8b51ca9f1c1b51b3a6ada",
+    "UiNavigation.dc.html": "58e4898775e6604d905cd038f7fcd5f4c28e7a5bf99ef0eac9f581f6f43f3262",
+    "UiViewMenu.dc.html": "50395197ac19ea90ceebb7d62e4022d9c0849b2f71a0bf9cbc362bc4624791cf",
+    "UiButton.dc.html": "e21b94e1f2cca65f5cdf32febf94c6d87e6428af774e5a7e4a0278d81cd23028",
+    "UiSegmented.dc.html": "58424ddda2db7c278ccb90d668fe6c49e73fe2715519664725fa198cd4eb928b"
+  },
+  "crops": {
+    "board": "[data-proof-clip=\"fixture\"]",
+    "live": "[data-proof-clip=\"fixture\"]"
+  },
+  "sha256": {
+    "board": "e578b16e91ef2496947130aa12fe7192d155e041d820e511304a46f54f2fb8fb",
+    "live": "0bfb5555396ee4e7e8fa53824691dddb734a3d15125ab1fc9abc8edcab2cb1a5"
+  },
+  "measurements": [
+    {
+      "label": "installed glyph body",
+      "property": "width",
+      "board": 9,
+      "live": 9,
+      "match": true,
+      "boardSelector": "[data-proof-mark]",
+      "liveSelector": ".ds-scan-fixture[data-scan-id=\"victoria-den-mount-03\"] .ds-scan-glyph"
+    },
+    {
+      "label": "installed glyph body",
+      "property": "height",
+      "board": 13,
+      "live": 13,
+      "match": true,
+      "boardSelector": "[data-proof-mark]",
+      "liveSelector": ".ds-scan-fixture[data-scan-id=\"victoria-den-mount-03\"] .ds-scan-glyph"
+    }
+  ],
+  "differences": [],
+  "pixels": {
+    "boardSize": [
+      101,
+      89
+    ],
+    "liveSize": [
+      100,
+      88
+    ],
+    "changedPixels": 8978,
+    "comparedPixels": 8989,
+    "changedBounds": {
+      "left": 0,
+      "top": 0,
+      "right": 100,
+      "bottom": 88
+    },
+    "samples": []
+  }
+}

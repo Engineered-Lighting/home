@@ -84,7 +84,7 @@
   function HomeApartmentDenPerception({engine,active=true,mobile=false,source:injectedSource,
     loadLayer=defaultLayer,onAimPreviewController,onAimPreviewChange,legacyDeskAimPreview=false,
     capability:suppliedCapability=null,dockState:controlledDock,onDockState,detail:controlledDetail,onDetail,
-    onOpenLab=null,Icon=null}){
+    onOpenLab=null,onScanHead=null,Icon=null}){
     const source=injectedSource||global.HomeApartmentPerceptionSource;
     const [opened,setOpened]=useState(false),[sessions,setSessions]=useState([]),[sessionId,setSessionId]=useState(''),
       [arm,setArm]=useState('B'),[notice,setNotice]=useState(''),[discovering,setDiscovering]=useState(false),
@@ -286,6 +286,15 @@
       if(enabled&&lastViewRef.current)controller.update(lastViewRef.current.virtualTargetPreview,lastViewRef.current.deskPreviewEvidence);
       setAimPreview(controller.readback());
     }
+    useEffect(()=>{
+      if (!onScanHead) return;
+      const M=model(), v=state?.view, timing=M?.frameTiming(v);
+      const measured=active && timing?.qualified && M.frameState(v,state,timing)==='current' &&
+        anchor?.visible && !anchor.diagnostic && [0,1,2,3,4].includes(anchor.jointId) &&
+        layerRef.current?.readback().qualification==='qualified_viewing';
+      onScanHead(measured ? {engine,point:anchor.position_m} : null);
+      return ()=>onScanHead(null);
+    },[active,state,anchor,engine,onScanHead]);
     if(!active||capability.variant!=='exact-frame'||!model())return null;
     const M=model();
     const view=state?.view,room=view?.roomPose,diagnosticRoom=view?.diagnosticRoomPose,approximateRoom=view?.approximateRoomPose,

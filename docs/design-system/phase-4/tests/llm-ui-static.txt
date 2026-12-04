@@ -1,0 +1,18 @@
+PASS canonical chat normalization helper exists - home-app.jsx
+PASS streaming merge helper exists - home-app.jsx
+PASS recent duplicate guard exists - home-app.jsx
+PASS assistant-like replacement guard exists - home-app.jsx
+PASS final answers settle active assistant streaming bubble - home-app.jsx
+PASS persisted events are sanitized before save - home-app.jsx
+PASS orphan streaming bubbles auto-settle when idle - home-app.jsx
+PASS home renderer normalizes duplicated text - home-events.jsx
+PASS artifact perception bypasses text-only duplicate suppression - home-app.jsx
+PASS grounded artifacts use the narrow browser result route - home-app.jsx
+PASS grounded artifact fetch rejects cross-camera latest-result races - home-app.jsx
+PASS slow local tool turns retain their user-turn identity - home-app.jsx
+PASS broken perception image is visible to the user - home-events.jsx
+PASS input remains single command source - home-app.jsx
+PASS stop streaming control is state-backed - home-app.jsx
+PASS live browser regression skipped - set HOME_APP_URL and HOME_LLM_UI_PROMPT to drive the rendered app
+
+16 pass . 0 fail

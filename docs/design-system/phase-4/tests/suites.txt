@@ -1,0 +1,15 @@
+test:design-tokens 0
+test:services 0
+test:security 0
+test:lighting-brain-gateway 0
+test:native-agent-security 0
+test:resilience 0
+test:apartment3d 0
+test:apartment-aiming 0
+test:chat-dedupe 0
+test:natural-look 0
+test:frigate-perception 0
+stack:upgrade:test 0
+llm:test:deterministic 0
+test:home2 0
+test:design-controls 0

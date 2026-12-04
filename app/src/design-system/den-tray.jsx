@@ -295,7 +295,7 @@
                 {retrying?'Reconnecting to Victoria…':"Can’t reach Victoria"}{!retrying && offlineSince ? ' since '+offlineSince : ''}</span>
                 {onRetry && !retrying && <DS.Button kind="red" size="inline" layout={sheet?'phone':'desktop'} label="Try again" onPress={onRetry}/>}</div>}
               {isDetail && <div className="ds-den-back"><DS.Button kind="link" chevron="left" label={backLabel}
-                ariaLabel={backLabel+', back'} buttonRef={back} shortcut="Escape" onPress={onBack}/></div>}
+                ariaLabel={backLabel+', back'} layout={sheet?'phone':'desktop'} buttonRef={back} shortcut="Escape" onPress={onBack}/></div>}
               <div className="ds-den-panel-frame" data-scroll-top={edges[0]} data-scroll-bottom={edges[1]} ref={scroll} onScrollCapture={readEdges}>
                 <Tabs.Panel className="ds-den-panel" value="controls" keepMounted tabIndex={-1}>
                   <div data-den-panel-body><div data-den-existing-camera ref={cameraHostRef} hidden={!camera}/>

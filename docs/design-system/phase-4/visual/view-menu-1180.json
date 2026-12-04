@@ -1,0 +1,439 @@
+{
+  "name": "view-menu-1180",
+  "reference": "sf1-3",
+  "viewport": {
+    "width": 1180,
+    "height": 820
+  },
+  "authoredFiles": {
+    "sf1-3.dc.html": "2e5c6ade08f2619fdada4cf78b5826bce77169d55e0b5faa0d97a73df8e8407d",
+    "ScanFirst.dc.html": "9b19bc0375938df312d4e3396cb4a3156944fdc653066221dffa8ff9290d9d94",
+    "UiScanCamera.dc.html": "34bba5e8a3f9eaef2ad5423c94c90a6f3cc36bc10d09d7c791f51ed83e5edb9c",
+    "UiScanFixture.dc.html": "6d143af143030604e064cc535a6c99528d3b663ae7505be337e1df1be30c9535",
+    "UiGraph.dc.html": "86e7d83a5d3e4fb3b3daab71fe9df158709d2775736a694844f81c9ae5988578",
+    "UiScanSensing.dc.html": "991ac3aed74c211f73fbb607d30f314163311cb0749611e6566acc1938efece6",
+    "UiScanAim.dc.html": "1795d33b7dc015fddb0fe9fd11e6d99300138cc271c6aa2af68fabc87e0aacb5",
+    "UiNavigation.dc.html": "58e4898775e6604d905cd038f7fcd5f4c28e7a5bf99ef0eac9f581f6f43f3262",
+    "UiViewMenu.dc.html": "50395197ac19ea90ceebb7d62e4022d9c0849b2f71a0bf9cbc362bc4624791cf",
+    "UiSegmented.dc.html": "58424ddda2db7c278ccb90d668fe6c49e73fe2715519664725fa198cd4eb928b",
+    "UiButton.dc.html": "e21b94e1f2cca65f5cdf32febf94c6d87e6428af774e5a7e4a0278d81cd23028",
+    "UiChoices.dc.html": "1ea1ddf646ba77328363843d3658835cfd27bf029273f27c3ef95ebf6d82728f"
+  },
+  "crops": {
+    "board": ".vm-pop[role=dialog]",
+    "live": ".ds-scan-view-popup"
+  },
+  "sha256": {
+    "board": "1247b631010006238745b7cb163bbb86a695f00133364c757681284445cbfed2",
+    "live": "46969aaadaf7111e685eef50d16ebe231e9db9529217f03f976d19d3ec39e4ff"
+  },
+  "measurements": [
+    {
+      "label": "View menu",
+      "property": "x",
+      "board": 912,
+      "live": 912,
+      "match": true,
+      "boardSelector": ".vm-pop[role=dialog]",
+      "liveSelector": ".ds-scan-view-popup"
+    },
+    {
+      "label": "View menu",
+      "property": "y",
+      "board": 418,
+      "live": 418,
+      "match": true,
+      "boardSelector": ".vm-pop[role=dialog]",
+      "liveSelector": ".ds-scan-view-popup"
+    },
+    {
+      "label": "View menu",
+      "property": "width",
+      "board": 252,
+      "live": 252,
+      "match": true,
+      "boardSelector": ".vm-pop[role=dialog]",
+      "liveSelector": ".ds-scan-view-popup"
+    },
+    {
+      "label": "View menu",
+      "property": "height",
+      "board": 346,
+      "live": 346,
+      "match": true,
+      "boardSelector": ".vm-pop[role=dialog]",
+      "liveSelector": ".ds-scan-view-popup"
+    },
+    {
+      "label": "View menu",
+      "property": "box-sizing",
+      "board": "border-box",
+      "live": "border-box",
+      "match": true,
+      "boardSelector": ".vm-pop[role=dialog]",
+      "liveSelector": ".ds-scan-view-popup"
+    },
+    {
+      "label": "View menu",
+      "property": "background-color",
+      "board": "rgba(10, 10, 10, 0.82)",
+      "live": "rgba(10, 10, 10, 0.82)",
+      "match": true,
+      "boardSelector": ".vm-pop[role=dialog]",
+      "liveSelector": ".ds-scan-view-popup"
+    },
+    {
+      "label": "View menu",
+      "property": "border-top-width",
+      "board": "1px",
+      "live": "1px",
+      "match": true,
+      "boardSelector": ".vm-pop[role=dialog]",
+      "liveSelector": ".ds-scan-view-popup"
+    },
+    {
+      "label": "View menu",
+      "property": "border-top-color",
+      "board": "rgba(255, 255, 255, 0.1)",
+      "live": "rgba(255, 255, 255, 0.1)",
+      "match": true,
+      "boardSelector": ".vm-pop[role=dialog]",
+      "liveSelector": ".ds-scan-view-popup"
+    },
+    {
+      "label": "View menu",
+      "property": "border-top-left-radius",
+      "board": "12px",
+      "live": "12px",
+      "match": true,
+      "boardSelector": ".vm-pop[role=dialog]",
+      "liveSelector": ".ds-scan-view-popup"
+    },
+    {
+      "label": "View menu",
+      "property": "padding-left",
+      "board": "3px",
+      "live": "3px",
+      "match": true,
+      "boardSelector": ".vm-pop[role=dialog]",
+      "liveSelector": ".ds-scan-view-popup"
+    },
+    {
+      "label": "View menu",
+      "property": "padding-right",
+      "board": "3px",
+      "live": "3px",
+      "match": true,
+      "boardSelector": ".vm-pop[role=dialog]",
+      "liveSelector": ".ds-scan-view-popup"
+    },
+    {
+      "label": "View menu",
+      "property": "backdrop-filter",
+      "board": "blur(12px)",
+      "live": "blur(12px)",
+      "match": true,
+      "boardSelector": ".vm-pop[role=dialog]",
+      "liveSelector": ".ds-scan-view-popup"
+    },
+    {
+      "label": "Reset",
+      "property": "x",
+      "board": 916,
+      "live": 916,
+      "match": true,
+      "boardSelector": ".vm-pop button[aria-keyshortcuts=H]",
+      "liveSelector": ".ds-scan-command[aria-keyshortcuts=H]"
+    },
+    {
+      "label": "Reset",
+      "property": "y",
+      "board": 422,
+      "live": 422,
+      "match": true,
+      "boardSelector": ".vm-pop button[aria-keyshortcuts=H]",
+      "liveSelector": ".ds-scan-command[aria-keyshortcuts=H]"
+    },
+    {
+      "label": "Reset",
+      "property": "width",
+      "board": 244,
+      "live": 244,
+      "match": true,
+      "boardSelector": ".vm-pop button[aria-keyshortcuts=H]",
+      "liveSelector": ".ds-scan-command[aria-keyshortcuts=H]"
+    },
+    {
+      "label": "Reset",
+      "property": "height",
+      "board": 32,
+      "live": 32,
+      "match": true,
+      "boardSelector": ".vm-pop button[aria-keyshortcuts=H]",
+      "liveSelector": ".ds-scan-command[aria-keyshortcuts=H]"
+    },
+    {
+      "label": "Reset",
+      "property": "font-size",
+      "board": "13px",
+      "live": "13px",
+      "match": true,
+      "boardSelector": ".vm-pop button[aria-keyshortcuts=H]",
+      "liveSelector": ".ds-scan-command[aria-keyshortcuts=H]"
+    },
+    {
+      "label": "Reset",
+      "property": "font-weight",
+      "board": "500",
+      "live": "500",
+      "match": true,
+      "boardSelector": ".vm-pop button[aria-keyshortcuts=H]",
+      "liveSelector": ".ds-scan-command[aria-keyshortcuts=H]"
+    },
+    {
+      "label": "Reset",
+      "property": "line-height",
+      "board": "18px",
+      "live": "18px",
+      "match": true,
+      "boardSelector": ".vm-pop button[aria-keyshortcuts=H]",
+      "liveSelector": ".ds-scan-command[aria-keyshortcuts=H]"
+    },
+    {
+      "label": "Reset",
+      "property": "letter-spacing",
+      "board": "-0.065px",
+      "live": "-0.065px",
+      "match": true,
+      "boardSelector": ".vm-pop button[aria-keyshortcuts=H]",
+      "liveSelector": ".ds-scan-command[aria-keyshortcuts=H]"
+    },
+    {
+      "label": "Reset",
+      "property": "color",
+      "board": "rgb(237, 237, 237)",
+      "live": "rgb(237, 237, 237)",
+      "match": true,
+      "boardSelector": ".vm-pop button[aria-keyshortcuts=H]",
+      "liveSelector": ".ds-scan-command[aria-keyshortcuts=H]"
+    },
+    {
+      "label": "Turn left",
+      "property": "x",
+      "board": 1094,
+      "live": 1094,
+      "match": true,
+      "boardSelector": ".vm-pop button[aria-label=\"Turn left\"]",
+      "liveSelector": ".ds-scan-view-popup button[aria-label=\"Turn left\"]"
+    },
+    {
+      "label": "Turn left",
+      "property": "y",
+      "board": 454,
+      "live": 454,
+      "match": true,
+      "boardSelector": ".vm-pop button[aria-label=\"Turn left\"]",
+      "liveSelector": ".ds-scan-view-popup button[aria-label=\"Turn left\"]"
+    },
+    {
+      "label": "Turn left",
+      "property": "width",
+      "board": 32,
+      "live": 32,
+      "match": true,
+      "boardSelector": ".vm-pop button[aria-label=\"Turn left\"]",
+      "liveSelector": ".ds-scan-view-popup button[aria-label=\"Turn left\"]"
+    },
+    {
+      "label": "Turn left",
+      "property": "height",
+      "board": 32,
+      "live": 32,
+      "match": true,
+      "boardSelector": ".vm-pop button[aria-label=\"Turn left\"]",
+      "liveSelector": ".ds-scan-view-popup button[aria-label=\"Turn left\"]"
+    },
+    {
+      "label": "Inference graph",
+      "property": "x",
+      "board": 916,
+      "live": 916,
+      "match": true,
+      "boardSelector": ".vm-pop [role=checkbox]:has-text(\"Inference graph\")",
+      "liveSelector": ".ds-scan-view-popup [role=checkbox][aria-label=\"Inference graph\"]"
+    },
+    {
+      "label": "Inference graph",
+      "property": "y",
+      "board": 559,
+      "live": 559,
+      "match": true,
+      "boardSelector": ".vm-pop [role=checkbox]:has-text(\"Inference graph\")",
+      "liveSelector": ".ds-scan-view-popup [role=checkbox][aria-label=\"Inference graph\"]"
+    },
+    {
+      "label": "Inference graph",
+      "property": "width",
+      "board": 244,
+      "live": 244,
+      "match": true,
+      "boardSelector": ".vm-pop [role=checkbox]:has-text(\"Inference graph\")",
+      "liveSelector": ".ds-scan-view-popup [role=checkbox][aria-label=\"Inference graph\"]"
+    },
+    {
+      "label": "Inference graph",
+      "property": "height",
+      "board": 32,
+      "live": 32,
+      "match": true,
+      "boardSelector": ".vm-pop [role=checkbox]:has-text(\"Inference graph\")",
+      "liveSelector": ".ds-scan-view-popup [role=checkbox][aria-label=\"Inference graph\"]"
+    },
+    {
+      "label": "Inference graph",
+      "property": "font-size",
+      "board": "13px",
+      "live": "13px",
+      "match": true,
+      "boardSelector": ".vm-pop [role=checkbox]:has-text(\"Inference graph\")",
+      "liveSelector": ".ds-scan-view-popup [role=checkbox][aria-label=\"Inference graph\"]"
+    },
+    {
+      "label": "Inference graph",
+      "property": "font-weight",
+      "board": "500",
+      "live": "500",
+      "match": true,
+      "boardSelector": ".vm-pop [role=checkbox]:has-text(\"Inference graph\")",
+      "liveSelector": ".ds-scan-view-popup [role=checkbox][aria-label=\"Inference graph\"]"
+    },
+    {
+      "label": "Inference graph",
+      "property": "line-height",
+      "board": "18px",
+      "live": "18px",
+      "match": true,
+      "boardSelector": ".vm-pop [role=checkbox]:has-text(\"Inference graph\")",
+      "liveSelector": ".ds-scan-view-popup [role=checkbox][aria-label=\"Inference graph\"]"
+    },
+    {
+      "label": "Inference graph",
+      "property": "letter-spacing",
+      "board": "-0.065px",
+      "live": "-0.065px",
+      "match": true,
+      "boardSelector": ".vm-pop [role=checkbox]:has-text(\"Inference graph\")",
+      "liveSelector": ".ds-scan-view-popup [role=checkbox][aria-label=\"Inference graph\"]"
+    },
+    {
+      "label": "Inference graph",
+      "property": "color",
+      "board": "rgb(237, 237, 237)",
+      "live": "rgb(237, 237, 237)",
+      "match": true,
+      "boardSelector": ".vm-pop [role=checkbox]:has-text(\"Inference graph\")",
+      "liveSelector": ".ds-scan-view-popup [role=checkbox][aria-label=\"Inference graph\"]"
+    },
+    {
+      "label": "Gestures",
+      "property": "x",
+      "board": 916,
+      "live": 916,
+      "match": true,
+      "boardSelector": ".vm-pop button[aria-keyshortcuts=\"?\"]",
+      "liveSelector": ".ds-scan-command[aria-keyshortcuts=\"?\"]"
+    },
+    {
+      "label": "Gestures",
+      "property": "y",
+      "board": 728,
+      "live": 728,
+      "match": true,
+      "boardSelector": ".vm-pop button[aria-keyshortcuts=\"?\"]",
+      "liveSelector": ".ds-scan-command[aria-keyshortcuts=\"?\"]"
+    },
+    {
+      "label": "Gestures",
+      "property": "width",
+      "board": 244,
+      "live": 244,
+      "match": true,
+      "boardSelector": ".vm-pop button[aria-keyshortcuts=\"?\"]",
+      "liveSelector": ".ds-scan-command[aria-keyshortcuts=\"?\"]"
+    },
+    {
+      "label": "Gestures",
+      "property": "height",
+      "board": 32,
+      "live": 32,
+      "match": true,
+      "boardSelector": ".vm-pop button[aria-keyshortcuts=\"?\"]",
+      "liveSelector": ".ds-scan-command[aria-keyshortcuts=\"?\"]"
+    },
+    {
+      "label": "Gestures",
+      "property": "font-size",
+      "board": "13px",
+      "live": "13px",
+      "match": true,
+      "boardSelector": ".vm-pop button[aria-keyshortcuts=\"?\"]",
+      "liveSelector": ".ds-scan-command[aria-keyshortcuts=\"?\"]"
+    },
+    {
+      "label": "Gestures",
+      "property": "font-weight",
+      "board": "500",
+      "live": "500",
+      "match": true,
+      "boardSelector": ".vm-pop button[aria-keyshortcuts=\"?\"]",
+      "liveSelector": ".ds-scan-command[aria-keyshortcuts=\"?\"]"
+    },
+    {
+      "label": "Gestures",
+      "property": "line-height",
+      "board": "18px",
+      "live": "18px",
+      "match": true,
+      "boardSelector": ".vm-pop button[aria-keyshortcuts=\"?\"]",
+      "liveSelector": ".ds-scan-command[aria-keyshortcuts=\"?\"]"
+    },
+    {
+      "label": "Gestures",
+      "property": "letter-spacing",
+      "board": "-0.065px",
+      "live": "-0.065px",
+      "match": true,
+      "boardSelector": ".vm-pop button[aria-keyshortcuts=\"?\"]",
+      "liveSelector": ".ds-scan-command[aria-keyshortcuts=\"?\"]"
+    },
+    {
+      "label": "Gestures",
+      "property": "color",
+      "board": "rgb(237, 237, 237)",
+      "live": "rgb(237, 237, 237)",
+      "match": true,
+      "boardSelector": ".vm-pop button[aria-keyshortcuts=\"?\"]",
+      "liveSelector": ".ds-scan-command[aria-keyshortcuts=\"?\"]"
+    }
+  ],
+  "differences": [],
+  "pixels": {
+    "boardSize": [
+      252,
+      346
+    ],
+    "liveSize": [
+      252,
+      346
+    ],
+    "changedPixels": 3733,
+    "comparedPixels": 87192,
+    "changedBounds": {
+      "left": 0,
+      "top": 0,
+      "right": 251,
+      "bottom": 345
+    },
+    "samples": []
+  }
+}

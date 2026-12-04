@@ -1,0 +1,142 @@
+{
+  "name": "scan-aim-1440",
+  "reference": "sf3-1",
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "authoredFiles": {
+    "sf3-1.dc.html": "d198c7bee76d8f42e4d5101ccef9bc83489ed45b157c565e97a7ed979502f662",
+    "ScanFirst.dc.html": "9b19bc0375938df312d4e3396cb4a3156944fdc653066221dffa8ff9290d9d94",
+    "UiScanCamera.dc.html": "34bba5e8a3f9eaef2ad5423c94c90a6f3cc36bc10d09d7c791f51ed83e5edb9c",
+    "UiScanFixture.dc.html": "6d143af143030604e064cc535a6c99528d3b663ae7505be337e1df1be30c9535",
+    "UiGraph.dc.html": "86e7d83a5d3e4fb3b3daab71fe9df158709d2775736a694844f81c9ae5988578",
+    "UiScanSensing.dc.html": "991ac3aed74c211f73fbb607d30f314163311cb0749611e6566acc1938efece6",
+    "UiScanAim.dc.html": "1795d33b7dc015fddb0fe9fd11e6d99300138cc271c6aa2af68fabc87e0aacb5",
+    "UiNavigation.dc.html": "58e4898775e6604d905cd038f7fcd5f4c28e7a5bf99ef0eac9f581f6f43f3262",
+    "UiViewMenu.dc.html": "50395197ac19ea90ceebb7d62e4022d9c0849b2f71a0bf9cbc362bc4624791cf",
+    "UiButton.dc.html": "e21b94e1f2cca65f5cdf32febf94c6d87e6428af774e5a7e4a0278d81cd23028",
+    "UiSegmented.dc.html": "58424ddda2db7c278ccb90d668fe6c49e73fe2715519664725fa198cd4eb928b"
+  },
+  "crops": {
+    "board": "viewport",
+    "live": "viewport"
+  },
+  "sha256": {
+    "board": "ad68831306dc5393280010eb2c2c48eea19d8f26879cca34b2394194fbfb7c95",
+    "live": "30c5fd3b9499f4d47e67ee93f279723af1a3df7624432342cecac45bcba02add"
+  },
+  "measurements": [
+    {
+      "label": "scan-aim target",
+      "property": "width",
+      "board": 24,
+      "live": 24,
+      "match": true,
+      "boardSelector": "[data-sf-device=\"03\"]",
+      "liveSelector": "[data-scan-id=\"victoria-den-mount-03-virtual-fixture\"] [data-den-scan-device]"
+    },
+    {
+      "label": "scan-aim target",
+      "property": "height",
+      "board": 24,
+      "live": 24,
+      "match": true,
+      "boardSelector": "[data-sf-device=\"03\"]",
+      "liveSelector": "[data-scan-id=\"victoria-den-mount-03-virtual-fixture\"] [data-den-scan-device]"
+    },
+    {
+      "label": "scan-aim target",
+      "property": "x",
+      "board": 662.0625,
+      "live": 708,
+      "match": false,
+      "boardSelector": "[data-sf-device=\"03\"]",
+      "liveSelector": "[data-scan-id=\"victoria-den-mount-03-virtual-fixture\"] [data-den-scan-device]"
+    },
+    {
+      "label": "scan-aim target",
+      "property": "y",
+      "board": 512.90625,
+      "live": 257,
+      "match": false,
+      "boardSelector": "[data-sf-device=\"03\"]",
+      "liveSelector": "[data-scan-id=\"victoria-den-mount-03-virtual-fixture\"] [data-den-scan-device]"
+    },
+    {
+      "label": "scan-aim target",
+      "property": "border-radius",
+      "board": "0px",
+      "live": "0px",
+      "match": true,
+      "boardSelector": "[data-sf-device=\"03\"]",
+      "liveSelector": "[data-scan-id=\"victoria-den-mount-03-virtual-fixture\"] [data-den-scan-device]"
+    },
+    {
+      "label": "scan-aim target",
+      "property": "background-color",
+      "board": "rgb(107, 107, 107)",
+      "live": "rgba(0, 0, 0, 0)",
+      "match": false,
+      "boardSelector": "[data-sf-device=\"03\"]",
+      "liveSelector": "[data-scan-id=\"victoria-den-mount-03-virtual-fixture\"] [data-den-scan-device]"
+    },
+    {
+      "label": "scan-aim target",
+      "property": "visibility",
+      "board": "visible",
+      "live": "visible",
+      "match": true,
+      "boardSelector": "[data-sf-device=\"03\"]",
+      "liveSelector": "[data-scan-id=\"victoria-den-mount-03-virtual-fixture\"] [data-den-scan-device]"
+    }
+  ],
+  "differences": [
+    {
+      "label": "scan-aim target",
+      "property": "x",
+      "board": 662.0625,
+      "live": 708,
+      "match": false,
+      "boardSelector": "[data-sf-device=\"03\"]",
+      "liveSelector": "[data-scan-id=\"victoria-den-mount-03-virtual-fixture\"] [data-den-scan-device]"
+    },
+    {
+      "label": "scan-aim target",
+      "property": "y",
+      "board": 512.90625,
+      "live": 257,
+      "match": false,
+      "boardSelector": "[data-sf-device=\"03\"]",
+      "liveSelector": "[data-scan-id=\"victoria-den-mount-03-virtual-fixture\"] [data-den-scan-device]"
+    },
+    {
+      "label": "scan-aim target",
+      "property": "background-color",
+      "board": "rgb(107, 107, 107)",
+      "live": "rgba(0, 0, 0, 0)",
+      "match": false,
+      "boardSelector": "[data-sf-device=\"03\"]",
+      "liveSelector": "[data-scan-id=\"victoria-den-mount-03-virtual-fixture\"] [data-den-scan-device]"
+    }
+  ],
+  "pixels": {
+    "boardSize": [
+      1440,
+      900
+    ],
+    "liveSize": [
+      1440,
+      900
+    ],
+    "changedPixels": 389214,
+    "comparedPixels": 1296000,
+    "changedBounds": {
+      "left": 28,
+      "top": 6,
+      "right": 1140,
+      "bottom": 853
+    },
+    "samples": []
+  }
+}

@@ -2,7 +2,7 @@
 
 The scan-first Victoria Den uses the existing Home conversation, slash-command and voice handlers. Chat adds a scrollable transcript, a pinned composer, and a header menu for Commands, copying and clearing. Empty conversations leave the composer visible. The six everyday commands lead into the app’s actual command catalogue. Rich action and approval messages retain their original controls and confirmation handlers.
 
-The setting, `home.den.scanFirst.v1`, defaults off. Open `/den-layout.html` on the app’s own origin and select **Use the scan-first Den layout**. The existing Victoria workspace and the default layouts for other homes remain available. The phase stacks on [scan PR #471](https://github.com/Engineered-Lighting/home/pull/471).
+The setting, `home.den.scanFirst.v1`, defaults off. Open `/den-layout.html` on the app’s own origin and select **Use the scan-first Den layout**. The existing Victoria workspace and the default layouts for other homes remain available. [Chat PR #472](https://github.com/Engineered-Lighting/home/pull/472) stacks on [scan PR #471](https://github.com/Engineered-Lighting/home/pull/471).
 
 ## Behavior and boundaries
 

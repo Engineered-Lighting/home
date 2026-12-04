@@ -1,0 +1,105 @@
+@font-face { font-family: Geist; font-style: normal; font-weight: 100 900; src: url('/geist.woff2') format('woff2') }
+@font-face { font-family: 'Geist Mono'; font-style: normal; font-weight: 100 900; src: url('/geist-mono.woff2') format('woff2') }
+
+* { box-sizing: border-box }
+:root { color-scheme: dark }
+body {
+  margin: 0;
+  font-family: var(--ds-type-family-sans);
+  font-size: var(--ds-type-styles-body-size);
+  line-height: var(--ds-type-styles-body-line-height);
+  letter-spacing: var(--ds-type-styles-body-tracking);
+  color: var(--ds-color-text-default);
+  background: var(--ds-color-surface-page);
+  -webkit-font-smoothing: antialiased;
+}
+main { max-width: 1440px; margin: auto; padding: var(--ds-space-48) var(--ds-space-64) }
+h1, h2, h3, p { margin: 0 }
+h1, h2, h3, strong { color: var(--ds-color-text-strong) }
+h1 { font-size: var(--ds-type-styles-title-size); line-height: var(--ds-type-styles-title-line-height); letter-spacing: var(--ds-type-styles-title-tracking); font-weight: var(--ds-type-weights-semibold) }
+h2 { font-size: var(--ds-type-styles-heading-size); line-height: var(--ds-type-styles-heading-line-height); letter-spacing: var(--ds-type-styles-heading-tracking); font-weight: var(--ds-type-weights-semibold) }
+h3, p, small, .meta, nav, button { font-size: var(--ds-type-styles-meta-size); line-height: var(--ds-type-styles-meta-line-height); letter-spacing: 0 }
+h3 { margin: var(--ds-space-24) 0 var(--ds-space-12); font-weight: var(--ds-type-weights-medium); color: var(--ds-color-text-muted) }
+p, small, .meta { color: var(--ds-color-text-muted) }
+small, .meta { font-variant-numeric: tabular-nums }
+header p, section > p { margin-top: var(--ds-space-4) }
+nav { display: flex; flex-wrap: wrap; gap: var(--ds-space-16); margin-top: var(--ds-space-24) }
+a { color: var(--ds-color-text-default); text-underline-offset: 3px }
+a:focus-visible, button:focus-visible { outline: var(--ds-color-focus-width) solid var(--ds-color-focus-ring); outline-offset: var(--ds-color-focus-offset) }
+section { margin-top: var(--ds-space-32); padding-top: var(--ds-space-32); border-top: 1px solid var(--ds-color-ladder-step-2-over-panel) }
+strong { font-weight: var(--ds-type-weights-medium) }
+.text-roles, .surface-grid, .alpha-grid, #radius-rows, #curves { display: grid; gap: var(--ds-space-16) }
+.text-roles, .surface-grid { grid-template-columns: repeat(4, minmax(0,1fr)) }
+.alpha-grid { grid-template-columns: repeat(8,minmax(0,1fr)); gap: var(--ds-space-8) }
+.text-roles > div, .surface-grid > div, #radius-rows > div, #curves > div { display: grid; align-content: start; gap: var(--ds-space-4) }
+.text-roles .sample { padding: var(--ds-space-12); border: 1px solid var(--ds-color-ladder-step-2-over-panel); border-radius: var(--ds-radius-control); background: var(--ds-color-surface-panel) }
+.surface, .alpha { height: var(--ds-space-40); border: 1px solid var(--ds-color-ladder-step-2-over-panel); border-radius: var(--ds-radius-control) }
+.surface.glass { background: linear-gradient(100deg, var(--ds-color-surface-page) 40%, var(--ds-color-text-strong)); overflow: hidden }
+.surface.glass > i { display: block; height: 100%; background: var(--ds-color-surface-glass-background); backdrop-filter: var(--ds-color-surface-glass-backdrop-filter) }
+.alpha-grid small { display: block; margin-top: var(--ds-space-4) }
+#roles { background: var(--ds-color-surface-panel); padding-inline: var(--ds-space-16); border: 1px solid var(--ds-color-ladder-step-2-over-panel); border-radius: var(--ds-radius-container) }
+.role-row { display:grid; grid-template-columns: minmax(145px,1fr) minmax(0,4fr); gap: var(--ds-space-24); padding-block: var(--ds-space-16) }
+.role-row + .role-row, .type-row + .type-row, .motion-row + .motion-row { border-top: 1px solid var(--ds-color-ladder-step-2-over-panel) }
+.role-description { display: grid; align-content: start; gap: var(--ds-space-4) }
+.steps { display: grid; grid-template-columns: repeat(12, minmax(0,1fr)); gap: var(--ds-space-8) }
+.chip { display: grid; align-content: start; gap: var(--ds-space-4) }
+.chip i { display: block; height: var(--ds-space-32); border-radius: var(--ds-radius-mark) }
+.chip .empty { background: none; border: 1px dashed var(--ds-color-ladder-step-7-over-panel) }
+#type-rows, #space-rows, #radius-rows, #springs { margin-top: var(--ds-space-16) }
+.type-row { display: grid; grid-template-columns: minmax(105px,1fr) minmax(185px,3fr) minmax(160px,2fr); align-items: baseline; gap: var(--ds-space-16); padding-block: var(--ds-space-12) }
+#space-rows { display: grid; gap: var(--ds-space-8) }
+.space-row { display: grid; grid-template-columns: 68px auto; align-items: center; gap: var(--ds-space-12) }
+.space-row i { height: var(--ds-space-12); background: var(--ds-color-text-muted) }
+#radius-rows { grid-template-columns: repeat(5, minmax(0,1fr)) }
+.radius-box { height: var(--ds-space-48); max-width: 130px; background: var(--ds-color-surface-raised); border: 1px solid var(--ds-color-ladder-step-6-over-panel) }
+.motion-row { display: grid; grid-template-columns: minmax(150px, 1fr) minmax(100px, 2fr) 8ch auto; align-items: center; gap: var(--ds-space-16); padding: var(--ds-space-12) 0 }
+.track { position: relative; height: var(--ds-space-24); border-bottom: 1px solid var(--ds-color-ladder-step-4-over-panel) }
+.marker { display: block; position: absolute; left: 0; bottom: var(--ds-space-4); width: var(--ds-space-12); height: var(--ds-space-12); border-radius: var(--ds-radius-full); background: var(--ds-color-text-default) }
+.motion-row[data-kind=fade] .marker, .motion-row[data-kind=delay] .marker, .motion-row[data-kind=hold] .marker { width: 100%; height: var(--ds-space-12); border-radius: var(--ds-radius-mark); background: var(--ds-color-text-muted) }
+button { font-family: inherit; color: var(--ds-color-text-default); border: 1px solid var(--ds-color-ladder-step-6-over-panel); border-radius: var(--ds-radius-control); min-height: var(--ds-space-32); padding: 0 var(--ds-space-12); background: var(--ds-color-surface-panel); cursor: pointer }
+button:hover { background: var(--ds-color-surface-raised) }
+#curves { grid-template-columns: repeat(3,minmax(0,1fr)) }
+#curves svg { display: block; width: 100%; max-width: 290px; height: 88px; overflow: visible; color: var(--ds-color-text-default); border-bottom: 1px solid var(--ds-color-ladder-step-4-over-panel) }
+@media (max-width: 759px) {
+  main { padding: var(--ds-space-24) var(--ds-space-16) }
+  nav { gap: var(--ds-space-12) }
+  nav a { display: inline-flex; align-items: center; min-height: 44px }
+  .text-roles, .surface-grid { grid-template-columns: repeat(2, minmax(0,1fr)) }
+  .alpha-grid { grid-template-columns: repeat(4,minmax(0,1fr)) }
+  .role-row { grid-template-columns: 1fr; gap: var(--ds-space-12) }
+  .steps { gap: var(--ds-space-4) }
+  .type-row { grid-template-columns: 88px minmax(0,1fr); gap: var(--ds-space-4) var(--ds-space-12) }
+  .type-row small { grid-column: 2 }
+  #radius-rows { grid-template-columns: repeat(3,minmax(0,1fr)) }
+  #curves { grid-template-columns: 1fr }
+  .motion-row { grid-template-columns: minmax(90px,1fr) minmax(34px,1fr) 7ch auto; gap: var(--ds-space-8) }
+  button { min-width: 44px; min-height: 44px }
+}
+.recipes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--ds-space-16) var(--ds-space-32) }
+.recipes article { display: grid; justify-items: start; align-content: start; gap: var(--ds-space-8); padding: var(--ds-space-12) 0; border-top: 1px solid var(--ds-color-line-subtle) }
+.recipes h4 { margin: 0; font-size: inherit; font-weight: var(--ds-type-weights-medium) }
+.recipe-line { display: flex; align-items: center; gap: var(--ds-space-16) }
+#press-sample { transition: background-color var(--ds-motion-fade-quick-duration) var(--ds-motion-fade-quick-easing), transform var(--ds-motion-spring-control-duration) var(--ds-motion-spring-control-easing) }
+#press-sample:active { background-color: var(--ds-state-neutral-pressed-fill); transform: var(--ds-state-neutral-pressed-transform); transition-duration: var(--ds-motion-press-duration), var(--ds-motion-spring-control-duration) }
+.push-stage { display: grid; align-items: center; width: 15ch; min-height: var(--ds-space-32); overflow: hidden }
+.push-stage span { grid-area: 1 / 1; transition: opacity var(--ds-motion-fade-base-duration) var(--ds-motion-fade-base-easing) }
+.push-detail { opacity: 0; transform: translateX(var(--ds-motion-push-offset)) }
+.push-stage .push-detail { transition: transform var(--ds-motion-spring-surface-duration) var(--ds-motion-spring-surface-easing), opacity var(--ds-motion-fade-quick-duration) var(--ds-motion-fade-quick-easing) }
+.push-stage.open .push-detail { opacity: 1; transform: translateX(0); transition-duration: var(--ds-motion-spring-surface-duration), var(--ds-motion-fade-base-duration) }
+.push-stage.open .push-list { opacity: 0; transition-duration: var(--ds-motion-fade-quick-duration) }
+#number-sample { display: inline-flex; align-items: baseline; min-width: 5ch; font-variant-numeric: tabular-nums }
+.digits { position: relative; display: inline-block; height: var(--ds-type-styles-body-line-height); width: 1ch; overflow: hidden }
+.digits span { position: absolute; right: 0; top: 0 }
+.busy-glyph { width: var(--ds-space-12); height: var(--ds-space-12); border-radius: var(--ds-radius-full); border: 1.5px solid var(--ds-color-text-default); border-inline-end-color: transparent }
+.busy-glyph.playing { animation: reduced-busy var(--ds-motion-reduced-busy-duration) ease-in-out infinite alternate }
+@keyframes reduced-busy {
+  from { opacity: var(--ds-motion-reduced-busy-from) }
+  to { opacity: var(--ds-motion-reduced-busy-to) }
+}
+@media (max-width: 759px) { .recipes { grid-template-columns: 1fr } }
+@media (prefers-reduced-motion: reduce) {
+  #press-sample, #press-sample:active { transform: none; transition-property: background-color }
+  .push-stage .push-detail, .push-stage.open .push-detail { transform: none; transition-property: opacity; transition-duration: var(--ds-motion-fade-base-duration) }
+}
+
+.chip .text-chip { display: grid; place-items: center; font-style: normal; border: 1px solid var(--ds-color-ladder-step-3-over-panel) }

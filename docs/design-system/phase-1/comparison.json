@@ -1,0 +1,3659 @@
+{
+  "boardSha256": "66966d925710d96519a6f3a351c6dbe50ac54a15de6c0731715fb0e685ed72af",
+  "tokenSha256": "21f008cc06dc8ebb97fb247bf92555f7a95d17d67acb8d31261ae55b265ce167",
+  "browser": "149.0.7827.55",
+  "phoneScale": {
+    "board": 0.2708333432674408,
+    "specimen": 1,
+    "touch": 1
+  },
+  "referencePhone": "390 × 844 touch emulation. The overview uses the initial page scale; section captures show the board and specimen at one CSS pixel per image pixel.",
+  "fonts": "Local Geist Latin and Geist Mono Latin on both sides",
+  "checks": 501,
+  "differences": [],
+  "measurements": [
+    {
+      "category": "neutral text",
+      "name": "strong",
+      "expected": "#ffffff",
+      "actual": "#ffffff",
+      "pass": true
+    },
+    {
+      "category": "neutral contrast",
+      "name": "strong / page",
+      "expected": 21,
+      "actual": 21,
+      "pass": true
+    },
+    {
+      "category": "neutral contrast",
+      "name": "strong / panel",
+      "expected": 19.8,
+      "actual": 19.8,
+      "pass": true
+    },
+    {
+      "category": "neutral contrast",
+      "name": "strong / raised",
+      "expected": 17.58,
+      "actual": 17.58,
+      "pass": true
+    },
+    {
+      "category": "neutral contrast",
+      "name": "strong / selected fill",
+      "expected": 15.91,
+      "actual": 15.91,
+      "pass": true
+    },
+    {
+      "category": "neutral contrast",
+      "name": "strong / glass over white",
+      "expected": 12.08,
+      "actual": 12.08,
+      "pass": true
+    },
+    {
+      "category": "neutral text",
+      "name": "default",
+      "expected": "#ededed",
+      "actual": "#ededed",
+      "pass": true
+    },
+    {
+      "category": "neutral contrast",
+      "name": "default / page",
+      "expected": 17.94,
+      "actual": 17.94,
+      "pass": true
+    },
+    {
+      "category": "neutral contrast",
+      "name": "default / panel",
+      "expected": 16.91,
+      "actual": 16.91,
+      "pass": true
+    },
+    {
+      "category": "neutral contrast",
+      "name": "default / raised",
+      "expected": 15.02,
+      "actual": 15.02,
+      "pass": true
+    },
+    {
+      "category": "neutral contrast",
+      "name": "default / selected fill",
+      "expected": 13.59,
+      "actual": 13.59,
+      "pass": true
+    },
+    {
+      "category": "neutral contrast",
+      "name": "default / glass over white",
+      "expected": 10.32,
+      "actual": 10.32,
+      "pass": true
+    },
+    {
+      "category": "neutral text",
+      "name": "muted",
+      "expected": "#a1a1a1",
+      "actual": "#a1a1a1",
+      "pass": true
+    },
+    {
+      "category": "neutral contrast",
+      "name": "muted / page",
+      "expected": 8.13,
+      "actual": 8.13,
+      "pass": true
+    },
+    {
+      "category": "neutral contrast",
+      "name": "muted / panel",
+      "expected": 7.66,
+      "actual": 7.66,
+      "pass": true
+    },
+    {
+      "category": "neutral contrast",
+      "name": "muted / raised",
+      "expected": 6.8,
+      "actual": 6.8,
+      "pass": true
+    },
+    {
+      "category": "neutral contrast",
+      "name": "muted / selected fill",
+      "expected": 6.16,
+      "actual": 6.16,
+      "pass": true
+    },
+    {
+      "category": "neutral contrast",
+      "name": "muted / glass over white",
+      "expected": 4.68,
+      "actual": 4.68,
+      "pass": true
+    },
+    {
+      "category": "neutral text",
+      "name": "disabled",
+      "expected": "#808080",
+      "actual": "#808080",
+      "pass": true
+    },
+    {
+      "category": "neutral contrast",
+      "name": "disabled / page",
+      "expected": 5.32,
+      "actual": 5.32,
+      "pass": true
+    },
+    {
+      "category": "neutral contrast",
+      "name": "disabled / panel",
+      "expected": 5.01,
+      "actual": 5.01,
+      "pass": true
+    },
+    {
+      "category": "neutral contrast",
+      "name": "disabled / raised",
+      "expected": 4.45,
+      "actual": 4.45,
+      "pass": true
+    },
+    {
+      "category": "neutral contrast",
+      "name": "disabled / selected fill",
+      "expected": 4.03,
+      "actual": 4.03,
+      "pass": true
+    },
+    {
+      "category": "neutral contrast",
+      "name": "disabled / glass over white",
+      "expected": 3.06,
+      "actual": 3.06,
+      "pass": true
+    },
+    {
+      "category": "alpha ladder",
+      "name": "1 opacity",
+      "expected": 0.03,
+      "actual": 0.03,
+      "pass": true
+    },
+    {
+      "category": "alpha ladder",
+      "name": "1 panel composite",
+      "expected": "#111111",
+      "actual": "#111111",
+      "pass": true
+    },
+    {
+      "category": "alpha ladder",
+      "name": "1 panel contrast",
+      "expected": 1.05,
+      "actual": 1.05,
+      "pass": true
+    },
+    {
+      "category": "alpha ladder",
+      "name": "2 opacity",
+      "expected": 0.06,
+      "actual": 0.06,
+      "pass": true
+    },
+    {
+      "category": "alpha ladder",
+      "name": "2 panel composite",
+      "expected": "#191919",
+      "actual": "#191919",
+      "pass": true
+    },
+    {
+      "category": "alpha ladder",
+      "name": "2 panel contrast",
+      "expected": 1.13,
+      "actual": 1.13,
+      "pass": true
+    },
+    {
+      "category": "alpha ladder",
+      "name": "3 opacity",
+      "expected": 0.1,
+      "actual": 0.1,
+      "pass": true
+    },
+    {
+      "category": "alpha ladder",
+      "name": "3 panel composite",
+      "expected": "#222222",
+      "actual": "#222222",
+      "pass": true
+    },
+    {
+      "category": "alpha ladder",
+      "name": "3 panel contrast",
+      "expected": 1.24,
+      "actual": 1.24,
+      "pass": true
+    },
+    {
+      "category": "alpha ladder",
+      "name": "4 opacity",
+      "expected": 0.14,
+      "actual": 0.14,
+      "pass": true
+    },
+    {
+      "category": "alpha ladder",
+      "name": "4 panel composite",
+      "expected": "#2c2c2c",
+      "actual": "#2c2c2c",
+      "pass": true
+    },
+    {
+      "category": "alpha ladder",
+      "name": "4 panel contrast",
+      "expected": 1.42,
+      "actual": 1.42,
+      "pass": true
+    },
+    {
+      "category": "alpha ladder",
+      "name": "5 opacity",
+      "expected": 0.2,
+      "actual": 0.2,
+      "pass": true
+    },
+    {
+      "category": "alpha ladder",
+      "name": "5 panel composite",
+      "expected": "#3b3b3b",
+      "actual": "#3b3b3b",
+      "pass": true
+    },
+    {
+      "category": "alpha ladder",
+      "name": "5 panel contrast",
+      "expected": 1.77,
+      "actual": 1.77,
+      "pass": true
+    },
+    {
+      "category": "alpha ladder",
+      "name": "6 opacity",
+      "expected": 0.3,
+      "actual": 0.3,
+      "pass": true
+    },
+    {
+      "category": "alpha ladder",
+      "name": "6 panel composite",
+      "expected": "#545454",
+      "actual": "#545454",
+      "pass": true
+    },
+    {
+      "category": "alpha ladder",
+      "name": "6 panel contrast",
+      "expected": 2.61,
+      "actual": 2.61,
+      "pass": true
+    },
+    {
+      "category": "alpha ladder",
+      "name": "7 opacity",
+      "expected": 0.45,
+      "actual": 0.45,
+      "pass": true
+    },
+    {
+      "category": "alpha ladder",
+      "name": "7 panel composite",
+      "expected": "#787878",
+      "actual": "#787878",
+      "pass": true
+    },
+    {
+      "category": "alpha ladder",
+      "name": "7 panel contrast",
+      "expected": 4.48,
+      "actual": 4.48,
+      "pass": true
+    },
+    {
+      "category": "alpha ladder",
+      "name": "8 opacity",
+      "expected": 0.6,
+      "actual": 0.6,
+      "pass": true
+    },
+    {
+      "category": "alpha ladder",
+      "name": "8 panel composite",
+      "expected": "#9d9d9d",
+      "actual": "#9d9d9d",
+      "pass": true
+    },
+    {
+      "category": "alpha ladder",
+      "name": "8 panel contrast",
+      "expected": 7.3,
+      "actual": 7.3,
+      "pass": true
+    },
+    {
+      "category": "role",
+      "name": "you",
+      "expected": "#ffb45f",
+      "actual": "#ffb45f",
+      "board": "#ffb45f",
+      "pass": true
+    },
+    {
+      "category": "role step",
+      "name": "you.1",
+      "expected": "#110f0d",
+      "actual": "#110f0d",
+      "board": "#110f0d",
+      "pass": true
+    },
+    {
+      "category": "role step",
+      "name": "you.2",
+      "expected": "#19140f",
+      "actual": "#19140f",
+      "board": "#19140f",
+      "pass": true
+    },
+    {
+      "category": "role step",
+      "name": "you.3",
+      "expected": "#221b12",
+      "actual": "#221b12",
+      "board": "#221b12",
+      "pass": true
+    },
+    {
+      "category": "role step",
+      "name": "you.4",
+      "expected": "#2c2216",
+      "actual": "#2c2216",
+      "board": "#2c2216",
+      "pass": true
+    },
+    {
+      "category": "role step",
+      "name": "you.5",
+      "expected": "#3b2c1b",
+      "actual": "#3b2c1b",
+      "board": "#3b2c1b",
+      "pass": true
+    },
+    {
+      "category": "role step",
+      "name": "you.6",
+      "expected": "#543d24",
+      "actual": "#543d24",
+      "board": "#543d24",
+      "pass": true
+    },
+    {
+      "category": "role step",
+      "name": "you.7",
+      "expected": "#785630",
+      "actual": "#785630",
+      "board": "#785630",
+      "pass": true
+    },
+    {
+      "category": "role step",
+      "name": "you.8",
+      "expected": "#9d703d",
+      "actual": "#9d703d",
+      "board": "#9d703d",
+      "pass": true
+    },
+    {
+      "category": "role step",
+      "name": "you.9",
+      "expected": "#ffb45f",
+      "actual": "#ffb45f",
+      "board": "#ffb45f",
+      "pass": true
+    },
+    {
+      "category": "role step",
+      "name": "you.10",
+      "expected": "#ffbf77",
+      "actual": "#ffbf77",
+      "board": "#ffbf77",
+      "pass": true
+    },
+    {
+      "category": "role step",
+      "name": "you.11",
+      "expected": "#ffb45f",
+      "actual": "#ffb45f",
+      "board": "#ffb45f",
+      "pass": true
+    },
+    {
+      "category": "role step",
+      "name": "you.12",
+      "expected": null,
+      "actual": null,
+      "board": null,
+      "pass": true
+    },
+    {
+      "category": "contrast",
+      "name": "you / Page",
+      "expected": 11.95,
+      "actual": 11.95,
+      "pass": true
+    },
+    {
+      "category": "contrast",
+      "name": "you / Panel",
+      "expected": 11.26,
+      "actual": 11.26,
+      "pass": true
+    },
+    {
+      "category": "contrast",
+      "name": "you / Raised",
+      "expected": 10,
+      "actual": 10,
+      "pass": true
+    },
+    {
+      "category": "contrast",
+      "name": "you / On step 3",
+      "expected": 9.68,
+      "actual": 9.68,
+      "pass": true
+    },
+    {
+      "category": "contrast",
+      "name": "you / On step 5",
+      "expected": 7.65,
+      "actual": 7.65,
+      "pass": true
+    },
+    {
+      "category": "contrast",
+      "name": "you / Glass over white",
+      "expected": 6.87,
+      "actual": 6.87,
+      "pass": true
+    },
+    {
+      "category": "contrast",
+      "name": "you / Step 8 as text on panel",
+      "expected": 4.54,
+      "actual": 4.54,
+      "pass": true
+    },
+    {
+      "category": "role",
+      "name": "wrong",
+      "expected": "#ff625f",
+      "actual": "#ff625f",
+      "board": "#ff625f",
+      "pass": true
+    },
+    {
+      "category": "role step",
+      "name": "wrong.1",
+      "expected": "#110d0d",
+      "actual": "#110d0d",
+      "board": "#110d0d",
+      "pass": true
+    },
+    {
+      "category": "role step",
+      "name": "wrong.2",
+      "expected": "#190f0f",
+      "actual": "#190f0f",
+      "board": "#190f0f",
+      "pass": true
+    },
+    {
+      "category": "role step",
+      "name": "wrong.3",
+      "expected": "#221312",
+      "actual": "#221312",
+      "board": "#221312",
+      "pass": true
+    },
+    {
+      "category": "role step",
+      "name": "wrong.4",
+      "expected": "#2c1616",
+      "actual": "#2c1616",
+      "board": "#2c1616",
+      "pass": true
+    },
+    {
+      "category": "role step",
+      "name": "wrong.5",
+      "expected": "#3b1c1b",
+      "actual": "#3b1c1b",
+      "board": "#3b1c1b",
+      "pass": true
+    },
+    {
+      "category": "role step",
+      "name": "wrong.6",
+      "expected": "#542424",
+      "actual": "#542424",
+      "board": "#542424",
+      "pass": true
+    },
+    {
+      "category": "role step",
+      "name": "wrong.7",
+      "expected": "#783230",
+      "actual": "#783230",
+      "board": "#783230",
+      "pass": true
+    },
+    {
+      "category": "role step",
+      "name": "wrong.8",
+      "expected": "#9d3f3d",
+      "actual": "#9d3f3d",
+      "board": "#9d3f3d",
+      "pass": true
+    },
+    {
+      "category": "role step",
+      "name": "wrong.9",
+      "expected": "#ff625f",
+      "actual": "#ff625f",
+      "board": "#ff625f",
+      "pass": true
+    },
+    {
+      "category": "role step",
+      "name": "wrong.10",
+      "expected": "#ff7a77",
+      "actual": "#ff7a77",
+      "board": "#ff7a77",
+      "pass": true
+    },
+    {
+      "category": "role step",
+      "name": "wrong.11",
+      "expected": "#ff625f",
+      "actual": "#ff625f",
+      "board": "#ff625f",
+      "pass": true
+    },
+    {
+      "category": "role step",
+      "name": "wrong.12",
+      "expected": "#ffc0bf",
+      "actual": "#ffc0bf",
+      "board": "#ffc0bf",
+      "pass": true
+    },
+    {
+      "category": "contrast",
+      "name": "wrong / Page",
+      "expected": 7.16,
+      "actual": 7.16,
+      "pass": true
+    },
+    {
+      "category": "contrast",
+      "name": "wrong / Panel",
+      "expected": 6.75,
+      "actual": 6.75,
+      "pass": true
+    },
+    {
+      "category": "contrast",
+      "name": "wrong / Raised",
+      "expected": 6,
+      "actual": 6,
+      "pass": true
+    },
+    {
+      "category": "contrast",
+      "name": "wrong / On step 3",
+      "expected": 6.12,
+      "actual": 6.12,
+      "pass": true
+    },
+    {
+      "category": "contrast",
+      "name": "wrong / On step 5",
+      "expected": 5.24,
+      "actual": 5.24,
+      "pass": true
+    },
+    {
+      "category": "contrast",
+      "name": "wrong / Glass over white",
+      "expected": 4.12,
+      "actual": 4.12,
+      "pass": true
+    },
+    {
+      "category": "contrast",
+      "name": "wrong / Step 8 as text on panel",
+      "expected": 3.03,
+      "actual": 3.03,
+      "pass": true
+    },
+    {
+      "category": "role",
+      "name": "light",
+      "expected": "#ffddb0",
+      "actual": "#ffddb0",
+      "board": "#ffddb0",
+      "pass": true
+    },
+    {
+      "category": "role step",
+      "name": "light.1",
+      "expected": "#11100f",
+      "actual": "#11100f",
+      "board": "#11100f",
+      "pass": true
+    },
+    {
+      "category": "role step",
+      "name": "light.2",
+      "expected": "#191714",
+      "actual": "#191714",
+      "board": "#191714",
+      "pass": true
+    },
+    {
+      "category": "role step",
+      "name": "light.3",
+      "expected": "#221f1b",
+      "actual": "#221f1b",
+      "board": "#221f1b",
+      "pass": true
+    },
+    {
+      "category": "role step",
+      "name": "light.4",
+      "expected": "#2c2821",
+      "actual": "#2c2821",
+      "board": "#2c2821",
+      "pass": true
+    },
+    {
+      "category": "role step",
+      "name": "light.5",
+      "expected": "#3b342b",
+      "actual": "#3b342b",
+      "board": "#3b342b",
+      "pass": true
+    },
+    {
+      "category": "role step",
+      "name": "light.6",
+      "expected": "#54493c",
+      "actual": "#54493c",
+      "board": "#54493c",
+      "pass": true
+    },
+    {
+      "category": "role step",
+      "name": "light.7",
+      "expected": "#786955",
+      "actual": "#786955",
+      "board": "#786955",
+      "pass": true
+    },
+    {
+      "category": "role step",
+      "name": "light.8",
+      "expected": "#9d896e",
+      "actual": "#9d896e",
+      "board": "#9d896e",
+      "pass": true
+    },
+    {
+      "category": "role step",
+      "name": "light.9",
+      "expected": "#ffddb0",
+      "actual": "#ffddb0",
+      "board": "#ffddb0",
+      "pass": true
+    },
+    {
+      "category": "role step",
+      "name": "light.10",
+      "expected": "#ffe2bc",
+      "actual": "#ffe2bc",
+      "board": "#ffe2bc",
+      "pass": true
+    },
+    {
+      "category": "role step",
+      "name": "light.11",
+      "expected": null,
+      "actual": null,
+      "board": null,
+      "pass": true
+    },
+    {
+      "category": "role step",
+      "name": "light.12",
+      "expected": "#fff1df",
+      "actual": "#fff1df",
+      "board": "#fff1df",
+      "pass": true
+    },
+    {
+      "category": "contrast",
+      "name": "light text use",
+      "expected": "not used as text",
+      "actual": "not used as text",
+      "pass": true
+    },
+    {
+      "category": "role",
+      "name": "virtual",
+      "expected": "#b8d8ff",
+      "actual": "#b8d8ff",
+      "board": "#b8d8ff",
+      "pass": true
+    },
+    {
+      "category": "role step",
+      "name": "virtual.1",
+      "expected": "#0f1011",
+      "actual": "#0f1011",
+      "board": "#0f1011",
+      "pass": true
+    },
+    {
+      "category": "role step",
+      "name": "virtual.2",
+      "expected": "#141619",
+      "actual": "#141619",
+      "board": "#141619",
+      "pass": true
+    },
+    {
+      "category": "role step",
+      "name": "virtual.3",
+      "expected": "#1b1f22",
+      "actual": "#1b1f22",
+      "board": "#1b1f22",
+      "pass": true
+    },
+    {
+      "category": "role step",
+      "name": "virtual.4",
+      "expected": "#22272c",
+      "actual": "#22272c",
+      "board": "#22272c",
+      "pass": true
+    },
+    {
+      "category": "role step",
+      "name": "virtual.5",
+      "expected": "#2d333b",
+      "actual": "#2d333b",
+      "board": "#2d333b",
+      "pass": true
+    },
+    {
+      "category": "role step",
+      "name": "virtual.6",
+      "expected": "#3e4854",
+      "actual": "#3e4854",
+      "board": "#3e4854",
+      "pass": true
+    },
+    {
+      "category": "role step",
+      "name": "virtual.7",
+      "expected": "#586778",
+      "actual": "#586778",
+      "board": "#586778",
+      "pass": true
+    },
+    {
+      "category": "role step",
+      "name": "virtual.8",
+      "expected": "#72869d",
+      "actual": "#72869d",
+      "board": "#72869d",
+      "pass": true
+    },
+    {
+      "category": "role step",
+      "name": "virtual.9",
+      "expected": "#b8d8ff",
+      "actual": "#b8d8ff",
+      "board": "#b8d8ff",
+      "pass": true
+    },
+    {
+      "category": "role step",
+      "name": "virtual.10",
+      "expected": "#c3deff",
+      "actual": "#c3deff",
+      "board": "#c3deff",
+      "pass": true
+    },
+    {
+      "category": "role step",
+      "name": "virtual.11",
+      "expected": "#b8d8ff",
+      "actual": "#b8d8ff",
+      "board": "#b8d8ff",
+      "pass": true
+    },
+    {
+      "category": "role step",
+      "name": "virtual.12",
+      "expected": "#e3efff",
+      "actual": "#e3efff",
+      "board": "#e3efff",
+      "pass": true
+    },
+    {
+      "category": "contrast",
+      "name": "virtual / Page",
+      "expected": 14.3,
+      "actual": 14.3,
+      "pass": true
+    },
+    {
+      "category": "contrast",
+      "name": "virtual / Panel",
+      "expected": 13.49,
+      "actual": 13.49,
+      "pass": true
+    },
+    {
+      "category": "contrast",
+      "name": "virtual / Raised",
+      "expected": 11.98,
+      "actual": 11.98,
+      "pass": true
+    },
+    {
+      "category": "contrast",
+      "name": "virtual / On step 3",
+      "expected": 11.3,
+      "actual": 11.3,
+      "pass": true
+    },
+    {
+      "category": "contrast",
+      "name": "virtual / On step 5",
+      "expected": 8.68,
+      "actual": 8.68,
+      "pass": true
+    },
+    {
+      "category": "contrast",
+      "name": "virtual / Glass over white",
+      "expected": 8.23,
+      "actual": 8.23,
+      "pass": true
+    },
+    {
+      "category": "contrast",
+      "name": "virtual / Step 8 as text on panel",
+      "expected": 5.29,
+      "actual": 5.29,
+      "pass": true
+    },
+    {
+      "category": "space",
+      "name": "0",
+      "expected": "0px",
+      "actual": "0px",
+      "pass": true
+    },
+    {
+      "category": "space",
+      "name": "4",
+      "expected": "4px",
+      "actual": "4px",
+      "board": "4px",
+      "pass": true
+    },
+    {
+      "category": "space",
+      "name": "8",
+      "expected": "8px",
+      "actual": "8px",
+      "board": "8px",
+      "pass": true
+    },
+    {
+      "category": "space",
+      "name": "12",
+      "expected": "12px",
+      "actual": "12px",
+      "board": "12px",
+      "pass": true
+    },
+    {
+      "category": "space",
+      "name": "16",
+      "expected": "16px",
+      "actual": "16px",
+      "board": "16px",
+      "pass": true
+    },
+    {
+      "category": "space",
+      "name": "20",
+      "expected": "20px",
+      "actual": "20px",
+      "board": "20px",
+      "pass": true
+    },
+    {
+      "category": "space",
+      "name": "24",
+      "expected": "24px",
+      "actual": "24px",
+      "board": "24px",
+      "pass": true
+    },
+    {
+      "category": "space",
+      "name": "32",
+      "expected": "32px",
+      "actual": "32px",
+      "board": "32px",
+      "pass": true
+    },
+    {
+      "category": "space",
+      "name": "40",
+      "expected": "40px",
+      "actual": "40px",
+      "board": "40px",
+      "pass": true
+    },
+    {
+      "category": "space",
+      "name": "48",
+      "expected": "48px",
+      "actual": "48px",
+      "board": "48px",
+      "pass": true
+    },
+    {
+      "category": "space",
+      "name": "64",
+      "expected": "64px",
+      "actual": "64px",
+      "board": "64px",
+      "pass": true
+    },
+    {
+      "category": "space",
+      "name": "2",
+      "expected": "2px",
+      "actual": "2px",
+      "board": "2px",
+      "pass": true
+    },
+    {
+      "category": "radius",
+      "name": "mark",
+      "expected": "4px",
+      "actual": "4px",
+      "board": "4px",
+      "pass": true
+    },
+    {
+      "category": "radius",
+      "name": "inner",
+      "expected": "6px",
+      "actual": "6px",
+      "board": "6px",
+      "pass": true
+    },
+    {
+      "category": "radius",
+      "name": "control",
+      "expected": "8px",
+      "actual": "8px",
+      "board": "8px",
+      "pass": true
+    },
+    {
+      "category": "radius",
+      "name": "container",
+      "expected": "12px",
+      "actual": "12px",
+      "board": "12px",
+      "pass": true
+    },
+    {
+      "category": "radius",
+      "name": "full",
+      "expected": "9999px",
+      "actual": "9999px",
+      "board": "9999px",
+      "pass": true
+    },
+    {
+      "category": "type",
+      "name": "title 560 family",
+      "expected": "Geist",
+      "actual": "Geist",
+      "board": "Geist",
+      "pass": true
+    },
+    {
+      "category": "type",
+      "name": "title 560 size",
+      "expected": "20px",
+      "actual": "20px",
+      "board": "20px",
+      "pass": true
+    },
+    {
+      "category": "type",
+      "name": "title 560 lineHeight",
+      "expected": "24px",
+      "actual": "24px",
+      "board": "24px",
+      "pass": true
+    },
+    {
+      "category": "type",
+      "name": "title 560 weight",
+      "expected": "560",
+      "actual": "560",
+      "board": "560",
+      "pass": true
+    },
+    {
+      "category": "type",
+      "name": "title 560 tracking",
+      "expected": "-0.4px",
+      "actual": "-0.4px",
+      "board": "-0.4px",
+      "pass": true
+    },
+    {
+      "category": "type",
+      "name": "heading 560 family",
+      "expected": "Geist",
+      "actual": "Geist",
+      "board": "Geist",
+      "pass": true
+    },
+    {
+      "category": "type",
+      "name": "heading 560 size",
+      "expected": "15px",
+      "actual": "15px",
+      "board": "15px",
+      "pass": true
+    },
+    {
+      "category": "type",
+      "name": "heading 560 lineHeight",
+      "expected": "20px",
+      "actual": "20px",
+      "board": "20px",
+      "pass": true
+    },
+    {
+      "category": "type",
+      "name": "heading 560 weight",
+      "expected": "560",
+      "actual": "560",
+      "board": "560",
+      "pass": true
+    },
+    {
+      "category": "type",
+      "name": "heading 560 tracking",
+      "expected": "-0.15px",
+      "actual": "-0.15px",
+      "board": "-0.15px",
+      "pass": true
+    },
+    {
+      "category": "type",
+      "name": "body 400 family",
+      "expected": "Geist",
+      "actual": "Geist",
+      "board": "Geist",
+      "pass": true
+    },
+    {
+      "category": "type",
+      "name": "body 400 size",
+      "expected": "13px",
+      "actual": "13px",
+      "board": "13px",
+      "pass": true
+    },
+    {
+      "category": "type",
+      "name": "body 400 lineHeight",
+      "expected": "18px",
+      "actual": "18px",
+      "board": "18px",
+      "pass": true
+    },
+    {
+      "category": "type",
+      "name": "body 400 weight",
+      "expected": "400",
+      "actual": "400",
+      "board": "400",
+      "pass": true
+    },
+    {
+      "category": "type",
+      "name": "body 400 tracking",
+      "expected": "-0.065px",
+      "actual": "-0.065px",
+      "board": "-0.065px",
+      "pass": true
+    },
+    {
+      "category": "type",
+      "name": "body 500 family",
+      "expected": "Geist",
+      "actual": "Geist",
+      "board": "Geist",
+      "pass": true
+    },
+    {
+      "category": "type",
+      "name": "body 500 size",
+      "expected": "13px",
+      "actual": "13px",
+      "board": "13px",
+      "pass": true
+    },
+    {
+      "category": "type",
+      "name": "body 500 lineHeight",
+      "expected": "18px",
+      "actual": "18px",
+      "board": "18px",
+      "pass": true
+    },
+    {
+      "category": "type",
+      "name": "body 500 weight",
+      "expected": "500",
+      "actual": "500",
+      "board": "500",
+      "pass": true
+    },
+    {
+      "category": "type",
+      "name": "body 500 tracking",
+      "expected": "-0.065px",
+      "actual": "-0.065px",
+      "board": "-0.065px",
+      "pass": true
+    },
+    {
+      "category": "type",
+      "name": "body 560 family",
+      "expected": "Geist",
+      "actual": "Geist",
+      "board": "Geist",
+      "pass": true
+    },
+    {
+      "category": "type",
+      "name": "body 560 size",
+      "expected": "13px",
+      "actual": "13px",
+      "board": "13px",
+      "pass": true
+    },
+    {
+      "category": "type",
+      "name": "body 560 lineHeight",
+      "expected": "18px",
+      "actual": "18px",
+      "board": "18px",
+      "pass": true
+    },
+    {
+      "category": "type",
+      "name": "body 560 weight",
+      "expected": "560",
+      "actual": "560",
+      "board": "560",
+      "pass": true
+    },
+    {
+      "category": "type",
+      "name": "body 560 tracking",
+      "expected": "-0.065px",
+      "actual": "-0.065px",
+      "board": "-0.065px",
+      "pass": true
+    },
+    {
+      "category": "type",
+      "name": "meta 400 family",
+      "expected": "Geist",
+      "actual": "Geist",
+      "board": "Geist",
+      "pass": true
+    },
+    {
+      "category": "type",
+      "name": "meta 400 size",
+      "expected": "12px",
+      "actual": "12px",
+      "board": "12px",
+      "pass": true
+    },
+    {
+      "category": "type",
+      "name": "meta 400 lineHeight",
+      "expected": "16px",
+      "actual": "16px",
+      "board": "16px",
+      "pass": true
+    },
+    {
+      "category": "type",
+      "name": "meta 400 weight",
+      "expected": "400",
+      "actual": "400",
+      "board": "400",
+      "pass": true
+    },
+    {
+      "category": "type",
+      "name": "meta 400 tracking",
+      "expected": "normal",
+      "actual": "normal",
+      "board": "normal",
+      "pass": true
+    },
+    {
+      "category": "type",
+      "name": "meta 500 family",
+      "expected": "Geist",
+      "actual": "Geist",
+      "board": "Geist",
+      "pass": true
+    },
+    {
+      "category": "type",
+      "name": "meta 500 size",
+      "expected": "12px",
+      "actual": "12px",
+      "board": "12px",
+      "pass": true
+    },
+    {
+      "category": "type",
+      "name": "meta 500 lineHeight",
+      "expected": "16px",
+      "actual": "16px",
+      "board": "16px",
+      "pass": true
+    },
+    {
+      "category": "type",
+      "name": "meta 500 weight",
+      "expected": "500",
+      "actual": "500",
+      "board": "500",
+      "pass": true
+    },
+    {
+      "category": "type",
+      "name": "meta 500 tracking",
+      "expected": "normal",
+      "actual": "normal",
+      "board": "normal",
+      "pass": true
+    },
+    {
+      "category": "type",
+      "name": "role 500 family",
+      "expected": "Geist Mono",
+      "actual": "Geist Mono",
+      "board": "Geist Mono",
+      "pass": true
+    },
+    {
+      "category": "type",
+      "name": "role 500 size",
+      "expected": "10.5px",
+      "actual": "10.5px",
+      "board": "10.5px",
+      "pass": true
+    },
+    {
+      "category": "type",
+      "name": "role 500 lineHeight",
+      "expected": "16px",
+      "actual": "16px",
+      "board": "16px",
+      "pass": true
+    },
+    {
+      "category": "type",
+      "name": "role 500 weight",
+      "expected": "500",
+      "actual": "500",
+      "board": "500",
+      "pass": true
+    },
+    {
+      "category": "type",
+      "name": "role 500 tracking",
+      "expected": "0.84px",
+      "actual": "0.84px",
+      "board": "0.84px",
+      "pass": true
+    },
+    {
+      "category": "type",
+      "name": "id 400 family",
+      "expected": "Geist",
+      "actual": "Geist",
+      "board": "Geist",
+      "pass": true
+    },
+    {
+      "category": "type",
+      "name": "id 400 size",
+      "expected": "12px",
+      "actual": "12px",
+      "board": "12px",
+      "pass": true
+    },
+    {
+      "category": "type",
+      "name": "id 400 lineHeight",
+      "expected": "16px",
+      "actual": "16px",
+      "board": "16px",
+      "pass": true
+    },
+    {
+      "category": "type",
+      "name": "id 400 weight",
+      "expected": "400",
+      "actual": "400",
+      "board": "400",
+      "pass": true
+    },
+    {
+      "category": "type",
+      "name": "id 400 tracking",
+      "expected": "normal",
+      "actual": "normal",
+      "board": "normal",
+      "pass": true
+    },
+    {
+      "category": "spring duration",
+      "name": "spring.control",
+      "expected": 279,
+      "actual": 279,
+      "board": 279,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.control @ 0%",
+      "expected": 0,
+      "actual": 0,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.control @ 0.63%",
+      "expected": 0.0015,
+      "actual": 0.0015,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.control @ 1.25%",
+      "expected": 0.0056,
+      "actual": 0.0056,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.control @ 1.92%",
+      "expected": 0.0128,
+      "actual": 0.0128,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.control @ 2.63%",
+      "expected": 0.0232,
+      "actual": 0.0232,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.control @ 3.38%",
+      "expected": 0.0369,
+      "actual": 0.0369,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.control @ 4.13%",
+      "expected": 0.0531,
+      "actual": 0.0531,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.control @ 4.92%",
+      "expected": 0.0726,
+      "actual": 0.0726,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.control @ 5.75%",
+      "expected": 0.0952,
+      "actual": 0.0952,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.control @ 7.13%",
+      "expected": 0.1366,
+      "actual": 0.1366,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.control @ 8.67%",
+      "expected": 0.1872,
+      "actual": 0.1872,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.control @ 10.25%",
+      "expected": 0.2421,
+      "actual": 0.2421,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.control @ 15.04%",
+      "expected": 0.4121,
+      "actual": 0.4121,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.control @ 16.63%",
+      "expected": 0.4661,
+      "actual": 0.4661,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.control @ 18.13%",
+      "expected": 0.5152,
+      "actual": 0.5152,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.control @ 19.79%",
+      "expected": 0.5671,
+      "actual": 0.5671,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.control @ 21.38%",
+      "expected": 0.6133,
+      "actual": 0.6133,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.control @ 22.96%",
+      "expected": 0.6564,
+      "actual": 0.6564,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.control @ 24.5%",
+      "expected": 0.6954,
+      "actual": 0.6954,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.control @ 26.04%",
+      "expected": 0.7313,
+      "actual": 0.7313,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.control @ 27.63%",
+      "expected": 0.765,
+      "actual": 0.765,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.control @ 29.21%",
+      "expected": 0.7957,
+      "actual": 0.7957,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.control @ 30.79%",
+      "expected": 0.8235,
+      "actual": 0.8235,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.control @ 32.42%",
+      "expected": 0.849,
+      "actual": 0.849,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.control @ 34.08%",
+      "expected": 0.8724,
+      "actual": 0.8724,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.control @ 35.79%",
+      "expected": 0.8934,
+      "actual": 0.8934,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.control @ 37.58%",
+      "expected": 0.9127,
+      "actual": 0.9127,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.control @ 39.5%",
+      "expected": 0.9304,
+      "actual": 0.9304,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.control @ 41.46%",
+      "expected": 0.9458,
+      "actual": 0.9458,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.control @ 43.54%",
+      "expected": 0.9593,
+      "actual": 0.9593,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.control @ 45.71%",
+      "expected": 0.9709,
+      "actual": 0.9709,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.control @ 48%",
+      "expected": 0.9806,
+      "actual": 0.9806,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.control @ 50.42%",
+      "expected": 0.9885,
+      "actual": 0.9885,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.control @ 53%",
+      "expected": 0.9948,
+      "actual": 0.9948,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.control @ 55.83%",
+      "expected": 0.9996,
+      "actual": 0.9996,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.control @ 58.42%",
+      "expected": 1.0026,
+      "actual": 1.0026,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.control @ 61.21%",
+      "expected": 1.0047,
+      "actual": 1.0047,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.control @ 67.96%",
+      "expected": 1.0063,
+      "actual": 1.0063,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.control @ 98.96%",
+      "expected": 1.0011,
+      "actual": 1.0011,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.control @ 100%",
+      "expected": 1,
+      "actual": 1,
+      "pass": true
+    },
+    {
+      "category": "spring duration",
+      "name": "spring.surface",
+      "expected": 515,
+      "actual": 515,
+      "board": 515,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.surface @ 0%",
+      "expected": 0,
+      "actual": 0,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.surface @ 0.54%",
+      "expected": 0.0012,
+      "actual": 0.0012,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.surface @ 1.13%",
+      "expected": 0.005,
+      "actual": 0.005,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.surface @ 1.71%",
+      "expected": 0.0112,
+      "actual": 0.0112,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.surface @ 2.33%",
+      "expected": 0.0201,
+      "actual": 0.0201,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.surface @ 2.96%",
+      "expected": 0.0312,
+      "actual": 0.0312,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.surface @ 3.63%",
+      "expected": 0.045,
+      "actual": 0.045,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.surface @ 4.33%",
+      "expected": 0.0616,
+      "actual": 0.0616,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.surface @ 5.08%",
+      "expected": 0.0811,
+      "actual": 0.0811,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.surface @ 6.29%",
+      "expected": 0.1157,
+      "actual": 0.1157,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.surface @ 7.71%",
+      "expected": 0.1599,
+      "actual": 0.1599,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.surface @ 9.13%",
+      "expected": 0.2066,
+      "actual": 0.2066,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.surface @ 13.83%",
+      "expected": 0.3651,
+      "actual": 0.3651,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.surface @ 15.42%",
+      "expected": 0.4162,
+      "actual": 0.4162,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.surface @ 16.92%",
+      "expected": 0.4627,
+      "actual": 0.4627,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.surface @ 18.58%",
+      "expected": 0.5117,
+      "actual": 0.5117,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.surface @ 20.21%",
+      "expected": 0.5565,
+      "actual": 0.5565,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.surface @ 21.83%",
+      "expected": 0.5983,
+      "actual": 0.5983,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.surface @ 23.46%",
+      "expected": 0.6371,
+      "actual": 0.6371,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.surface @ 25.08%",
+      "expected": 0.6728,
+      "actual": 0.6728,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.surface @ 26.75%",
+      "expected": 0.7065,
+      "actual": 0.7065,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.surface @ 28.46%",
+      "expected": 0.7379,
+      "actual": 0.7379,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.surface @ 30.17%",
+      "expected": 0.7664,
+      "actual": 0.7664,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.surface @ 31.92%",
+      "expected": 0.7928,
+      "actual": 0.7928,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.surface @ 33.75%",
+      "expected": 0.8176,
+      "actual": 0.8176,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.surface @ 35.63%",
+      "expected": 0.8401,
+      "actual": 0.8401,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.surface @ 37.54%",
+      "expected": 0.8605,
+      "actual": 0.8605,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.surface @ 39.71%",
+      "expected": 0.8807,
+      "actual": 0.8807,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.surface @ 42%",
+      "expected": 0.8991,
+      "actual": 0.8991,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.surface @ 44.38%",
+      "expected": 0.9153,
+      "actual": 0.9153,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.surface @ 46.88%",
+      "expected": 0.9297,
+      "actual": 0.9297,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.surface @ 49.54%",
+      "expected": 0.9425,
+      "actual": 0.9425,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.surface @ 52.33%",
+      "expected": 0.9535,
+      "actual": 0.9535,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.surface @ 55.33%",
+      "expected": 0.9631,
+      "actual": 0.9631,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.surface @ 58.58%",
+      "expected": 0.9713,
+      "actual": 0.9713,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.surface @ 65.46%",
+      "expected": 0.9833,
+      "actual": 0.9833,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.surface @ 73.75%",
+      "expected": 0.9914,
+      "actual": 0.9914,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.surface @ 83.17%",
+      "expected": 0.996,
+      "actual": 0.996,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.surface @ 98.96%",
+      "expected": 0.9989,
+      "actual": 0.9989,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.surface @ 100%",
+      "expected": 1,
+      "actual": 1,
+      "pass": true
+    },
+    {
+      "category": "spring duration",
+      "name": "spring.camera",
+      "expected": 882,
+      "actual": 882,
+      "board": 882,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.camera @ 0%",
+      "expected": 0,
+      "actual": 0,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.camera @ 0.54%",
+      "expected": 0.0012,
+      "actual": 0.0012,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.camera @ 1.13%",
+      "expected": 0.005,
+      "actual": 0.005,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.camera @ 1.71%",
+      "expected": 0.0112,
+      "actual": 0.0112,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.camera @ 2.33%",
+      "expected": 0.0201,
+      "actual": 0.0201,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.camera @ 2.96%",
+      "expected": 0.0312,
+      "actual": 0.0312,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.camera @ 3.63%",
+      "expected": 0.045,
+      "actual": 0.045,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.camera @ 4.33%",
+      "expected": 0.0616,
+      "actual": 0.0616,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.camera @ 5.08%",
+      "expected": 0.0811,
+      "actual": 0.0811,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.camera @ 6.29%",
+      "expected": 0.1157,
+      "actual": 0.1157,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.camera @ 7.71%",
+      "expected": 0.1599,
+      "actual": 0.1599,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.camera @ 9.13%",
+      "expected": 0.2066,
+      "actual": 0.2066,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.camera @ 13.83%",
+      "expected": 0.3651,
+      "actual": 0.3651,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.camera @ 15.42%",
+      "expected": 0.4162,
+      "actual": 0.4162,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.camera @ 16.92%",
+      "expected": 0.4627,
+      "actual": 0.4627,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.camera @ 18.58%",
+      "expected": 0.5117,
+      "actual": 0.5117,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.camera @ 20.21%",
+      "expected": 0.5565,
+      "actual": 0.5565,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.camera @ 21.83%",
+      "expected": 0.5983,
+      "actual": 0.5983,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.camera @ 23.46%",
+      "expected": 0.6371,
+      "actual": 0.6371,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.camera @ 25.08%",
+      "expected": 0.6728,
+      "actual": 0.6728,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.camera @ 26.75%",
+      "expected": 0.7065,
+      "actual": 0.7065,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.camera @ 28.46%",
+      "expected": 0.7379,
+      "actual": 0.7379,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.camera @ 30.17%",
+      "expected": 0.7664,
+      "actual": 0.7664,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.camera @ 31.92%",
+      "expected": 0.7928,
+      "actual": 0.7928,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.camera @ 33.75%",
+      "expected": 0.8176,
+      "actual": 0.8176,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.camera @ 35.63%",
+      "expected": 0.8401,
+      "actual": 0.8401,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.camera @ 37.54%",
+      "expected": 0.8605,
+      "actual": 0.8605,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.camera @ 39.71%",
+      "expected": 0.8807,
+      "actual": 0.8807,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.camera @ 42%",
+      "expected": 0.8991,
+      "actual": 0.8991,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.camera @ 44.38%",
+      "expected": 0.9153,
+      "actual": 0.9153,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.camera @ 46.88%",
+      "expected": 0.9297,
+      "actual": 0.9297,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.camera @ 49.54%",
+      "expected": 0.9425,
+      "actual": 0.9425,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.camera @ 52.33%",
+      "expected": 0.9535,
+      "actual": 0.9535,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.camera @ 55.33%",
+      "expected": 0.9631,
+      "actual": 0.9631,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.camera @ 58.58%",
+      "expected": 0.9713,
+      "actual": 0.9713,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.camera @ 65.46%",
+      "expected": 0.9833,
+      "actual": 0.9833,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.camera @ 73.75%",
+      "expected": 0.9914,
+      "actual": 0.9914,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.camera @ 83.17%",
+      "expected": 0.996,
+      "actual": 0.996,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.camera @ 98.96%",
+      "expected": 0.9989,
+      "actual": 0.9989,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.camera @ 100%",
+      "expected": 1,
+      "actual": 1,
+      "pass": true
+    },
+    {
+      "category": "spring duration",
+      "name": "spring.confirm",
+      "expected": 368,
+      "actual": 368,
+      "board": 368,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.confirm @ 0%",
+      "expected": 0,
+      "actual": 0,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.confirm @ 0.54%",
+      "expected": 0.0012,
+      "actual": 0.0012,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.confirm @ 1.13%",
+      "expected": 0.005,
+      "actual": 0.005,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.confirm @ 1.71%",
+      "expected": 0.0112,
+      "actual": 0.0112,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.confirm @ 2.33%",
+      "expected": 0.0201,
+      "actual": 0.0201,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.confirm @ 2.96%",
+      "expected": 0.0312,
+      "actual": 0.0312,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.confirm @ 3.63%",
+      "expected": 0.045,
+      "actual": 0.045,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.confirm @ 4.33%",
+      "expected": 0.0616,
+      "actual": 0.0616,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.confirm @ 5.08%",
+      "expected": 0.0811,
+      "actual": 0.0811,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.confirm @ 6.29%",
+      "expected": 0.1157,
+      "actual": 0.1157,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.confirm @ 7.71%",
+      "expected": 0.1599,
+      "actual": 0.1599,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.confirm @ 9.13%",
+      "expected": 0.2066,
+      "actual": 0.2066,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.confirm @ 13.83%",
+      "expected": 0.3651,
+      "actual": 0.3651,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.confirm @ 15.42%",
+      "expected": 0.4162,
+      "actual": 0.4162,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.confirm @ 16.92%",
+      "expected": 0.4627,
+      "actual": 0.4627,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.confirm @ 18.58%",
+      "expected": 0.5117,
+      "actual": 0.5117,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.confirm @ 20.21%",
+      "expected": 0.5565,
+      "actual": 0.5565,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.confirm @ 21.83%",
+      "expected": 0.5983,
+      "actual": 0.5983,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.confirm @ 23.46%",
+      "expected": 0.6371,
+      "actual": 0.6371,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.confirm @ 25.08%",
+      "expected": 0.6728,
+      "actual": 0.6728,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.confirm @ 26.75%",
+      "expected": 0.7065,
+      "actual": 0.7065,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.confirm @ 28.46%",
+      "expected": 0.7379,
+      "actual": 0.7379,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.confirm @ 30.17%",
+      "expected": 0.7664,
+      "actual": 0.7664,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.confirm @ 31.92%",
+      "expected": 0.7928,
+      "actual": 0.7928,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.confirm @ 33.75%",
+      "expected": 0.8176,
+      "actual": 0.8176,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.confirm @ 35.63%",
+      "expected": 0.8401,
+      "actual": 0.8401,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.confirm @ 37.54%",
+      "expected": 0.8605,
+      "actual": 0.8605,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.confirm @ 39.71%",
+      "expected": 0.8807,
+      "actual": 0.8807,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.confirm @ 42%",
+      "expected": 0.8991,
+      "actual": 0.8991,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.confirm @ 44.38%",
+      "expected": 0.9153,
+      "actual": 0.9153,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.confirm @ 46.88%",
+      "expected": 0.9297,
+      "actual": 0.9297,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.confirm @ 49.54%",
+      "expected": 0.9425,
+      "actual": 0.9425,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.confirm @ 52.33%",
+      "expected": 0.9535,
+      "actual": 0.9535,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.confirm @ 55.33%",
+      "expected": 0.9631,
+      "actual": 0.9631,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.confirm @ 58.58%",
+      "expected": 0.9713,
+      "actual": 0.9713,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.confirm @ 65.46%",
+      "expected": 0.9833,
+      "actual": 0.9833,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.confirm @ 73.75%",
+      "expected": 0.9914,
+      "actual": 0.9914,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.confirm @ 83.17%",
+      "expected": 0.996,
+      "actual": 0.996,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.confirm @ 98.96%",
+      "expected": 0.9989,
+      "actual": 0.9989,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.confirm @ 100%",
+      "expected": 1,
+      "actual": 1,
+      "pass": true
+    },
+    {
+      "category": "spring duration",
+      "name": "spring.reveal",
+      "expected": 368,
+      "actual": 368,
+      "board": 368,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.reveal @ 0%",
+      "expected": 0,
+      "actual": 0,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.reveal @ 0.54%",
+      "expected": 0.0012,
+      "actual": 0.0012,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.reveal @ 1.13%",
+      "expected": 0.005,
+      "actual": 0.005,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.reveal @ 1.71%",
+      "expected": 0.0112,
+      "actual": 0.0112,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.reveal @ 2.33%",
+      "expected": 0.0201,
+      "actual": 0.0201,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.reveal @ 2.96%",
+      "expected": 0.0312,
+      "actual": 0.0312,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.reveal @ 3.63%",
+      "expected": 0.045,
+      "actual": 0.045,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.reveal @ 4.33%",
+      "expected": 0.0616,
+      "actual": 0.0616,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.reveal @ 5.08%",
+      "expected": 0.0811,
+      "actual": 0.0811,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.reveal @ 6.29%",
+      "expected": 0.1157,
+      "actual": 0.1157,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.reveal @ 7.71%",
+      "expected": 0.1599,
+      "actual": 0.1599,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.reveal @ 9.13%",
+      "expected": 0.2066,
+      "actual": 0.2066,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.reveal @ 13.83%",
+      "expected": 0.3651,
+      "actual": 0.3651,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.reveal @ 15.42%",
+      "expected": 0.4162,
+      "actual": 0.4162,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.reveal @ 16.92%",
+      "expected": 0.4627,
+      "actual": 0.4627,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.reveal @ 18.58%",
+      "expected": 0.5117,
+      "actual": 0.5117,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.reveal @ 20.21%",
+      "expected": 0.5565,
+      "actual": 0.5565,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.reveal @ 21.83%",
+      "expected": 0.5983,
+      "actual": 0.5983,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.reveal @ 23.46%",
+      "expected": 0.6371,
+      "actual": 0.6371,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.reveal @ 25.08%",
+      "expected": 0.6728,
+      "actual": 0.6728,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.reveal @ 26.75%",
+      "expected": 0.7065,
+      "actual": 0.7065,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.reveal @ 28.46%",
+      "expected": 0.7379,
+      "actual": 0.7379,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.reveal @ 30.17%",
+      "expected": 0.7664,
+      "actual": 0.7664,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.reveal @ 31.92%",
+      "expected": 0.7928,
+      "actual": 0.7928,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.reveal @ 33.75%",
+      "expected": 0.8176,
+      "actual": 0.8176,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.reveal @ 35.63%",
+      "expected": 0.8401,
+      "actual": 0.8401,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.reveal @ 37.54%",
+      "expected": 0.8605,
+      "actual": 0.8605,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.reveal @ 39.71%",
+      "expected": 0.8807,
+      "actual": 0.8807,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.reveal @ 42%",
+      "expected": 0.8991,
+      "actual": 0.8991,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.reveal @ 44.38%",
+      "expected": 0.9153,
+      "actual": 0.9153,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.reveal @ 46.88%",
+      "expected": 0.9297,
+      "actual": 0.9297,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.reveal @ 49.54%",
+      "expected": 0.9425,
+      "actual": 0.9425,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.reveal @ 52.33%",
+      "expected": 0.9535,
+      "actual": 0.9535,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.reveal @ 55.33%",
+      "expected": 0.9631,
+      "actual": 0.9631,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.reveal @ 58.58%",
+      "expected": 0.9713,
+      "actual": 0.9713,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.reveal @ 65.46%",
+      "expected": 0.9833,
+      "actual": 0.9833,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.reveal @ 73.75%",
+      "expected": 0.9914,
+      "actual": 0.9914,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.reveal @ 83.17%",
+      "expected": 0.996,
+      "actual": 0.996,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.reveal @ 98.96%",
+      "expected": 0.9989,
+      "actual": 0.9989,
+      "pass": true
+    },
+    {
+      "category": "spring sample",
+      "name": "spring.reveal @ 100%",
+      "expected": 1,
+      "actual": 1,
+      "pass": true
+    },
+    {
+      "category": "fade or timing duration",
+      "name": "fade.quick",
+      "expected": 120,
+      "actual": 120,
+      "board": 120,
+      "pass": true
+    },
+    {
+      "category": "fade easing",
+      "name": "fade.quick",
+      "expected": "ease-out",
+      "actual": "ease-out",
+      "board": "ease-out",
+      "pass": true
+    },
+    {
+      "category": "fade or timing duration",
+      "name": "fade.base",
+      "expected": 200,
+      "actual": 200,
+      "board": 200,
+      "pass": true
+    },
+    {
+      "category": "fade easing",
+      "name": "fade.base",
+      "expected": "ease-out",
+      "actual": "ease-out",
+      "board": "ease-out",
+      "pass": true
+    },
+    {
+      "category": "fade or timing duration",
+      "name": "fade.light",
+      "expected": 400,
+      "actual": 400,
+      "board": 400,
+      "pass": true
+    },
+    {
+      "category": "fade easing",
+      "name": "fade.light",
+      "expected": "ease-out",
+      "actual": "ease-out",
+      "board": "ease-out",
+      "pass": true
+    },
+    {
+      "category": "fade or timing duration",
+      "name": "fade.follow",
+      "expected": 120,
+      "actual": 120,
+      "board": 120,
+      "pass": true
+    },
+    {
+      "category": "fade easing",
+      "name": "fade.follow",
+      "expected": "linear",
+      "actual": "linear",
+      "board": "linear",
+      "pass": true
+    },
+    {
+      "category": "fade or timing duration",
+      "name": "delay.busy",
+      "expected": 200,
+      "actual": 200,
+      "board": 200,
+      "pass": true
+    },
+    {
+      "category": "fade or timing duration",
+      "name": "hold.busy",
+      "expected": 500,
+      "actual": 500,
+      "board": 500,
+      "pass": true
+    },
+    {
+      "category": "fade or timing duration",
+      "name": "delay.tooltip",
+      "expected": 600,
+      "actual": 600,
+      "board": 600,
+      "pass": true
+    },
+    {
+      "category": "fade or timing duration",
+      "name": "hold.arm",
+      "expected": 420,
+      "actual": 420,
+      "board": 420,
+      "pass": true
+    },
+    {
+      "category": "fade or timing duration",
+      "name": "hold.receipt",
+      "expected": 8000,
+      "actual": 8000,
+      "board": 8000,
+      "pass": true
+    },
+    {
+      "category": "fade or timing duration",
+      "name": "delay.dwell",
+      "expected": 200,
+      "actual": 200,
+      "board": 200,
+      "pass": true
+    },
+    {
+      "category": "fade or timing duration",
+      "name": "delay.fail",
+      "expected": 4000,
+      "actual": 4000,
+      "board": 4000,
+      "pass": true
+    },
+    {
+      "category": "fade or timing duration",
+      "name": "hold.note",
+      "expected": 4000,
+      "actual": 4000,
+      "board": 4000,
+      "pass": true
+    },
+    {
+      "category": "fade or timing duration",
+      "name": "delay.through",
+      "expected": 90,
+      "actual": 90,
+      "board": 90,
+      "pass": true
+    },
+    {
+      "category": "fade or timing duration",
+      "name": "delay.noReply",
+      "expected": 30000,
+      "actual": 30000,
+      "board": 30000,
+      "pass": true
+    },
+    {
+      "category": "curve definition",
+      "name": "smooth",
+      "expected": "linear(0, 0.0012 0.54%, 0.005 1.13%, 0.0112 1.71%, 0.0201 2.33%, 0.0312 2.96%, 0.045 3.63%, 0.0616 4.33%, 0.0811 5.08%, 0.1157 6.29%, 0.1599 7.71%, 0.2066 9.13%, 0.3651 13.83%, 0.4162 15.42%, 0.4627 16.92%, 0.5117 18.58%, 0.5565 20.21%, 0.5983 21.83%, 0.6371 23.46%, 0.6728 25.08%, 0.7065 26.75%, 0.7379 28.46%, 0.7664 30.17%, 0.7928 31.92%, 0.8176 33.75%, 0.8401 35.63%, 0.8605 37.54%, 0.8807 39.71%, 0.8991 42%, 0.9153 44.38%, 0.9297 46.88%, 0.9425 49.54%, 0.9535 52.33%, 0.9631 55.33%, 0.9713 58.58%, 0.9833 65.46%, 0.9914 73.75%, 0.996 83.17%, 0.9989 98.96%, 1)",
+      "actual": "linear(0, 0.0012 0.54%, 0.005 1.13%, 0.0112 1.71%, 0.0201 2.33%, 0.0312 2.96%, 0.045 3.63%, 0.0616 4.33%, 0.0811 5.08%, 0.1157 6.29%, 0.1599 7.71%, 0.2066 9.13%, 0.3651 13.83%, 0.4162 15.42%, 0.4627 16.92%, 0.5117 18.58%, 0.5565 20.21%, 0.5983 21.83%, 0.6371 23.46%, 0.6728 25.08%, 0.7065 26.75%, 0.7379 28.46%, 0.7664 30.17%, 0.7928 31.92%, 0.8176 33.75%, 0.8401 35.63%, 0.8605 37.54%, 0.8807 39.71%, 0.8991 42%, 0.9153 44.38%, 0.9297 46.88%, 0.9425 49.54%, 0.9535 52.33%, 0.9631 55.33%, 0.9713 58.58%, 0.9833 65.46%, 0.9914 73.75%, 0.996 83.17%, 0.9989 98.96%, 1)",
+      "pass": true
+    },
+    {
+      "category": "curve definition",
+      "name": "snappy",
+      "expected": "linear(0, 0.0015 0.63%, 0.0056 1.25%, 0.0128 1.92%, 0.0232 2.63%, 0.0369 3.38%, 0.0531 4.13%, 0.0726 4.92%, 0.0952 5.75%, 0.1366 7.13%, 0.1872 8.67%, 0.2421 10.25%, 0.4121 15.04%, 0.4661 16.63%, 0.5152 18.13%, 0.5671 19.79%, 0.6133 21.38%, 0.6564 22.96%, 0.6954 24.5%, 0.7313 26.04%, 0.765 27.63%, 0.7957 29.21%, 0.8235 30.79%, 0.849 32.42%, 0.8724 34.08%, 0.8934 35.79%, 0.9127 37.58%, 0.9304 39.5%, 0.9458 41.46%, 0.9593 43.54%, 0.9709 45.71%, 0.9806 48%, 0.9885 50.42%, 0.9948 53%, 0.9996 55.83%, 1.0026 58.42%, 1.0047 61.21%, 1.0063 67.96%, 1.0011 98.96%, 1)",
+      "actual": "linear(0, 0.0015 0.63%, 0.0056 1.25%, 0.0128 1.92%, 0.0232 2.63%, 0.0369 3.38%, 0.0531 4.13%, 0.0726 4.92%, 0.0952 5.75%, 0.1366 7.13%, 0.1872 8.67%, 0.2421 10.25%, 0.4121 15.04%, 0.4661 16.63%, 0.5152 18.13%, 0.5671 19.79%, 0.6133 21.38%, 0.6564 22.96%, 0.6954 24.5%, 0.7313 26.04%, 0.765 27.63%, 0.7957 29.21%, 0.8235 30.79%, 0.849 32.42%, 0.8724 34.08%, 0.8934 35.79%, 0.9127 37.58%, 0.9304 39.5%, 0.9458 41.46%, 0.9593 43.54%, 0.9709 45.71%, 0.9806 48%, 0.9885 50.42%, 0.9948 53%, 0.9996 55.83%, 1.0026 58.42%, 1.0047 61.21%, 1.0063 67.96%, 1.0011 98.96%, 1)",
+      "pass": true
+    },
+    {
+      "category": "curve definition",
+      "name": "bouncy",
+      "expected": "linear(0, 0.0018 0.58%, 0.0068 1.17%, 0.0156 1.79%, 0.0275 2.42%, 0.0433 3.08%, 0.0619 3.75%, 0.0845 4.46%, 0.111 5.21%, 0.1583 6.42%, 0.2193 7.83%, 0.284 9.25%, 0.477 13.38%, 0.537 14.71%, 0.5908 15.96%, 0.647 17.33%, 0.6979 18.67%, 0.7437 19.96%, 0.7858 21.25%, 0.8242 22.54%, 0.8589 23.83%, 0.891 25.17%, 0.9193 26.5%, 0.9448 27.88%, 0.9666 29.25%, 0.9857 30.67%, 1.0024 32.17%, 1.013 33.33%, 1.0219 34.5%, 1.0356 37.04%, 1.0435 39.79%, 1.046 42.83%, 1.0446 45.25%, 1.0407 48.08%, 1.0118 62.71%, 1.0027 70.46%, 0.9995 75.92%, 0.998 82.29%, 0.9989 98.96%, 1)",
+      "actual": "linear(0, 0.0018 0.58%, 0.0068 1.17%, 0.0156 1.79%, 0.0275 2.42%, 0.0433 3.08%, 0.0619 3.75%, 0.0845 4.46%, 0.111 5.21%, 0.1583 6.42%, 0.2193 7.83%, 0.284 9.25%, 0.477 13.38%, 0.537 14.71%, 0.5908 15.96%, 0.647 17.33%, 0.6979 18.67%, 0.7437 19.96%, 0.7858 21.25%, 0.8242 22.54%, 0.8589 23.83%, 0.891 25.17%, 0.9193 26.5%, 0.9448 27.88%, 0.9666 29.25%, 0.9857 30.67%, 1.0024 32.17%, 1.013 33.33%, 1.0219 34.5%, 1.0356 37.04%, 1.0435 39.79%, 1.046 42.83%, 1.0446 45.25%, 1.0407 48.08%, 1.0118 62.71%, 1.0027 70.46%, 0.9995 75.92%, 0.998 82.29%, 0.9989 98.96%, 1)",
+      "pass": true
+    },
+    {
+      "category": "normal recipe",
+      "name": "press fill starts on the first frame",
+      "expected": "0s",
+      "actual": "0s",
+      "pass": true
+    },
+    {
+      "category": "normal recipe",
+      "name": "press fill",
+      "expected": "rgba(255, 255, 255, 0.1)",
+      "actual": "rgba(255, 255, 255, 0.1)",
+      "pass": true
+    },
+    {
+      "category": "normal recipe",
+      "name": "press scale enabled",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "category": "normal recipe",
+      "name": "release fade milliseconds",
+      "expected": 120,
+      "actual": 120,
+      "pass": true
+    },
+    {
+      "category": "normal recipe",
+      "name": "closed push horizontal offset",
+      "expected": 32,
+      "actual": 32,
+      "pass": true
+    },
+    {
+      "category": "normal recipe",
+      "name": "open push horizontal offset",
+      "expected": 0,
+      "actual": 0,
+      "pass": true
+    },
+    {
+      "category": "normal recipe",
+      "name": "open detail exposed",
+      "expected": "false",
+      "actual": "false",
+      "pass": true
+    },
+    {
+      "category": "normal recipe",
+      "name": "open push transition times",
+      "expected": "515,200",
+      "actual": "515,200",
+      "pass": true
+    },
+    {
+      "category": "normal recipe",
+      "name": "back restores original offset",
+      "expected": 32,
+      "actual": 32,
+      "pass": true
+    },
+    {
+      "category": "normal recipe",
+      "name": "back push transition times",
+      "expected": "515,120",
+      "actual": "515,120",
+      "pass": true
+    },
+    {
+      "category": "normal recipe",
+      "name": "digits update",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "category": "normal recipe",
+      "name": "digits width milliseconds",
+      "expected": 279,
+      "actual": 279,
+      "pass": true
+    },
+    {
+      "category": "normal recipe",
+      "name": "digits width easing matches reference",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "category": "normal recipe",
+      "name": "digits transform milliseconds",
+      "expected": 279,
+      "actual": 279,
+      "pass": true
+    },
+    {
+      "category": "normal recipe",
+      "name": "digits transform easing matches reference",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "category": "normal recipe",
+      "name": "digits opacity milliseconds",
+      "expected": 120,
+      "actual": 120,
+      "pass": true
+    },
+    {
+      "category": "normal recipe",
+      "name": "digits opacity easing matches reference",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "category": "normal recipe",
+      "name": "busy initial opacity",
+      "expected": 0.4,
+      "actual": 0.4,
+      "pass": true
+    },
+    {
+      "category": "normal recipe",
+      "name": "busy final opacity",
+      "expected": 1,
+      "actual": 1,
+      "pass": true
+    },
+    {
+      "category": "normal recipe",
+      "name": "busy milliseconds each way",
+      "expected": 1000,
+      "actual": 1000,
+      "pass": true
+    },
+    {
+      "category": "normal recipe",
+      "name": "busy alternates",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "category": "normal recipe",
+      "name": "busy travels",
+      "expected": false,
+      "actual": false,
+      "pass": true
+    },
+    {
+      "category": "normal recipe",
+      "name": "busy stops",
+      "expected": 0,
+      "actual": 0,
+      "pass": true
+    },
+    {
+      "category": "play normal",
+      "name": "spring.control",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "category": "travel normal",
+      "name": "spring.control",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "category": "play normal",
+      "name": "spring.surface",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "category": "travel normal",
+      "name": "spring.surface",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "category": "play normal",
+      "name": "spring.camera",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "category": "travel normal",
+      "name": "spring.camera",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "category": "play normal",
+      "name": "spring.confirm",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "category": "travel normal",
+      "name": "spring.confirm",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "category": "play normal",
+      "name": "spring.reveal",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "category": "travel normal",
+      "name": "spring.reveal",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "category": "play normal",
+      "name": "fade.quick",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "category": "play normal",
+      "name": "fade.base",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "category": "play normal",
+      "name": "fade.light",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "category": "play normal",
+      "name": "fade.follow",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "category": "play normal",
+      "name": "delay.busy",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "category": "play normal",
+      "name": "hold.busy",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "category": "play normal",
+      "name": "delay.tooltip",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "category": "play normal",
+      "name": "hold.arm",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "category": "play normal",
+      "name": "hold.receipt",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "category": "play normal",
+      "name": "delay.dwell",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "category": "play normal",
+      "name": "delay.fail",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "category": "play normal",
+      "name": "hold.note",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "category": "play normal",
+      "name": "delay.through",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "category": "play normal",
+      "name": "delay.noReply",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "category": "reduced recipe",
+      "name": "press fill starts on the first frame",
+      "expected": "0s",
+      "actual": "0s",
+      "pass": true
+    },
+    {
+      "category": "reduced recipe",
+      "name": "press fill",
+      "expected": "rgba(255, 255, 255, 0.1)",
+      "actual": "rgba(255, 255, 255, 0.1)",
+      "pass": true
+    },
+    {
+      "category": "reduced recipe",
+      "name": "press scale enabled",
+      "expected": false,
+      "actual": false,
+      "pass": true
+    },
+    {
+      "category": "reduced recipe",
+      "name": "release fade milliseconds",
+      "expected": 120,
+      "actual": 120,
+      "pass": true
+    },
+    {
+      "category": "reduced recipe",
+      "name": "closed push horizontal offset",
+      "expected": 0,
+      "actual": 0,
+      "pass": true
+    },
+    {
+      "category": "reduced recipe",
+      "name": "open push horizontal offset",
+      "expected": 0,
+      "actual": 0,
+      "pass": true
+    },
+    {
+      "category": "reduced recipe",
+      "name": "open detail exposed",
+      "expected": "false",
+      "actual": "false",
+      "pass": true
+    },
+    {
+      "category": "reduced recipe",
+      "name": "open push transition times",
+      "expected": "200",
+      "actual": "200",
+      "pass": true
+    },
+    {
+      "category": "reduced recipe",
+      "name": "back restores original offset",
+      "expected": 0,
+      "actual": 0,
+      "pass": true
+    },
+    {
+      "category": "reduced recipe",
+      "name": "back push transition times",
+      "expected": "200",
+      "actual": "200",
+      "pass": true
+    },
+    {
+      "category": "reduced recipe",
+      "name": "digits update",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "category": "reduced recipe",
+      "name": "reduced digits have no animated properties",
+      "expected": 0,
+      "actual": 0,
+      "pass": true
+    },
+    {
+      "category": "reduced recipe",
+      "name": "busy initial opacity",
+      "expected": 0.4,
+      "actual": 0.4,
+      "pass": true
+    },
+    {
+      "category": "reduced recipe",
+      "name": "busy final opacity",
+      "expected": 1,
+      "actual": 1,
+      "pass": true
+    },
+    {
+      "category": "reduced recipe",
+      "name": "busy milliseconds each way",
+      "expected": 1000,
+      "actual": 1000,
+      "pass": true
+    },
+    {
+      "category": "reduced recipe",
+      "name": "busy alternates",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "category": "reduced recipe",
+      "name": "busy travels",
+      "expected": false,
+      "actual": false,
+      "pass": true
+    },
+    {
+      "category": "reduced recipe",
+      "name": "busy stops",
+      "expected": 0,
+      "actual": 0,
+      "pass": true
+    },
+    {
+      "category": "play reduced",
+      "name": "spring.control",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "category": "travel reduced",
+      "name": "spring.control",
+      "expected": false,
+      "actual": false,
+      "pass": true
+    },
+    {
+      "category": "play reduced",
+      "name": "spring.surface",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "category": "travel reduced",
+      "name": "spring.surface",
+      "expected": false,
+      "actual": false,
+      "pass": true
+    },
+    {
+      "category": "play reduced",
+      "name": "spring.camera",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "category": "travel reduced",
+      "name": "spring.camera",
+      "expected": false,
+      "actual": false,
+      "pass": true
+    },
+    {
+      "category": "play reduced",
+      "name": "spring.confirm",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "category": "travel reduced",
+      "name": "spring.confirm",
+      "expected": false,
+      "actual": false,
+      "pass": true
+    },
+    {
+      "category": "play reduced",
+      "name": "spring.reveal",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "category": "travel reduced",
+      "name": "spring.reveal",
+      "expected": false,
+      "actual": false,
+      "pass": true
+    },
+    {
+      "category": "play reduced",
+      "name": "fade.quick",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "category": "play reduced",
+      "name": "fade.base",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "category": "play reduced",
+      "name": "fade.light",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "category": "play reduced",
+      "name": "fade.follow",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "category": "play reduced",
+      "name": "delay.busy",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "category": "play reduced",
+      "name": "hold.busy",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "category": "play reduced",
+      "name": "delay.tooltip",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "category": "play reduced",
+      "name": "hold.arm",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "category": "play reduced",
+      "name": "hold.receipt",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "category": "play reduced",
+      "name": "delay.dwell",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "category": "play reduced",
+      "name": "delay.fail",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "category": "play reduced",
+      "name": "hold.note",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "category": "play reduced",
+      "name": "delay.through",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "category": "play reduced",
+      "name": "delay.noReply",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "category": "specimen layout",
+      "name": "1440px horizontal overflow",
+      "expected": false,
+      "actual": false,
+      "pass": true
+    },
+    {
+      "category": "specimen layout",
+      "name": "390px horizontal overflow",
+      "expected": false,
+      "actual": false,
+      "pass": true
+    }
+  ]
+}

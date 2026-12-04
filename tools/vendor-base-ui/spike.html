@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Base UI 1.9.0 on Home's React 18 UMD: spike</title>
+<!-- Proof page for app/src/vendor/base-ui-1.9.0/base-ui.min.js. Loads Home's
+     own vendored React 18.3.1 UMD, Babel 7.29 (window-global JSX, compiled to
+     React.createElement as Home's JSX is) and home-overlay.js, then exercises
+     every exported part. Unstyled: the CSS below is layout only, because a
+     slider needs a size to be dragged. Open it from a static server at the
+     repo root, or run tools/test-base-ui-vendor-browser.mjs. -->
+<style>
+  body { margin: 16px; font: 14px/1.4 system-ui, sans-serif; }
+  /* Base UI's portal setup: popups portal to <body>; the app root is its own
+     stacking context, so z-indexes inside it cannot rise above them. */
+  #root { isolation: isolate; }
+  section { margin: 0 0 14px; }
+  h2 { font-size: 14px; margin: 0 0 4px; }
+  .slider-control { width: 300px; height: 24px; display: flex; align-items: center; touch-action: none; }
+  .slider-track { position: relative; width: 100%; height: 4px; background: #bbb; }
+  .slider-indicator { height: 100%; background: #444; }
+  .slider-thumb { width: 16px; height: 16px; border-radius: 50%; background: #444; }
+  .switch { display: inline-block; width: 28px; height: 16px; background: #bbb; vertical-align: middle; }
+  .switch-thumb { display: block; width: 12px; height: 12px; margin: 2px; background: #444; }
+  .tray { position: fixed; top: 0; right: 0; bottom: 0; width: 260px; padding: 12px; background: #eee; box-sizing: border-box; }
+  .popup { background: #fff; border: 1px solid #888; padding: 6px; }
+  /* A Home layer inside #root with the largest possible z-index: isolation
+     keeps it under body-level portals. */
+  #root-overlay { position: fixed; left: 0; right: 0; bottom: 0; height: 48px; z-index: 2147483647; background: #fdd; }
+  /* A Home overlay portalled to <body> at z-index 1100, as home-people.jsx's
+     panels are: this one is outside #root, so isolation cannot help. */
+  #body-overlay { position: fixed; top: 0; right: 0; width: 120px; height: 120px; z-index: 1100; background: #ddf; }
+  #log { max-height: 160px; overflow: auto; background: #f4f4f4; font: 11px/1.3 ui-monospace, monospace; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<pre id="log" aria-label="Event log"></pre>
+<script src="../../app/src/vendor/react-18.3.1/react.production.min.js"></script>
+<script src="../../app/src/vendor/react-18.3.1/react-dom.production.min.js"></script>
+<script src="../../app/src/home-overlay.js"></script>
+<script src="../../app/src/vendor/base-ui-1.9.0/base-ui.min.js"></script>
+<script src="../../app/src/vendor/babel-7.29.0/babel.min.js"></script>
+<script type="text/babel" data-presets="react">
+const { Slider, Switch, Toggle, ToggleGroup, Tabs, Drawer, Popover, Menu, Tooltip, Toast } = BaseUI;
+const spike = window.__baseUiSpike = { events: [], seen: new Set(), refs: {} };
+function log(name, detail) {
+  spike.events.push({ name, ...detail });
+  spike.seen.add(name);
+  const line = name + ' ' + JSON.stringify(detail || {});
+  const pre = document.getElementById('log');
+  pre.textContent = (line + '\n' + pre.textContent).slice(0, 4000);
+}
+
+function SliderProof() {
+  const thumb = React.useRef(null);
+  React.useEffect(() => { spike.refs.sliderThumb = thumb.current && thumb.current.tagName; }, []);
+  return (
+    <section>
+      <h2>Slider</h2>
+      <Slider.Root
+        defaultValue={20}
+        onValueChange={(value, details) => log('slider-change', { value, reason: details.reason })}
+        onValueCommitted={(value, details) => log('slider-commit', { value, reason: details.reason })}
+      >
+        <Slider.Control className="slider-control" data-testid="slider-control">
+          <Slider.Track className="slider-track">
+            <Slider.Indicator className="slider-indicator" />
+            <Slider.Thumb ref={thumb} className="slider-thumb" aria-label="Level" data-testid="slider-thumb" />
+          </Slider.Track>
+        </Slider.Control>
+      </Slider.Root>
+    </section>
+  );
+}
+
+// A non-modal tray: the page stays usable, focus is not trapped, and an
+// outside press does not close it. With escapeOwnership, while it is open it
+// pushes a passive HomeOverlay layer that passes Escape on, so Home's
+// capture-phase Escape manager neither claims the press nor hands it to a
+// Home layer underneath; Base UI's own dismissal then handles it.
+function TrayProof({ id, label, escapeOwnership }) {
+  const [open, setOpen] = React.useState(false);
+  // The portal mounts the popup a commit after `open` flips, so record the
+  // forwarded ref when it attaches rather than in an effect on `open`.
+  const popupRef = React.useCallback(node => { if (node) spike.refs[id + 'Popup'] = node.tagName; }, [id]);
+  HomeOverlay.useOverlayLayer({ key: id + '-escape', active: escapeOwnership && open, passive: true, initialFocus: 'none', onEscape: () => false });
+  return (
+    <section>
+      <Drawer.Root
+        open={open}
+        onOpenChange={(next, details) => { log('tray-open-change', { id, open: next, reason: details.reason }); setOpen(next); }}
+        modal={false}
+        disablePointerDismissal
+        swipeDirection="right"
+      >
+        <Drawer.Trigger id={id + '-trigger'}>{label}</Drawer.Trigger>
+        <Drawer.Portal>
+          <Drawer.Viewport>
+            <Drawer.Popup ref={popupRef} className="tray" id={id + '-popup'}>
+              <Drawer.Content>
+                <Drawer.Title>{label}</Drawer.Title>
+                <Drawer.Description>Non-modal: the rest of the page stays usable.</Drawer.Description>
+                <button id={id + '-inside'} onClick={() => log('tray-inside-click', { id })}>Inside</button>
+                <Drawer.Close id={id + '-close'}>Close</Drawer.Close>
+              </Drawer.Content>
+            </Drawer.Popup>
+          </Drawer.Viewport>
+        </Drawer.Portal>
+      </Drawer.Root>
+    </section>
+  );
+}
+
+// Stands in for a Home panel that owns Escape through HomeOverlay, as Home's
+// drawers and dialogs do.
+function HomePanelProof() {
+  const [open, setOpen] = React.useState(false);
+  const root = React.useRef(null);
+  HomeOverlay.useOverlayLayer({ key: 'home-panel', active: open, rootRef: root, initialFocus: 'none',
+    onEscape: () => { log('home-panel-escape'); setOpen(false); } });
+  return (
+    <section>
+      <button id="home-panel-toggle" onClick={() => setOpen(value => !value)}>{open ? 'Close' : 'Open'} Home panel</button>
+      {open && <div ref={root} id="home-panel" role="region" aria-label="Home panel">Home panel (a HomeOverlay layer)</div>}
+    </section>
+  );
+}
+
+function SmokeProof() {
+  const [bodyOverlay, setBodyOverlay] = React.useState(false);
+  return (
+    <section>
+      <h2>Other parts</h2>
+      <label>
+        <Switch.Root className="switch" onCheckedChange={(checked, details) => log('switch', { checked, reason: details.reason })}>
+          <Switch.Thumb className="switch-thumb" />
+        </Switch.Root>
+        Switch
+      </label>
+      <ToggleGroup id="toggle-group" aria-label="Mode" defaultValue={['a']} onValueChange={value => log('toggle-group', { value })}>
+        <Toggle value="a" id="toggle-a">A</Toggle>
+        <Toggle value="b" id="toggle-b">B</Toggle>
+      </ToggleGroup>
+      <Tabs.Root defaultValue="one" onValueChange={value => log('tabs', { value })}>
+        <Tabs.List>
+          <Tabs.Tab value="one" id="tab-one">One</Tabs.Tab>
+          <Tabs.Tab value="two" id="tab-two">Two</Tabs.Tab>
+          <Tabs.Indicator />
+        </Tabs.List>
+        <Tabs.Panel value="one" id="panel-one">Panel one</Tabs.Panel>
+        <Tabs.Panel value="two" id="panel-two">Panel two</Tabs.Panel>
+      </Tabs.Root>
+      <Popover.Root onOpenChange={(open, details) => log('popover', { open, reason: details.reason })}>
+        <Popover.Trigger id="popover-trigger">Popover</Popover.Trigger>
+        <Popover.Portal>
+          <Popover.Positioner sideOffset={4}>
+            <Popover.Popup className="popup" id="popover-popup">
+              <Popover.Title>Popover</Popover.Title>
+              <button id="popover-inside">Inside</button>
+            </Popover.Popup>
+          </Popover.Positioner>
+        </Popover.Portal>
+      </Popover.Root>
+      <Menu.Root onOpenChange={(open, details) => log('menu', { open, reason: details.reason })}>
+        {/* render prop: Base UI merges its props and ref into Home's own element. */}
+        <Menu.Trigger render={<button id="menu-trigger" data-home-element="yes" />}>Menu</Menu.Trigger>
+        <Menu.Portal>
+          <Menu.Positioner sideOffset={4}>
+            <Menu.Popup className="popup" id="menu-popup">
+              <Menu.Item id="menu-first" onClick={() => log('menu-item', { item: 'first' })}>First</Menu.Item>
+              <Menu.Item id="menu-second" onClick={() => log('menu-item', { item: 'second' })}>Second</Menu.Item>
+            </Menu.Popup>
+          </Menu.Positioner>
+        </Menu.Portal>
+      </Menu.Root>
+      <Tooltip.Provider delay={0}>
+        <Tooltip.Root onOpenChange={(open, details) => log('tooltip', { open, reason: details.reason })}>
+          <Tooltip.Trigger id="tooltip-trigger">Tooltip</Tooltip.Trigger>
+          <Tooltip.Portal>
+            <Tooltip.Positioner sideOffset={4}>
+              <Tooltip.Popup className="popup" id="tooltip-popup">Tip</Tooltip.Popup>
+            </Tooltip.Positioner>
+          </Tooltip.Portal>
+        </Tooltip.Root>
+      </Tooltip.Provider>
+      <Toast.Provider timeout={0}>
+        <ToastButton />
+        <Toast.Portal>
+          <Toast.Viewport id="toast-viewport">
+            <ToastList />
+          </Toast.Viewport>
+        </Toast.Portal>
+      </Toast.Provider>
+      <label><input type="checkbox" id="body-overlay-toggle" checked={bodyOverlay} onChange={event => setBodyOverlay(event.target.checked)} /> Body-level Home overlay</label>
+      {bodyOverlay && ReactDOM.createPortal(<div id="body-overlay">Home overlay in body, z-index 1100</div>, document.body)}
+      <div id="root-overlay">Home layer inside #root, z-index 2147483647</div>
+    </section>
+  );
+}
+
+function ToastButton() {
+  const manager = Toast.useToastManager();
+  return <button id="toast-add" onClick={() => manager.add({ title: 'Saved', description: 'Toast from window.BaseUI' })}>Add toast</button>;
+}
+
+function ToastList() {
+  const { toasts } = Toast.useToastManager();
+  return toasts.map(toast => (
+    <Toast.Root key={toast.id} toast={toast} className="popup" data-testid="toast">
+      <Toast.Content>
+        <Toast.Title />
+        <Toast.Description />
+        <Toast.Close>Dismiss</Toast.Close>
+      </Toast.Content>
+    </Toast.Root>
+  ));
+}
+
+function Spike() {
+  return (
+    <main>
+      <p>window.BaseUI {BaseUI.version} on React {React.version}</p>
+      <SliderProof />
+      <HomePanelProof />
+      <TrayProof id="tray" label="Tray, Escape owned by Base UI" escapeOwnership />
+      <TrayProof id="bare" label="Tray, not registered with HomeOverlay" escapeOwnership={false} />
+      <button id="outside">Outside button</button>
+      <SmokeProof />
+    </main>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<Spike />);
+spike.ready = true;
+</script>
+</body>
+</html>

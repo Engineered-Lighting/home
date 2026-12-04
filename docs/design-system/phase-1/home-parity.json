@@ -1,0 +1,86 @@
+[
+  {
+    "revision": "before",
+    "state": "controls",
+    "width": 1440,
+    "height": 900,
+    "file": "home-before-controls-1440.png",
+    "baseUI": null,
+    "tokens": false,
+    "sha256": "a0a9b1ea4f1094b836e7656cb19170e00cecf1d47928dd0de3c62b3f9d8aadc3"
+  },
+  {
+    "revision": "before",
+    "state": "controls",
+    "width": 390,
+    "height": 844,
+    "file": "home-before-controls-390.png",
+    "baseUI": null,
+    "tokens": false,
+    "sha256": "454d05110312479edcaf63e25ff0b74785bf05ff7081799f9ff30d08beb192ac"
+  },
+  {
+    "revision": "before",
+    "state": "preferences",
+    "width": 1440,
+    "height": 900,
+    "file": "home-before-preferences-1440.png",
+    "baseUI": null,
+    "tokens": false,
+    "sha256": "8c663e55c149f6b06131d55d730baf8d7bbc03adb85f6c84a137a448b40b3177"
+  },
+  {
+    "revision": "before",
+    "state": "preferences",
+    "width": 390,
+    "height": 844,
+    "file": "home-before-preferences-390.png",
+    "baseUI": null,
+    "tokens": false,
+    "sha256": "e8b930b5214a80bee0e306685dea5260fc2183678ec73bfc59c089c5802bab88"
+  },
+  {
+    "revision": "after",
+    "state": "controls",
+    "width": 1440,
+    "height": 900,
+    "file": "home-after-controls-1440.png",
+    "baseUI": "1.9.0",
+    "tokens": true,
+    "sha256": "a0a9b1ea4f1094b836e7656cb19170e00cecf1d47928dd0de3c62b3f9d8aadc3",
+    "changedPixels": 0
+  },
+  {
+    "revision": "after",
+    "state": "controls",
+    "width": 390,
+    "height": 844,
+    "file": "home-after-controls-390.png",
+    "baseUI": "1.9.0",
+    "tokens": true,
+    "sha256": "454d05110312479edcaf63e25ff0b74785bf05ff7081799f9ff30d08beb192ac",
+    "changedPixels": 0
+  },
+  {
+    "revision": "after",
+    "state": "preferences",
+    "width": 1440,
+    "height": 900,
+    "file": "home-after-preferences-1440.png",
+    "baseUI": "1.9.0",
+    "tokens": true,
+    "sha256": "8c663e55c149f6b06131d55d730baf8d7bbc03adb85f6c84a137a448b40b3177",
+    "changedPixels": 0
+  },
+  {
+    "revision": "after",
+    "state": "preferences",
+    "width": 390,
+    "height": 844,
+    "file": "home-after-preferences-390.png",
+    "baseUI": "1.9.0",
+    "tokens": true,
+    "sha256": "e8b930b5214a80bee0e306685dea5260fc2183678ec73bfc59c089c5802bab88",
+    "changedPixels": 0
+  }
+]

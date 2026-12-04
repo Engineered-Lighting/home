@@ -9,7 +9,7 @@ Review and merge in this order if the owner approves. Each PR targets the branch
 | 1 | [Owner lighting contracts #469](https://github.com/Engineered-Lighting/home/pull/469) | `main` |
 | 2 | [Phase 3 · Controls and tray #470](https://github.com/Engineered-Lighting/home/pull/470) | `codex/den-owner-lighting-contracts` |
 | 3 | [Phase 4 · Scan and room interactions #471](https://github.com/Engineered-Lighting/home/pull/471) | `codex/den-ui-tray` |
-| 4 | [Phase 5 · Chat and retirement review](https://github.com/Engineered-Lighting/home/compare/codex%2Fden-ui-scan...codex%2Fden-ui-chat) | `codex/den-ui-scan` |
+| 4 | [Phase 5 · Chat and retirement review #472](https://github.com/Engineered-Lighting/home/pull/472) | `codex/den-ui-scan` |
 
 The phase 3 branch includes the foundation and control commits from #467 and #468. Those PRs are already represented in this stack.
 

@@ -1,0 +1,342 @@
+{
+  "run": "C:\\Claude\\home-den-stack-5\\.tmp\\den-chat-scopes\\run-1796425120318",
+  "schema": "home-den-chat-scopes-1",
+  "authored_room": true,
+  "real_renderer": true,
+  "real_household_data": false,
+  "live_camera": false,
+  "model_session_started": false,
+  "physical_commands": 0,
+  "checks": [
+    {
+      "stage": "all_default_service_requests_authored_and_no_writes",
+      "count": 22,
+      "at_ms": 23216
+    }
+  ],
+  "forbidden": [],
+  "errors": [],
+  "full_ui": {
+    "authored_services": true,
+    "source_components_replaced": false,
+    "source_sha256": {
+      "home-app.jsx": "35508e40e7fb0b6f7cdbfbd24ed73b7b69ce176e3db7d5ba628ee22a5f069e96",
+      "home-overlay.js": "f00a8b40d79e06deec7d56119c4aeb8fa1a23b0090955b3e17cdcc9b0da0f550",
+      "home-lights.jsx": "c2ca857589eacebfb0c4f9e6517e3599bbdbf291e5b693332961d1883bbabf39",
+      "home-video-labeler.jsx": "721d3493682bfbbcb78ec9f78b89b8aa92e34ae1ceba9ad76338876cc985587a",
+      "home-people.jsx": "eac852587b1b4a410eb27752e569cb96089e3f91361697c431850fda1746abb8",
+      "home-intelligence.jsx": "bc24d957653882006147fa2a976623354dee0af1b20215886b6c571dccb49d30",
+      "home-perception-lab.jsx": "a67d51a63688a28b12aff65905643aa472fdf82a54b46bb9601f9a3598a0d9aa",
+      "home-perception-lab-data.js": "2b77ac2c236fa3f45d0096edd5477459c40852480962ae0a8ffcd21af8f0e578",
+      "home-perception-lab-transport.js": "3c3792767a746c19af919367642e5b9a8678d57375ec5b70cdbcb739e545509f",
+      "home-tokens.css": "8965a689d05d5789263e98cf60678e646ab4b09d40201f004c740ac4e4642a26",
+      "simulation.jsx": "09e5e8a567a8117133573d721b656a150946f0d1f0570b873b1f199299959e1e",
+      "home-video-labeler-data.js": "6a1e8d3c9d4b302499af0da791171f3d6cac3ed29260b1cbed12ca335ad4d964",
+      "home-video-labeler-timeline.jsx": "c6159e72865f3806b9fc15e226277766aba96b0e3d5f6e7e65f57b79f00e1b11",
+      "home-apartment-camera.jsx": "6508434bd25907292e943dd47030e1fedb9fa1e9081ba845ecc3629bac5bc4f0",
+      "home-apartment-camera-source.js": "fa9eb251ce5e0dd5d51ebdcd794e2e633902f03cbfffca0d0e96cb1d3d1f13c9",
+      "home-apartment-den-perception.jsx": "8d17c8de94aa5046b901a4f21ccd4985e34386e3c43ab2b61a98ee82a6cb090d",
+      "home-apartment-perception-source.js": "9901808aca44b8a2417a7f6153f06c76c82f9a23af0c021bcac350594a59df93",
+      "home-apartment-perception-player.js": "749d64422aade33dd26323ee65f12e2687ae844aac9a9e85a1b7bc85c0ab8f2d",
+      "home-apartment-perception-view.js": "656324837b44f5b286ad45ff4a1838043e386c3bab2bc6ba47530a8f2d16808f",
+      "home-apartment-perception-dock-model.js": "93242d23f49bbd021e6bda7a815faaa66c9f5449840d6f07ab9e11c84a53a41a",
+      "home-den-lab-stream.js": "c95fd7f9927e6fbab03c2622ebcedb7938e17d621aaa5e8922174e9c1fc94c24",
+      "home-lighting-brain-client.js": "b735fef28940041cd2f53a37fafb9f3fd363a3678bda7d45d5b32f58530f5790",
+      "home-lighting-brain-follower.js": "55bfb01e17a25c372e66180a3ca82a4c5edd8ae6a29b8dc9ebddf0b1c57d1535"
+    },
+    "calls": [
+      {
+        "path": "/api/perception-lab/v1/capabilities",
+        "method": "GET",
+        "family": "lab",
+        "state": "populated"
+      },
+      {
+        "path": "/api/home/location",
+        "method": "GET",
+        "family": "other",
+        "state": null
+      },
+      {
+        "path": "/api/perception-lab/v1/sessions",
+        "method": "GET",
+        "family": "lab",
+        "state": "populated"
+      },
+      {
+        "path": "/proxy/vllm/v1/models",
+        "method": "GET",
+        "family": "other",
+        "state": null
+      },
+      {
+        "path": "/proxy/ha/api/extended_openai_conversation/apartment_model",
+        "method": "GET",
+        "family": "other",
+        "state": null
+      },
+      {
+        "path": "/api/apartment/v1/sites/victoria/maps/victoria-den/rooms/den/registration",
+        "method": "GET",
+        "family": "other",
+        "state": null
+      },
+      {
+        "path": "/api/lighting-brain/v1/homes/victoria/state",
+        "method": "GET",
+        "family": "other",
+        "state": null
+      },
+      {
+        "path": "/api/den-ops/v1/status",
+        "method": "GET",
+        "family": "other",
+        "state": null
+      },
+      {
+        "path": "/api/lighting-brain/v1/homes/victoria/stream",
+        "method": "GET",
+        "family": "other",
+        "state": null
+      },
+      {
+        "path": "/proxy/ha/api/extended_openai_conversation/apartment_model",
+        "method": "GET",
+        "family": "other",
+        "state": null
+      },
+      {
+        "path": "/api/apartment/v1/sites/victoria/maps/victoria-den/rooms/den/registration",
+        "method": "GET",
+        "family": "other",
+        "state": null
+      },
+      {
+        "path": "/api/lighting-brain/v1/homes/victoria/state",
+        "method": "GET",
+        "family": "other",
+        "state": null
+      },
+      {
+        "path": "/api/den-ops/v1/status",
+        "method": "GET",
+        "family": "other",
+        "state": null
+      },
+      {
+        "path": "/api/lighting-brain/v1/homes/victoria/stream",
+        "method": "GET",
+        "family": "other",
+        "state": null
+      },
+      {
+        "path": "/api/perception-lab/v1/capabilities",
+        "method": "GET",
+        "family": "lab",
+        "state": "populated"
+      },
+      {
+        "path": "/api/home/location",
+        "method": "GET",
+        "family": "other",
+        "state": null
+      },
+      {
+        "path": "/api/perception-lab/v1/sessions",
+        "method": "GET",
+        "family": "lab",
+        "state": "populated"
+      },
+      {
+        "path": "/proxy/vllm/v1/models",
+        "method": "GET",
+        "family": "other",
+        "state": null
+      },
+      {
+        "path": "/api/apartment/v1/sites/victoria/maps/victoria-den/rooms/den/registration",
+        "method": "GET",
+        "family": "other",
+        "state": null
+      },
+      {
+        "path": "/api/lighting-brain/v1/homes/victoria/state",
+        "method": "GET",
+        "family": "other",
+        "state": null
+      },
+      {
+        "path": "/api/den-ops/v1/status",
+        "method": "GET",
+        "family": "other",
+        "state": null
+      },
+      {
+        "path": "/api/lighting-brain/v1/homes/victoria/stream",
+        "method": "GET",
+        "family": "other",
+        "state": null
+      }
+    ],
+    "writes": [],
+    "sockets": [
+      {
+        "type": "auth"
+      },
+      {
+        "type": "subscribe_events"
+      },
+      {
+        "type": "subscribe_events"
+      },
+      {
+        "type": "subscribe_events"
+      },
+      {
+        "type": "subscribe_events"
+      },
+      {
+        "type": "subscribe_events"
+      },
+      {
+        "type": "subscribe_events"
+      },
+      {
+        "type": "subscribe_events"
+      },
+      {
+        "type": "subscribe_events"
+      },
+      {
+        "type": "subscribe_events"
+      },
+      {
+        "type": "get_states"
+      },
+      {
+        "type": "subscribe_events"
+      },
+      {
+        "type": "get_states"
+      },
+      {
+        "type": "subscribe_events"
+      },
+      {
+        "type": "get_states"
+      },
+      {
+        "type": "subscribe_events"
+      },
+      {
+        "type": "get_states"
+      },
+      {
+        "type": "subscribe_events"
+      },
+      {
+        "type": "config/entity_registry/list"
+      },
+      {
+        "type": "config/area_registry/list"
+      },
+      {
+        "type": "config/device_registry/list"
+      },
+      {
+        "type": "get_states"
+      },
+      {
+        "type": "assist_pipeline/run"
+      },
+      {
+        "type": "config/entity_registry/list"
+      },
+      {
+        "type": "config/area_registry/list"
+      },
+      {
+        "type": "config/device_registry/list"
+      },
+      {
+        "type": "get_states"
+      },
+      {
+        "type": "get_states"
+      },
+      {
+        "type": "subscribe_events"
+      },
+      {
+        "type": "unsubscribe_events"
+      },
+      {
+        "type": "assist_pipeline/run"
+      },
+      {
+        "type": "auth"
+      },
+      {
+        "type": "subscribe_events"
+      },
+      {
+        "type": "subscribe_events"
+      },
+      {
+        "type": "subscribe_events"
+      },
+      {
+        "type": "subscribe_events"
+      },
+      {
+        "type": "subscribe_events"
+      },
+      {
+        "type": "subscribe_events"
+      },
+      {
+        "type": "subscribe_events"
+      },
+      {
+        "type": "subscribe_events"
+      },
+      {
+        "type": "subscribe_events"
+      },
+      {
+        "type": "get_states"
+      },
+      {
+        "type": "subscribe_events"
+      },
+      {
+        "type": "get_states"
+      },
+      {
+        "type": "subscribe_events"
+      },
+      {
+        "type": "get_states"
+      },
+      {
+        "type": "subscribe_events"
+      },
+      {
+        "type": "get_states"
+      },
+      {
+        "type": "subscribe_events"
+      }
+    ]
+  },
+  "denChat": {
+    "acceptedTurns": [
+      "Describe the authored first example.",
+      "Describe the authored second example."
+    ],
+    "lateReplyStayedInVictoria": true,
+    "reloadDraftOnly": true,
+    "principalChangesCleared": true
+  },
+  "ok": true
+}

@@ -1,0 +1,9 @@
+s04-1 Fresh report says Resting before the owner corrects it
+s04-2 Rear-right brightness confirmed, owner selected Reading; no preference stored yet
+s04-3 Saved one Reading brightness lesson for the confirmed rear-right socket
+s04-warmth Saved a separate Working warmth lesson; the previous Reading lesson and bulb levels were preserved
+s11-1 Front-right desk bulb confirmed at 2898 K
+s11-2 Virtual head selected; installed desk warmth retained
+s11-3 Virtual 03 aimed at the registered Floor. This authored scan has no saved sofa surface.
+s11-4 Installed desk warmth still reads 2898 K; all four installed readbacks and both lessons are unchanged
+den-scan-carry evidence: C:\Claude\home-den-stack-5\.tmp\den-scan-carry\run-1796425866450\receipt.json

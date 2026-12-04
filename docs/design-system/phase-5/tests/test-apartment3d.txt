@@ -1,0 +1,218 @@
+
+> home@0.1.1 test:apartment3d
+> node tools/run-apartment-3d-contract-tests.js
+
+
+apartment_mesh_mode_contract_test
+  PASS  Spark renderer starts hidden
+  PASS  visibleFor computes splatActive
+  PASS  mesh/non-photo mode hides SplatMesh
+  PASS  mesh/non-photo mode hides SparkRenderer
+  PASS  hidden splat opacity is forced to zero
+  PASS  tickSpark is gated to active photo/fade modes
+  PASS  mode debug reports Spark visibility
+  PASS  mesh fallback does not use neon normal material
+  PASS  mobile mesh can prefer optional bounded asset
+  PASS  loader asset target is device-stable rather than viewport-width based
+  PASS  Apartment engine and prewarmer share one client target classifier
+  PASS  world surface cannot resolve Apartment scan assets for a parcel cutaway
+  PASS  prewarmer and loader consume one target-plus-user-mode asset plan
+  PASS  resident Apartment renderer applies budget changes and unsubscribes on disposal
+  PASS  Apartment renderer registers and releases its sampling authority
+  PASS  mesh debug reports fallback source
+  PASS  mesh disables child frustum culling for inside-camera snaps
+  PASS  prewarm follows stable target and persisted user quality
+  PASS  prewarm prefers optional mobile mesh only on mobile targets
+  PASS  adaptive mobile loads bounded photo and mesh first
+  PASS  max-fidelity mobile explicitly loads full photo and mesh first
+  PASS  max-fidelity copy promises configured budgets, not native DPR
+  PASS  mode loader can parse photo, mesh, and collision proxy in the background
+  PASS  preloaded photo and mesh remain hidden until selected
+  PASS  mode debug reports splat source and count
+
+apartment_zoom_control_contract_test
+  PASS  AptZoomButton component exists
+  PASS  zoom controls have an accessible group label
+  PASS  zoom in button calls rig zoom in
+  PASS  zoom out button calls rig zoom out
+  PASS  zoom controls hide during camera pose
+  PASS  debug API exposes zoomIn
+  PASS  debug API exposes zoomOut
+  PASS  apartment view quietly preloads photo and mesh after cloud is ready
+
+apartment_semantic_navigation_contract_test
+  PASS  engine bridges the classic Apartment view to the pure semantic module
+  PASS  semantic navigator is a named native non-canvas navigation surface
+  PASS  semantic navigator stays out of permanent chrome but becomes visible with keyboard focus
+  PASS  view derives semantic targets through the engine boundary
+  PASS  semantic devices expose separate browse and explicit open controls
+  PASS  choosing a stable room filters the device selector without dropping unpositioned devices
+  PASS  n and p cycle every semantic device including devices without markers
+  PASS  semantic selection has one bounded polite atomic live region
+  PASS  semantic device projection uses an exact DOM-facing allowlist
+  PASS  browsing a semantic device keeps its card closed until explicit open and close actions
+
+apartment_camera_snap_contract_test
+  PASS  mobile camera frame helper exists
+  PASS  camera snap stores the target camera immediately
+  PASS  camera snap keeps feed hidden through mesh load and camera flight
+  PASS  camera snap still loads mesh before fly-to-camera
+  PASS  camera feed reveal polls until pose is held
+  PASS  feed reveal waits for settled camera pose
+  PASS  debug snapshot exposes live feed status
+  PASS  debug snapshot exposes camera frame
+  PASS  debug snapshot exposes render mode diagnostics
+  PASS  raw camera frame remains visible before warp
+  PASS  warped camera frame appears only after first draw
+  PASS  camera alignment helper distinguishes estimated vs calibrated
+  PASS  camera snap requires exact alignment metadata
+  PASS  camera debug snapshot exposes alignment status
+  PASS  mobile live feed uses snapshot refresh fallback
+  PASS  mobile calibrated feed avoids iOS gray WebGL canvas path
+  PASS  mobile camera feed prefers HA stream before snapshot fallback
+  PASS  snapshot refresh keeps the calibrated frame cache-busted
+  PASS  snapshot refresh preloads before swapping visible frames
+  PASS  snapshot refresh waits for image load before the next frame
+  PASS  snapshot refresh has a slow-network retry watchdog
+  PASS  camera feed maps pixels into the shared projection frame
+  PASS  calibrated mobile camera snaps render mesh around uninterrupted video
+  PASS  mobile camera snap passes video sub-rect into calibrated projection
+  PASS  camera surround waits for held pose before expanding canvas
+  PASS  mesh is not drawn as a material overlay on top of video
+  PASS  3d renderer supports transparent camera compositing
+
+apartment_photo_mobile_asset_contract_test
+  PASS  adaptive mobile photo mode prefers bounded splat before full fallbacks
+  PASS  splat load has a timeout instead of hanging forever
+
+apartment_light_control_contract_test
+  PASS  card buttons are real touch targets
+  PASS  card controls stop canvas gesture propagation
+  PASS  apartment service calls support HA callService and raw call
+  PASS  apartment service payload uses HA target fields
+  PASS  apartment data exposes HA readback helper
+  PASS  apartment controls optimistically update selected state
+  PASS  apartment controls wait for guarded dispatch before optimistic state
+  PASS  apartment controls verify scoped state after accepted HA service calls
+  PASS  apartment debug API can open a controllable card for button audits
+
+home_light_state_query_contract_test
+  PASS  home app detects direct light-state questions
+  PASS  home app answers light-state questions from fresh HA get_states
+  PASS  direct light-state answer runs before external/local router
+  PASS  direct light-state answer includes apartment switch-backed lamps
+
+apartment_calibrated_projection_contract_test
+  PASS  engine reads solved camera center C
+  PASS  engine builds projection from intrinsics K
+  PASS  engine maps calibrated projection into optional video sub-rect
+  PASS  engine passes calibrated projection into rig
+  PASS  rig preserves custom projection while held
+  PASS  rig exposes settled camera pose separately from in-flight pose
+
+apartment_tracker_model_fallback_contract_test
+  PASS  data layer has a tracker model fallback
+  PASS  tracker fallback converts websocket bases to http
+  PASS  tracker fallback fetches live /model
+  PASS  tracker model is tried before the non-simulation remote-cache fallback
+  PASS  HA model can be enriched from tracker calibration
+  PASS  tracker enrichment is limited to cameras missing calibration
+
+apartment_named_targets_contract_test
+  PASS  apartment model normalizes a targets collection
+  PASS  edit mode offers table, island, art, custom point, and custom surface targets
+  PASS  target placement uses an exact mesh point and face normal
+  PASS  surface targets fail closed when the collision mesh is unavailable
+  PASS  target overlay renders named point/surface geometry
+  PASS  target editor exposes direct move, rotate, resize, finish, and cancel controls
+  PASS  target drag preserves surface-plane rotation
+  PASS  direct target drag preserves horizontal-table and vertical-art constraints
+  PASS  edit survey pose remains orbitable and restores the previous view
+  PASS  target placement distinguishes a click from an orbit drag
+  PASS  edit UI provides bottom left and right orbit controls
+  PASS  local static preview resolves the real runtime mesh service before web fallback
+  PASS  view syncs first-class targets into the 3D overlay
+  PASS  seed contains table, island, and art target categories
+
+apartment_zone_editing_contract_test
+  PASS  zone overlay exposes pickable shaded bodies and draggable vertex handles
+  PASS  zone editor distinguishes whole-boundary and individual-corner drags
+  PASS  zone rail explains direct manipulation and offers an explicit new-zone workflow
+  PASS  zone inspector supports exact corner coordinates and topology changes
+  PASS  new-zone clicks have a visible 3D draft and cannot accidentally drag an existing room
+  PASS  zone boundary changes refresh target and device room assignments
+
+apartment_live_mapping_contract_test
+  PASS  editor identifies model source, revision, HA connection, and save state
+  PASS  fixture mapping distinguishes mapped, unplaced, and non-fixture lights
+  PASS  fixture links are deliberate and duplicate placement is blocked
+  PASS  fixture identity reconciliation has an explicit geometry-locked workflow
+  PASS  placing a light requires an explicit ceiling-fixture or other-light choice
+  PASS  simulation saves are disabled before local draft persistence
+  PASS  local drafts require a read-only live comparison before explicit publish
+  PASS  save conflicts preserve the displayed local draft and load only a comparison copy
+  PASS  Apartment diagnostics expose a read-only model snapshot for verified backups
+
+apartment_fixture_tape_contract_test
+  PASS  ceiling lights normalize a fixture-bottom calibration worksheet
+  PASS  two perpendicular wall measurements solve fixture x/y
+  PASS  floor/ceiling and fixture drop solve practical aim height
+  PASS  edit UI captures two wall tapes and vertical verification
+  PASS  fixture measurements are presented as position rather than an unexplained tape tool
+  PASS  edit rails sit above the WebGL host and receive pointer input
+  PASS  fixture overlay uses a distinct survey color and labels
+  PASS  all seeded ceiling lights carry a proposed worksheet
+
+apartment_engineered_aiming_contract_test
+  PASS  engineered fixture adoption is explicit and lazy
+  PASS  current and Engineered identities share one mount with explicit view modes
+  PASS  offline Engineered view is visibly simulated and renders a dashed preview
+  PASS  ordinary primary fixture links do not imply spotlight roles
+  PASS  client blocks duplicate engineered entity roles
+  PASS  backend validates optional v1 engineered fixture fields
+  PASS  simulation has a deterministic engineered fixture and all requested target flows
+  PASS  simulation adapter is isolated from HA
+  PASS  simulation can clone the saved Apartment layout without persisting adoption
+
+apartment_beam_and_collision_contract_test
+  PASS  hidden collision proxy loads independently from display mesh
+  PASS  Aim mode exact mesh hits use the collision proxy
+  PASS  screen picking resets beam-limited raycaster range
+  PASS  beam renderer distinguishes preview, current, off, stale, and obstruction
+  PASS  beam trace uses first-hit boundary sampling and marks sparse contours partial
+  PASS  FWHM contour is explicitly separated from qualitative fill
+  PASS  persistent beams use Kelvin-aware volume and dotted off cones
+  PASS  selected beam volume terminates in the destination surface plane
+  PASS  simulation exposes an explicit preview-to-current destination action
+  PASS  simulation keeps current aim stable until the preview is confirmed
+  PASS  confirmed simulation aims animate once and honor reduced motion
+  PASS  mirror wash and radial 3D segments are explicit simulation interactions
+
+apartment_aim_inspector_contract_test
+  PASS  Aim mode has fixture, target, and exact mesh selection
+  PASS  clicking an engineered fixture opens its Lighting inspector instead of the generic simulation card
+  PASS  inspector exposes raw and calibrated pose with provenance
+  PASS  inspector exposes tape worksheet fields and practical origin
+  PASS  Product Aim request lives in the command ladder with Copy request disabled
+  PASS  mobile Aim controls meet the 44px target and reduced motion is honored
+
+apartment_gimbal_telemetry_contract_test
+  PASS  browser adapter makes no loopback request
+  PASS  Tauri adapter verifies health before starting the read-only poll loop
+  PASS  telemetry module exposes no write method
+  PASS  polling pauses while Apartment is hidden
+
+apartment_ha_radial_control_contract_test
+  PASS  six radial mappings are deliberate and removable
+  PASS  HA controls are capability and Kelvin-bound aware
+  PASS  batch writes use one typed call with current context followed by readback
+  PASS  zone identification restores only after safe readback and offers Restore
+  PASS  copy-to-all reports incompatible and unmapped zones
+
+apartment_aim_cache_contract_test
+  PASS  new aiming modules are ordered before the Apartment view
+  PASS  new aiming modules are deferred feature members
+  PASS  Apartment lazy-feature loader includes aiming dependencies in order
+  PASS  service worker explicitly keeps aiming modules network fresh
+
+174 pass . 0 fail

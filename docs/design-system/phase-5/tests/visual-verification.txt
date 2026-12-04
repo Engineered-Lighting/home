@@ -1,0 +1,15 @@
+chat-view-1440 27/28 properties; 79/24256 changed pixels; 28 visible samples; 0 owner findings/overflow/visible scrollbars
+chat-menu-1440 16/16 properties; 1901/22600 changed pixels; 31 visible samples; 0 owner findings/overflow/visible scrollbars
+chat-commands-1440 27/27 properties; 6418/73776 changed pixels; 46 visible samples; 0 owner findings/overflow/visible scrollbars
+chat-transcript-1440 38/38 properties; 381/292588 changed pixels; 34 visible samples; 0 owner findings/overflow/visible scrollbars
+chat-view-1180 27/28 properties; 79/21696 changed pixels; 25 visible samples; 0 owner findings/overflow/visible scrollbars
+chat-menu-1180 16/16 properties; 1901/22600 changed pixels; 28 visible samples; 0 owner findings/overflow/visible scrollbars
+chat-commands-1180 27/27 properties; 6418/65296 changed pixels; 43 visible samples; 0 owner findings/overflow/visible scrollbars
+chat-transcript-1180 38/38 properties; 381/234588 changed pixels; 31 visible samples; 0 owner findings/overflow/visible scrollbars
+chat-view-390 25/28 properties; 14293/42900 changed pixels; 18 visible samples; 0 owner findings/overflow/visible scrollbars
+chat-menu-390 16/16 properties; 1901/35760 changed pixels; 21 visible samples; 0 owner findings/overflow/visible scrollbars
+chat-commands-390 27/27 properties; 782/101672 changed pixels; 36 visible samples; 0 owner findings/overflow/visible scrollbars
+chat-transcript-390 37/38 properties; 30896/127920 changed pixels; 23 visible samples; 0 owner findings/overflow/visible scrollbars
+12 plates verified. 321/327 properties match. 6 documented differences. 364 owner-rule samples.
+Verified all six completed shell receipts against 23 production hashes. Recorded 41 additional component, style and loader hashes. The source record notes any change outside the tested views.
+home-app.jsx sha256 28e7dc223553ff54c2cf10352aaec1763f18845f7f467d12189d9256da3d141b

@@ -1,0 +1,20 @@
+
+web_gateway_stack_token_proxy_test
+  PASS  health reports token proxy enabled
+  PASS  health reports token source without token value
+  PASS  malformed cookie cannot terminate the gateway
+  PASS  gateway remains alive after malformed cookie
+  PASS  index serves successfully
+  PASS  index exposes gateway proxy marker
+  PASS  index does not expose real token
+  PASS  missing Agent-origin configuration fails closed: /home-agent/index.html
+  PASS  missing Agent-origin configuration fails closed: /api/agent/auth/session
+  PASS  missing Agent-origin configuration fails closed: /native-oauth-client
+  PASS  stack API request succeeds through proxy
+  PASS  stack API receives gateway token
+  PASS  supervisor health request succeeds through proxy
+  PASS  supervisor health receives no browser token
+  PASS  explicit operator opt-in enables the reviewed legacy HA proxy
+  PASS  opted-in HA proxy reaches only the configured target
+
+16 pass . 0 fail

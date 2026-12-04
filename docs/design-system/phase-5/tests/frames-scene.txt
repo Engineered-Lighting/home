@@ -1,0 +1,10 @@
+sf3-1 Registered modeled fixture 03 selected
+sf3-2 Fixture 03 previews a reachable horizontal surface on the authored room mesh
+sf3-3 Fixture 03 accepted registered_mesh at 1.13, 3.25, 0.00 m; no receiver commands
+sf4-1 Fixture 02 painted zone 1 to 65%, zone 2 to 60% using the projected composer
+sf5-1 Switch radar at its confirmed registered label
+sf5-2 Illustrative pulse in the room
+sf5-3 Presence Pro at its independent saved placement
+sf6-1 Lens projected from its saved label
+sf6-2 Picture panel available. Existing Victoria camera-pose guard denies a viewpoint flight.
+den-scan-scene evidence: C:\Claude\home-den-stack-5\.tmp\den-scan-scene\run-1796425780195\receipt.json

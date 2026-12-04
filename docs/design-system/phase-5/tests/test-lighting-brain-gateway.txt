@@ -1,0 +1,67 @@
+
+> home@0.1.1 test:lighting-brain-gateway
+> node tools/run-web-gateway-lighting-brain-tests.mjs
+
+
+web_gateway_lighting_brain_test
+  PASS  healthz lists the lighting-brain route without websocket
+  PASS  healthz reports den-ops status enabled with two monitors
+  PASS  state without a session is 401
+  PASS  unauthenticated state never reaches the brain
+  PASS  state with gateway Basic is proxied
+  PASS  Basic login sets the session cookie
+  PASS  brain sees no gateway credential
+  PASS  brain sees the configured path
+  PASS  state with the session cookie is proxied
+  PASS  a browser bearer is not forwarded on session routes
+  PASS  a producer bearer cannot read state
+  PASS  stream is proxied as text/event-stream
+  PASS  stream keeps X-Accel-Buffering: no
+  PASS  first frame arrives before the second is sent (no buffering)
+  PASS  stream outlives the 250 ms response-header timeout
+  PASS  closing the client closes the upstream stream
+  PASS  stream without a session is 401
+  PASS  override without the CSRF header is 403
+  PASS  override with a wrong CSRF value is 403
+  PASS  override with CSRF but no session is 401
+  PASS  a producer bearer cannot post an override
+  PASS  refused overrides never reach the brain
+  PASS  override with session and CSRF is proxied
+  PASS  override body reaches the brain intact
+  PASS  override reaches the brain without cookie or CSRF header
+  PASS  DELETE override with session and CSRF is proxied
+  PASS  DELETE override without CSRF is 403
+  PASS  producer events with a bearer are proxied without a session
+  PASS  the producer bearer reaches the brain
+  PASS  producer ingress strips cookie, forwarding and principal headers
+  PASS  producer ingress keeps the user agent and body
+  PASS  events with only a session are 401 (producers need a bearer)
+  PASS  events with gateway Basic are 401
+  PASS  events without a bearer never reach the brain
+  PASS  GET /api/lighting-brain/healthz is not proxied
+  PASS  GET /api/lighting-brain/v1/homes/victoria/state?debug=1 is not proxied
+  PASS  PUT /api/lighting-brain/v1/homes/victoria/overrides is not proxied
+  PASS  GET /api/lighting-brain/v1/homes/victoria/overrides is not proxied
+  PASS  POST /api/lighting-brain/v1/homes/victoria/state is not proxied
+  PASS  GET /api/lighting-brain/v1/homes/Victoria/state is not proxied
+  PASS  DELETE /api/lighting-brain/v1/homes/victoria/overrides/a%2Fb is not proxied
+  PASS  GET /api/lighting-brain/v2/homes/victoria/state is not proxied
+  PASS  a bearer on an unlisted path is 401, not proxied
+  PASS  den-ops banner starts empty
+  PASS  den-ops banner needs a session or monitor token
+  PASS  a monitor posts its own status
+  PASS  a second monitor posts its status
+  PASS  banner carries the worst level as an alert
+  PASS  banner lists both hosts
+  PASS  a monitor token can read the aggregate
+  PASS  a monitor cannot post for another host
+  PASS  a browser session cannot post a monitor status
+  PASS  a status whose step disagrees with its level is 422
+  PASS  an oversized status is 413
+  PASS  refused posts leave the stored status unchanged
+  PASS  hosts that stop posting turn stale and drop out of the level
+  PASS  stale hosts raise a 'monitor silent' warning
+  PASS  brain down gives a JSON 502
+  PASS  den-ops status is a disabled capability without monitor tokens
+
+59 pass . 0 fail

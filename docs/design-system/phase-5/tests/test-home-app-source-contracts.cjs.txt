@@ -1,0 +1,16 @@
+✔ actual Home controller passes behavior and authentication contracts through its wrapper (362.6615ms)
+✔ accepted direct handlers without rehearsal preserve browser remember intent (32.8147ms)
+✔ controller discovery accepts direct, renamed and wrapped live controllers (68.2286ms)
+✔ network priority contracts reject an absent gate and missing rehearsal/web boundaries (46.4602ms)
+✔ initialization contracts reject stored-history online claims and live credentials during rehearsal (32.777ms)
+✔ FirstRun contracts reject losing rehearsal isolation or explicit manual connection intent (17.872ms)
+✔ authentication contracts reject native bearer bypass, lost remember intent and generic token persistence (11.1839ms)
+✔ hook-order contracts reject dependencies before Simulation initialization and a missing hook (3.4001ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 594.1975

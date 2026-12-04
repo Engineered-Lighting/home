@@ -1,0 +1,16 @@
+✔ a chip-bearing message is claimed before memory and lighting control and never dispatched (32.2533ms)
+✔ unresolvable, foreign and failing chip messages are refused or clarified, never routed (2.4775ms)
+✔ a chip offered while the module was present is refused if the module is gone at send time (0.2922ms)
+✔ without the chip the existing routes run in their existing order (5.2777ms)
+✔ Stop says whether a tool step had started, and cuts a streaming reply short (1.5819ms)
+✔ the Home Assistant stub waits with Stop and shows the first tool step (0.2545ms)
+✔ the header line names the model and what Chat draws on in each home (100.3125ms)
+✔ the strip and the About chip mount only in the Apartment Home view (68.8763ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2248.7476

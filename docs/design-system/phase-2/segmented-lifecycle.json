@@ -1,0 +1,235 @@
+{
+  "component": "segmented",
+  "tokenMilliseconds": {
+    "busyDelay": 200,
+    "busyHold": 500,
+    "fail": 4000,
+    "receipt": 8000,
+    "note": 4000
+  },
+  "firstGlyphDelayMs": 204.2,
+  "firstGlyphHoldMs": 500.4,
+  "timeoutMs": 4005.3,
+  "events": [
+    {
+      "ms": 0,
+      "name": "segmented",
+      "phase": "sending",
+      "busy": false,
+      "operation": "send",
+      "value": "Sofa",
+      "previous": "Desk"
+    },
+    {
+      "ms": 201,
+      "name": "segmented",
+      "phase": "sending",
+      "busy": true,
+      "operation": "send",
+      "value": "Sofa",
+      "previous": "Desk"
+    },
+    {
+      "ms": 351,
+      "name": "segmented",
+      "phase": "sending",
+      "busy": true,
+      "operation": "send",
+      "value": "Sofa",
+      "confirmed": "Sofa",
+      "previous": "Desk"
+    },
+    {
+      "ms": 701.3,
+      "name": "segmented",
+      "phase": "confirmed",
+      "busy": false,
+      "operation": "send",
+      "value": "Sofa",
+      "confirmed": "Sofa",
+      "previous": "Desk"
+    },
+    {
+      "ms": 727.8,
+      "name": "segmented",
+      "phase": "sending",
+      "busy": false,
+      "operation": "undo",
+      "value": "Desk",
+      "confirmed": "Sofa",
+      "previous": "Sofa"
+    },
+    {
+      "ms": 929.1,
+      "name": "segmented",
+      "phase": "sending",
+      "busy": true,
+      "operation": "undo",
+      "value": "Desk",
+      "confirmed": "Sofa",
+      "previous": "Sofa"
+    },
+    {
+      "ms": 1080.5,
+      "name": "segmented",
+      "phase": "sending",
+      "busy": true,
+      "operation": "undo",
+      "value": "Desk",
+      "confirmed": "Desk",
+      "previous": "Sofa"
+    },
+    {
+      "ms": 1434.3,
+      "name": "segmented",
+      "phase": "restored",
+      "busy": false,
+      "operation": "undo",
+      "value": "Desk",
+      "confirmed": "Desk",
+      "previous": "Sofa"
+    },
+    {
+      "ms": 1462.1,
+      "name": "segmented",
+      "phase": "sending",
+      "busy": false,
+      "operation": "send",
+      "value": "Table",
+      "confirmed": "Desk",
+      "previous": "Desk"
+    },
+    {
+      "ms": 1668.2,
+      "name": "segmented",
+      "phase": "sending",
+      "busy": true,
+      "operation": "send",
+      "value": "Table",
+      "confirmed": "Desk",
+      "previous": "Desk"
+    },
+    {
+      "ms": 2175.7,
+      "name": "segmented",
+      "phase": "failed",
+      "busy": false,
+      "operation": "send",
+      "value": "Table",
+      "confirmed": "Desk",
+      "previous": "Desk"
+    },
+    {
+      "ms": 2198.1,
+      "name": "segmented",
+      "phase": "sending",
+      "busy": false,
+      "operation": "retry",
+      "value": "Table",
+      "confirmed": "Desk",
+      "previous": "Desk"
+    },
+    {
+      "ms": 2401,
+      "name": "segmented",
+      "phase": "sending",
+      "busy": true,
+      "operation": "retry",
+      "value": "Table",
+      "confirmed": "Desk",
+      "previous": "Desk"
+    },
+    {
+      "ms": 2550.8,
+      "name": "segmented",
+      "phase": "sending",
+      "busy": true,
+      "operation": "retry",
+      "value": "Table",
+      "confirmed": "Table",
+      "previous": "Desk"
+    },
+    {
+      "ms": 2901.7,
+      "name": "segmented",
+      "phase": "confirmed",
+      "busy": false,
+      "operation": "retry",
+      "value": "Table",
+      "confirmed": "Table",
+      "previous": "Desk"
+    },
+    {
+      "ms": 2960.5,
+      "name": "segmented",
+      "phase": "sending",
+      "busy": false,
+      "operation": "send",
+      "value": "Sofa",
+      "confirmed": "Table",
+      "previous": "Table"
+    },
+    {
+      "ms": 3168.5,
+      "name": "segmented",
+      "phase": "sending",
+      "busy": true,
+      "operation": "send",
+      "value": "Sofa",
+      "confirmed": "Table",
+      "previous": "Table"
+    },
+    {
+      "ms": 6965.8,
+      "name": "segmented",
+      "phase": "failed",
+      "busy": false,
+      "operation": "send",
+      "value": "Sofa",
+      "confirmed": "Table",
+      "previous": "Table"
+    }
+  ],
+  "paintedGlyphs": [
+    {
+      "ms": 204.2,
+      "visible": true
+    },
+    {
+      "ms": 704.6,
+      "visible": false
+    },
+    {
+      "ms": 931.4,
+      "visible": true
+    },
+    {
+      "ms": 1435.9,
+      "visible": false
+    },
+    {
+      "ms": 1670.5,
+      "visible": true
+    },
+    {
+      "ms": 2179.6,
+      "visible": false
+    },
+    {
+      "ms": 2402.8,
+      "visible": true
+    },
+    {
+      "ms": 2903.5,
+      "visible": false
+    },
+    {
+      "ms": 3170.4,
+      "visible": true
+    },
+    {
+      "ms": 6968.8,
+      "visible": false
+    }
+  ]
+}

@@ -1,0 +1,159 @@
+{
+  "name": "notices-1440",
+  "reference": "UiNotice",
+  "probe": {
+    "width": 379,
+    "props": {
+      "part": "notice",
+      "tone": "wrong",
+      "glyph": "offline",
+      "text": "Can’t reach Victoria",
+      "action": "Try again"
+    }
+  },
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "authoredFiles": {
+    "UiNotice.dc.html": "aa711e14ea84dca05898add311b25f5e6a2d8830775bdd2d4489f4a9b5f3689b"
+  },
+  "crops": {
+    "board": ".un-nl",
+    "live": ".ds-den-notice"
+  },
+  "sha256": {
+    "board": "a2b89145bc468bf2375520fb278ef9e138a20e0b2f3c8b68bd46bc783e4c2a4e",
+    "live": "935238e23b48b209cc3a89815b7264d021a54c8d950384423c0ba5dd412a4521"
+  },
+  "measurements": [
+    {
+      "label": "offline words",
+      "property": "color",
+      "board": "rgb(255, 98, 95)",
+      "live": "rgb(255, 98, 95)",
+      "match": true,
+      "boardSelector": ".un-nl-t",
+      "liveSelector": ".ds-den-notice > [role=status]"
+    },
+    {
+      "label": "offline words",
+      "property": "font-size",
+      "board": "12px",
+      "live": "12px",
+      "match": true,
+      "boardSelector": ".un-nl-t",
+      "liveSelector": ".ds-den-notice > [role=status]"
+    },
+    {
+      "label": "offline words",
+      "property": "font-weight",
+      "board": "400",
+      "live": "400",
+      "match": true,
+      "boardSelector": ".un-nl-t",
+      "liveSelector": ".ds-den-notice > [role=status]"
+    },
+    {
+      "label": "offline words",
+      "property": "line-height",
+      "board": "16px",
+      "live": "16px",
+      "match": true,
+      "boardSelector": ".un-nl-t",
+      "liveSelector": ".ds-den-notice > [role=status]"
+    },
+    {
+      "label": "offline words",
+      "property": "letter-spacing",
+      "board": "normal",
+      "live": "normal",
+      "match": true,
+      "boardSelector": ".un-nl-t",
+      "liveSelector": ".ds-den-notice > [role=status]"
+    },
+    {
+      "label": "offline glyph",
+      "property": "width",
+      "board": 12,
+      "live": 12,
+      "match": true,
+      "boardSelector": ".un-nl-g > svg",
+      "liveSelector": ".ds-den-notice [data-icon=offline]"
+    },
+    {
+      "label": "offline glyph",
+      "property": "height",
+      "board": 12,
+      "live": 12,
+      "match": true,
+      "boardSelector": ".un-nl-g > svg",
+      "liveSelector": ".ds-den-notice [data-icon=offline]"
+    },
+    {
+      "label": "offline glyph",
+      "property": "color",
+      "board": "rgb(255, 98, 95)",
+      "live": "rgb(255, 98, 95)",
+      "match": true,
+      "boardSelector": ".un-nl-g > svg",
+      "liveSelector": ".ds-den-notice [data-icon=offline]"
+    },
+    {
+      "label": "retry",
+      "property": "font-size",
+      "board": "12px",
+      "live": "12px",
+      "match": true,
+      "boardSelector": ".un-nl button",
+      "liveSelector": ".ds-den-notice button"
+    },
+    {
+      "label": "retry",
+      "property": "font-weight",
+      "board": "500",
+      "live": "500",
+      "match": true,
+      "boardSelector": ".un-nl button",
+      "liveSelector": ".ds-den-notice button"
+    },
+    {
+      "label": "retry",
+      "property": "line-height",
+      "board": "16px",
+      "live": "16px",
+      "match": true,
+      "boardSelector": ".un-nl button",
+      "liveSelector": ".ds-den-notice button"
+    },
+    {
+      "label": "retry",
+      "property": "color",
+      "board": "rgb(255, 98, 95)",
+      "live": "rgb(255, 98, 95)",
+      "match": true,
+      "boardSelector": ".un-nl button",
+      "liveSelector": ".ds-den-notice button"
+    }
+  ],
+  "differences": [],
+  "pixels": {
+    "boardSize": [
+      379,
+      16
+    ],
+    "liveSize": [
+      379,
+      41
+    ],
+    "changedPixels": 10588,
+    "comparedPixels": 15539,
+    "changedBounds": {
+      "left": 0,
+      "top": 3,
+      "right": 378,
+      "bottom": 40
+    },
+    "samples": []
+  }
+}

@@ -1,0 +1,505 @@
+{
+  "name": "navigation-1180",
+  "reference": "sf1-3",
+  "viewport": {
+    "width": 1180,
+    "height": 820
+  },
+  "authoredFiles": {
+    "sf1-3.dc.html": "2e5c6ade08f2619fdada4cf78b5826bce77169d55e0b5faa0d97a73df8e8407d",
+    "ScanFirst.dc.html": "9b19bc0375938df312d4e3396cb4a3156944fdc653066221dffa8ff9290d9d94",
+    "UiScanCamera.dc.html": "34bba5e8a3f9eaef2ad5423c94c90a6f3cc36bc10d09d7c791f51ed83e5edb9c",
+    "UiScanFixture.dc.html": "6d143af143030604e064cc535a6c99528d3b663ae7505be337e1df1be30c9535",
+    "UiScanAim.dc.html": "1795d33b7dc015fddb0fe9fd11e6d99300138cc271c6aa2af68fabc87e0aacb5",
+    "UiScanSensing.dc.html": "991ac3aed74c211f73fbb607d30f314163311cb0749611e6566acc1938efece6",
+    "UiNavigation.dc.html": "58e4898775e6604d905cd038f7fcd5f4c28e7a5bf99ef0eac9f581f6f43f3262",
+    "UiGraph.dc.html": "86e7d83a5d3e4fb3b3daab71fe9df158709d2775736a694844f81c9ae5988578",
+    "UiViewMenu.dc.html": "50395197ac19ea90ceebb7d62e4022d9c0849b2f71a0bf9cbc362bc4624791cf",
+    "UiButton.dc.html": "e21b94e1f2cca65f5cdf32febf94c6d87e6428af774e5a7e4a0278d81cd23028",
+    "UiSegmented.dc.html": "58424ddda2db7c278ccb90d668fe6c49e73fe2715519664725fa198cd4eb928b"
+  },
+  "crops": {
+    "board": ".nv-one-menu",
+    "live": ".ds-den-menu"
+  },
+  "sha256": {
+    "board": "79899567b827d839c4885ea76048cd12f478c7d9f5d569a5681ee8cc40899949",
+    "live": "e79586cfb6c43a559ee912f3c478e9cb171c8d2ff44679fb370744457b91b37b"
+  },
+  "measurements": [
+    {
+      "label": "place",
+      "property": "x",
+      "board": 16,
+      "live": 16,
+      "match": true,
+      "boardSelector": ".sf-place button[aria-haspopup=menu]",
+      "liveSelector": ".ds-den-place-button"
+    },
+    {
+      "label": "place",
+      "property": "y",
+      "board": 16,
+      "live": 16,
+      "match": true,
+      "boardSelector": ".sf-place button[aria-haspopup=menu]",
+      "liveSelector": ".ds-den-place-button"
+    },
+    {
+      "label": "place",
+      "property": "width",
+      "board": 114.96875,
+      "live": 114.65625,
+      "match": false,
+      "boardSelector": ".sf-place button[aria-haspopup=menu]",
+      "liveSelector": ".ds-den-place-button"
+    },
+    {
+      "label": "place",
+      "property": "height",
+      "board": 32,
+      "live": 32,
+      "match": true,
+      "boardSelector": ".sf-place button[aria-haspopup=menu]",
+      "liveSelector": ".ds-den-place-button"
+    },
+    {
+      "label": "place",
+      "property": "box-sizing",
+      "board": "border-box",
+      "live": "border-box",
+      "match": true,
+      "boardSelector": ".sf-place button[aria-haspopup=menu]",
+      "liveSelector": ".ds-den-place-button"
+    },
+    {
+      "label": "place",
+      "property": "background-color",
+      "board": "rgba(10, 10, 10, 0.82)",
+      "live": "rgba(10, 10, 10, 0.82)",
+      "match": true,
+      "boardSelector": ".sf-place button[aria-haspopup=menu]",
+      "liveSelector": ".ds-den-place-button"
+    },
+    {
+      "label": "place",
+      "property": "color",
+      "board": "rgb(255, 255, 255)",
+      "live": "rgb(255, 255, 255)",
+      "match": true,
+      "boardSelector": ".sf-place button[aria-haspopup=menu]",
+      "liveSelector": ".ds-den-place-button"
+    },
+    {
+      "label": "place",
+      "property": "font-size",
+      "board": "13px",
+      "live": "13px",
+      "match": true,
+      "boardSelector": ".sf-place button[aria-haspopup=menu]",
+      "liveSelector": ".ds-den-place-button"
+    },
+    {
+      "label": "place",
+      "property": "font-weight",
+      "board": "500",
+      "live": "500",
+      "match": true,
+      "boardSelector": ".sf-place button[aria-haspopup=menu]",
+      "liveSelector": ".ds-den-place-button"
+    },
+    {
+      "label": "place",
+      "property": "line-height",
+      "board": "18px",
+      "live": "18px",
+      "match": true,
+      "boardSelector": ".sf-place button[aria-haspopup=menu]",
+      "liveSelector": ".ds-den-place-button"
+    },
+    {
+      "label": "place",
+      "property": "padding-left",
+      "board": "12px",
+      "live": "12px",
+      "match": true,
+      "boardSelector": ".sf-place button[aria-haspopup=menu]",
+      "liveSelector": ".ds-den-place-button"
+    },
+    {
+      "label": "place",
+      "property": "padding-right",
+      "board": "10px",
+      "live": "10px",
+      "match": true,
+      "boardSelector": ".sf-place button[aria-haspopup=menu]",
+      "liveSelector": ".ds-den-place-button"
+    },
+    {
+      "label": "place",
+      "property": "border-left-width",
+      "board": "1px",
+      "live": "1px",
+      "match": true,
+      "boardSelector": ".sf-place button[aria-haspopup=menu]",
+      "liveSelector": ".ds-den-place-button"
+    },
+    {
+      "label": "place",
+      "property": "border-top-width",
+      "board": "1px",
+      "live": "1px",
+      "match": true,
+      "boardSelector": ".sf-place button[aria-haspopup=menu]",
+      "liveSelector": ".ds-den-place-button"
+    },
+    {
+      "label": "place",
+      "property": "border-top-left-radius",
+      "board": "8px",
+      "live": "8px",
+      "match": true,
+      "boardSelector": ".sf-place button[aria-haspopup=menu]",
+      "liveSelector": ".ds-den-place-button"
+    },
+    {
+      "label": "menu",
+      "property": "x",
+      "board": 16,
+      "live": 16,
+      "match": true,
+      "boardSelector": ".sf-place [role=menu]",
+      "liveSelector": ".ds-den-menu"
+    },
+    {
+      "label": "menu",
+      "property": "y",
+      "board": 56,
+      "live": 56,
+      "match": true,
+      "boardSelector": ".sf-place [role=menu]",
+      "liveSelector": ".ds-den-menu"
+    },
+    {
+      "label": "menu",
+      "property": "width",
+      "board": 200,
+      "live": 200,
+      "match": true,
+      "boardSelector": ".sf-place [role=menu]",
+      "liveSelector": ".ds-den-menu"
+    },
+    {
+      "label": "menu",
+      "property": "height",
+      "board": 68,
+      "live": 525,
+      "match": false,
+      "boardSelector": ".sf-place [role=menu]",
+      "liveSelector": ".ds-den-menu"
+    },
+    {
+      "label": "menu",
+      "property": "box-sizing",
+      "board": "border-box",
+      "live": "border-box",
+      "match": true,
+      "boardSelector": ".sf-place [role=menu]",
+      "liveSelector": ".ds-den-menu"
+    },
+    {
+      "label": "menu",
+      "property": "background-color",
+      "board": "rgba(10, 10, 10, 0.82)",
+      "live": "rgba(10, 10, 10, 0.82)",
+      "match": true,
+      "boardSelector": ".sf-place [role=menu]",
+      "liveSelector": ".ds-den-menu"
+    },
+    {
+      "label": "menu",
+      "property": "color",
+      "board": "rgb(237, 237, 237)",
+      "live": "rgb(237, 237, 237)",
+      "match": true,
+      "boardSelector": ".sf-place [role=menu]",
+      "liveSelector": ".ds-den-menu"
+    },
+    {
+      "label": "menu",
+      "property": "font-size",
+      "board": "13px",
+      "live": "13px",
+      "match": true,
+      "boardSelector": ".sf-place [role=menu]",
+      "liveSelector": ".ds-den-menu"
+    },
+    {
+      "label": "menu",
+      "property": "font-weight",
+      "board": "400",
+      "live": "400",
+      "match": true,
+      "boardSelector": ".sf-place [role=menu]",
+      "liveSelector": ".ds-den-menu"
+    },
+    {
+      "label": "menu",
+      "property": "line-height",
+      "board": "18px",
+      "live": "18px",
+      "match": true,
+      "boardSelector": ".sf-place [role=menu]",
+      "liveSelector": ".ds-den-menu"
+    },
+    {
+      "label": "menu",
+      "property": "padding-left",
+      "board": "3px",
+      "live": "3px",
+      "match": true,
+      "boardSelector": ".sf-place [role=menu]",
+      "liveSelector": ".ds-den-menu"
+    },
+    {
+      "label": "menu",
+      "property": "padding-right",
+      "board": "3px",
+      "live": "3px",
+      "match": true,
+      "boardSelector": ".sf-place [role=menu]",
+      "liveSelector": ".ds-den-menu"
+    },
+    {
+      "label": "menu",
+      "property": "border-left-width",
+      "board": "1px",
+      "live": "1px",
+      "match": true,
+      "boardSelector": ".sf-place [role=menu]",
+      "liveSelector": ".ds-den-menu"
+    },
+    {
+      "label": "menu",
+      "property": "border-top-width",
+      "board": "1px",
+      "live": "1px",
+      "match": true,
+      "boardSelector": ".sf-place [role=menu]",
+      "liveSelector": ".ds-den-menu"
+    },
+    {
+      "label": "menu",
+      "property": "border-top-left-radius",
+      "board": "12px",
+      "live": "12px",
+      "match": true,
+      "boardSelector": ".sf-place [role=menu]",
+      "liveSelector": ".ds-den-menu"
+    },
+    {
+      "label": "menuItem",
+      "property": "x",
+      "board": 20,
+      "live": 20,
+      "match": true,
+      "boardSelector": ".sf-place [role=menu] .nv-mi",
+      "liveSelector": ".ds-den-menu [role=menuitemradio]:has-text(\"Victoria\")"
+    },
+    {
+      "label": "menuItem",
+      "property": "y",
+      "board": 88,
+      "live": 120,
+      "match": false,
+      "boardSelector": ".sf-place [role=menu] .nv-mi",
+      "liveSelector": ".ds-den-menu [role=menuitemradio]:has-text(\"Victoria\")"
+    },
+    {
+      "label": "menuItem",
+      "property": "width",
+      "board": 192,
+      "live": 192,
+      "match": true,
+      "boardSelector": ".sf-place [role=menu] .nv-mi",
+      "liveSelector": ".ds-den-menu [role=menuitemradio]:has-text(\"Victoria\")"
+    },
+    {
+      "label": "menuItem",
+      "property": "height",
+      "board": 32,
+      "live": 32,
+      "match": true,
+      "boardSelector": ".sf-place [role=menu] .nv-mi",
+      "liveSelector": ".ds-den-menu [role=menuitemradio]:has-text(\"Victoria\")"
+    },
+    {
+      "label": "menuItem",
+      "property": "box-sizing",
+      "board": "border-box",
+      "live": "border-box",
+      "match": true,
+      "boardSelector": ".sf-place [role=menu] .nv-mi",
+      "liveSelector": ".ds-den-menu [role=menuitemradio]:has-text(\"Victoria\")"
+    },
+    {
+      "label": "menuItem",
+      "property": "background-color",
+      "board": "rgba(0, 0, 0, 0)",
+      "live": "rgba(0, 0, 0, 0)",
+      "match": true,
+      "boardSelector": ".sf-place [role=menu] .nv-mi",
+      "liveSelector": ".ds-den-menu [role=menuitemradio]:has-text(\"Victoria\")"
+    },
+    {
+      "label": "menuItem",
+      "property": "color",
+      "board": "rgb(255, 255, 255)",
+      "live": "rgb(255, 255, 255)",
+      "match": true,
+      "boardSelector": ".sf-place [role=menu] .nv-mi",
+      "liveSelector": ".ds-den-menu [role=menuitemradio]:has-text(\"Victoria\")"
+    },
+    {
+      "label": "menuItem",
+      "property": "font-size",
+      "board": "13px",
+      "live": "13px",
+      "match": true,
+      "boardSelector": ".sf-place [role=menu] .nv-mi",
+      "liveSelector": ".ds-den-menu [role=menuitemradio]:has-text(\"Victoria\")"
+    },
+    {
+      "label": "menuItem",
+      "property": "font-weight",
+      "board": "500",
+      "live": "500",
+      "match": true,
+      "boardSelector": ".sf-place [role=menu] .nv-mi",
+      "liveSelector": ".ds-den-menu [role=menuitemradio]:has-text(\"Victoria\")"
+    },
+    {
+      "label": "menuItem",
+      "property": "line-height",
+      "board": "18px",
+      "live": "18px",
+      "match": true,
+      "boardSelector": ".sf-place [role=menu] .nv-mi",
+      "liveSelector": ".ds-den-menu [role=menuitemradio]:has-text(\"Victoria\")"
+    },
+    {
+      "label": "menuItem",
+      "property": "padding-left",
+      "board": "8px",
+      "live": "8px",
+      "match": true,
+      "boardSelector": ".sf-place [role=menu] .nv-mi",
+      "liveSelector": ".ds-den-menu [role=menuitemradio]:has-text(\"Victoria\")"
+    },
+    {
+      "label": "menuItem",
+      "property": "padding-right",
+      "board": "12px",
+      "live": "12px",
+      "match": true,
+      "boardSelector": ".sf-place [role=menu] .nv-mi",
+      "liveSelector": ".ds-den-menu [role=menuitemradio]:has-text(\"Victoria\")"
+    },
+    {
+      "label": "menuItem",
+      "property": "border-left-width",
+      "board": "0px",
+      "live": "0px",
+      "match": true,
+      "boardSelector": ".sf-place [role=menu] .nv-mi",
+      "liveSelector": ".ds-den-menu [role=menuitemradio]:has-text(\"Victoria\")"
+    },
+    {
+      "label": "menuItem",
+      "property": "border-top-width",
+      "board": "0px",
+      "live": "0px",
+      "match": true,
+      "boardSelector": ".sf-place [role=menu] .nv-mi",
+      "liveSelector": ".ds-den-menu [role=menuitemradio]:has-text(\"Victoria\")"
+    },
+    {
+      "label": "menuItem",
+      "property": "border-top-left-radius",
+      "board": "8px",
+      "live": "8px",
+      "match": true,
+      "boardSelector": ".sf-place [role=menu] .nv-mi",
+      "liveSelector": ".ds-den-menu [role=menuitemradio]:has-text(\"Victoria\")"
+    }
+  ],
+  "differences": [
+    {
+      "label": "place",
+      "property": "width",
+      "board": 114.96875,
+      "live": 114.65625,
+      "match": false,
+      "boardSelector": ".sf-place button[aria-haspopup=menu]",
+      "liveSelector": ".ds-den-place-button"
+    },
+    {
+      "label": "menu",
+      "property": "height",
+      "board": 68,
+      "live": 525,
+      "match": false,
+      "boardSelector": ".sf-place [role=menu]",
+      "liveSelector": ".ds-den-menu"
+    },
+    {
+      "label": "menuItem",
+      "property": "y",
+      "board": 88,
+      "live": 120,
+      "match": false,
+      "boardSelector": ".sf-place [role=menu] .nv-mi",
+      "liveSelector": ".ds-den-menu [role=menuitemradio]:has-text(\"Victoria\")"
+    }
+  ],
+  "pixels": {
+    "boardSize": [
+      200,
+      68
+    ],
+    "liveSize": [
+      200,
+      525
+    ],
+    "changedPixels": 92403,
+    "comparedPixels": 105000,
+    "changedBounds": {
+      "left": 0,
+      "top": 1,
+      "right": 199,
+      "bottom": 524
+    },
+    "samples": [
+      {
+        "label": "menu surface",
+        "x": 6,
+        "y": 8,
+        "liveX": 6,
+        "liveY": 8,
+        "board": [
+          8,
+          8,
+          8,
+          255
+        ],
+        "live": [
+          8,
+          8,
+          8,
+          255
+        ],
+        "match": true
+      }
+    ]
+  }
+}

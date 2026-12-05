@@ -5812,6 +5812,40 @@ function HomeNormalApp({ density = "airy", metricsStyle = "ticker", initialEvent
     return () => window.removeEventListener("home-sheet-detent", onDetent);
   }, []);
   const [shellState, setShellState] = useState(null);
+  const [denPreference, setDenPreference] = useState(() => window.HomeDenLayout?.read() === true);
+  const [denReady, setDenReady] = useState(() => !!window.HomeDS?.DenWorkspace);
+  const [denDrawerOpen, setDenDrawerOpen] = useState(true);
+  const [denChatHost, setDenChatHost] = useState(null);
+  const wantsDen = denPreference && unifiedHome && shellState?.siteId === "victoria" && !shellState.setupActive;
+  const denLayout = wantsDen && denReady;
+  useEffect(() => {
+    const sync = () => setDenPreference(window.HomeDenLayout?.read() === true);
+    window.addEventListener("storage", sync);
+    window.addEventListener("den-layout-setting", sync);
+    return () => { window.removeEventListener("storage", sync); window.removeEventListener("den-layout-setting", sync); };
+  }, []);
+  useEffect(() => {
+    if (!wantsDen || denReady) return;
+    let active = true;
+    window.HomeFeatureLoader.load("denWorkspace", "owner setting")
+      .then(() => { if (active) setDenReady(true); })
+      .catch(error => console.warn("[den] Keeping the current layout because the new tray could not load", error));
+    return () => { active = false; };
+  }, [wantsDen, denReady]);
+  useEffect(() => {
+    if (!denLayout || !denChatHost || !rootRef.current) return;
+    const shell = rootRef.current;
+    function positionChat() {
+      const box = denChatHost.getBoundingClientRect();
+      if (!box.width || !box.height) return;
+      const surface = shell.getBoundingClientRect();
+      for (const [key, value] of Object.entries({x:box.left-surface.left, y:box.top-surface.top, w:box.width, h:box.height}))
+        shell.style.setProperty("--den-chat-" + key, value + "px");
+    }
+    const observer = new ResizeObserver(positionChat);
+    observer.observe(denChatHost); observer.observe(shell); positionChat();
+    return () => observer.disconnect();
+  }, [denLayout, denChatHost, shellTab, denDrawerOpen]);
   const shellStateRef = useRef(null);
   shellStateRef.current = shellState;
   // Chat bound to the room (APT-C02/C03): Apartment only, read from the shell.
@@ -5853,6 +5887,7 @@ function HomeNormalApp({ density = "airy", metricsStyle = "ticker", initialEvent
   }, []);
   const setSpatialLayout = useCallback(next => chooseHomeLayout(next ? "spatial" : "classic"), [chooseHomeLayout]);
   const showShellTab = useCallback(tab => {
+    setDenDrawerOpen(true);
     setShellTab(tab);
     setShellDetent(value => value === "peek" ? "half" : value);
   }, []);
@@ -11950,6 +11985,7 @@ function HomeNormalApp({ density = "airy", metricsStyle = "ticker", initialEvent
 
   return (
     <div ref={rootRef} data-theme={theme} className={unifiedHome ? "apt-home-shell" : undefined}
+      data-den-design={denLayout ? "on" : undefined} data-den-drawer={denLayout ? (denDrawerOpen ? "open" : "closed") : undefined}
       data-home-layout={homeLayout} data-panel={shellTab} data-sheet={shellDetent} data-dock={shellState?.dockState || "default"}
       data-has-perception={shellState?.hasPerception ? "1" : "0"} style={{
       "--apt-sheet-height": shellDetent === "full" ? "calc(100% - 52px)" : shellDetent === "half" ? "50%" : "150px",
@@ -11965,7 +12001,7 @@ function HomeNormalApp({ density = "airy", metricsStyle = "ticker", initialEvent
       overflow: "hidden",
       paddingBottom: 0,
     }}>
-      {unifiedHome && <>
+      {unifiedHome && !denLayout && <>
         <ApartmentHomeBar state={shellState} theme={theme} simulationActive={!!sim.active} videoLabelerAvailable={videoLabelerAvailable} onTheme={() => setTheme(t => t === "dark" ? "light" : "dark")}
           recordingBanner={window.HomePerceptionLabRecordingBanner && <window.HomePerceptionLabRecordingBanner inline labOpen={perceptionLabOpen} onOpen={openPerceptionLabFeature} />}
           onPreviousHome={() => chooseHomeLayout("classic")} onFeature={key => {
@@ -12069,7 +12105,27 @@ function HomeNormalApp({ density = "airy", metricsStyle = "ticker", initialEvent
       )}
       {/* The column follows the room in the DOM so Tab moves header → room → inspector → dock (SPEC › Keyboard). */}
       {unifiedHome && <>
-        <aside className="apt-home-panel" aria-label="Home workspace">
+        {denLayout ? <window.HomeDS.DenWorkspace
+          room={shellState} tab={shellTab} onTabChange={showShellTab}
+          open={denDrawerOpen} onOpenChange={setDenDrawerOpen}
+          legacyHostRef={setShellControlsHost} cameraHostRef={setShellCameraHost} chatHostRef={setDenChatHost}
+          unread={shellChatUnread} simulation={!!sim.active} videoLabelerAvailable={videoLabelerAvailable} theme={theme}
+          chatMenuItems={[
+            {id:'why',label:'Explain the last answer',onPress:() => handleCommand('/why')},
+            {id:'copy',label:'Copy transcript',onPress:copyConversationTranscript,disabled:!!conversationCopyDisabledReason,description:conversationCopyDisabledReason},
+            {id:'new',label:'New conversation',onPress:requestClearConfirm},
+          ]}
+          recordingBanner={window.HomePerceptionLabRecordingBanner && <window.HomePerceptionLabRecordingBanner inline labOpen={perceptionLabOpen} onOpen={openPerceptionLabFeature} />}
+          onFeature={key => {
+            if (key === "classic") { chooseHomeLayout("classic"); return; }
+            if (key === "theme") { setTheme(t => t === "dark" ? "light" : "dark"); return; }
+            if (key === "setup") { shellState.openSetup?.(); return; }
+            if (key === "metrics") { setShellMetricsOpen(true); return; }
+            if (key === "preferences") { showShellTab("chat"); setRemotePanelOpen(true); return; }
+            if (key === "simulation") { setSimulationControlsOpen(true); return; }
+            if (key === "labeler") { openVideoLabelerFeature("home-menu"); return; }
+            openSurface(key,"home-menu");
+          }} /> : <aside className="apt-home-panel" aria-label="Home workspace">
           <ApartmentSheetGrip detent={shellDetent} onDetent={setShellDetent} />
           <nav className="apt-home-tabs" aria-label="Home workspace tabs">
             <div role="tablist" aria-label="Home panels">
@@ -12097,7 +12153,7 @@ function HomeNormalApp({ density = "airy", metricsStyle = "ticker", initialEvent
               <p>No analyzed-frame source is configured for this home.</p><p>Existing camera views remain available from the room.</p>
               <p>Presence, video, pose and inference are independent. Presence sensors are not configured here.</p></div>}
           </div>
-        </aside>
+        </aside>}
         {shellMetricsOpen && <div ref={shellMetricsRef} className="apt-home-metrics" role="dialog" aria-modal="true" aria-label="Home metrics">
           <button type="button" onClick={() => setShellMetricsOpen(false)}>Back</button>{metricsStrip}</div>}
       </>}
@@ -12403,7 +12459,7 @@ function HomeNormalApp({ density = "airy", metricsStyle = "ticker", initialEvent
           mobile={mobile}
         />
       )}
-      <HomeChatSurface unified={unifiedHome} active={shellTab === "chat"} style={appColumnStyle}>
+      <HomeChatSurface unified={unifiedHome} active={shellTab === "chat" && (!denLayout || denDrawerOpen)} style={appColumnStyle}>
       <div id="apt-home-panel-chat" role={unifiedHome ? "tabpanel" : undefined}
         aria-labelledby={unifiedHome ? "apt-home-tab-chat" : undefined} style={{display:"contents"}}>
       {!unifiedHome && <button type="button" className="apt-home-enable" onClick={() => chooseHomeLayout("unified")}>Open redesigned Home</button>}

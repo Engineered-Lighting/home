@@ -1,0 +1,122 @@
+[
+  {
+    "revision": "before",
+    "state": "controls",
+    "width": 1440,
+    "height": 900,
+    "file": "home-before-controls-1440.png",
+    "baseUI": "1.9.0",
+    "coreExports": [],
+    "controlSpecimens": 0,
+    "tokens": true,
+    "sha256": "a0a9b1ea4f1094b836e7656cb19170e00cecf1d47928dd0de3c62b3f9d8aadc3"
+  },
+  {
+    "revision": "before",
+    "state": "controls",
+    "width": 390,
+    "height": 844,
+    "file": "home-before-controls-390.png",
+    "baseUI": "1.9.0",
+    "coreExports": [],
+    "controlSpecimens": 0,
+    "tokens": true,
+    "sha256": "454d05110312479edcaf63e25ff0b74785bf05ff7081799f9ff30d08beb192ac"
+  },
+  {
+    "revision": "before",
+    "state": "preferences",
+    "width": 1440,
+    "height": 900,
+    "file": "home-before-preferences-1440.png",
+    "baseUI": "1.9.0",
+    "coreExports": [],
+    "controlSpecimens": 0,
+    "tokens": true,
+    "sha256": "fc0cd5de65b8c6d14146b5c78d83ec4bb62be28697aa46d6cef6b0cb72e140a1"
+  },
+  {
+    "revision": "before",
+    "state": "preferences",
+    "width": 390,
+    "height": 844,
+    "file": "home-before-preferences-390.png",
+    "baseUI": "1.9.0",
+    "coreExports": [],
+    "controlSpecimens": 0,
+    "tokens": true,
+    "sha256": "e8b930b5214a80bee0e306685dea5260fc2183678ec73bfc59c089c5802bab88"
+  },
+  {
+    "revision": "after",
+    "state": "controls",
+    "width": 1440,
+    "height": 900,
+    "file": "home-after-controls-1440.png",
+    "baseUI": "1.9.0",
+    "coreExports": [
+      "Button",
+      "Checkbox",
+      "Select",
+      "Field"
+    ],
+    "controlSpecimens": 0,
+    "tokens": true,
+    "sha256": "a0a9b1ea4f1094b836e7656cb19170e00cecf1d47928dd0de3c62b3f9d8aadc3",
+    "changedPixels": 0
+  },
+  {
+    "revision": "after",
+    "state": "controls",
+    "width": 390,
+    "height": 844,
+    "file": "home-after-controls-390.png",
+    "baseUI": "1.9.0",
+    "coreExports": [
+      "Button",
+      "Checkbox",
+      "Select",
+      "Field"
+    ],
+    "controlSpecimens": 0,
+    "tokens": true,
+    "sha256": "454d05110312479edcaf63e25ff0b74785bf05ff7081799f9ff30d08beb192ac",
+    "changedPixels": 0
+  },
+  {
+    "revision": "after",
+    "state": "preferences",
+    "width": 1440,
+    "height": 900,
+    "file": "home-after-preferences-1440.png",
+    "baseUI": "1.9.0",
+    "coreExports": [
+      "Button",
+      "Checkbox",
+      "Select",
+      "Field"
+    ],
+    "controlSpecimens": 0,
+    "tokens": true,
+    "sha256": "fc0cd5de65b8c6d14146b5c78d83ec4bb62be28697aa46d6cef6b0cb72e140a1",
+    "changedPixels": 0
+  },
+  {
+    "revision": "after",
+    "state": "preferences",
+    "width": 390,
+    "height": 844,
+    "file": "home-after-preferences-390.png",
+    "baseUI": "1.9.0",
+    "coreExports": [
+      "Button",
+      "Checkbox",
+      "Select",
+      "Field"
+    ],
+    "controlSpecimens": 0,
+    "tokens": true,
+    "sha256": "e8b930b5214a80bee0e306685dea5260fc2183678ec73bfc59c089c5802bab88",
+    "changedPixels": 0
+  }
+]

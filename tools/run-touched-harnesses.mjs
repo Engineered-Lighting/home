@@ -39,6 +39,7 @@ const REPO = path.resolve(TOOLS, "..");
  * RegExp.test against repo-relative POSIX paths. Keep this map in sync with
  * new harnesses (a harness with no row here simply never auto-runs). */
 const MAP = [
+  [/^(?:app\/src\/design-system\/|tools\/design-system\/(?:controls|tests|proof-helpers)|tools\/run-design-system-controls-tests\.mjs)/, ["run-design-system-controls-tests.mjs"]],
   [/^(?:app\/src\/(?:home-den-(?:latency|live-view|spot-playback)\.mjs|home-3d\/lighting-render-evidence\.mjs)|tools\/test-den-latency\.mjs)$/, ["test-den-latency.mjs"]],
   [/^(?:app\/src\/home-den-latency\.mjs|tools\/(?:den-latency-report|test-den-latency-report)\.mjs)$/, ["test-den-latency-report.mjs"]],
   [/^(?:app\/src\/(?:home-app|home-lights)\.jsx|tools\/test-home-full-ui-lights-browser\.mjs)$/, ["test-home-full-ui-lights-browser.mjs"]],
@@ -244,6 +245,9 @@ const MAP = [
   // APT-P01..P06 camera dock: its own suite plus Den's two suites that mount the dock JSX.
   [/^(?:app\/src\/(?:home-apartment-den-perception\.jsx|home-apartment-perception-(?:dock-model|view|player)\.js|home-den-reason-vocabulary\.js|home-lighting-brain-panel\.jsx|home-perception-lab\.jsx|home-apartment\.jsx|home-app\.jsx|home-feature-loader\.js)|docs\/contracts\/den\/(?:reason-vocabulary\.json|fixtures\/[^/]+\.json)|tools\/test-(?:apartment-perception-dock|home-apartment-perception-ui|apartment-desk-preview-ui)\.cjs)$/,
     ["test-apartment-perception-dock.cjs", "test-home-apartment-perception-ui.cjs", "test-apartment-desk-preview-ui.cjs"]],
+  // Base UI uses the host React UMD scripts and shares its Escape handling with HomeOverlay.
+  [/^(?:app\/src\/vendor\/(?:base-ui-[^/]+|react-18\.3\.1|babel-7\.29\.0)\/|app\/src\/(?:index\.html|home-overlay\.js)$|tools\/vendor-base-ui\/|tools\/test-base-ui-vendor-browser\.mjs$)/, ["test-base-ui-vendor-browser.mjs"]],
+  [/^(?:design-system\/tokens\.json|app\/src\/design-system-tokens\.css|tools\/(?:generate-design-tokens|test-design-tokens)\.mjs)$/, ["test-design-tokens.mjs"]],
   // A new or changed top-level source must stay reachable from the loaders.
   [/^app\/src\/[^/]+\.(?:jsx|js)$/, ["run-bootstrap-tests", "run-lab-tests"]],
   [/^tools\/run-touched-harnesses\.mjs$/, ["run-apartment-shell-tests.js", "run-apartment-data-tests.js", "test-apartment-travel-guard.cjs", "test-home-app-source-contracts.cjs"]],

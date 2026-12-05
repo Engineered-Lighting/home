@@ -8,6 +8,11 @@
   ],
   "scripts": {
     "dev": "serve app/src -p 5180 --no-clipboard --no-port-switching",
+    "dev:foundations": "node tools/design-system/serve-specimen.mjs",
+    "generate:design-tokens": "node tools/generate-design-tokens.mjs",
+    "check:design-tokens": "node tools/generate-design-tokens.mjs --check",
+    "test:design-tokens": "node --test tools/test-design-tokens.mjs",
+    "test:design-controls": "node tools/run-design-system-controls-tests.mjs",
     "dev:assets": "node tools/serve-apartment-assets.mjs",
     "dev:simulation": "serve app/src -p 5180 --no-clipboard --no-port-switching",
     "web:dev": "node web-gateway/server.mjs",

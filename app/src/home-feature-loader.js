@@ -3,6 +3,17 @@
   const precompiledJsx = window.HomePrecompiledJsx;
 
   const FEATURES = {
+    denWorkspace: {
+      label: "Den layout",
+      files: [
+        ["design-system/delivery.js", false], ["design-system/power-range-model.js", false],
+        ...["button", "switch", "slider", "segmented", "choices", "text-field", "status"]
+          .map(name => ["design-system/" + name + ".jsx", true]),
+        ["design-system/den-fixture-client.js", false], ["design-system/den-fixtures.jsx", true],
+        ["design-system/den-tray.jsx", true], ["design-system/den-detail.jsx", true], ["design-system/den-workspace.jsx", true],
+      ],
+      ready: () => !!window.HomeDS?.DenWorkspace,
+    },
     perceptionLab: {
       label: "Perception Lab",
       files: [["home-perception-lab-archive.js", false], ["home-perception-lab-transport.js", false], ["home-perception-lab-data.js", false], ["home-perception-lab-media.js", false], ["home-perception-lab-graph.jsx", true], ["home-perception-lab.jsx", true]],

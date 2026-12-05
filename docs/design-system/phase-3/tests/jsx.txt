@@ -1,0 +1,8 @@
+  compiled design-system/den-detail.jsx in 647 ms
+  compiled design-system/den-fixtures.jsx in 327 ms
+  compiled design-system/den-tray.jsx in 315 ms
+  compiled design-system/den-workspace.jsx in 238 ms
+[BABEL] Note: The code generator has deoptimised the styling of /home-app.jsx as it exceeds the max of 500KB.
+  compiled home-app.jsx in 6348 ms
+built app/src/precompiled: 5 compiled, 58 unchanged, 0 failed, 0 removed (8148 ms)
+checked app/src/precompiled: every JSX file is precompiled and fresh

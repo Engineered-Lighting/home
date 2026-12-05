@@ -1,0 +1,29 @@
+/* Only the opted-in Victoria workspace changes the existing stage and chat geometry. */
+.apt-home-shell[data-den-design="on"] { --apt-column-width:var(--ds-layout-tray-wide); }
+.apt-home-shell[data-den-design="on"] .apt-home-stage { top:0!important; bottom:0!important; right:var(--apt-column-width)!important; }
+.apt-home-shell[data-den-design="on"][data-den-drawer="closed"] .apt-home-stage { right:0!important; }
+.apt-home-shell[data-den-design="on"] .apt-home-chat {
+  position:absolute; inset:auto; left:var(--den-chat-x); top:var(--den-chat-y);
+  width:var(--den-chat-w); height:var(--den-chat-h); max-height:none; margin:0; z-index:calc(var(--ds-elevation-z-panel) + 1);
+}
+.apt-home-shell[data-den-design="on"] .apt-home-chat[hidden] { display:none!important; }
+.den-place { position:absolute; inset-block-start:max(16px,env(safe-area-inset-top)); inset-inline-start:16px; z-index:20; display:flex; gap:12px; align-items:center; }
+.den-mode { position:absolute; bottom:max(16px,env(safe-area-inset-bottom)); left:16px; z-index:6; }
+.den-room-tools-title {font:560 15px/20px Geist,system-ui,sans-serif;margin:16px}
+@media(max-width:1279px){.apt-home-shell[data-den-design="on"]{--apt-column-width:var(--ds-layout-tray-narrow)}}
+@media(max-width:759px){
+  .apt-home-shell[data-den-design="on"] .apt-home-stage {right:0!important;top:0!important;bottom:var(--den-stage-bottom,0px)!important;}
+  .apt-home-shell[data-den-design="on"][data-den-drawer="closed"] .apt-home-stage {bottom:0!important;}
+  .den-place {inset-block-start:calc(68px + env(safe-area-inset-top));inset-inline-start:12px}
+  .den-mode {bottom:calc(12px + var(--den-stage-bottom,0px))}
+}
+.apt-home-shell[data-den-drawer="open"]:is([data-den-band="phone"],[data-den-band="narrow"]) .den-place .ds-den-place,
+.apt-home-shell[data-den-drawer="open"][data-den-band="phone"] .den-mode { display:none; }
+.apt-home-shell[data-den-design="on"][data-den-band="phone"] .apt-home-stage { right:0!important; bottom:var(--den-stage-bottom,0px)!important; }
+.den-place > .ds-den-place { position:static; }
+.ds-den-tray[data-band=phone] .ds-segment-option { position:relative; }
+.ds-den-tray[data-band=phone] .ds-segment-option::after { content:''; position:absolute; inset:-2px 0; }
+.ds-den-tray[data-band=phone] .ds-status-action { min-width:44px; }
+.ds-den-tray[data-band=phone] .ds-den-fixture-name::before {content:''; position:absolute; left:-4px; right:-4px; top:50%; height:44px; transform:translateY(-50%);}
+.ds-den-tray[data-band=phone] .ds-den-notice { min-height:44px; box-sizing:border-box; }
+.ds-den-tray[data-band=phone] .ds-den-notice button { min-height:44px; min-width:44px; }

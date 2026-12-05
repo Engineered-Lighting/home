@@ -1,0 +1,51 @@
+
+> home@0.1.1 test:services
+> node tools/run-home-services-tests.js
+
+
+home_services_lan_test
+  PASS  default profile is Home LAN
+  PASS  LAN HA default is preserved
+  PASS  LAN metrics default is preserved
+  PASS  runtime globals are refreshed
+
+home_services_web_mode_test
+  PASS  browser mode reports web gateway profile
+  PASS  browser mode HA uses same-origin proxy
+  PASS  browser mode metrics candidates stay same-origin
+  PASS  browser mode apartment assets stay same-origin
+
+home_services_tailscale_test
+  PASS  Tailscale profile is active
+  PASS  Tailscale HA short MagicDNS is first
+  PASS  Tailscale HA full tailnet DNS is available
+  PASS  Tailscale HA observed 100.x fallback is available
+  PASS  runtime globals move with profile
+
+home_services_custom_and_legacy_test
+  PASS  legacy video labeler key does not override resolver
+  PASS  legacy tracker key does not override resolver
+  PASS  legacy intelligence key does not override resolver
+  PASS  per-service override switches to custom profile
+  PASS  per-service override is normalized
+  PASS  custom profile seeds other services from the prior profile
+
+home_services_probe_test
+  PASS  probeAll tests every service
+  PASS  probeAll records failed and successful attempts
+  PASS  probeAll selects the first healthy Tailscale fallback
+  PASS  probeAll persisted selected URL into runtime globals
+
+home_services_travel_readiness_test
+  PASS  all healthy services are travel ready
+  PASS  no probe reports unknown travel readiness
+  PASS  no probe includes actionable risk
+  PASS  supervisor-only failure is degraded, not blocked
+  PASS  supervisor failure adds stack-control risk
+  PASS  HA failure blocks travel readiness
+  PASS  all Ubuntu services down blocks travel readiness
+  PASS  all Ubuntu services down adds machine-level risk
+  PASS  Apartment assets failure is degraded
+  PASS  Apartment assets failure adds asset risk
+
+33 passed, 0 failed

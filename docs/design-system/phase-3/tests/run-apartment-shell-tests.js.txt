@@ -1,0 +1,19 @@
+✔ Apartment is the default and invalid saved preferences do not strand startup (0.6619ms)
+✔ explicit redesign on and off outrank legacy links and either saved choice (0.17ms)
+✔ every recognized explicit legacy layout value survives the default change (0.202ms)
+✔ legacy bare spatial switches and the empty home2 shorthand stay usable (0.0757ms)
+✔ the namespaced saved choice outranks the new default without reviving legacy storage (0.0841ms)
+✔ unknown redesign values fall through to a recognized legacy link or saved choice (0.1107ms)
+✔ unknown legacy values preserve the saved redesign choice and safe default (0.0905ms)
+✔ explicit routes remain usable with blocked storage and do not consult household preferences (0.4292ms)
+✔ layout resolution reads only its namespaced preference and never mutates storage (0.1726ms)
+✔ Lights askExternal prepares a reviewable /ask draft and reveals/focuses unified Chat (55.5012ms)
+✔ Lights askExternal prepares a reviewable /ask draft in classic Home (35.0513ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 96.8264

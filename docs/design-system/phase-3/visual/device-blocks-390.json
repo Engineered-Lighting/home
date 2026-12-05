@@ -1,0 +1,628 @@
+{
+  "name": "device-blocks-390",
+  "reference": "UiDeviceBlocks",
+  "probe": {
+    "width": 390,
+    "props": {
+      "block": "device",
+      "layout": "phone",
+      "socket-id": "04",
+      "socket-name": "Rear left",
+      "inset-start": "16",
+      "entities": "light.den_rear_left"
+    }
+  },
+  "viewport": {
+    "width": 390,
+    "height": 844
+  },
+  "authoredFiles": {
+    "UiDeviceBlocks.dc.html": "52cef2b0792f6150a6fd4c52e61627a2501a77b234cbadfe73549867718c50a8"
+  },
+  "crops": {
+    "board": ".db-blk",
+    "live": ".ds-den-detail[data-page=device] .ds-den-device-block"
+  },
+  "sha256": {
+    "board": "c4ce64e692f9195a15e4a2a18c1ec4ec4df0f6262086d8106368b36370160f67",
+    "live": "2fbae657d57836c8bb366c49bb29eb3c4005b4762199cc0c4fb432059477dd56"
+  },
+  "measurements": [
+    {
+      "label": "device region",
+      "property": "width",
+      "board": 390,
+      "live": 390,
+      "match": true,
+      "boardSelector": ".db-blk",
+      "liveSelector": ".ds-den-detail[data-page=device] .ds-den-device-block"
+    },
+    {
+      "label": "device region",
+      "property": "height",
+      "board": 321,
+      "live": 321,
+      "match": true,
+      "boardSelector": ".db-blk",
+      "liveSelector": ".ds-den-detail[data-page=device] .ds-den-device-block"
+    },
+    {
+      "label": "device region",
+      "property": "color",
+      "board": "rgb(237, 237, 237)",
+      "live": "rgb(237, 237, 237)",
+      "match": true,
+      "boardSelector": ".db-blk",
+      "liveSelector": ".ds-den-detail[data-page=device] .ds-den-device-block"
+    },
+    {
+      "label": "device region",
+      "property": "background-color",
+      "board": "rgb(10, 10, 10)",
+      "live": "rgb(10, 10, 10)",
+      "match": true,
+      "boardSelector": ".db-blk",
+      "liveSelector": ".ds-den-detail[data-page=device] .ds-den-device-block"
+    },
+    {
+      "label": "device region",
+      "property": "font-family",
+      "board": "Geist, ui-sans-serif, system-ui, sans-serif",
+      "live": "Geist, ui-sans-serif, system-ui, sans-serif",
+      "match": true,
+      "boardSelector": ".db-blk",
+      "liveSelector": ".ds-den-detail[data-page=device] .ds-den-device-block"
+    },
+    {
+      "label": "device region",
+      "property": "font-size",
+      "board": "13px",
+      "live": "13px",
+      "match": true,
+      "boardSelector": ".db-blk",
+      "liveSelector": ".ds-den-detail[data-page=device] .ds-den-device-block"
+    },
+    {
+      "label": "device region",
+      "property": "font-weight",
+      "board": "400",
+      "live": "400",
+      "match": true,
+      "boardSelector": ".db-blk",
+      "liveSelector": ".ds-den-detail[data-page=device] .ds-den-device-block"
+    },
+    {
+      "label": "device region",
+      "property": "line-height",
+      "board": "18px",
+      "live": "18px",
+      "match": true,
+      "boardSelector": ".db-blk",
+      "liveSelector": ".ds-den-detail[data-page=device] .ds-den-device-block"
+    },
+    {
+      "label": "device region",
+      "property": "letter-spacing",
+      "board": "-0.065px",
+      "live": "-0.065px",
+      "match": true,
+      "boardSelector": ".db-blk",
+      "liveSelector": ".ds-den-detail[data-page=device] .ds-den-device-block"
+    },
+    {
+      "label": "device region",
+      "property": "padding-top",
+      "board": "16px",
+      "live": "16px",
+      "match": true,
+      "boardSelector": ".db-blk",
+      "liveSelector": ".ds-den-detail[data-page=device] .ds-den-device-block"
+    },
+    {
+      "label": "device region",
+      "property": "padding-bottom",
+      "board": "16px",
+      "live": "16px",
+      "match": true,
+      "boardSelector": ".db-blk",
+      "liveSelector": ".ds-den-detail[data-page=device] .ds-den-device-block"
+    },
+    {
+      "label": "device region",
+      "property": "padding-left",
+      "board": "16px",
+      "live": "16px",
+      "match": true,
+      "boardSelector": ".db-blk",
+      "liveSelector": ".ds-den-detail[data-page=device] .ds-den-device-block"
+    },
+    {
+      "label": "device region",
+      "property": "padding-right",
+      "board": "16px",
+      "live": "16px",
+      "match": true,
+      "boardSelector": ".db-blk",
+      "liveSelector": ".ds-den-detail[data-page=device] .ds-den-device-block"
+    },
+    {
+      "label": "device region",
+      "property": "border-top-width",
+      "board": "1px",
+      "live": "1px",
+      "match": true,
+      "boardSelector": ".db-blk",
+      "liveSelector": ".ds-den-detail[data-page=device] .ds-den-device-block"
+    },
+    {
+      "label": "device region",
+      "property": "border-top-color",
+      "board": "rgba(255, 255, 255, 0.06)",
+      "live": "rgba(255, 255, 255, 0.06)",
+      "match": true,
+      "boardSelector": ".db-blk",
+      "liveSelector": ".ds-den-detail[data-page=device] .ds-den-device-block"
+    },
+    {
+      "label": "device region",
+      "property": "border-radius",
+      "board": "0px",
+      "live": "0px",
+      "match": true,
+      "boardSelector": ".db-blk",
+      "liveSelector": ".ds-den-detail[data-page=device] .ds-den-device-block"
+    },
+    {
+      "label": "facts list",
+      "property": "width",
+      "board": 358,
+      "live": 358,
+      "match": true,
+      "boardSelector": ".db-kv",
+      "liveSelector": ".ds-den-detail[data-page=device] .ds-den-device-block dl"
+    },
+    {
+      "label": "facts list",
+      "property": "height",
+      "board": 200,
+      "live": 200,
+      "match": true,
+      "boardSelector": ".db-kv",
+      "liveSelector": ".ds-den-detail[data-page=device] .ds-den-device-block dl"
+    },
+    {
+      "label": "facts list",
+      "property": "color",
+      "board": "rgb(237, 237, 237)",
+      "live": "rgb(237, 237, 237)",
+      "match": true,
+      "boardSelector": ".db-kv",
+      "liveSelector": ".ds-den-detail[data-page=device] .ds-den-device-block dl"
+    },
+    {
+      "label": "facts list",
+      "property": "background-color",
+      "board": "rgba(0, 0, 0, 0)",
+      "live": "rgba(0, 0, 0, 0)",
+      "match": true,
+      "boardSelector": ".db-kv",
+      "liveSelector": ".ds-den-detail[data-page=device] .ds-den-device-block dl"
+    },
+    {
+      "label": "facts list",
+      "property": "font-family",
+      "board": "Geist, ui-sans-serif, system-ui, sans-serif",
+      "live": "Geist, ui-sans-serif, system-ui, sans-serif",
+      "match": true,
+      "boardSelector": ".db-kv",
+      "liveSelector": ".ds-den-detail[data-page=device] .ds-den-device-block dl"
+    },
+    {
+      "label": "facts list",
+      "property": "font-size",
+      "board": "13px",
+      "live": "13px",
+      "match": true,
+      "boardSelector": ".db-kv",
+      "liveSelector": ".ds-den-detail[data-page=device] .ds-den-device-block dl"
+    },
+    {
+      "label": "facts list",
+      "property": "font-weight",
+      "board": "400",
+      "live": "400",
+      "match": true,
+      "boardSelector": ".db-kv",
+      "liveSelector": ".ds-den-detail[data-page=device] .ds-den-device-block dl"
+    },
+    {
+      "label": "facts list",
+      "property": "line-height",
+      "board": "18px",
+      "live": "18px",
+      "match": true,
+      "boardSelector": ".db-kv",
+      "liveSelector": ".ds-den-detail[data-page=device] .ds-den-device-block dl"
+    },
+    {
+      "label": "facts list",
+      "property": "letter-spacing",
+      "board": "-0.065px",
+      "live": "-0.065px",
+      "match": true,
+      "boardSelector": ".db-kv",
+      "liveSelector": ".ds-den-detail[data-page=device] .ds-den-device-block dl"
+    },
+    {
+      "label": "facts list",
+      "property": "padding-top",
+      "board": "0px",
+      "live": "0px",
+      "match": true,
+      "boardSelector": ".db-kv",
+      "liveSelector": ".ds-den-detail[data-page=device] .ds-den-device-block dl"
+    },
+    {
+      "label": "facts list",
+      "property": "padding-bottom",
+      "board": "0px",
+      "live": "0px",
+      "match": true,
+      "boardSelector": ".db-kv",
+      "liveSelector": ".ds-den-detail[data-page=device] .ds-den-device-block dl"
+    },
+    {
+      "label": "facts list",
+      "property": "padding-left",
+      "board": "0px",
+      "live": "0px",
+      "match": true,
+      "boardSelector": ".db-kv",
+      "liveSelector": ".ds-den-detail[data-page=device] .ds-den-device-block dl"
+    },
+    {
+      "label": "facts list",
+      "property": "padding-right",
+      "board": "0px",
+      "live": "0px",
+      "match": true,
+      "boardSelector": ".db-kv",
+      "liveSelector": ".ds-den-detail[data-page=device] .ds-den-device-block dl"
+    },
+    {
+      "label": "facts list",
+      "property": "border-top-width",
+      "board": "0px",
+      "live": "0px",
+      "match": true,
+      "boardSelector": ".db-kv",
+      "liveSelector": ".ds-den-detail[data-page=device] .ds-den-device-block dl"
+    },
+    {
+      "label": "facts list",
+      "property": "border-top-color",
+      "board": "rgb(237, 237, 237)",
+      "live": "rgb(237, 237, 237)",
+      "match": true,
+      "boardSelector": ".db-kv",
+      "liveSelector": ".ds-den-detail[data-page=device] .ds-den-device-block dl"
+    },
+    {
+      "label": "facts list",
+      "property": "border-radius",
+      "board": "0px",
+      "live": "0px",
+      "match": true,
+      "boardSelector": ".db-kv",
+      "liveSelector": ".ds-den-detail[data-page=device] .ds-den-device-block dl"
+    },
+    {
+      "label": "entity label",
+      "property": "width",
+      "board": 96,
+      "live": 96,
+      "match": true,
+      "boardSelector": ".db-kvr dt:has-text(\"Entity\")",
+      "liveSelector": ".ds-den-detail[data-page=device] .ds-den-device-block dt:has-text(\"Entity\")"
+    },
+    {
+      "label": "entity label",
+      "property": "height",
+      "board": 30,
+      "live": 30,
+      "match": true,
+      "boardSelector": ".db-kvr dt:has-text(\"Entity\")",
+      "liveSelector": ".ds-den-detail[data-page=device] .ds-den-device-block dt:has-text(\"Entity\")"
+    },
+    {
+      "label": "entity label",
+      "property": "color",
+      "board": "rgb(161, 161, 161)",
+      "live": "rgb(161, 161, 161)",
+      "match": true,
+      "boardSelector": ".db-kvr dt:has-text(\"Entity\")",
+      "liveSelector": ".ds-den-detail[data-page=device] .ds-den-device-block dt:has-text(\"Entity\")"
+    },
+    {
+      "label": "entity label",
+      "property": "background-color",
+      "board": "rgba(0, 0, 0, 0)",
+      "live": "rgba(0, 0, 0, 0)",
+      "match": true,
+      "boardSelector": ".db-kvr dt:has-text(\"Entity\")",
+      "liveSelector": ".ds-den-detail[data-page=device] .ds-den-device-block dt:has-text(\"Entity\")"
+    },
+    {
+      "label": "entity label",
+      "property": "font-family",
+      "board": "Geist, ui-sans-serif, system-ui, sans-serif",
+      "live": "Geist, ui-sans-serif, system-ui, sans-serif",
+      "match": true,
+      "boardSelector": ".db-kvr dt:has-text(\"Entity\")",
+      "liveSelector": ".ds-den-detail[data-page=device] .ds-den-device-block dt:has-text(\"Entity\")"
+    },
+    {
+      "label": "entity label",
+      "property": "font-size",
+      "board": "12px",
+      "live": "12px",
+      "match": true,
+      "boardSelector": ".db-kvr dt:has-text(\"Entity\")",
+      "liveSelector": ".ds-den-detail[data-page=device] .ds-den-device-block dt:has-text(\"Entity\")"
+    },
+    {
+      "label": "entity label",
+      "property": "font-weight",
+      "board": "400",
+      "live": "400",
+      "match": true,
+      "boardSelector": ".db-kvr dt:has-text(\"Entity\")",
+      "liveSelector": ".ds-den-detail[data-page=device] .ds-den-device-block dt:has-text(\"Entity\")"
+    },
+    {
+      "label": "entity label",
+      "property": "line-height",
+      "board": "16px",
+      "live": "16px",
+      "match": true,
+      "boardSelector": ".db-kvr dt:has-text(\"Entity\")",
+      "liveSelector": ".ds-den-detail[data-page=device] .ds-den-device-block dt:has-text(\"Entity\")"
+    },
+    {
+      "label": "entity label",
+      "property": "letter-spacing",
+      "board": "normal",
+      "live": "normal",
+      "match": true,
+      "boardSelector": ".db-kvr dt:has-text(\"Entity\")",
+      "liveSelector": ".ds-den-detail[data-page=device] .ds-den-device-block dt:has-text(\"Entity\")"
+    },
+    {
+      "label": "entity label",
+      "property": "padding-top",
+      "board": "14px",
+      "live": "14px",
+      "match": true,
+      "boardSelector": ".db-kvr dt:has-text(\"Entity\")",
+      "liveSelector": ".ds-den-detail[data-page=device] .ds-den-device-block dt:has-text(\"Entity\")"
+    },
+    {
+      "label": "entity label",
+      "property": "padding-bottom",
+      "board": "0px",
+      "live": "0px",
+      "match": true,
+      "boardSelector": ".db-kvr dt:has-text(\"Entity\")",
+      "liveSelector": ".ds-den-detail[data-page=device] .ds-den-device-block dt:has-text(\"Entity\")"
+    },
+    {
+      "label": "entity label",
+      "property": "padding-left",
+      "board": "0px",
+      "live": "0px",
+      "match": true,
+      "boardSelector": ".db-kvr dt:has-text(\"Entity\")",
+      "liveSelector": ".ds-den-detail[data-page=device] .ds-den-device-block dt:has-text(\"Entity\")"
+    },
+    {
+      "label": "entity label",
+      "property": "padding-right",
+      "board": "0px",
+      "live": "0px",
+      "match": true,
+      "boardSelector": ".db-kvr dt:has-text(\"Entity\")",
+      "liveSelector": ".ds-den-detail[data-page=device] .ds-den-device-block dt:has-text(\"Entity\")"
+    },
+    {
+      "label": "entity label",
+      "property": "border-top-width",
+      "board": "0px",
+      "live": "0px",
+      "match": true,
+      "boardSelector": ".db-kvr dt:has-text(\"Entity\")",
+      "liveSelector": ".ds-den-detail[data-page=device] .ds-den-device-block dt:has-text(\"Entity\")"
+    },
+    {
+      "label": "entity label",
+      "property": "border-top-color",
+      "board": "rgb(161, 161, 161)",
+      "live": "rgb(161, 161, 161)",
+      "match": true,
+      "boardSelector": ".db-kvr dt:has-text(\"Entity\")",
+      "liveSelector": ".ds-den-detail[data-page=device] .ds-den-device-block dt:has-text(\"Entity\")"
+    },
+    {
+      "label": "entity label",
+      "property": "border-radius",
+      "board": "0px",
+      "live": "0px",
+      "match": true,
+      "boardSelector": ".db-kvr dt:has-text(\"Entity\")",
+      "liveSelector": ".ds-den-detail[data-page=device] .ds-den-device-block dt:has-text(\"Entity\")"
+    },
+    {
+      "label": "entity value",
+      "property": "width",
+      "board": 246,
+      "live": 246,
+      "match": true,
+      "boardSelector": ":nth-match(.db-v:has-text(\"light.den_rear_left\"),1)",
+      "liveSelector": ".ds-den-detail[data-page=device] .ds-den-device-block dd:has-text(\"light.den_rear_left\")"
+    },
+    {
+      "label": "entity value",
+      "property": "height",
+      "board": 44,
+      "live": 44,
+      "match": true,
+      "boardSelector": ":nth-match(.db-v:has-text(\"light.den_rear_left\"),1)",
+      "liveSelector": ".ds-den-detail[data-page=device] .ds-den-device-block dd:has-text(\"light.den_rear_left\")"
+    },
+    {
+      "label": "entity value",
+      "property": "color",
+      "board": "rgb(237, 237, 237)",
+      "live": "rgb(237, 237, 237)",
+      "match": true,
+      "boardSelector": ":nth-match(.db-v:has-text(\"light.den_rear_left\"),1)",
+      "liveSelector": ".ds-den-detail[data-page=device] .ds-den-device-block dd:has-text(\"light.den_rear_left\")"
+    },
+    {
+      "label": "entity value",
+      "property": "background-color",
+      "board": "rgba(0, 0, 0, 0)",
+      "live": "rgba(0, 0, 0, 0)",
+      "match": true,
+      "boardSelector": ":nth-match(.db-v:has-text(\"light.den_rear_left\"),1)",
+      "liveSelector": ".ds-den-detail[data-page=device] .ds-den-device-block dd:has-text(\"light.den_rear_left\")"
+    },
+    {
+      "label": "entity value",
+      "property": "font-family",
+      "board": "Geist, ui-sans-serif, system-ui, sans-serif",
+      "live": "Geist, ui-sans-serif, system-ui, sans-serif",
+      "match": true,
+      "boardSelector": ":nth-match(.db-v:has-text(\"light.den_rear_left\"),1)",
+      "liveSelector": ".ds-den-detail[data-page=device] .ds-den-device-block dd:has-text(\"light.den_rear_left\")"
+    },
+    {
+      "label": "entity value",
+      "property": "font-size",
+      "board": "12px",
+      "live": "12px",
+      "match": true,
+      "boardSelector": ":nth-match(.db-v:has-text(\"light.den_rear_left\"),1)",
+      "liveSelector": ".ds-den-detail[data-page=device] .ds-den-device-block dd:has-text(\"light.den_rear_left\")"
+    },
+    {
+      "label": "entity value",
+      "property": "font-weight",
+      "board": "400",
+      "live": "400",
+      "match": true,
+      "boardSelector": ":nth-match(.db-v:has-text(\"light.den_rear_left\"),1)",
+      "liveSelector": ".ds-den-detail[data-page=device] .ds-den-device-block dd:has-text(\"light.den_rear_left\")"
+    },
+    {
+      "label": "entity value",
+      "property": "line-height",
+      "board": "16px",
+      "live": "16px",
+      "match": true,
+      "boardSelector": ":nth-match(.db-v:has-text(\"light.den_rear_left\"),1)",
+      "liveSelector": ".ds-den-detail[data-page=device] .ds-den-device-block dd:has-text(\"light.den_rear_left\")"
+    },
+    {
+      "label": "entity value",
+      "property": "letter-spacing",
+      "board": "normal",
+      "live": "normal",
+      "match": true,
+      "boardSelector": ":nth-match(.db-v:has-text(\"light.den_rear_left\"),1)",
+      "liveSelector": ".ds-den-detail[data-page=device] .ds-den-device-block dd:has-text(\"light.den_rear_left\")"
+    },
+    {
+      "label": "entity value",
+      "property": "padding-top",
+      "board": "0px",
+      "live": "0px",
+      "match": true,
+      "boardSelector": ":nth-match(.db-v:has-text(\"light.den_rear_left\"),1)",
+      "liveSelector": ".ds-den-detail[data-page=device] .ds-den-device-block dd:has-text(\"light.den_rear_left\")"
+    },
+    {
+      "label": "entity value",
+      "property": "padding-bottom",
+      "board": "0px",
+      "live": "0px",
+      "match": true,
+      "boardSelector": ":nth-match(.db-v:has-text(\"light.den_rear_left\"),1)",
+      "liveSelector": ".ds-den-detail[data-page=device] .ds-den-device-block dd:has-text(\"light.den_rear_left\")"
+    },
+    {
+      "label": "entity value",
+      "property": "padding-left",
+      "board": "0px",
+      "live": "0px",
+      "match": true,
+      "boardSelector": ":nth-match(.db-v:has-text(\"light.den_rear_left\"),1)",
+      "liveSelector": ".ds-den-detail[data-page=device] .ds-den-device-block dd:has-text(\"light.den_rear_left\")"
+    },
+    {
+      "label": "entity value",
+      "property": "padding-right",
+      "board": "0px",
+      "live": "0px",
+      "match": true,
+      "boardSelector": ":nth-match(.db-v:has-text(\"light.den_rear_left\"),1)",
+      "liveSelector": ".ds-den-detail[data-page=device] .ds-den-device-block dd:has-text(\"light.den_rear_left\")"
+    },
+    {
+      "label": "entity value",
+      "property": "border-top-width",
+      "board": "0px",
+      "live": "0px",
+      "match": true,
+      "boardSelector": ":nth-match(.db-v:has-text(\"light.den_rear_left\"),1)",
+      "liveSelector": ".ds-den-detail[data-page=device] .ds-den-device-block dd:has-text(\"light.den_rear_left\")"
+    },
+    {
+      "label": "entity value",
+      "property": "border-top-color",
+      "board": "rgb(237, 237, 237)",
+      "live": "rgb(237, 237, 237)",
+      "match": true,
+      "boardSelector": ":nth-match(.db-v:has-text(\"light.den_rear_left\"),1)",
+      "liveSelector": ".ds-den-detail[data-page=device] .ds-den-device-block dd:has-text(\"light.den_rear_left\")"
+    },
+    {
+      "label": "entity value",
+      "property": "border-radius",
+      "board": "0px",
+      "live": "0px",
+      "match": true,
+      "boardSelector": ":nth-match(.db-v:has-text(\"light.den_rear_left\"),1)",
+      "liveSelector": ".ds-den-detail[data-page=device] .ds-den-device-block dd:has-text(\"light.den_rear_left\")"
+    }
+  ],
+  "differences": [],
+  "pixels": {
+    "boardSize": [
+      390,
+      321
+    ],
+    "liveSize": [
+      390,
+      321
+    ],
+    "changedPixels": 7221,
+    "comparedPixels": 125190,
+    "changedBounds": {
+      "left": 26,
+      "top": 21,
+      "right": 374,
+      "bottom": 304
+    },
+    "samples": []
+  }
+}

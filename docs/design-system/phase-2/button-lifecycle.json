@@ -1,0 +1,235 @@
+{
+  "component": "button",
+  "tokenMilliseconds": {
+    "busyDelay": 200,
+    "busyHold": 500,
+    "fail": 4000,
+    "receipt": 8000,
+    "note": 4000
+  },
+  "firstGlyphDelayMs": 209.7,
+  "firstGlyphHoldMs": 500.5,
+  "timeoutMs": 4004.7,
+  "events": [
+    {
+      "ms": 0,
+      "name": "button",
+      "phase": "sending",
+      "busy": false,
+      "operation": "send",
+      "value": "All on",
+      "previous": "Mixed"
+    },
+    {
+      "ms": 206.8,
+      "name": "button",
+      "phase": "sending",
+      "busy": true,
+      "operation": "send",
+      "value": "All on",
+      "previous": "Mixed"
+    },
+    {
+      "ms": 351.9,
+      "name": "button",
+      "phase": "sending",
+      "busy": true,
+      "operation": "send",
+      "value": "All on",
+      "confirmed": "All on",
+      "previous": "Mixed"
+    },
+    {
+      "ms": 707.3,
+      "name": "button",
+      "phase": "confirmed",
+      "busy": false,
+      "operation": "send",
+      "value": "All on",
+      "confirmed": "All on",
+      "previous": "Mixed"
+    },
+    {
+      "ms": 730.9,
+      "name": "button",
+      "phase": "sending",
+      "busy": false,
+      "operation": "undo",
+      "value": "Mixed",
+      "confirmed": "All on",
+      "previous": "All on"
+    },
+    {
+      "ms": 931.8,
+      "name": "button",
+      "phase": "sending",
+      "busy": true,
+      "operation": "undo",
+      "value": "Mixed",
+      "confirmed": "All on",
+      "previous": "All on"
+    },
+    {
+      "ms": 1089.8,
+      "name": "button",
+      "phase": "sending",
+      "busy": true,
+      "operation": "undo",
+      "value": "Mixed",
+      "confirmed": "Mixed",
+      "previous": "All on"
+    },
+    {
+      "ms": 1435.3,
+      "name": "button",
+      "phase": "restored",
+      "busy": false,
+      "operation": "undo",
+      "value": "Mixed",
+      "confirmed": "Mixed",
+      "previous": "All on"
+    },
+    {
+      "ms": 1456,
+      "name": "button",
+      "phase": "sending",
+      "busy": false,
+      "operation": "send",
+      "value": "All off",
+      "confirmed": "Mixed",
+      "previous": "Mixed"
+    },
+    {
+      "ms": 1657.2,
+      "name": "button",
+      "phase": "sending",
+      "busy": true,
+      "operation": "send",
+      "value": "All off",
+      "confirmed": "Mixed",
+      "previous": "Mixed"
+    },
+    {
+      "ms": 2156.7,
+      "name": "button",
+      "phase": "failed",
+      "busy": false,
+      "operation": "send",
+      "value": "All off",
+      "confirmed": "Mixed",
+      "previous": "Mixed"
+    },
+    {
+      "ms": 2189.3,
+      "name": "button",
+      "phase": "sending",
+      "busy": false,
+      "operation": "retry",
+      "value": "All off",
+      "confirmed": "Mixed",
+      "previous": "Mixed"
+    },
+    {
+      "ms": 2389.4,
+      "name": "button",
+      "phase": "sending",
+      "busy": true,
+      "operation": "retry",
+      "value": "All off",
+      "confirmed": "Mixed",
+      "previous": "Mixed"
+    },
+    {
+      "ms": 2540.2,
+      "name": "button",
+      "phase": "sending",
+      "busy": true,
+      "operation": "retry",
+      "value": "All off",
+      "confirmed": "All off",
+      "previous": "Mixed"
+    },
+    {
+      "ms": 2891.3,
+      "name": "button",
+      "phase": "confirmed",
+      "busy": false,
+      "operation": "retry",
+      "value": "All off",
+      "confirmed": "All off",
+      "previous": "Mixed"
+    },
+    {
+      "ms": 2946.3,
+      "name": "button",
+      "phase": "sending",
+      "busy": false,
+      "operation": "send",
+      "value": "All on",
+      "confirmed": "All off",
+      "previous": "All off"
+    },
+    {
+      "ms": 3154,
+      "name": "button",
+      "phase": "sending",
+      "busy": true,
+      "operation": "send",
+      "value": "All on",
+      "confirmed": "All off",
+      "previous": "All off"
+    },
+    {
+      "ms": 6951,
+      "name": "button",
+      "phase": "failed",
+      "busy": false,
+      "operation": "send",
+      "value": "All on",
+      "confirmed": "All off",
+      "previous": "All off"
+    }
+  ],
+  "paintedGlyphs": [
+    {
+      "ms": 209.7,
+      "visible": true
+    },
+    {
+      "ms": 710.2,
+      "visible": false
+    },
+    {
+      "ms": 933.9,
+      "visible": true
+    },
+    {
+      "ms": 1437.2,
+      "visible": false
+    },
+    {
+      "ms": 1659.3,
+      "visible": true
+    },
+    {
+      "ms": 2158.7,
+      "visible": false
+    },
+    {
+      "ms": 2391.3,
+      "visible": true
+    },
+    {
+      "ms": 2893.5,
+      "visible": false
+    },
+    {
+      "ms": 3156.2,
+      "visible": true
+    },
+    {
+      "ms": 6952.9,
+      "visible": false
+    }
+  ]
+}

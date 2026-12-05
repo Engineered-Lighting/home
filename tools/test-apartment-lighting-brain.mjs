@@ -875,7 +875,7 @@ test('Victoria view wires the brain, the hand-change seam and the sofa mark; the
   // Main's single hand-change seam: every hand path calls it first, and Den
   // binds it to the desk-preview takeover and the brain's handChange.
   assert.match(body('releaseFixtureForHandChange'), /lightingBrainRef\.current\?\.follower\.handChange\(fixtureId, \{ reason: reason \|\| "change" \}\)/);
-  assert.match(body('changeVirtualFixtureByHand'), /releaseFixtureForHandChange\(fixtureId, \{ reason: "change" \}\);\s*return changeVirtualFixture\(/);
+  assert.match(body('changeVirtualFixtureByHand'), /const hand = releaseFixtureForHandChange\(fixtureId, \{ reason: "change" \}, options\?\.layoutRef\);\s*if \(options\?\.layoutRef && hand\?\.excluded !== false\) return false;\s*return changeVirtualFixture\(/);
   assert.match(body('applyAimHistoryState'), /releaseFixtureForHandChange\(id, \{ reason \}\);/);
   assert.match(apartment, /releaseFixtureForHandChange\(id, \{ reason: "aim" \}\);/);
   // The same seam holds the fixture for the hand while den-live's coordinator owns the spots.

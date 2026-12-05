@@ -1,0 +1,1355 @@
+{
+  "name": "switch",
+  "board": "UiSwitch.dc.html",
+  "notes": [
+    "Paint samples use the published 2× matrix; geometry and timing use native-size live controls. A coarse pointer adds a 44×44 hit to the 40×32 button without changing the capsule."
+  ],
+  "measurements": [
+    {
+      "width": 1440,
+      "label": "Button target",
+      "property": "width",
+      "board": "40px",
+      "specimen": "40px",
+      "match": true,
+      "boardSelector": ".sw:not(.sw-p)",
+      "specimenSelector": "#switch [data-states] .ds-switch"
+    },
+    {
+      "width": 1440,
+      "label": "Button target",
+      "property": "height",
+      "board": "32px",
+      "specimen": "32px",
+      "match": true,
+      "boardSelector": ".sw:not(.sw-p)",
+      "specimenSelector": "#switch [data-states] .ds-switch"
+    },
+    {
+      "width": 1440,
+      "label": "Neutral capsule",
+      "property": "width",
+      "board": "40px",
+      "specimen": "40px",
+      "match": true,
+      "boardSelector": ".sw:not(.sw-p) .sw-t",
+      "specimenSelector": "#switch [data-states] .ds-switch .ds-switch-track"
+    },
+    {
+      "width": 1440,
+      "label": "Neutral capsule",
+      "property": "height",
+      "board": "24px",
+      "specimen": "24px",
+      "match": true,
+      "boardSelector": ".sw:not(.sw-p) .sw-t",
+      "specimenSelector": "#switch [data-states] .ds-switch .ds-switch-track"
+    },
+    {
+      "width": 1440,
+      "label": "Neutral capsule",
+      "property": "border-top-width",
+      "board": "1px",
+      "specimen": "1px",
+      "match": true,
+      "boardSelector": ".sw:not(.sw-p) .sw-t",
+      "specimenSelector": "#switch [data-states] .ds-switch .ds-switch-track"
+    },
+    {
+      "width": 1440,
+      "label": "Neutral capsule",
+      "property": "border-radius",
+      "board": "9999px",
+      "specimen": "9999px",
+      "match": true,
+      "boardSelector": ".sw:not(.sw-p) .sw-t",
+      "specimenSelector": "#switch [data-states] .ds-switch .ds-switch-track"
+    },
+    {
+      "width": 1440,
+      "label": "Neutral capsule",
+      "property": "transition-duration",
+      "board": "0.12s",
+      "specimen": "0.12s",
+      "match": true,
+      "boardSelector": ".sw:not(.sw-p) .sw-t",
+      "specimenSelector": "#switch [data-states] .ds-switch .ds-switch-track"
+    },
+    {
+      "width": 1440,
+      "label": "Knob inset and spring",
+      "property": "width",
+      "board": "20px",
+      "specimen": "20px",
+      "match": true,
+      "boardSelector": ".sw:not(.sw-p) .sw-k",
+      "specimenSelector": "#switch [data-states] .ds-switch .ds-switch-knob"
+    },
+    {
+      "width": 1440,
+      "label": "Knob inset and spring",
+      "property": "height",
+      "board": "20px",
+      "specimen": "20px",
+      "match": true,
+      "boardSelector": ".sw:not(.sw-p) .sw-k",
+      "specimenSelector": "#switch [data-states] .ds-switch .ds-switch-knob"
+    },
+    {
+      "width": 1440,
+      "label": "Knob inset and spring",
+      "property": "top",
+      "board": "1px",
+      "specimen": "1px",
+      "match": true,
+      "boardSelector": ".sw:not(.sw-p) .sw-k",
+      "specimenSelector": "#switch [data-states] .ds-switch .ds-switch-knob"
+    },
+    {
+      "width": 1440,
+      "label": "Knob inset and spring",
+      "property": "left",
+      "board": "1px",
+      "specimen": "1px",
+      "match": true,
+      "boardSelector": ".sw:not(.sw-p) .sw-k",
+      "specimenSelector": "#switch [data-states] .ds-switch .ds-switch-knob"
+    },
+    {
+      "width": 1440,
+      "label": "Knob inset and spring",
+      "property": "transition-duration",
+      "board": "0.279s, 0.279s, 0.12s, 0.12s",
+      "specimen": "0.279s, 0.279s, 0.12s, 0.12s",
+      "match": true,
+      "boardSelector": ".sw:not(.sw-p) .sw-k",
+      "specimenSelector": "#switch [data-states] .ds-switch .ds-switch-knob"
+    },
+    {
+      "width": 1440,
+      "label": "Knob inset and spring",
+      "property": "transition-timing-function",
+      "board": "linear(0 0%, 0.0015 0.63%, 0.0056 1.25%, 0.0128 1.92%, 0.0232 2.63%, 0.0369 3.38%, 0.0531 4.13%, 0.0726 4.92%, 0.0952 5.75%, 0.1366 7.13%, 0.1872 8.67%, 0.2421 10.25%, 0.4121 15.04%, 0.4661 16.63%, 0.5152 18.13%, 0.5671 19.79%, 0.6133 21.38%, 0.6564 22.96%, 0.6954 24.5%, 0.7313 26.04%, 0.765 27.63%, 0.7957 29.21%, 0.8235 30.79%, 0.849 32.42%, 0.8724 34.08%, 0.8934 35.79%, 0.9127 37.58%, 0.9304 39.5%, 0.9458 41.46%, 0.9593 43.54%, 0.9709 45.71%, 0.9806 48%, 0.9885 50.42%, 0.9948 53%, 0.9996 55.83%, 1.0026 58.42%, 1.0047 61.21%, 1.0063 67.96%, 1.0011 98.96%, 1 100%), linear(0 0%, 0.0015 0.63%, 0.0056 1.25%, 0.0128 1.92%, 0.0232 2.63%, 0.0369 3.38%, 0.0531 4.13%, 0.0726 4.92%, 0.0952 5.75%, 0.1366 7.13%, 0.1872 8.67%, 0.2421 10.25%, 0.4121 15.04%, 0.4661 16.63%, 0.5152 18.13%, 0.5671 19.79%, 0.6133 21.38%, 0.6564 22.96%, 0.6954 24.5%, 0.7313 26.04%, 0.765 27.63%, 0.7957 29.21%, 0.8235 30.79%, 0.849 32.42%, 0.8724 34.08%, 0.8934 35.79%, 0.9127 37.58%, 0.9304 39.5%, 0.9458 41.46%, 0.9593 43.54%, 0.9709 45.71%, 0.9806 48%, 0.9885 50.42%, 0.9948 53%, 0.9996 55.83%, 1.0026 58.42%, 1.0047 61.21%, 1.0063 67.96%, 1.0011 98.96%, 1 100%), ease-out, ease-out",
+      "specimen": "linear(0 0%, 0.0015 0.63%, 0.0056 1.25%, 0.0128 1.92%, 0.0232 2.63%, 0.0369 3.38%, 0.0531 4.13%, 0.0726 4.92%, 0.0952 5.75%, 0.1366 7.13%, 0.1872 8.67%, 0.2421 10.25%, 0.4121 15.04%, 0.4661 16.63%, 0.5152 18.13%, 0.5671 19.79%, 0.6133 21.38%, 0.6564 22.96%, 0.6954 24.5%, 0.7313 26.04%, 0.765 27.63%, 0.7957 29.21%, 0.8235 30.79%, 0.849 32.42%, 0.8724 34.08%, 0.8934 35.79%, 0.9127 37.58%, 0.9304 39.5%, 0.9458 41.46%, 0.9593 43.54%, 0.9709 45.71%, 0.9806 48%, 0.9885 50.42%, 0.9948 53%, 0.9996 55.83%, 1.0026 58.42%, 1.0047 61.21%, 1.0063 67.96%, 1.0011 98.96%, 1 100%), linear(0 0%, 0.0015 0.63%, 0.0056 1.25%, 0.0128 1.92%, 0.0232 2.63%, 0.0369 3.38%, 0.0531 4.13%, 0.0726 4.92%, 0.0952 5.75%, 0.1366 7.13%, 0.1872 8.67%, 0.2421 10.25%, 0.4121 15.04%, 0.4661 16.63%, 0.5152 18.13%, 0.5671 19.79%, 0.6133 21.38%, 0.6564 22.96%, 0.6954 24.5%, 0.7313 26.04%, 0.765 27.63%, 0.7957 29.21%, 0.8235 30.79%, 0.849 32.42%, 0.8724 34.08%, 0.8934 35.79%, 0.9127 37.58%, 0.9304 39.5%, 0.9458 41.46%, 0.9593 43.54%, 0.9709 45.71%, 0.9806 48%, 0.9885 50.42%, 0.9948 53%, 0.9996 55.83%, 1.0026 58.42%, 1.0047 61.21%, 1.0063 67.96%, 1.0011 98.96%, 1 100%), ease-out, ease-out",
+      "match": true,
+      "boardSelector": ".sw:not(.sw-p) .sw-k",
+      "specimenSelector": "#switch [data-states] .ds-switch .ds-switch-knob"
+    },
+    {
+      "width": 1440,
+      "label": "Stretched setting label",
+      "property": "color",
+      "board": "rgb(255, 255, 255)",
+      "specimen": "rgb(255, 255, 255)",
+      "match": true,
+      "boardSelector": ".sw-lab",
+      "specimenSelector": ".ds-switch-label[data-stretch=\"true\"]"
+    },
+    {
+      "width": 1440,
+      "label": "Stretched setting label",
+      "property": "font-size",
+      "board": "13px",
+      "specimen": "13px",
+      "match": true,
+      "boardSelector": ".sw-lab",
+      "specimenSelector": ".ds-switch-label[data-stretch=\"true\"]"
+    },
+    {
+      "width": 1440,
+      "label": "Stretched setting label",
+      "property": "font-weight",
+      "board": "560",
+      "specimen": "560",
+      "match": true,
+      "boardSelector": ".sw-lab",
+      "specimenSelector": ".ds-switch-label[data-stretch=\"true\"]"
+    },
+    {
+      "width": 1440,
+      "label": "Stretched setting label",
+      "property": "font-family",
+      "board": "Geist, ui-sans-serif, system-ui, sans-serif",
+      "specimen": "Geist, ui-sans-serif, system-ui, sans-serif",
+      "match": true,
+      "boardSelector": ".sw-lab",
+      "specimenSelector": ".ds-switch-label[data-stretch=\"true\"]"
+    },
+    {
+      "width": 1440,
+      "label": "Stretched setting label",
+      "property": "letter-spacing",
+      "board": "-0.065px",
+      "specimen": "-0.065px",
+      "match": true,
+      "boardSelector": ".sw-lab",
+      "specimenSelector": ".ds-switch-label[data-stretch=\"true\"]"
+    },
+    {
+      "width": 1440,
+      "label": "Stretched setting label",
+      "property": "line-height",
+      "board": "18px",
+      "specimen": "18px",
+      "match": true,
+      "boardSelector": ".sw-lab",
+      "specimenSelector": ".ds-switch-label[data-stretch=\"true\"]"
+    },
+    {
+      "width": 1440,
+      "label": "Stretched setting label",
+      "property": "column-gap",
+      "board": "8px",
+      "specimen": "8px",
+      "match": true,
+      "boardSelector": ".sw-lab",
+      "specimenSelector": ".ds-switch-label[data-stretch=\"true\"]"
+    },
+    {
+      "width": 1440,
+      "label": "Sending glyph",
+      "property": "width",
+      "board": "12px",
+      "specimen": "12px",
+      "match": true,
+      "boardSelector": ".sw:not(.sw-p) .sw-g",
+      "specimenSelector": "#switch [data-states] .ds-switch[data-state=sending] .ds-switch-busy"
+    },
+    {
+      "width": 1440,
+      "label": "Sending glyph",
+      "property": "height",
+      "board": "12px",
+      "specimen": "12px",
+      "match": true,
+      "boardSelector": ".sw:not(.sw-p) .sw-g",
+      "specimenSelector": "#switch [data-states] .ds-switch[data-state=sending] .ds-switch-busy"
+    },
+    {
+      "width": 1440,
+      "label": "Sending glyph",
+      "property": "animation-duration",
+      "board": "0.8s",
+      "specimen": "0.8s",
+      "match": true,
+      "boardSelector": ".sw:not(.sw-p) .sw-g",
+      "specimenSelector": "#switch [data-states] .ds-switch[data-state=sending] .ds-switch-busy"
+    },
+    {
+      "width": 1440,
+      "label": "neutral off rest track",
+      "property": "background-color",
+      "board": "rgba(255, 255, 255, 0.1)",
+      "specimen": "rgba(255, 255, 255, 0.1)",
+      "match": true,
+      "boardSelector": "[data-dc-tpl=\"426\"]",
+      "specimenSelector": "#switch [data-states] .ds-switch[data-tone=neutral][data-on=\"false\"]:not(:disabled)[data-state=rest] .ds-switch-track"
+    },
+    {
+      "width": 1440,
+      "label": "neutral off rest knob",
+      "property": "background-color",
+      "board": "rgb(161, 161, 161)",
+      "specimen": "rgb(161, 161, 161)",
+      "match": true,
+      "boardSelector": "[data-dc-tpl=\"427\"]",
+      "specimenSelector": "#switch [data-states] .ds-switch[data-tone=neutral][data-on=\"false\"]:not(:disabled)[data-state=rest] .ds-switch-knob"
+    },
+    {
+      "width": 1440,
+      "label": "neutral off hover track",
+      "property": "background-color",
+      "board": "rgba(255, 255, 255, 0.14)",
+      "specimen": "rgba(255, 255, 255, 0.14)",
+      "match": true,
+      "boardSelector": "[data-dc-tpl=\"434\"]",
+      "specimenSelector": "#switch [data-states] .ds-switch[data-tone=neutral][data-on=\"false\"]:not(:disabled)[data-state=hover] .ds-switch-track"
+    },
+    {
+      "width": 1440,
+      "label": "neutral off hover knob",
+      "property": "background-color",
+      "board": "rgb(161, 161, 161)",
+      "specimen": "rgb(161, 161, 161)",
+      "match": true,
+      "boardSelector": "[data-dc-tpl=\"435\"]",
+      "specimenSelector": "#switch [data-states] .ds-switch[data-tone=neutral][data-on=\"false\"]:not(:disabled)[data-state=hover] .ds-switch-knob"
+    },
+    {
+      "width": 1440,
+      "label": "neutral off pressed track",
+      "property": "background-color",
+      "board": "rgba(255, 255, 255, 0.2)",
+      "specimen": "rgba(255, 255, 255, 0.2)",
+      "match": true,
+      "boardSelector": "[data-dc-tpl=\"442\"]",
+      "specimenSelector": "#switch [data-states] .ds-switch[data-tone=neutral][data-on=\"false\"]:not(:disabled)[data-state=pressed] .ds-switch-track"
+    },
+    {
+      "width": 1440,
+      "label": "neutral off pressed knob",
+      "property": "background-color",
+      "board": "rgb(161, 161, 161)",
+      "specimen": "rgb(161, 161, 161)",
+      "match": true,
+      "boardSelector": "[data-dc-tpl=\"443\"]",
+      "specimenSelector": "#switch [data-states] .ds-switch[data-tone=neutral][data-on=\"false\"]:not(:disabled)[data-state=pressed] .ds-switch-knob"
+    },
+    {
+      "width": 1440,
+      "label": "neutral off focus track",
+      "property": "background-color",
+      "board": "rgba(255, 255, 255, 0.1)",
+      "specimen": "rgba(255, 255, 255, 0.1)",
+      "match": true,
+      "boardSelector": "[data-dc-tpl=\"450\"]",
+      "specimenSelector": "#switch [data-states] .ds-switch[data-tone=neutral][data-on=\"false\"]:not(:disabled)[data-state=focus] .ds-switch-track"
+    },
+    {
+      "width": 1440,
+      "label": "neutral off focus knob",
+      "property": "background-color",
+      "board": "rgb(161, 161, 161)",
+      "specimen": "rgb(161, 161, 161)",
+      "match": true,
+      "boardSelector": "[data-dc-tpl=\"451\"]",
+      "specimenSelector": "#switch [data-states] .ds-switch[data-tone=neutral][data-on=\"false\"]:not(:disabled)[data-state=focus] .ds-switch-knob"
+    },
+    {
+      "width": 1440,
+      "label": "neutral off sending track",
+      "property": "background-color",
+      "board": "rgba(255, 255, 255, 0.1)",
+      "specimen": "rgba(255, 255, 255, 0.1)",
+      "match": true,
+      "boardSelector": "[data-dc-tpl=\"458\"]",
+      "specimenSelector": "#switch [data-states] .ds-switch[data-tone=neutral][data-on=\"true\"]:not(:disabled)[data-state=sending] .ds-switch-track"
+    },
+    {
+      "width": 1440,
+      "label": "neutral off sending knob",
+      "property": "background-color",
+      "board": "rgb(161, 161, 161)",
+      "specimen": "rgb(161, 161, 161)",
+      "match": true,
+      "boardSelector": "[data-dc-tpl=\"459\"]",
+      "specimenSelector": "#switch [data-states] .ds-switch[data-tone=neutral][data-on=\"true\"]:not(:disabled)[data-state=sending] .ds-switch-knob"
+    },
+    {
+      "width": 1440,
+      "label": "neutral off disabled track",
+      "property": "background-color",
+      "board": "rgba(255, 255, 255, 0.03)",
+      "specimen": "rgba(255, 255, 255, 0.03)",
+      "match": true,
+      "boardSelector": "[data-dc-tpl=\"469\"]",
+      "specimenSelector": "#switch [data-states] .ds-switch[data-tone=neutral][data-on=\"false\"]:disabled .ds-switch-track"
+    },
+    {
+      "width": 1440,
+      "label": "neutral off disabled knob",
+      "property": "background-color",
+      "board": "rgb(128, 128, 128)",
+      "specimen": "rgb(128, 128, 128)",
+      "match": true,
+      "boardSelector": "[data-dc-tpl=\"470\"]",
+      "specimenSelector": "#switch [data-states] .ds-switch[data-tone=neutral][data-on=\"false\"]:disabled .ds-switch-knob"
+    },
+    {
+      "width": 1440,
+      "label": "neutral on rest track",
+      "property": "background-color",
+      "board": "rgb(237, 237, 237)",
+      "specimen": "rgb(237, 237, 237)",
+      "match": true,
+      "boardSelector": "[data-dc-tpl=\"479\"]",
+      "specimenSelector": "#switch [data-states] .ds-switch[data-tone=neutral][data-on=\"true\"]:not(:disabled)[data-state=rest] .ds-switch-track"
+    },
+    {
+      "width": 1440,
+      "label": "neutral on rest knob",
+      "property": "background-color",
+      "board": "rgb(10, 10, 10)",
+      "specimen": "rgb(10, 10, 10)",
+      "match": true,
+      "boardSelector": "[data-dc-tpl=\"480\"]",
+      "specimenSelector": "#switch [data-states] .ds-switch[data-tone=neutral][data-on=\"true\"]:not(:disabled)[data-state=rest] .ds-switch-knob"
+    },
+    {
+      "width": 1440,
+      "label": "neutral on hover track",
+      "property": "background-color",
+      "board": "rgb(255, 255, 255)",
+      "specimen": "rgb(255, 255, 255)",
+      "match": true,
+      "boardSelector": "[data-dc-tpl=\"487\"]",
+      "specimenSelector": "#switch [data-states] .ds-switch[data-tone=neutral][data-on=\"true\"]:not(:disabled)[data-state=hover] .ds-switch-track"
+    },
+    {
+      "width": 1440,
+      "label": "neutral on hover knob",
+      "property": "background-color",
+      "board": "rgb(10, 10, 10)",
+      "specimen": "rgb(10, 10, 10)",
+      "match": true,
+      "boardSelector": "[data-dc-tpl=\"488\"]",
+      "specimenSelector": "#switch [data-states] .ds-switch[data-tone=neutral][data-on=\"true\"]:not(:disabled)[data-state=hover] .ds-switch-knob"
+    },
+    {
+      "width": 1440,
+      "label": "neutral on pressed track",
+      "property": "background-color",
+      "board": "rgb(255, 255, 255)",
+      "specimen": "rgb(255, 255, 255)",
+      "match": true,
+      "boardSelector": "[data-dc-tpl=\"495\"]",
+      "specimenSelector": "#switch [data-states] .ds-switch[data-tone=neutral][data-on=\"true\"]:not(:disabled)[data-state=pressed] .ds-switch-track"
+    },
+    {
+      "width": 1440,
+      "label": "neutral on pressed knob",
+      "property": "background-color",
+      "board": "rgb(10, 10, 10)",
+      "specimen": "rgb(10, 10, 10)",
+      "match": true,
+      "boardSelector": "[data-dc-tpl=\"496\"]",
+      "specimenSelector": "#switch [data-states] .ds-switch[data-tone=neutral][data-on=\"true\"]:not(:disabled)[data-state=pressed] .ds-switch-knob"
+    },
+    {
+      "width": 1440,
+      "label": "neutral on focus track",
+      "property": "background-color",
+      "board": "rgb(237, 237, 237)",
+      "specimen": "rgb(237, 237, 237)",
+      "match": true,
+      "boardSelector": "[data-dc-tpl=\"503\"]",
+      "specimenSelector": "#switch [data-states] .ds-switch[data-tone=neutral][data-on=\"true\"]:not(:disabled)[data-state=focus] .ds-switch-track"
+    },
+    {
+      "width": 1440,
+      "label": "neutral on focus knob",
+      "property": "background-color",
+      "board": "rgb(10, 10, 10)",
+      "specimen": "rgb(10, 10, 10)",
+      "match": true,
+      "boardSelector": "[data-dc-tpl=\"504\"]",
+      "specimenSelector": "#switch [data-states] .ds-switch[data-tone=neutral][data-on=\"true\"]:not(:disabled)[data-state=focus] .ds-switch-knob"
+    },
+    {
+      "width": 1440,
+      "label": "neutral on sending track",
+      "property": "background-color",
+      "board": "rgb(237, 237, 237)",
+      "specimen": "rgb(237, 237, 237)",
+      "match": true,
+      "boardSelector": "[data-dc-tpl=\"511\"]",
+      "specimenSelector": "#switch [data-states] .ds-switch[data-tone=neutral][data-on=\"false\"]:not(:disabled)[data-state=sending] .ds-switch-track"
+    },
+    {
+      "width": 1440,
+      "label": "neutral on sending knob",
+      "property": "background-color",
+      "board": "rgb(10, 10, 10)",
+      "specimen": "rgb(10, 10, 10)",
+      "match": true,
+      "boardSelector": "[data-dc-tpl=\"512\"]",
+      "specimenSelector": "#switch [data-states] .ds-switch[data-tone=neutral][data-on=\"false\"]:not(:disabled)[data-state=sending] .ds-switch-knob"
+    },
+    {
+      "width": 1440,
+      "label": "neutral on disabled track",
+      "property": "background-color",
+      "board": "rgb(128, 128, 128)",
+      "specimen": "rgb(128, 128, 128)",
+      "match": true,
+      "boardSelector": "[data-dc-tpl=\"522\"]",
+      "specimenSelector": "#switch [data-states] .ds-switch[data-tone=neutral][data-on=\"true\"]:disabled .ds-switch-track"
+    },
+    {
+      "width": 1440,
+      "label": "neutral on disabled knob",
+      "property": "background-color",
+      "board": "rgb(10, 10, 10)",
+      "specimen": "rgb(10, 10, 10)",
+      "match": true,
+      "boardSelector": "[data-dc-tpl=\"523\"]",
+      "specimenSelector": "#switch [data-states] .ds-switch[data-tone=neutral][data-on=\"true\"]:disabled .ds-switch-knob"
+    },
+    {
+      "width": 1440,
+      "label": "virtual off rest track",
+      "property": "background-color",
+      "board": "rgba(184, 216, 255, 0.1)",
+      "specimen": "rgba(184, 216, 255, 0.1)",
+      "match": true,
+      "boardSelector": "[data-dc-tpl=\"535\"]",
+      "specimenSelector": "#switch [data-states] .ds-switch[data-tone=virtual][data-on=\"false\"]:not(:disabled)[data-state=rest] .ds-switch-track"
+    },
+    {
+      "width": 1440,
+      "label": "virtual off rest knob",
+      "property": "background-color",
+      "board": "rgb(161, 161, 161)",
+      "specimen": "rgb(161, 161, 161)",
+      "match": true,
+      "boardSelector": "[data-dc-tpl=\"536\"]",
+      "specimenSelector": "#switch [data-states] .ds-switch[data-tone=virtual][data-on=\"false\"]:not(:disabled)[data-state=rest] .ds-switch-knob"
+    },
+    {
+      "width": 1440,
+      "label": "virtual off hover track",
+      "property": "background-color",
+      "board": "rgba(184, 216, 255, 0.14)",
+      "specimen": "rgba(184, 216, 255, 0.14)",
+      "match": true,
+      "boardSelector": "[data-dc-tpl=\"543\"]",
+      "specimenSelector": "#switch [data-states] .ds-switch[data-tone=virtual][data-on=\"false\"]:not(:disabled)[data-state=hover] .ds-switch-track"
+    },
+    {
+      "width": 1440,
+      "label": "virtual off hover knob",
+      "property": "background-color",
+      "board": "rgb(161, 161, 161)",
+      "specimen": "rgb(161, 161, 161)",
+      "match": true,
+      "boardSelector": "[data-dc-tpl=\"544\"]",
+      "specimenSelector": "#switch [data-states] .ds-switch[data-tone=virtual][data-on=\"false\"]:not(:disabled)[data-state=hover] .ds-switch-knob"
+    },
+    {
+      "width": 1440,
+      "label": "virtual off pressed track",
+      "property": "background-color",
+      "board": "rgba(184, 216, 255, 0.2)",
+      "specimen": "rgba(184, 216, 255, 0.2)",
+      "match": true,
+      "boardSelector": "[data-dc-tpl=\"551\"]",
+      "specimenSelector": "#switch [data-states] .ds-switch[data-tone=virtual][data-on=\"false\"]:not(:disabled)[data-state=pressed] .ds-switch-track"
+    },
+    {
+      "width": 1440,
+      "label": "virtual off pressed knob",
+      "property": "background-color",
+      "board": "rgb(161, 161, 161)",
+      "specimen": "rgb(161, 161, 161)",
+      "match": true,
+      "boardSelector": "[data-dc-tpl=\"552\"]",
+      "specimenSelector": "#switch [data-states] .ds-switch[data-tone=virtual][data-on=\"false\"]:not(:disabled)[data-state=pressed] .ds-switch-knob"
+    },
+    {
+      "width": 1440,
+      "label": "virtual off focus track",
+      "property": "background-color",
+      "board": "rgba(184, 216, 255, 0.1)",
+      "specimen": "rgba(184, 216, 255, 0.1)",
+      "match": true,
+      "boardSelector": "[data-dc-tpl=\"559\"]",
+      "specimenSelector": "#switch [data-states] .ds-switch[data-tone=virtual][data-on=\"false\"]:not(:disabled)[data-state=focus] .ds-switch-track"
+    },
+    {
+      "width": 1440,
+      "label": "virtual off focus knob",
+      "property": "background-color",
+      "board": "rgb(161, 161, 161)",
+      "specimen": "rgb(161, 161, 161)",
+      "match": true,
+      "boardSelector": "[data-dc-tpl=\"560\"]",
+      "specimenSelector": "#switch [data-states] .ds-switch[data-tone=virtual][data-on=\"false\"]:not(:disabled)[data-state=focus] .ds-switch-knob"
+    },
+    {
+      "width": 1440,
+      "label": "virtual off disabled track",
+      "property": "background-color",
+      "board": "rgba(184, 216, 255, 0.03)",
+      "specimen": "rgba(184, 216, 255, 0.03)",
+      "match": true,
+      "boardSelector": "[data-dc-tpl=\"574\"]",
+      "specimenSelector": "#switch [data-states] .ds-switch[data-tone=virtual][data-on=\"false\"]:disabled .ds-switch-track"
+    },
+    {
+      "width": 1440,
+      "label": "virtual off disabled knob",
+      "property": "background-color",
+      "board": "rgb(128, 128, 128)",
+      "specimen": "rgb(128, 128, 128)",
+      "match": true,
+      "boardSelector": "[data-dc-tpl=\"575\"]",
+      "specimenSelector": "#switch [data-states] .ds-switch[data-tone=virtual][data-on=\"false\"]:disabled .ds-switch-knob"
+    },
+    {
+      "width": 1440,
+      "label": "virtual on rest track",
+      "property": "background-color",
+      "board": "rgb(184, 216, 255)",
+      "specimen": "rgb(184, 216, 255)",
+      "match": true,
+      "boardSelector": "[data-dc-tpl=\"584\"]",
+      "specimenSelector": "#switch [data-states] .ds-switch[data-tone=virtual][data-on=\"true\"]:not(:disabled)[data-state=rest] .ds-switch-track"
+    },
+    {
+      "width": 1440,
+      "label": "virtual on rest knob",
+      "property": "background-color",
+      "board": "rgb(10, 10, 10)",
+      "specimen": "rgb(10, 10, 10)",
+      "match": true,
+      "boardSelector": "[data-dc-tpl=\"585\"]",
+      "specimenSelector": "#switch [data-states] .ds-switch[data-tone=virtual][data-on=\"true\"]:not(:disabled)[data-state=rest] .ds-switch-knob"
+    },
+    {
+      "width": 1440,
+      "label": "virtual on hover track",
+      "property": "background-color",
+      "board": "rgb(195, 222, 255)",
+      "specimen": "rgb(195, 222, 255)",
+      "match": true,
+      "boardSelector": "[data-dc-tpl=\"592\"]",
+      "specimenSelector": "#switch [data-states] .ds-switch[data-tone=virtual][data-on=\"true\"]:not(:disabled)[data-state=hover] .ds-switch-track"
+    },
+    {
+      "width": 1440,
+      "label": "virtual on hover knob",
+      "property": "background-color",
+      "board": "rgb(10, 10, 10)",
+      "specimen": "rgb(10, 10, 10)",
+      "match": true,
+      "boardSelector": "[data-dc-tpl=\"593\"]",
+      "specimenSelector": "#switch [data-states] .ds-switch[data-tone=virtual][data-on=\"true\"]:not(:disabled)[data-state=hover] .ds-switch-knob"
+    },
+    {
+      "width": 1440,
+      "label": "virtual on pressed track",
+      "property": "background-color",
+      "board": "rgb(195, 222, 255)",
+      "specimen": "rgb(195, 222, 255)",
+      "match": true,
+      "boardSelector": "[data-dc-tpl=\"600\"]",
+      "specimenSelector": "#switch [data-states] .ds-switch[data-tone=virtual][data-on=\"true\"]:not(:disabled)[data-state=pressed] .ds-switch-track"
+    },
+    {
+      "width": 1440,
+      "label": "virtual on pressed knob",
+      "property": "background-color",
+      "board": "rgb(10, 10, 10)",
+      "specimen": "rgb(10, 10, 10)",
+      "match": true,
+      "boardSelector": "[data-dc-tpl=\"601\"]",
+      "specimenSelector": "#switch [data-states] .ds-switch[data-tone=virtual][data-on=\"true\"]:not(:disabled)[data-state=pressed] .ds-switch-knob"
+    },
+    {
+      "width": 1440,
+      "label": "virtual on focus track",
+      "property": "background-color",
+      "board": "rgb(184, 216, 255)",
+      "specimen": "rgb(184, 216, 255)",
+      "match": true,
+      "boardSelector": "[data-dc-tpl=\"608\"]",
+      "specimenSelector": "#switch [data-states] .ds-switch[data-tone=virtual][data-on=\"true\"]:not(:disabled)[data-state=focus] .ds-switch-track"
+    },
+    {
+      "width": 1440,
+      "label": "virtual on focus knob",
+      "property": "background-color",
+      "board": "rgb(10, 10, 10)",
+      "specimen": "rgb(10, 10, 10)",
+      "match": true,
+      "boardSelector": "[data-dc-tpl=\"609\"]",
+      "specimenSelector": "#switch [data-states] .ds-switch[data-tone=virtual][data-on=\"true\"]:not(:disabled)[data-state=focus] .ds-switch-knob"
+    },
+    {
+      "width": 1440,
+      "label": "virtual on disabled track",
+      "property": "background-color",
+      "board": "rgb(114, 134, 157)",
+      "specimen": "rgb(114, 134, 157)",
+      "match": true,
+      "boardSelector": "[data-dc-tpl=\"623\"]",
+      "specimenSelector": "#switch [data-states] .ds-switch[data-tone=virtual][data-on=\"true\"]:disabled .ds-switch-track"
+    },
+    {
+      "width": 1440,
+      "label": "virtual on disabled knob",
+      "property": "background-color",
+      "board": "rgb(10, 10, 10)",
+      "specimen": "rgb(10, 10, 10)",
+      "match": true,
+      "boardSelector": "[data-dc-tpl=\"624\"]",
+      "specimenSelector": "#switch [data-states] .ds-switch[data-tone=virtual][data-on=\"true\"]:disabled .ds-switch-knob"
+    },
+    {
+      "width": 390,
+      "label": "Button target",
+      "property": "width",
+      "board": "40px",
+      "specimen": "40px",
+      "match": true,
+      "boardSelector": ".sw.sw-p",
+      "specimenSelector": "#switch [data-states] .ds-switch"
+    },
+    {
+      "width": 390,
+      "label": "Button target",
+      "property": "height",
+      "board": "32px",
+      "specimen": "32px",
+      "match": true,
+      "boardSelector": ".sw.sw-p",
+      "specimenSelector": "#switch [data-states] .ds-switch"
+    },
+    {
+      "width": 390,
+      "label": "Neutral capsule",
+      "property": "width",
+      "board": "40px",
+      "specimen": "40px",
+      "match": true,
+      "boardSelector": ".sw.sw-p .sw-t",
+      "specimenSelector": "#switch [data-states] .ds-switch .ds-switch-track"
+    },
+    {
+      "width": 390,
+      "label": "Neutral capsule",
+      "property": "height",
+      "board": "24px",
+      "specimen": "24px",
+      "match": true,
+      "boardSelector": ".sw.sw-p .sw-t",
+      "specimenSelector": "#switch [data-states] .ds-switch .ds-switch-track"
+    },
+    {
+      "width": 390,
+      "label": "Neutral capsule",
+      "property": "border-top-width",
+      "board": "1px",
+      "specimen": "1px",
+      "match": true,
+      "boardSelector": ".sw.sw-p .sw-t",
+      "specimenSelector": "#switch [data-states] .ds-switch .ds-switch-track"
+    },
+    {
+      "width": 390,
+      "label": "Neutral capsule",
+      "property": "border-radius",
+      "board": "9999px",
+      "specimen": "9999px",
+      "match": true,
+      "boardSelector": ".sw.sw-p .sw-t",
+      "specimenSelector": "#switch [data-states] .ds-switch .ds-switch-track"
+    },
+    {
+      "width": 390,
+      "label": "Neutral capsule",
+      "property": "transition-duration",
+      "board": "0.12s",
+      "specimen": "0.12s",
+      "match": true,
+      "boardSelector": ".sw.sw-p .sw-t",
+      "specimenSelector": "#switch [data-states] .ds-switch .ds-switch-track"
+    },
+    {
+      "width": 390,
+      "label": "Knob inset and spring",
+      "property": "width",
+      "board": "20px",
+      "specimen": "20px",
+      "match": true,
+      "boardSelector": ".sw.sw-p .sw-k",
+      "specimenSelector": "#switch [data-states] .ds-switch .ds-switch-knob"
+    },
+    {
+      "width": 390,
+      "label": "Knob inset and spring",
+      "property": "height",
+      "board": "20px",
+      "specimen": "20px",
+      "match": true,
+      "boardSelector": ".sw.sw-p .sw-k",
+      "specimenSelector": "#switch [data-states] .ds-switch .ds-switch-knob"
+    },
+    {
+      "width": 390,
+      "label": "Knob inset and spring",
+      "property": "top",
+      "board": "1px",
+      "specimen": "1px",
+      "match": true,
+      "boardSelector": ".sw.sw-p .sw-k",
+      "specimenSelector": "#switch [data-states] .ds-switch .ds-switch-knob"
+    },
+    {
+      "width": 390,
+      "label": "Knob inset and spring",
+      "property": "left",
+      "board": "1px",
+      "specimen": "1px",
+      "match": true,
+      "boardSelector": ".sw.sw-p .sw-k",
+      "specimenSelector": "#switch [data-states] .ds-switch .ds-switch-knob"
+    },
+    {
+      "width": 390,
+      "label": "Knob inset and spring",
+      "property": "transition-duration",
+      "board": "0.279s, 0.279s, 0.12s, 0.12s",
+      "specimen": "0.279s, 0.279s, 0.12s, 0.12s",
+      "match": true,
+      "boardSelector": ".sw.sw-p .sw-k",
+      "specimenSelector": "#switch [data-states] .ds-switch .ds-switch-knob"
+    },
+    {
+      "width": 390,
+      "label": "Knob inset and spring",
+      "property": "transition-timing-function",
+      "board": "linear(0 0%, 0.0015 0.63%, 0.0056 1.25%, 0.0128 1.92%, 0.0232 2.63%, 0.0369 3.38%, 0.0531 4.13%, 0.0726 4.92%, 0.0952 5.75%, 0.1366 7.13%, 0.1872 8.67%, 0.2421 10.25%, 0.4121 15.04%, 0.4661 16.63%, 0.5152 18.13%, 0.5671 19.79%, 0.6133 21.38%, 0.6564 22.96%, 0.6954 24.5%, 0.7313 26.04%, 0.765 27.63%, 0.7957 29.21%, 0.8235 30.79%, 0.849 32.42%, 0.8724 34.08%, 0.8934 35.79%, 0.9127 37.58%, 0.9304 39.5%, 0.9458 41.46%, 0.9593 43.54%, 0.9709 45.71%, 0.9806 48%, 0.9885 50.42%, 0.9948 53%, 0.9996 55.83%, 1.0026 58.42%, 1.0047 61.21%, 1.0063 67.96%, 1.0011 98.96%, 1 100%), linear(0 0%, 0.0015 0.63%, 0.0056 1.25%, 0.0128 1.92%, 0.0232 2.63%, 0.0369 3.38%, 0.0531 4.13%, 0.0726 4.92%, 0.0952 5.75%, 0.1366 7.13%, 0.1872 8.67%, 0.2421 10.25%, 0.4121 15.04%, 0.4661 16.63%, 0.5152 18.13%, 0.5671 19.79%, 0.6133 21.38%, 0.6564 22.96%, 0.6954 24.5%, 0.7313 26.04%, 0.765 27.63%, 0.7957 29.21%, 0.8235 30.79%, 0.849 32.42%, 0.8724 34.08%, 0.8934 35.79%, 0.9127 37.58%, 0.9304 39.5%, 0.9458 41.46%, 0.9593 43.54%, 0.9709 45.71%, 0.9806 48%, 0.9885 50.42%, 0.9948 53%, 0.9996 55.83%, 1.0026 58.42%, 1.0047 61.21%, 1.0063 67.96%, 1.0011 98.96%, 1 100%), ease-out, ease-out",
+      "specimen": "linear(0 0%, 0.0015 0.63%, 0.0056 1.25%, 0.0128 1.92%, 0.0232 2.63%, 0.0369 3.38%, 0.0531 4.13%, 0.0726 4.92%, 0.0952 5.75%, 0.1366 7.13%, 0.1872 8.67%, 0.2421 10.25%, 0.4121 15.04%, 0.4661 16.63%, 0.5152 18.13%, 0.5671 19.79%, 0.6133 21.38%, 0.6564 22.96%, 0.6954 24.5%, 0.7313 26.04%, 0.765 27.63%, 0.7957 29.21%, 0.8235 30.79%, 0.849 32.42%, 0.8724 34.08%, 0.8934 35.79%, 0.9127 37.58%, 0.9304 39.5%, 0.9458 41.46%, 0.9593 43.54%, 0.9709 45.71%, 0.9806 48%, 0.9885 50.42%, 0.9948 53%, 0.9996 55.83%, 1.0026 58.42%, 1.0047 61.21%, 1.0063 67.96%, 1.0011 98.96%, 1 100%), linear(0 0%, 0.0015 0.63%, 0.0056 1.25%, 0.0128 1.92%, 0.0232 2.63%, 0.0369 3.38%, 0.0531 4.13%, 0.0726 4.92%, 0.0952 5.75%, 0.1366 7.13%, 0.1872 8.67%, 0.2421 10.25%, 0.4121 15.04%, 0.4661 16.63%, 0.5152 18.13%, 0.5671 19.79%, 0.6133 21.38%, 0.6564 22.96%, 0.6954 24.5%, 0.7313 26.04%, 0.765 27.63%, 0.7957 29.21%, 0.8235 30.79%, 0.849 32.42%, 0.8724 34.08%, 0.8934 35.79%, 0.9127 37.58%, 0.9304 39.5%, 0.9458 41.46%, 0.9593 43.54%, 0.9709 45.71%, 0.9806 48%, 0.9885 50.42%, 0.9948 53%, 0.9996 55.83%, 1.0026 58.42%, 1.0047 61.21%, 1.0063 67.96%, 1.0011 98.96%, 1 100%), ease-out, ease-out",
+      "match": true,
+      "boardSelector": ".sw.sw-p .sw-k",
+      "specimenSelector": "#switch [data-states] .ds-switch .ds-switch-knob"
+    },
+    {
+      "width": 390,
+      "label": "Stretched setting label",
+      "property": "color",
+      "board": "rgb(255, 255, 255)",
+      "specimen": "rgb(255, 255, 255)",
+      "match": true,
+      "boardSelector": ".sw-lab",
+      "specimenSelector": ".ds-switch-label[data-stretch=\"true\"]"
+    },
+    {
+      "width": 390,
+      "label": "Stretched setting label",
+      "property": "font-size",
+      "board": "13px",
+      "specimen": "13px",
+      "match": true,
+      "boardSelector": ".sw-lab",
+      "specimenSelector": ".ds-switch-label[data-stretch=\"true\"]"
+    },
+    {
+      "width": 390,
+      "label": "Stretched setting label",
+      "property": "font-weight",
+      "board": "560",
+      "specimen": "560",
+      "match": true,
+      "boardSelector": ".sw-lab",
+      "specimenSelector": ".ds-switch-label[data-stretch=\"true\"]"
+    },
+    {
+      "width": 390,
+      "label": "Stretched setting label",
+      "property": "font-family",
+      "board": "Geist, ui-sans-serif, system-ui, sans-serif",
+      "specimen": "Geist, ui-sans-serif, system-ui, sans-serif",
+      "match": true,
+      "boardSelector": ".sw-lab",
+      "specimenSelector": ".ds-switch-label[data-stretch=\"true\"]"
+    },
+    {
+      "width": 390,
+      "label": "Stretched setting label",
+      "property": "letter-spacing",
+      "board": "-0.065px",
+      "specimen": "-0.065px",
+      "match": true,
+      "boardSelector": ".sw-lab",
+      "specimenSelector": ".ds-switch-label[data-stretch=\"true\"]"
+    },
+    {
+      "width": 390,
+      "label": "Stretched setting label",
+      "property": "line-height",
+      "board": "18px",
+      "specimen": "18px",
+      "match": true,
+      "boardSelector": ".sw-lab",
+      "specimenSelector": ".ds-switch-label[data-stretch=\"true\"]"
+    },
+    {
+      "width": 390,
+      "label": "Stretched setting label",
+      "property": "column-gap",
+      "board": "8px",
+      "specimen": "8px",
+      "match": true,
+      "boardSelector": ".sw-lab",
+      "specimenSelector": ".ds-switch-label[data-stretch=\"true\"]"
+    },
+    {
+      "width": 390,
+      "label": "Sending glyph",
+      "property": "width",
+      "board": "12px",
+      "specimen": "12px",
+      "match": true,
+      "boardSelector": ".sw.sw-p .sw-g",
+      "specimenSelector": "#switch [data-states] .ds-switch[data-state=sending] .ds-switch-busy"
+    },
+    {
+      "width": 390,
+      "label": "Sending glyph",
+      "property": "height",
+      "board": "12px",
+      "specimen": "12px",
+      "match": true,
+      "boardSelector": ".sw.sw-p .sw-g",
+      "specimenSelector": "#switch [data-states] .ds-switch[data-state=sending] .ds-switch-busy"
+    },
+    {
+      "width": 390,
+      "label": "Sending glyph",
+      "property": "animation-duration",
+      "board": "0.8s",
+      "specimen": "0.8s",
+      "match": true,
+      "boardSelector": ".sw.sw-p .sw-g",
+      "specimenSelector": "#switch [data-states] .ds-switch[data-state=sending] .ds-switch-busy"
+    },
+    {
+      "width": 390,
+      "label": "neutral off rest track",
+      "property": "background-color",
+      "board": "rgba(255, 255, 255, 0.1)",
+      "specimen": "rgba(255, 255, 255, 0.1)",
+      "match": true,
+      "boardSelector": "[data-dc-tpl=\"426\"]",
+      "specimenSelector": "#switch [data-states] .ds-switch[data-tone=neutral][data-on=\"false\"]:not(:disabled)[data-state=rest] .ds-switch-track"
+    },
+    {
+      "width": 390,
+      "label": "neutral off rest knob",
+      "property": "background-color",
+      "board": "rgb(161, 161, 161)",
+      "specimen": "rgb(161, 161, 161)",
+      "match": true,
+      "boardSelector": "[data-dc-tpl=\"427\"]",
+      "specimenSelector": "#switch [data-states] .ds-switch[data-tone=neutral][data-on=\"false\"]:not(:disabled)[data-state=rest] .ds-switch-knob"
+    },
+    {
+      "width": 390,
+      "label": "neutral off hover track",
+      "property": "background-color",
+      "board": "rgba(255, 255, 255, 0.14)",
+      "specimen": "rgba(255, 255, 255, 0.14)",
+      "match": true,
+      "boardSelector": "[data-dc-tpl=\"434\"]",
+      "specimenSelector": "#switch [data-states] .ds-switch[data-tone=neutral][data-on=\"false\"]:not(:disabled)[data-state=hover] .ds-switch-track"
+    },
+    {
+      "width": 390,
+      "label": "neutral off hover knob",
+      "property": "background-color",
+      "board": "rgb(161, 161, 161)",
+      "specimen": "rgb(161, 161, 161)",
+      "match": true,
+      "boardSelector": "[data-dc-tpl=\"435\"]",
+      "specimenSelector": "#switch [data-states] .ds-switch[data-tone=neutral][data-on=\"false\"]:not(:disabled)[data-state=hover] .ds-switch-knob"
+    },
+    {
+      "width": 390,
+      "label": "neutral off pressed track",
+      "property": "background-color",
+      "board": "rgba(255, 255, 255, 0.2)",
+      "specimen": "rgba(255, 255, 255, 0.2)",
+      "match": true,
+      "boardSelector": "[data-dc-tpl=\"442\"]",
+      "specimenSelector": "#switch [data-states] .ds-switch[data-tone=neutral][data-on=\"false\"]:not(:disabled)[data-state=pressed] .ds-switch-track"
+    },
+    {
+      "width": 390,
+      "label": "neutral off pressed knob",
+      "property": "background-color",
+      "board": "rgb(161, 161, 161)",
+      "specimen": "rgb(161, 161, 161)",
+      "match": true,
+      "boardSelector": "[data-dc-tpl=\"443\"]",
+      "specimenSelector": "#switch [data-states] .ds-switch[data-tone=neutral][data-on=\"false\"]:not(:disabled)[data-state=pressed] .ds-switch-knob"
+    },
+    {
+      "width": 390,
+      "label": "neutral off focus track",
+      "property": "background-color",
+      "board": "rgba(255, 255, 255, 0.1)",
+      "specimen": "rgba(255, 255, 255, 0.1)",
+      "match": true,
+      "boardSelector": "[data-dc-tpl=\"450\"]",
+      "specimenSelector": "#switch [data-states] .ds-switch[data-tone=neutral][data-on=\"false\"]:not(:disabled)[data-state=focus] .ds-switch-track"
+    },
+    {
+      "width": 390,
+      "label": "neutral off focus knob",
+      "property": "background-color",
+      "board": "rgb(161, 161, 161)",
+      "specimen": "rgb(161, 161, 161)",
+      "match": true,
+      "boardSelector": "[data-dc-tpl=\"451\"]",
+      "specimenSelector": "#switch [data-states] .ds-switch[data-tone=neutral][data-on=\"false\"]:not(:disabled)[data-state=focus] .ds-switch-knob"
+    },
+    {
+      "width": 390,
+      "label": "neutral off sending track",
+      "property": "background-color",
+      "board": "rgba(255, 255, 255, 0.1)",
+      "specimen": "rgba(255, 255, 255, 0.1)",
+      "match": true,
+      "boardSelector": "[data-dc-tpl=\"458\"]",
+      "specimenSelector": "#switch [data-states] .ds-switch[data-tone=neutral][data-on=\"true\"]:not(:disabled)[data-state=sending] .ds-switch-track"
+    },
+    {
+      "width": 390,
+      "label": "neutral off sending knob",
+      "property": "background-color",
+      "board": "rgb(161, 161, 161)",
+      "specimen": "rgb(161, 161, 161)",
+      "match": true,
+      "boardSelector": "[data-dc-tpl=\"459\"]",
+      "specimenSelector": "#switch [data-states] .ds-switch[data-tone=neutral][data-on=\"true\"]:not(:disabled)[data-state=sending] .ds-switch-knob"
+    },
+    {
+      "width": 390,
+      "label": "neutral off disabled track",
+      "property": "background-color",
+      "board": "rgba(255, 255, 255, 0.03)",
+      "specimen": "rgba(255, 255, 255, 0.03)",
+      "match": true,
+      "boardSelector": "[data-dc-tpl=\"469\"]",
+      "specimenSelector": "#switch [data-states] .ds-switch[data-tone=neutral][data-on=\"false\"]:disabled .ds-switch-track"
+    },
+    {
+      "width": 390,
+      "label": "neutral off disabled knob",
+      "property": "background-color",
+      "board": "rgb(128, 128, 128)",
+      "specimen": "rgb(128, 128, 128)",
+      "match": true,
+      "boardSelector": "[data-dc-tpl=\"470\"]",
+      "specimenSelector": "#switch [data-states] .ds-switch[data-tone=neutral][data-on=\"false\"]:disabled .ds-switch-knob"
+    },
+    {
+      "width": 390,
+      "label": "neutral on rest track",
+      "property": "background-color",
+      "board": "rgb(237, 237, 237)",
+      "specimen": "rgb(237, 237, 237)",
+      "match": true,
+      "boardSelector": "[data-dc-tpl=\"479\"]",
+      "specimenSelector": "#switch [data-states] .ds-switch[data-tone=neutral][data-on=\"true\"]:not(:disabled)[data-state=rest] .ds-switch-track"
+    },
+    {
+      "width": 390,
+      "label": "neutral on rest knob",
+      "property": "background-color",
+      "board": "rgb(10, 10, 10)",
+      "specimen": "rgb(10, 10, 10)",
+      "match": true,
+      "boardSelector": "[data-dc-tpl=\"480\"]",
+      "specimenSelector": "#switch [data-states] .ds-switch[data-tone=neutral][data-on=\"true\"]:not(:disabled)[data-state=rest] .ds-switch-knob"
+    },
+    {
+      "width": 390,
+      "label": "neutral on hover track",
+      "property": "background-color",
+      "board": "rgb(255, 255, 255)",
+      "specimen": "rgb(255, 255, 255)",
+      "match": true,
+      "boardSelector": "[data-dc-tpl=\"487\"]",
+      "specimenSelector": "#switch [data-states] .ds-switch[data-tone=neutral][data-on=\"true\"]:not(:disabled)[data-state=hover] .ds-switch-track"
+    },
+    {
+      "width": 390,
+      "label": "neutral on hover knob",
+      "property": "background-color",
+      "board": "rgb(10, 10, 10)",
+      "specimen": "rgb(10, 10, 10)",
+      "match": true,
+      "boardSelector": "[data-dc-tpl=\"488\"]",
+      "specimenSelector": "#switch [data-states] .ds-switch[data-tone=neutral][data-on=\"true\"]:not(:disabled)[data-state=hover] .ds-switch-knob"
+    },
+    {
+      "width": 390,
+      "label": "neutral on pressed track",
+      "property": "background-color",
+      "board": "rgb(255, 255, 255)",
+      "specimen": "rgb(255, 255, 255)",
+      "match": true,
+      "boardSelector": "[data-dc-tpl=\"495\"]",
+      "specimenSelector": "#switch [data-states] .ds-switch[data-tone=neutral][data-on=\"true\"]:not(:disabled)[data-state=pressed] .ds-switch-track"
+    },
+    {
+      "width": 390,
+      "label": "neutral on pressed knob",
+      "property": "background-color",
+      "board": "rgb(10, 10, 10)",
+      "specimen": "rgb(10, 10, 10)",
+      "match": true,
+      "boardSelector": "[data-dc-tpl=\"496\"]",
+      "specimenSelector": "#switch [data-states] .ds-switch[data-tone=neutral][data-on=\"true\"]:not(:disabled)[data-state=pressed] .ds-switch-knob"
+    },
+    {
+      "width": 390,
+      "label": "neutral on focus track",
+      "property": "background-color",
+      "board": "rgb(237, 237, 237)",
+      "specimen": "rgb(237, 237, 237)",
+      "match": true,
+      "boardSelector": "[data-dc-tpl=\"503\"]",
+      "specimenSelector": "#switch [data-states] .ds-switch[data-tone=neutral][data-on=\"true\"]:not(:disabled)[data-state=focus] .ds-switch-track"
+    },
+    {
+      "width": 390,
+      "label": "neutral on focus knob",
+      "property": "background-color",
+      "board": "rgb(10, 10, 10)",
+      "specimen": "rgb(10, 10, 10)",
+      "match": true,
+      "boardSelector": "[data-dc-tpl=\"504\"]",
+      "specimenSelector": "#switch [data-states] .ds-switch[data-tone=neutral][data-on=\"true\"]:not(:disabled)[data-state=focus] .ds-switch-knob"
+    },
+    {
+      "width": 390,
+      "label": "neutral on sending track",
+      "property": "background-color",
+      "board": "rgb(237, 237, 237)",
+      "specimen": "rgb(237, 237, 237)",
+      "match": true,
+      "boardSelector": "[data-dc-tpl=\"511\"]",
+      "specimenSelector": "#switch [data-states] .ds-switch[data-tone=neutral][data-on=\"false\"]:not(:disabled)[data-state=sending] .ds-switch-track"
+    },
+    {
+      "width": 390,
+      "label": "neutral on sending knob",
+      "property": "background-color",
+      "board": "rgb(10, 10, 10)",
+      "specimen": "rgb(10, 10, 10)",
+      "match": true,
+      "boardSelector": "[data-dc-tpl=\"512\"]",
+      "specimenSelector": "#switch [data-states] .ds-switch[data-tone=neutral][data-on=\"false\"]:not(:disabled)[data-state=sending] .ds-switch-knob"
+    },
+    {
+      "width": 390,
+      "label": "neutral on disabled track",
+      "property": "background-color",
+      "board": "rgb(128, 128, 128)",
+      "specimen": "rgb(128, 128, 128)",
+      "match": true,
+      "boardSelector": "[data-dc-tpl=\"522\"]",
+      "specimenSelector": "#switch [data-states] .ds-switch[data-tone=neutral][data-on=\"true\"]:disabled .ds-switch-track"
+    },
+    {
+      "width": 390,
+      "label": "neutral on disabled knob",
+      "property": "background-color",
+      "board": "rgb(10, 10, 10)",
+      "specimen": "rgb(10, 10, 10)",
+      "match": true,
+      "boardSelector": "[data-dc-tpl=\"523\"]",
+      "specimenSelector": "#switch [data-states] .ds-switch[data-tone=neutral][data-on=\"true\"]:disabled .ds-switch-knob"
+    },
+    {
+      "width": 390,
+      "label": "virtual off rest track",
+      "property": "background-color",
+      "board": "rgba(184, 216, 255, 0.1)",
+      "specimen": "rgba(184, 216, 255, 0.1)",
+      "match": true,
+      "boardSelector": "[data-dc-tpl=\"535\"]",
+      "specimenSelector": "#switch [data-states] .ds-switch[data-tone=virtual][data-on=\"false\"]:not(:disabled)[data-state=rest] .ds-switch-track"
+    },
+    {
+      "width": 390,
+      "label": "virtual off rest knob",
+      "property": "background-color",
+      "board": "rgb(161, 161, 161)",
+      "specimen": "rgb(161, 161, 161)",
+      "match": true,
+      "boardSelector": "[data-dc-tpl=\"536\"]",
+      "specimenSelector": "#switch [data-states] .ds-switch[data-tone=virtual][data-on=\"false\"]:not(:disabled)[data-state=rest] .ds-switch-knob"
+    },
+    {
+      "width": 390,
+      "label": "virtual off hover track",
+      "property": "background-color",
+      "board": "rgba(184, 216, 255, 0.14)",
+      "specimen": "rgba(184, 216, 255, 0.14)",
+      "match": true,
+      "boardSelector": "[data-dc-tpl=\"543\"]",
+      "specimenSelector": "#switch [data-states] .ds-switch[data-tone=virtual][data-on=\"false\"]:not(:disabled)[data-state=hover] .ds-switch-track"
+    },
+    {
+      "width": 390,
+      "label": "virtual off hover knob",
+      "property": "background-color",
+      "board": "rgb(161, 161, 161)",
+      "specimen": "rgb(161, 161, 161)",
+      "match": true,
+      "boardSelector": "[data-dc-tpl=\"544\"]",
+      "specimenSelector": "#switch [data-states] .ds-switch[data-tone=virtual][data-on=\"false\"]:not(:disabled)[data-state=hover] .ds-switch-knob"
+    },
+    {
+      "width": 390,
+      "label": "virtual off pressed track",
+      "property": "background-color",
+      "board": "rgba(184, 216, 255, 0.2)",
+      "specimen": "rgba(184, 216, 255, 0.2)",
+      "match": true,
+      "boardSelector": "[data-dc-tpl=\"551\"]",
+      "specimenSelector": "#switch [data-states] .ds-switch[data-tone=virtual][data-on=\"false\"]:not(:disabled)[data-state=pressed] .ds-switch-track"
+    },
+    {
+      "width": 390,
+      "label": "virtual off pressed knob",
+      "property": "background-color",
+      "board": "rgb(161, 161, 161)",
+      "specimen": "rgb(161, 161, 161)",
+      "match": true,
+      "boardSelector": "[data-dc-tpl=\"552\"]",
+      "specimenSelector": "#switch [data-states] .ds-switch[data-tone=virtual][data-on=\"false\"]:not(:disabled)[data-state=pressed] .ds-switch-knob"
+    },
+    {
+      "width": 390,
+      "label": "virtual off focus track",
+      "property": "background-color",
+      "board": "rgba(184, 216, 255, 0.1)",
+      "specimen": "rgba(184, 216, 255, 0.1)",
+      "match": true,
+      "boardSelector": "[data-dc-tpl=\"559\"]",
+      "specimenSelector": "#switch [data-states] .ds-switch[data-tone=virtual][data-on=\"false\"]:not(:disabled)[data-state=focus] .ds-switch-track"
+    },
+    {
+      "width": 390,
+      "label": "virtual off focus knob",
+      "property": "background-color",
+      "board": "rgb(161, 161, 161)",
+      "specimen": "rgb(161, 161, 161)",
+      "match": true,
+      "boardSelector": "[data-dc-tpl=\"560\"]",
+      "specimenSelector": "#switch [data-states] .ds-switch[data-tone=virtual][data-on=\"false\"]:not(:disabled)[data-state=focus] .ds-switch-knob"
+    },
+    {
+      "width": 390,
+      "label": "virtual off disabled track",
+      "property": "background-color",
+      "board": "rgba(184, 216, 255, 0.03)",
+      "specimen": "rgba(184, 216, 255, 0.03)",
+      "match": true,
+      "boardSelector": "[data-dc-tpl=\"574\"]",
+      "specimenSelector": "#switch [data-states] .ds-switch[data-tone=virtual][data-on=\"false\"]:disabled .ds-switch-track"
+    },
+    {
+      "width": 390,
+      "label": "virtual off disabled knob",
+      "property": "background-color",
+      "board": "rgb(128, 128, 128)",
+      "specimen": "rgb(128, 128, 128)",
+      "match": true,
+      "boardSelector": "[data-dc-tpl=\"575\"]",
+      "specimenSelector": "#switch [data-states] .ds-switch[data-tone=virtual][data-on=\"false\"]:disabled .ds-switch-knob"
+    },
+    {
+      "width": 390,
+      "label": "virtual on rest track",
+      "property": "background-color",
+      "board": "rgb(184, 216, 255)",
+      "specimen": "rgb(184, 216, 255)",
+      "match": true,
+      "boardSelector": "[data-dc-tpl=\"584\"]",
+      "specimenSelector": "#switch [data-states] .ds-switch[data-tone=virtual][data-on=\"true\"]:not(:disabled)[data-state=rest] .ds-switch-track"
+    },
+    {
+      "width": 390,
+      "label": "virtual on rest knob",
+      "property": "background-color",
+      "board": "rgb(10, 10, 10)",
+      "specimen": "rgb(10, 10, 10)",
+      "match": true,
+      "boardSelector": "[data-dc-tpl=\"585\"]",
+      "specimenSelector": "#switch [data-states] .ds-switch[data-tone=virtual][data-on=\"true\"]:not(:disabled)[data-state=rest] .ds-switch-knob"
+    },
+    {
+      "width": 390,
+      "label": "virtual on hover track",
+      "property": "background-color",
+      "board": "rgb(195, 222, 255)",
+      "specimen": "rgb(195, 222, 255)",
+      "match": true,
+      "boardSelector": "[data-dc-tpl=\"592\"]",
+      "specimenSelector": "#switch [data-states] .ds-switch[data-tone=virtual][data-on=\"true\"]:not(:disabled)[data-state=hover] .ds-switch-track"
+    },
+    {
+      "width": 390,
+      "label": "virtual on hover knob",
+      "property": "background-color",
+      "board": "rgb(10, 10, 10)",
+      "specimen": "rgb(10, 10, 10)",
+      "match": true,
+      "boardSelector": "[data-dc-tpl=\"593\"]",
+      "specimenSelector": "#switch [data-states] .ds-switch[data-tone=virtual][data-on=\"true\"]:not(:disabled)[data-state=hover] .ds-switch-knob"
+    },
+    {
+      "width": 390,
+      "label": "virtual on pressed track",
+      "property": "background-color",
+      "board": "rgb(195, 222, 255)",
+      "specimen": "rgb(195, 222, 255)",
+      "match": true,
+      "boardSelector": "[data-dc-tpl=\"600\"]",
+      "specimenSelector": "#switch [data-states] .ds-switch[data-tone=virtual][data-on=\"true\"]:not(:disabled)[data-state=pressed] .ds-switch-track"
+    },
+    {
+      "width": 390,
+      "label": "virtual on pressed knob",
+      "property": "background-color",
+      "board": "rgb(10, 10, 10)",
+      "specimen": "rgb(10, 10, 10)",
+      "match": true,
+      "boardSelector": "[data-dc-tpl=\"601\"]",
+      "specimenSelector": "#switch [data-states] .ds-switch[data-tone=virtual][data-on=\"true\"]:not(:disabled)[data-state=pressed] .ds-switch-knob"
+    },
+    {
+      "width": 390,
+      "label": "virtual on focus track",
+      "property": "background-color",
+      "board": "rgb(184, 216, 255)",
+      "specimen": "rgb(184, 216, 255)",
+      "match": true,
+      "boardSelector": "[data-dc-tpl=\"608\"]",
+      "specimenSelector": "#switch [data-states] .ds-switch[data-tone=virtual][data-on=\"true\"]:not(:disabled)[data-state=focus] .ds-switch-track"
+    },
+    {
+      "width": 390,
+      "label": "virtual on focus knob",
+      "property": "background-color",
+      "board": "rgb(10, 10, 10)",
+      "specimen": "rgb(10, 10, 10)",
+      "match": true,
+      "boardSelector": "[data-dc-tpl=\"609\"]",
+      "specimenSelector": "#switch [data-states] .ds-switch[data-tone=virtual][data-on=\"true\"]:not(:disabled)[data-state=focus] .ds-switch-knob"
+    },
+    {
+      "width": 390,
+      "label": "virtual on disabled track",
+      "property": "background-color",
+      "board": "rgb(114, 134, 157)",
+      "specimen": "rgb(114, 134, 157)",
+      "match": true,
+      "boardSelector": "[data-dc-tpl=\"623\"]",
+      "specimenSelector": "#switch [data-states] .ds-switch[data-tone=virtual][data-on=\"true\"]:disabled .ds-switch-track"
+    },
+    {
+      "width": 390,
+      "label": "virtual on disabled knob",
+      "property": "background-color",
+      "board": "rgb(10, 10, 10)",
+      "specimen": "rgb(10, 10, 10)",
+      "match": true,
+      "boardSelector": "[data-dc-tpl=\"624\"]",
+      "specimenSelector": "#switch [data-states] .ds-switch[data-tone=virtual][data-on=\"true\"]:disabled .ds-switch-knob"
+    }
+  ],
+  "screenshots": [
+    "switch-1440.png",
+    "switch-390.png"
+  ],
+  "boardSha256": "19f57179b7f02e43436d7f9d3c4e60109855d32c3008deca5a54490707a377c6",
+  "differences": []
+}

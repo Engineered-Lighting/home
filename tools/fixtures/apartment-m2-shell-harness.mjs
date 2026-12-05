@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 import Core from '../../app/src/home-equipment-registration.js';
 import { createEquipmentRegistrationGateway, initRegistration, readActiveBinding } from '../../web-gateway/equipment-registration.mjs';
 import { installPack, authoredDocument } from './apartment-home-shell-fixtures.mjs';
+import { authoredPrecompiledJsx } from './authored-precompiled-jsx.mjs';
 import { waitForDirectionalReadiness as waitReadiness } from './apartment-directional-readiness.mjs';
 
 const require = createRequire(import.meta.url), { chromium } = require('playwright');
@@ -56,6 +57,7 @@ function staticSources(root) {
       sources.set('/' + relative, file);
     }
   })(root);
+  for (const [url, file] of authoredPrecompiledJsx(root)) sources.set(url, file);
   return sources;
 }
 
@@ -204,6 +206,14 @@ export async function runM2Shell(name, steps) {
     const shell = { page, origin, faults, stalled, requests, checks, receipt, echo, victoria, assetPath, waitSite, homes, selectedHome,
       toolbar, modeButton, notice, engineMode, openShell, tab, menu };
     await steps(shell);
+    if (sources.has('/precompiled/manifest.json')) {
+      const assets = new Set(requests.map(({ path }) => path));
+      for (const file of ['home-app', 'home-apartment']) {
+        assert.ok(assets.has('/precompiled/' + file + '.js'), file + ' used the checked JSX build');
+      }
+      assert.equal([...assets].some(file => file.endsWith('/babel.min.js')), false, 'no fallback to browser compilation');
+      checks.push({ stage: 'precompiled_shell_and_room_verified' });
+    }
     assert.deepEqual(forbidden, []); assert.deepEqual(errors, []);
     receipt.ok = true;
   }

@@ -46,7 +46,8 @@ test('qualified camera, detection, activity ages, absent inputs and confirmed ma
   assert.ok(Object.values(values({scene,now,offline:true,fixtures})).every(s=>s.text==='—'));
 });
 test('View exposes five actual layers, keyboard help, navigation, and the four phone roles',async ()=>{
-  await withDen('scan-view-keyboard',async ({page,tray,replay,observations})=>{
+  await withDen('scan-view-keyboard',async ({page,tray,replay,observations,checks})=>{
+    checks.push({stage:'scan_controls_ready'});
     await tray.getByRole('button',{name:'Close controls'}).click();await tray.waitFor({state:'hidden'});
     const graph=page.getByRole('toolbar',{name:'Inference graph'});
     await graph.getByRole('button',{name:/Occupancy:/}).focus();await page.keyboard.press('ArrowRight');
@@ -54,7 +55,14 @@ test('View exposes five actual layers, keyboard help, navigation, and the four p
     await page.keyboard.press('End');assert.match(await page.evaluate(()=>document.activeElement.getAttribute('aria-label')),/^Light:/);
     await page.keyboard.press('Home');await page.keyboard.press('ArrowRight');
     await page.keyboard.press('ArrowRight');await page.keyboard.press('Enter');
-    await tray.waitFor();await page.keyboard.press('Escape');
+    await tray.waitFor();
+    await page.waitForFunction(()=>window.HomeDS.DenScanBus.get().page?.kind==='perception');
+    await page.keyboard.press('Escape');
+    // Back restores focus on the next frame. Start the next owner's keyboard
+    // action after that transition has actually returned to the station.
+    await page.waitForFunction(()=>!window.HomeDS.DenScanBus.get().page &&
+      document.activeElement?.getAttribute('aria-label')?.startsWith('Perception:'));
+    checks.push({stage:'perception_focus_restored'});
     const trigger=page.getByRole('button',{name:'View',exact:true});
     await trigger.focus();await trigger.press('Enter');
     const menu=page.getByRole('dialog',{name:'View',exact:true});
@@ -72,6 +80,7 @@ test('View exposes five actual layers, keyboard help, navigation, and the four p
     }
     await page.waitForFunction(()=>document.querySelector('[aria-label="Zoom out"]')?.getAttribute('aria-disabled')==='true');
     assert.equal(await page.evaluate(()=>window.__APT_ENGINE.rig.zoomIndex()),0);
+    checks.push({stage:'zoom_detents_checked',detents});
     for(const label of ['Inference graph','Lighting','Body','Labelled surfaces','Show virtual spotlights in 3D']) {
       const layer=menu.getByRole('checkbox',{name:label});
       const before=await layer.getAttribute('aria-checked');await layer.click();
@@ -79,6 +88,7 @@ test('View exposes five actual layers, keyboard help, navigation, and the four p
       if(label==='Inference graph') assert.ok(!(await graph.isVisible()));
       await layer.click();
     }
+    checks.push({stage:'five_layers_checked'});
     await menu.getByRole('button',{name:'Gestures and keys',exact:true}).press('Enter');
     await menu.getByLabel('Gestures and keys',{exact:true}).first().waitFor();
     await page.keyboard.press('Escape');await menu.waitFor({state:'hidden'});assert.equal(await trigger.evaluate(n=>n===document.activeElement),true);
@@ -89,6 +99,7 @@ test('View exposes five actual layers, keyboard help, navigation, and the four p
     observations.set({occupied:true,activity:'reading'});
     await graph.getByRole('button',{name:'Camera: Live'}).waitFor();
     await page.getByRole('status').filter({hasText:'Camera back'}).waitFor({state:'attached'});
+    checks.push({stage:'offline_and_restored_notices_checked'});
     await page.setViewportSize({width:390,height:844});await page.waitForFunction(()=>document.querySelectorAll('.ds-scan-card').length===4);
     assert.equal(await graph.getByRole('button',{name:/Camera:/}).count(),0);
     await trigger.click();
@@ -101,5 +112,6 @@ test('View exposes five actual layers, keyboard help, navigation, and the four p
     await menu.getByText('Pinch',{exact:true}).waitFor();
     assert.equal(await menu.locator('kbd:visible').count(),0);
     assert.deepEqual(replay.commands,[]);
+    checks.push({stage:'phone_gesture_help_checked'});
   },{width:1440,height:900,scene:true});
 });

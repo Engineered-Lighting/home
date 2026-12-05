@@ -159,6 +159,9 @@ jobs:
             .tmp/apartment-aim-library-shell-browser/run-*/receipt.json
             .tmp/apartment-composer-comfort-browser/run-*/receipt.json
             .tmp/apartment-connected-view-browser/run-*/receipt.json
+            .tmp/scan-view-keyboard/run-*/receipt.json
+            .tmp/den-scan-fixture-input/run-*/receipt.json
+            .tmp/den-registered-marks/run-*/receipt.json
             .tmp/home-full-ui-people-browser/run-*/receipt.json
             .tmp/home-full-ui-intelligence-browser/run-*/receipt.json
             .tmp/home-full-ui-metrics-browser/run-*/receipt.json

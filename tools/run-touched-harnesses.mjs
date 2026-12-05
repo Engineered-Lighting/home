@@ -29,17 +29,28 @@
 
 import { execFileSync, spawnSync } from "node:child_process";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { controlTestFiles } from "./design-system/control-test-files.mjs";
+import { buildPrecompiledJsx } from "./lib/precompiled-jsx.mjs";
 
 const TOOLS = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(TOOLS, "..");
+const SCAN_BROWSER_TESTS = [
+  "design-system/tests/den-scan-chrome.test.mjs",
+  "design-system/tests/den-scan-fixtures.test.mjs",
+  "design-system/tests/den-scan-scene.test.mjs",
+];
+const PRECOMPILED_TESTS = new Set([...SCAN_BROWSER_TESTS, "test-apartment-aim-wiring-keys-browser.mjs"]);
 
 /* file-pattern → harnesses that pin or exercise it. Patterns are tested with
  * RegExp.test against repo-relative POSIX paths. Keep this map in sync with
  * new harnesses (a harness with no row here simply never auto-runs). */
 const MAP = [
-  [/^(?:app\/src\/design-system\/|tools\/design-system\/(?:controls|tests|proof-helpers)|tools\/run-design-system-controls-tests\.mjs)/, ["run-design-system-controls-tests.mjs"]],
+  [/^tools\/(?:fixtures\/authored-precompiled-jsx|test-authored-precompiled-jsx|lib\/precompiled-jsx)\.mjs$/, [...PRECOMPILED_TESTS, "test-authored-precompiled-jsx.mjs"]],
+  [/^tools\/fixtures\/apartment-m2-shell-harness\.mjs$/, SCAN_BROWSER_TESTS],
+  [/^(?:app\/src\/design-system\/|tools\/design-system\/(?:controls|tests|proof-helpers|tray-proof|control-test-files\.mjs)|tools\/run-design-system-controls-tests\.mjs)/, controlTestFiles()],
   [/^(?:app\/src\/(?:home-den-(?:latency|live-view|spot-playback)\.mjs|home-3d\/lighting-render-evidence\.mjs)|tools\/test-den-latency\.mjs)$/, ["test-den-latency.mjs"]],
   [/^(?:app\/src\/home-den-latency\.mjs|tools\/(?:den-latency-report|test-den-latency-report)\.mjs)$/, ["test-den-latency-report.mjs"]],
   [/^(?:app\/src\/(?:home-app|home-lights)\.jsx|tools\/test-home-full-ui-lights-browser\.mjs)$/, ["test-home-full-ui-lights-browser.mjs"]],
@@ -276,7 +287,11 @@ const harnessFileName = name => /\.(?:cjs|mjs|js)$/.test(name) ? name : `${name}
  * test-apartment-chat-context.cjs is a unit suite that took 131 s hosted on run 43597090472 (#441); it counted as
  * 1 s before, as an unmeasured non-browser item. Room selection took 90 to 146 s hosted on #441's runs, and the den
  * Serve suite 166 to 180 s whole, so it runs as two parts of about 100 s each. */
+// Phase 4's three scan proofs measured 31/29/19 s on the workstation. Allow 3.4x for hosted software WebGL.
 const SHARD_WEIGHT_S = {
+  "design-system/tests/den-scan-chrome.test.mjs": 105,
+  "design-system/tests/den-scan-fixtures.test.mjs": 100,
+  "design-system/tests/den-scan-scene.test.mjs": 65,
   "test-den-model-topology.mjs": 150,
   "test-den-model-pipeline-browser.mjs": 150,
   "test-den-voice-retirement.mjs": 65,
@@ -391,6 +406,7 @@ function shardWeight(name) {
 // Parts of one split suite run on different workers whenever there are at
 // least as many workers as parts, so no worker carries the whole suite.
 const SHARD_APART = [["test-apartment-directional-browser.mjs", "test-apartment-directional-browser-part2.mjs"],
+  SCAN_BROWSER_TESTS,
   ["test-apartment-setup-rail-browser.mjs", "test-apartment-setup-rail-browser-part2.mjs", "test-apartment-setup-rail-browser-part3.mjs"],
   ["test-apartment-webgpu-renderer-browser.mjs", "test-apartment-webgpu-mesh-browser.mjs", "test-apartment-webgpu-mesh-browser-part2.mjs", "test-apartment-webgpu-photo-browser.mjs", "test-apartment-webgpu-photo-browser-part2.mjs"],
   ["test-apartment-lit-webgpu-browser.mjs", "test-apartment-lit-webgpu-browser-part2.mjs", "test-apartment-lit-webgpu-browser-part3.mjs", "test-apartment-lit-webgpu-browser-part4.mjs", "test-apartment-lit-webgpu-browser-part5.mjs"],
@@ -477,9 +493,9 @@ if (args.all) {
       if (pattern.test(posix)) names.forEach(addHarness);
     }
     // An edit to a harness exercises that harness even without an app edit.
-    // The dispatcher itself is mapped above instead of recursively running it.
+    // Both dispatchers select their constituent tests above.
     const ownHarness = /^tools\/(run-[^/]+\.(?:js|cjs|mjs))$/.exec(posix);
-    if (ownHarness && ownHarness[1] !== "run-touched-harnesses.mjs") addHarness(ownHarness[1]);
+    if (ownHarness && !["run-touched-harnesses.mjs", "run-design-system-controls-tests.mjs"].includes(ownHarness[1])) addHarness(ownHarness[1]);
   }
 }
 
@@ -531,6 +547,30 @@ function record(name, status, started) {
   results.push({ name, status, duration_ms: Date.now() - started });
   if (status !== "ok") failed.push(name);
 }
+
+// Authored browser fixtures only consume assets built from this run's source.
+// Other tests retain their usual source loader, including its Babel fallback.
+const childEnv = { ...process.env };
+delete childEnv.HOME_TEST_PRECOMPILED_DIR;
+let compiledEnv;
+if (!args.list && shardPlan.some(name => PRECOMPILED_TESTS.has(name))) {
+  const tempRoot = fs.realpathSync(os.tmpdir());
+  const outDir = fs.mkdtempSync(path.join(tempRoot, "home-touched-jsx-"));
+  process.once("exit", () => {
+    if (path.dirname(outDir) !== tempRoot || !path.basename(outDir).startsWith("home-touched-jsx-")) {
+      throw new Error("Refusing to remove an unowned JSX build directory");
+    }
+    fs.rmSync(outDir, { recursive: true, force: true });
+  });
+  try {
+    const build = buildPrecompiledJsx({ outDir });
+    if (build.failed.length) throw new Error(build.failed.map(({ name, error }) => name + ": " + error).join("\n"));
+    console.log(`[touched-harnesses] compiled ${build.compiled.length} JSX files from this checkout for browser proofs`);
+    compiledEnv = { ...childEnv, HOME_TEST_PRECOMPILED_DIR: outDir };
+  } catch (error) {
+    console.error("[touched-harnesses] JSX build failed:", error);
+  }
+}
 for (const name of shardPlan.filter(item => item !== "check-jsx.js")) {
   const file = path.join(TOOLS, name), started = Date.now();
   if (!fs.existsSync(file)) {
@@ -539,9 +579,15 @@ for (const name of shardPlan.filter(item => item !== "check-jsx.js")) {
     continue;
   }
   if (args.list) { console.log(`  PLAN ${name}`); continue; }
+  const env = PRECOMPILED_TESTS.has(name) ? compiledEnv : childEnv;
+  if (!env) {
+    console.log(`  FAIL ${name} (fresh JSX build unavailable)`);
+    record(name, "fail", started);
+    continue;
+  }
   process.stdout.write(`  RUN  ${name} ... `);
-  const nodeArgs = /^test-.*\.(?:cjs|mjs|js)$/.test(name) ? ["--test", file] : [file];
-  const res = spawnSync(process.execPath, nodeArgs, { cwd: REPO, encoding: "utf8", timeout: 180000 });
+  const nodeArgs = /^test-.*\.(?:cjs|mjs|js)$/.test(name) || name.endsWith(".test.mjs") ? ["--test", file] : [file];
+  const res = spawnSync(process.execPath, nodeArgs, { cwd: REPO, env, encoding: "utf8", timeout: 180000 });
   if (res.status === 0) {
     console.log("ok");
     record(name, "ok", started);
@@ -561,7 +607,7 @@ if (runCheckJsx && !args.list) {
   const started = Date.now();
   let status = "ok";
   process.stdout.write("  RUN  check-jsx ... ");
-  const res = spawnSync(process.execPath, [path.join(TOOLS, "check-jsx.js")], { cwd: REPO, encoding: "utf8", timeout: 180000 });
+  const res = spawnSync(process.execPath, [path.join(TOOLS, "check-jsx.js")], { cwd: REPO, env: childEnv, encoding: "utf8", timeout: 180000 });
   if (res.status === 0) console.log("ok");
   else {
     console.log("FAIL");
@@ -579,7 +625,7 @@ if (runCheckJsx && !args.list) {
   for (const f of esmFiles) {
     process.stdout.write(`  RUN  esm-check ${f} ... `);
     const src = fs.readFileSync(path.join(REPO, f), "utf8");
-    const r = spawnSync(process.execPath, ["--input-type=module", "--check"], { cwd: REPO, encoding: "utf8", timeout: 60000, input: src });
+    const r = spawnSync(process.execPath, ["--input-type=module", "--check"], { cwd: REPO, env: childEnv, encoding: "utf8", timeout: 60000, input: src });
     if (r.status === 0) console.log("ok");
     else {
       console.log("FAIL");

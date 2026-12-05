@@ -12,6 +12,7 @@ import { fileURLToPath } from 'node:url';
 import Core from '../../app/src/home-equipment-registration.js';
 import { createEquipmentRegistrationGateway, initRegistration, readActiveBinding } from '../../web-gateway/equipment-registration.mjs';
 import { installPack, authoredDocument } from './apartment-home-shell-fixtures.mjs';
+import { authoredPrecompiledJsx } from './authored-precompiled-jsx.mjs';
 
 const require = createRequire(import.meta.url), { chromium } = require('playwright');
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'), SRC = path.join(ROOT, 'app/src');
@@ -23,8 +24,12 @@ export const TRAVEL = 'travel limits not commissioned';
 
 // Same public-code inventory fence as the retained Home shell proofs.
 function publicSources(root) {
-  const result = new Map(), excluded = new Set(['node_modules', 'data', 'artifacts', 'private', 'recordings', 'logs']);
+  const result = new Map(), excluded = new Set(['node_modules', 'data', 'artifacts', 'private', 'recordings', 'logs', 'precompiled']);
   let count = 0, bytes = 0;
+  function accountSize(size) {
+    bytes += size;
+    assert.ok(size <= 32 * 1024 * 1024 && bytes <= 256 * 1024 * 1024);
+  }
   function visit(directory, depth = 0) {
     assert.ok(depth <= 12);
     for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
@@ -37,11 +42,17 @@ function publicSources(root) {
       const vendor = /^(?:vendor|fonts|icons)\//.test(relative) && /\.(?:wasm|woff2?|ttf|otf|png|jpe?g|webp|svg|ico|ktx2|json)$/.test(entry.name);
       const rootAsset = directory === root && ['index.html', 'favicon.svg', 'favicon.ico', 'favicon-32.png', 'apple-touch-icon.png', 'site.webmanifest'].includes(entry.name);
       if (!/\.(?:js|mjs|jsx|css)$/.test(entry.name) && !vendor && !rootAsset) continue;
-      bytes += stat.size; assert.ok(stat.size <= 32 * 1024 * 1024 && bytes <= 256 * 1024 * 1024);
+      accountSize(stat.size);
       result.set('/' + relative, { file, relative });
     }
   }
-  visit(root); return result;
+  visit(root);
+  for (const [url, file] of authoredPrecompiledJsx(root)) {
+    assert.ok(++count <= 10000);
+    accountSize(fs.statSync(file).size);
+    result.set(url, { file, relative: url.slice(1), source: 'worktree-precompiled' });
+  }
+  return result;
 }
 
 function browserOptions() {
@@ -112,7 +123,7 @@ export async function aimWiringProof(suite, checks) {
         }
         const entry = sources.get(url.pathname === '/' ? '/index.html' : url.pathname);
         if (!body && entry) {
-          body = fs.readFileSync(entry.file); receipt.served[entry.relative] = { sha256: hash(body), source: 'worktree' };
+          body = fs.readFileSync(entry.file); receipt.served[entry.relative] = { sha256: hash(body), source: entry.source || 'worktree' };
           type = /\.(?:js|mjs|jsx)$/.test(entry.file) ? 'text/javascript' : entry.file.endsWith('.html') ? 'text/html'
             : entry.file.endsWith('.css') ? 'text/css' : /\.(?:json|webmanifest)$/.test(entry.file) ? 'application/json' : entry.file.endsWith('.svg') ? 'image/svg+xml' : type;
         }
@@ -230,6 +241,13 @@ export async function aimWiringProof(suite, checks) {
 
     await checks({ page, context, check, fixtures, ids, descriptor, pose, blur, inspector, fixtureInspector, selectedTab, title,
       overlayState, until, canvasPoint, surfaceHit, near, settle, reticleDrag, save, receipt });
+    if (sources.has('/precompiled/manifest.json')) {
+      for (const file of ['home-app', 'home-apartment']) {
+        assert.equal(receipt.served[file + '.jsx']?.sha256, receipt.source_sha256[file + '.jsx'], file + ' JSX was read from this worktree');
+        assert.equal(receipt.served['precompiled/' + file + '.js']?.source, 'worktree-precompiled', file + ' used the checked JSX build');
+      }
+      assert.ok(!Object.keys(receipt.served).some(name => name.endsWith('/babel.min.js')), 'no fallback to browser compilation');
+    }
     for (const [file, expected] of Object.entries(protectedHashes)) assert.equal(hash(fs.readFileSync(file)), expected, 'authored pack and registration bytes stay exact');
     assert.deepEqual(receipt.forbidden, []); assert.deepEqual(receipt.websocket_sends, []);
     assert.deepEqual(receipt.missing_code, []); assert.deepEqual(receipt.errors, []);

@@ -9,6 +9,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { controlTestFiles } from './design-system/control-test-files.mjs';
 import { qualifiedRunnerTemp, createEnvironmentDirectory, cleanupEnvironmentDirectory, hostedPython312, verifyPython312 } from './test-den-model-topology.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -22,6 +23,7 @@ function planOf(argv) {
   const result = run([...argv, '--list']);
   assert.equal(result.status, 0, `--list ${argv.join(' ')}\n${result.stdout}\n${result.stderr}`);
   assert.doesNotMatch(result.stdout, /^ {2}(?:RUN|FAIL) /m, 'listing executes nothing');
+  assert.doesNotMatch(result.stdout, /compiled \d+ JSX files/, 'listing only plans the browser build');
   return [...result.stdout.matchAll(/^ {2}PLAN (\S+)$/gm)].map(match => match[1]);
 }
 
@@ -82,6 +84,45 @@ function assertExactCover(argv, counts) {
   }
   return full;
 }
+
+test('every control test is a separate CI item and each full-room browser gets its own worker', () => {
+  const argv = ['--files', 'tools/run-design-system-controls-tests.mjs'];
+  const expected = fs.readdirSync(path.join(root, 'tools/design-system/tests'))
+    .filter(name => name.endsWith('.test.mjs')).map(name => 'design-system/tests/' + name).sort();
+  assert.deepEqual(assertExactCover(argv, [1, 16]), expected);
+  for (const file of ['app/src/design-system/den-scan-fixtures.jsx', 'tools/design-system/tests/den-fixtures.test.mjs',
+    'tools/design-system/control-test-files.mjs', 'tools/design-system/tray-proof/app-shell.mjs']) {
+    const plan = planOf(['--files', file]);
+    assert.deepEqual(plan.filter(name => name.startsWith('design-system/tests/')), expected, file);
+    assert.ok(!plan.includes('run-design-system-controls-tests.mjs'), file);
+  }
+  const shards = Array.from({length: 16}, (_, i) => planOf([...argv, '--shard', (i + 1) + '/16']));
+  const owners = ['chrome', 'fixtures', 'scene'].map(part =>
+    shards.findIndex(shard => shard.includes('design-system/tests/den-scan-' + part + '.test.mjs')));
+  assert.ok(owners.every(i => i >= 0));
+  assert.equal(new Set(owners).size, owners.length);
+});
+
+test('the checked JSX fixture and compiler select their source verifier and browser consumers', () => {
+  const expected = ['test-authored-precompiled-jsx.mjs', 'test-apartment-aim-wiring-keys-browser.mjs',
+    ...['chrome', 'fixtures', 'scene'].map(part => 'design-system/tests/den-scan-' + part + '.test.mjs')];
+  for (const file of ['tools/fixtures/authored-precompiled-jsx.mjs', 'tools/test-authored-precompiled-jsx.mjs', 'tools/lib/precompiled-jsx.mjs']) {
+    const plan = planOf(['--files', file]);
+    for (const name of expected) assert.equal(plan.filter(item => item === name).length, 1, file + ' selects ' + name);
+  }
+});
+
+test('control discovery follows test additions and removals in stable order', t => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'den-control-discovery-'));
+  t.after(() => fs.rmSync(dir, {recursive: true, force: true}));
+  fs.writeFileSync(path.join(dir, 'b.test.mjs'), '');
+  fs.writeFileSync(path.join(dir, 'fixture.mjs'), '');
+  assert.deepEqual(controlTestFiles(dir), ['design-system/tests/b.test.mjs']);
+  fs.writeFileSync(path.join(dir, 'a.test.mjs'), '');
+  assert.deepEqual(controlTestFiles(dir), ['design-system/tests/a.test.mjs', 'design-system/tests/b.test.mjs']);
+  fs.unlinkSync(path.join(dir, 'b.test.mjs'));
+  assert.deepEqual(controlTestFiles(dir), ['design-system/tests/a.test.mjs']);
+});
 
 test('model presentation and shared fixtures select explicit experimental browser acceptance', () => {
   const units = ['test-den-model-runtime.mjs', 'test-den-forecast-layer.mjs', 'test-den-pipeline-cards.mjs'];

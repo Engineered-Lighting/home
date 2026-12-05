@@ -1,0 +1,484 @@
+{
+  "baselineRevision": "9b6011798691ec73d65da400f0d9e4002e68d8cb",
+  "baselineAppTree": "7d5c8614988d75db73cc277ded3efd302ec38ee4",
+  "fixedTime": "2026-12-04T18:00:00Z",
+  "deviceScaleFactor": 1,
+  "reducedMotion": true,
+  "renderer": "ANGLE SwiftShader; real Home point-cloud shader, synchronized animation frame, full unmasked viewport",
+  "states": {
+    "controls-default": "A new browser profile with the setting absent, Victoria selected, legacy Controls open.",
+    "fixture-stored-off": "First authored fixture open in the legacy inspector. Phase 3 has the explicit stored-off preference."
+  },
+  "captures": [
+    {
+      "revision": "phase-2",
+      "state": "controls-default",
+      "width": 1440,
+      "height": 900,
+      "file": "phase-2-controls-default-1440.png",
+      "sha256": "331a2ef42d8963e7521e4d39106dca971d4fd3989e92943a5db3ab7ca5718894",
+      "renderer": {
+        "mode": "points",
+        "camera": [
+          8.682144959625152,
+          7.5169472512881645,
+          4.682144959625152
+        ],
+        "timeMs": 61600,
+        "scanFrameSeconds": 62,
+        "headerStatus": {
+          "rect": {
+            "x": 295.3125,
+            "y": 22.5,
+            "width": 6,
+            "height": 6,
+            "top": 22.5,
+            "right": 301.3125,
+            "bottom": 28.5,
+            "left": 295.3125
+          },
+          "background": "rgb(145, 230, 189)",
+          "state": "ready"
+        },
+        "pixelRatio": 1,
+        "canvas": [
+          1080,
+          848
+        ]
+      }
+    },
+    {
+      "revision": "phase-2",
+      "state": "controls-default",
+      "width": 1180,
+      "height": 820,
+      "file": "phase-2-controls-default-1180.png",
+      "sha256": "b2be02ae5ee8412e5bb45071ed3fc440a0b69b315404ce52dfa48e5c74a893a2",
+      "renderer": {
+        "mode": "points",
+        "camera": [
+          8.737178790242663,
+          7.571444116655903,
+          4.737178790242663
+        ],
+        "timeMs": 62000,
+        "scanFrameSeconds": 62.26,
+        "headerStatus": {
+          "rect": {
+            "x": 295.3125,
+            "y": 22.5,
+            "width": 6,
+            "height": 6,
+            "top": 22.5,
+            "right": 301.3125,
+            "bottom": 28.5,
+            "left": 295.3125
+          },
+          "background": "rgb(145, 230, 189)",
+          "state": "ready"
+        },
+        "pixelRatio": 1,
+        "canvas": [
+          840,
+          768
+        ]
+      }
+    },
+    {
+      "revision": "phase-2",
+      "state": "controls-default",
+      "width": 390,
+      "height": 844,
+      "file": "phase-2-controls-default-390.png",
+      "sha256": "42594a41b161ccd12930927db09ec68c4fde87881dfac22ad7f17e6c1ffa5884",
+      "renderer": {
+        "mode": "points",
+        "camera": [
+          9.365281235442659,
+          8.193418164421344,
+          5.3652812354426604
+        ],
+        "timeMs": 62400,
+        "scanFrameSeconds": 63.05,
+        "headerStatus": {
+          "rect": {
+            "x": 221.171875,
+            "y": 22.5,
+            "width": 6,
+            "height": 6,
+            "top": 22.5,
+            "right": 227.171875,
+            "bottom": 28.5,
+            "left": 221.171875
+          },
+          "background": "rgb(145, 230, 189)",
+          "state": "ready"
+        },
+        "pixelRatio": 1,
+        "canvas": [
+          390,
+          370
+        ]
+      }
+    },
+    {
+      "revision": "phase-2",
+      "state": "fixture-stored-off",
+      "width": 1440,
+      "height": 900,
+      "file": "phase-2-fixture-stored-off-1440.png",
+      "sha256": "ceb6dc26f1ef9ba9006d5813d4bda0716a7a21ff4846dbeb47cf069837683cd6",
+      "renderer": {
+        "mode": "points",
+        "camera": [
+          8.682144959625152,
+          7.5169472512881645,
+          4.682144959625152
+        ],
+        "timeMs": 63200,
+        "scanFrameSeconds": 70,
+        "headerStatus": {
+          "rect": {
+            "x": 295.3125,
+            "y": 22.5,
+            "width": 6,
+            "height": 6,
+            "top": 22.5,
+            "right": 301.3125,
+            "bottom": 28.5,
+            "left": 295.3125
+          },
+          "background": "rgb(145, 230, 189)",
+          "state": "ready"
+        },
+        "pixelRatio": 1,
+        "canvas": [
+          1080,
+          848
+        ]
+      }
+    },
+    {
+      "revision": "phase-2",
+      "state": "fixture-stored-off",
+      "width": 1180,
+      "height": 820,
+      "file": "phase-2-fixture-stored-off-1180.png",
+      "sha256": "3f72adbee7628b39f80aef6e6685b4c4d8248e6b710793013c66456868597bd6",
+      "renderer": {
+        "mode": "points",
+        "camera": [
+          8.737178790242663,
+          7.571444116655903,
+          4.737178790242663
+        ],
+        "timeMs": 63600,
+        "scanFrameSeconds": 70.26,
+        "headerStatus": {
+          "rect": {
+            "x": 295.3125,
+            "y": 22.5,
+            "width": 6,
+            "height": 6,
+            "top": 22.5,
+            "right": 301.3125,
+            "bottom": 28.5,
+            "left": 295.3125
+          },
+          "background": "rgb(145, 230, 189)",
+          "state": "ready"
+        },
+        "pixelRatio": 1,
+        "canvas": [
+          840,
+          768
+        ]
+      }
+    },
+    {
+      "revision": "phase-2",
+      "state": "fixture-stored-off",
+      "width": 390,
+      "height": 844,
+      "file": "phase-2-fixture-stored-off-390.png",
+      "sha256": "e8f79018504ae93a1f0baafa0282a682112a746cdb6c81f7734befee47df5022",
+      "renderer": {
+        "mode": "points",
+        "camera": [
+          9.365281235442659,
+          8.193418164421344,
+          5.3652812354426604
+        ],
+        "timeMs": 64000,
+        "scanFrameSeconds": 71.05,
+        "headerStatus": {
+          "rect": {
+            "x": 221.171875,
+            "y": 22.5,
+            "width": 6,
+            "height": 6,
+            "top": 22.5,
+            "right": 227.171875,
+            "bottom": 28.5,
+            "left": 221.171875
+          },
+          "background": "rgb(145, 230, 189)",
+          "state": "ready"
+        },
+        "pixelRatio": 1,
+        "canvas": [
+          390,
+          370
+        ]
+      }
+    },
+    {
+      "revision": "phase-4",
+      "state": "controls-default",
+      "width": 1440,
+      "height": 900,
+      "file": "phase-4-controls-default-1440.png",
+      "sha256": "331a2ef42d8963e7521e4d39106dca971d4fd3989e92943a5db3ab7ca5718894",
+      "renderer": {
+        "mode": "points",
+        "camera": [
+          8.682144959625152,
+          7.5169472512881645,
+          4.682144959625152
+        ],
+        "timeMs": 61600,
+        "scanFrameSeconds": 62,
+        "headerStatus": {
+          "rect": {
+            "x": 295.3125,
+            "y": 22.5,
+            "width": 6,
+            "height": 6,
+            "top": 22.5,
+            "right": 301.3125,
+            "bottom": 28.5,
+            "left": 295.3125
+          },
+          "background": "rgb(145, 230, 189)",
+          "state": "ready"
+        },
+        "pixelRatio": 1,
+        "canvas": [
+          1080,
+          848
+        ]
+      },
+      "changedPixels": 0
+    },
+    {
+      "revision": "phase-4",
+      "state": "controls-default",
+      "width": 1180,
+      "height": 820,
+      "file": "phase-4-controls-default-1180.png",
+      "sha256": "b2be02ae5ee8412e5bb45071ed3fc440a0b69b315404ce52dfa48e5c74a893a2",
+      "renderer": {
+        "mode": "points",
+        "camera": [
+          8.737178790242663,
+          7.571444116655903,
+          4.737178790242663
+        ],
+        "timeMs": 62000,
+        "scanFrameSeconds": 62.26,
+        "headerStatus": {
+          "rect": {
+            "x": 295.3125,
+            "y": 22.5,
+            "width": 6,
+            "height": 6,
+            "top": 22.5,
+            "right": 301.3125,
+            "bottom": 28.5,
+            "left": 295.3125
+          },
+          "background": "rgb(145, 230, 189)",
+          "state": "ready"
+        },
+        "pixelRatio": 1,
+        "canvas": [
+          840,
+          768
+        ]
+      },
+      "changedPixels": 0
+    },
+    {
+      "revision": "phase-4",
+      "state": "controls-default",
+      "width": 390,
+      "height": 844,
+      "file": "phase-4-controls-default-390.png",
+      "sha256": "42594a41b161ccd12930927db09ec68c4fde87881dfac22ad7f17e6c1ffa5884",
+      "renderer": {
+        "mode": "points",
+        "camera": [
+          9.365281235442659,
+          8.193418164421344,
+          5.3652812354426604
+        ],
+        "timeMs": 62400,
+        "scanFrameSeconds": 63.05,
+        "headerStatus": {
+          "rect": {
+            "x": 221.171875,
+            "y": 22.5,
+            "width": 6,
+            "height": 6,
+            "top": 22.5,
+            "right": 227.171875,
+            "bottom": 28.5,
+            "left": 221.171875
+          },
+          "background": "rgb(145, 230, 189)",
+          "state": "ready"
+        },
+        "pixelRatio": 1,
+        "canvas": [
+          390,
+          370
+        ]
+      },
+      "changedPixels": 0
+    },
+    {
+      "revision": "phase-4",
+      "state": "fixture-stored-off",
+      "width": 1440,
+      "height": 900,
+      "file": "phase-4-fixture-stored-off-1440.png",
+      "sha256": "ceb6dc26f1ef9ba9006d5813d4bda0716a7a21ff4846dbeb47cf069837683cd6",
+      "renderer": {
+        "mode": "points",
+        "camera": [
+          8.682144959625152,
+          7.5169472512881645,
+          4.682144959625152
+        ],
+        "timeMs": 63200,
+        "scanFrameSeconds": 70,
+        "headerStatus": {
+          "rect": {
+            "x": 295.3125,
+            "y": 22.5,
+            "width": 6,
+            "height": 6,
+            "top": 22.5,
+            "right": 301.3125,
+            "bottom": 28.5,
+            "left": 295.3125
+          },
+          "background": "rgb(145, 230, 189)",
+          "state": "ready"
+        },
+        "pixelRatio": 1,
+        "canvas": [
+          1080,
+          848
+        ]
+      },
+      "changedPixels": 0
+    },
+    {
+      "revision": "phase-4",
+      "state": "fixture-stored-off",
+      "width": 1180,
+      "height": 820,
+      "file": "phase-4-fixture-stored-off-1180.png",
+      "sha256": "3f72adbee7628b39f80aef6e6685b4c4d8248e6b710793013c66456868597bd6",
+      "renderer": {
+        "mode": "points",
+        "camera": [
+          8.737178790242663,
+          7.571444116655903,
+          4.737178790242663
+        ],
+        "timeMs": 63600,
+        "scanFrameSeconds": 70.26,
+        "headerStatus": {
+          "rect": {
+            "x": 295.3125,
+            "y": 22.5,
+            "width": 6,
+            "height": 6,
+            "top": 22.5,
+            "right": 301.3125,
+            "bottom": 28.5,
+            "left": 295.3125
+          },
+          "background": "rgb(145, 230, 189)",
+          "state": "ready"
+        },
+        "pixelRatio": 1,
+        "canvas": [
+          840,
+          768
+        ]
+      },
+      "changedPixels": 0
+    },
+    {
+      "revision": "phase-4",
+      "state": "fixture-stored-off",
+      "width": 390,
+      "height": 844,
+      "file": "phase-4-fixture-stored-off-390.png",
+      "sha256": "e8f79018504ae93a1f0baafa0282a682112a746cdb6c81f7734befee47df5022",
+      "renderer": {
+        "mode": "points",
+        "camera": [
+          9.365281235442659,
+          8.193418164421344,
+          5.3652812354426604
+        ],
+        "timeMs": 64000,
+        "scanFrameSeconds": 71.05,
+        "headerStatus": {
+          "rect": {
+            "x": 221.171875,
+            "y": 22.5,
+            "width": 6,
+            "height": 6,
+            "top": 22.5,
+            "right": 227.171875,
+            "bottom": 28.5,
+            "left": 221.171875
+          },
+          "background": "rgb(145, 230, 189)",
+          "state": "ready"
+        },
+        "pixelRatio": 1,
+        "canvas": [
+          390,
+          370
+        ]
+      },
+      "changedPixels": 0
+    }
+  ],
+  "runs": [
+    {
+      "revision": "phase-2",
+      "fixture": "victoria-den-proposed-fixture-01",
+      "householdAssets": false,
+      "authoredRoom": true,
+      "realRenderer": true,
+      "physicalCommands": 0,
+      "addedTrayResourceRequests": 0
+    },
+    {
+      "revision": "phase-4",
+      "fixture": "victoria-den-proposed-fixture-01",
+      "householdAssets": false,
+      "authoredRoom": true,
+      "realRenderer": true,
+      "physicalCommands": 0,
+      "addedTrayResourceRequests": 0
+    }
+  ]
+}

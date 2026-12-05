@@ -19,11 +19,12 @@ const STOPPED_MS = 3000, REOPEN_MS = 5000, TICK_MS = 500, BODY_RETRY_MS = 2000;
 const BODY_CLOCK_REFRESH_MS = 60 * 60 * 1000;
 const SOURCE_CLOCK_REFRESH_MS = 60 * 1000;
 let qwenLine = () => '';   // home-den-live-qwen.mjs: what den-live's Qwen ask last said, a line in the chip
+let currentQwenReading = () => null;
 
 if (config && typeof config.stream === 'string' && typeof config.site === 'string' && typeof window.EventSource === 'function') {
     const cb = new URL(import.meta.url).search || '';
     const { attachApartmentPeopleLayer, validPeopleEvent } = await import(`./home-3d/apartment-people-layer.mjs${cb}`);
-    qwenLine = await import(`./home-den-live-qwen.mjs${cb}`).then(module => module.qwenLine)
+    qwenLine = await import(`./home-den-live-qwen.mjs${cb}`).then(module => { currentQwenReading=module.currentQwenReading || currentQwenReading; return module.qwenLine; })
         .catch(error => { console.warn('[den-live] Qwen line unavailable', error); return () => ''; });
     const panelKit = typeof config.coordinator === 'string'
         ? await import(`./home-den-coordinator-panel.mjs${cb}`).catch(error => { console.warn('[den-live] coordinator panel unavailable', error); return null; })
@@ -297,6 +298,18 @@ function start(attachApartmentPeopleLayer, validPeopleEvent, panelKit, spotKit, 
         try {
             const presentation = await current.createUiOverlayLayer({ host, signal: controller.signal, isCurrent: admitted,
                 onPresentationFrame: ({ deltaSeconds }) => {
+                    const layout = window.HomeDS?.DenScanBus?.get();
+                    const scanPalette=layout?.active===true;
+                    if (owned.scanPalette!==scanPalette && owned.layer) {
+                        owned.scanPalette=scanPalette; owned.layer.setScanPalette?.(scanPalette);
+                    }
+                    const hideMeasured = layout?.active && layout.view.body === false;
+                    if (hideMeasured && owned.layer && !owned.hiddenForLayout) {
+                        owned.priorVisibility = owned.layer.root.visible;
+                        owned.layer.root.visible = false; owned.hiddenForLayout = true;
+                    } else if (!hideMeasured && owned.hiddenForLayout) {
+                        owned.layer.root.visible = owned.priorVisibility; owned.hiddenForLayout = false;
+                    }
                     if (!owned.ready) return;
                     const now = producerNow(owned.connection, performance.now());
                     if (now >= owned.ready.event.expires_ts) { clearBody(owned, 'stale'); return; }
@@ -313,7 +326,7 @@ function start(attachApartmentPeopleLayer, validPeopleEvent, panelKit, spotKit, 
                                 && producerNow(owned.connection, performance.now()) < ready.event.expires_ts });
                     }
                     owned.layer.tick(deltaSeconds);
-                    owned.labels.tick(deltaSeconds);
+                    if (hideMeasured) owned.labels.clear(); else owned.labels.tick(deltaSeconds);
                 }, onPresentationDispose: () => disposeBody(owned) });
             if (!presentation || !admitted()) { presentation?.dispose(); disposeBody(owned); return; }
             owned.layer = bodyKit.attachLayer(current, { measuredOnly: true, animate: false,
@@ -492,7 +505,8 @@ function start(attachApartmentPeopleLayer, validPeopleEvent, panelKit, spotKit, 
         const canvas = engine.renderer.domElement;
         const view = canvas.closest('[data-home-apartment-view="1"]') || canvas.parentElement;
         // The capsule sits with the caption and pipeline layers, over the room's label pills.
-        const target = capsule ? canvas.closest('.apt-home-stage') || view : view.querySelector(':scope > [data-apt-legacy-toolbar="1"]') || view;
+        const roomTools = window.HomeDS?.DenScanBus?.get().active && canvas.closest('.apt-home-shell')?.querySelector('[data-den-existing-tools]');
+        const target = roomTools || (capsule ? canvas.closest('.apt-home-stage') || view : view.querySelector(':scope > [data-apt-legacy-toolbar="1"]') || view);
         if (chip.parentElement !== target) target.appendChild(chip);
     }
     const seconds = value => `${value < 10 ? value.toFixed(2) : Math.round(value)} s`;
@@ -556,6 +570,18 @@ function start(attachApartmentPeopleLayer, validPeopleEvent, panelKit, spotKit, 
             pipeline: pipeline ? pipeline.status() : null,
             forecast: forecast ? forecast.snapshot() : null }),
         markers: () => layer ? layer.markers() : [],
+        graphObservations() {
+            if (engine?.siteId!=='victoria' || !layer || !isCurrent() || !sameScan(latest)) return null;
+            const age=Math.max(0,(performance.now()-lastAt)/1000), camera=latest.camera || {};
+            const validPicture=camera.status==='ok', dark=camera.why==='too dark' || latest.mode==='none';
+            const gate=latest.health?.occupancy?.effective, answer=currentQwenReading(latest,age);
+            const captureLag=Number.isFinite(latest.emitted_ts) && Number.isFinite(latest.capture_ts)
+                ? Math.max(0,latest.emitted_ts-latest.capture_ts) : 0;
+            return {age_s:age, picture_age_s:age+captureLag, camera_available:validPicture, camera_failed:!!camera.status && !validPicture,
+                too_dark:validPicture && dark, people:validPicture && !dark && !camera.why ? latest.tracks.length : null,
+                occupied:gate==='on'?true:gate==='off'?false:null, qwen:latest.health?.qwen?.state ?? null,
+                word:answer?.word ?? null, word_age_s:answer?.age ?? null};
+        },
     });
     return kit => { bodyKit = kit; sync(); };
 }

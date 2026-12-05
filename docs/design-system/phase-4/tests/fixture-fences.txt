@@ -1,0 +1,21 @@
+✔ two optical witnesses bind replacement hardware; only a matching receiver pin admits commands (4.7631ms)
+✔ one real readback enables the row; repeat -> corrected activity save -> targeted undo (18.2595ms)
+✔ unconfirmed physical result retains readback; Try again refreshes fences; source owns the receipt (0.9257ms)
+✔ partial group uses the group endpoint, retries only failed lights and undoes only still-owned changes (2.4211ms)
+✔ already-on group sends zero commands, offline sockets receive no writes, external opposing readback retires Undo (0.7294ms)
+✔ a lost HTTP response is reconciled against the exact receiver event without a second command (0.4724ms)
+✔ a new visit retires the previous visit’s offers, retry packets, and Undo (0.3003ms)
+✔ an installed gesture cannot move to a newly mapped socket, a new visit, or a newer control revision (0.5379ms)
+✔ sequential group control stops when an earlier response reveals a new visit (0.4193ms)
+✔ virtual selection, level, Undo and Redo use only the modeled room bridge (1.1832ms)
+✔ modeled power changes only the outputs supported on each socket (1.5467ms)
+✔ apartment local bridge reads the bound fixture and applies only the local overlay edit (2.3387ms)
+✔ owner client accepts only the injected same-origin installed route and requires write capability (0.513ms)
+ℹ tests 13
+ℹ suites 0
+ℹ pass 13
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 126.8636

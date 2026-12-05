@@ -305,7 +305,7 @@ export function pillClearOfReticle(pill, reticle, gap = 6) {
 /* The presentation controller, on the overlay bridge's handle pattern: every
  * call first checks the owner predicate and retires when it fails; dispose is
  * idempotent and releases only what this module created. */
-export function createAimPresentation({ layer, host, isCurrent, getInsets = () => null, traceBeam, onRetire = () => {} } = {}) {
+export function createAimPresentation({ layer, host, isCurrent, getInsets = () => null, scanFirst=()=>false, traceBeam, onRetire = () => {} } = {}) {
     if (typeof layer?.project !== 'function' || typeof layer.pick !== 'function' || !layer.group?.isGroup
         || !host?.ownerDocument || typeof host.getBoundingClientRect !== 'function' || typeof isCurrent !== 'function'
         || typeof getInsets !== 'function' || traceBeam !== undefined && typeof traceBeam !== 'function'
@@ -313,7 +313,7 @@ export function createAimPresentation({ layer, host, isCurrent, getInsets = () =
     let disposed = false, elements = null, drag = null, revision = 0;
     let state = { fixtures: [], selectedId: null, hoverId: null, pillFixtureId: null, aim: null, proposal: null };
     let snapshot = Object.freeze({ revision, dragging: false, model: null });
-    const listeners = new Set(), written = new WeakMap();
+    const listeners = new Set(), projectionListeners = new Set(), written = new WeakMap();
     const resources = [];
     const own = resource => { resources.push(resource); return resource; };
     const scene = new THREE.Group();
@@ -425,8 +425,9 @@ export function createAimPresentation({ layer, host, isCurrent, getInsets = () =
         const positions = lineGeometry.attributes.position;
         positions.array.set([...origin.point_m, ...proposal.target.point_m]); positions.needsUpdate = true;
         proposalLine.computeLineDistances();
-        proposalLine.material.color.setHex(proposal.target.valid ? 0x45dfff : 0xff625f);
-        proposalSpot.material.color.setHex(proposal.target.valid ? 0x45dfff : 0xff625f);
+        const ink=proposal.target.valid ? (scanFirst()?0xb8d8ff:0x45dfff) : 0xff625f;
+        proposalLine.material.color.setHex(ink);
+        proposalSpot.material.color.setHex(ink);
         proposalSpot.position.fromArray(proposal.target.point_m);
         const normal = vector(proposal.target.normal_m) ? proposal.target.normal_m : [0, 0, 1];
         proposalSpot.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(...normal).normalize());
@@ -441,6 +442,9 @@ export function createAimPresentation({ layer, host, isCurrent, getInsets = () =
             drawProposal(target ? { target } : null, drag.descriptor);
         } else drawProposal(drag ? null : proposal);
         if (!elements?.root?.isConnected || !box) return false;
+        for (const listener of projectionListeners) {
+            try { listener({ project, bounds: box }); } catch (_) { /* other scene layers keep their frame */ }
+        }
         // Every projection reads layout, so all of them run before any style
         // write; one frame then costs at most one layout, not one per element.
         const placed = placeFixtureLabels(state.fixtures.map(fixture => ({ id: fixture.fixture_id,
@@ -471,7 +475,8 @@ export function createAimPresentation({ layer, host, isCurrent, getInsets = () =
     }
     function collect(root) {
         const query = attribute => [...root.querySelectorAll(`[${attribute}]`)];
-        const byId = attribute => new Map(query(attribute).map(node => [node.getAttribute(attribute), node]));
+        const byId = attribute => new Map(query(attribute).filter(node => !node.hasAttribute?.('data-den-scan-projected'))
+            .map(node => [node.getAttribute(attribute), node]));
         const one = attribute => root.querySelector(`[${attribute}]`);
         const V = AIM_OVERLAY_VOCABULARY;
         return { root, labels: byId(V.label), rings: byId(V.ring), reticle: one(V.reticle), chip: one(V.chip),
@@ -487,6 +492,10 @@ export function createAimPresentation({ layer, host, isCurrent, getInsets = () =
         if (disposed) return false;
         disposed = true; drag = null;
         hideAll();
+        for (const listener of projectionListeners) {
+            try { listener(null); } catch (_) { /* continue releasing the remaining layers */ }
+        }
+        projectionListeners.clear();
         try { scene.removeFromParent(); } catch (_) { /* owner cleanup continues */ }
         for (const resource of resources) { try { resource.dispose(); } catch (_) { /* owner cleanup continues */ } }
         resources.length = 0; elements = null;
@@ -514,6 +523,11 @@ export function createAimPresentation({ layer, host, isCurrent, getInsets = () =
             return () => { if (elements?.root === root) { hideAll(); elements = null; } };
         },
         frame,
+        subscribeProjection(listener) {
+            if (!current() || typeof listener !== 'function') return () => {};
+            projectionListeners.add(listener);
+            return () => projectionListeners.delete(listener);
+        },
         describeDirectAim(descriptor, limits, hit) {
             if (!current()) return null;
             return describeAimHit({ descriptor, limits, hit, traceBeam });

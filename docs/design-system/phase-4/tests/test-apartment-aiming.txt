@@ -1,0 +1,38 @@
+
+> home@0.1.1 test:apartment-aiming
+> node tools/run-apartment-aiming-tests.js
+
+ok 1 - compiled collision identity is a full SHA-256 for the known runtime proxy
+ok 2 - cardinal pan directions use +Y as the calibrated reference
+ok 3 - positive tilt points down and negative tilt points up
+ok 4 - vertical destinations retain preview but are non-executable
+ok 5 - limits are reported without clipping or wrapping
+ok 6 - raw and mechanical angles round trip with explicit signs and offsets
+ok 7 - missing axis signs fail closed
+ok 8 - actual raw destination and physical travel are exposed
+ok 9 - beam radius is distance times tangent of half FWHM
+ok 10 - normal and oblique planes produce bounded footprints
+ok 11 - surface footprint boundary lies in the selected destination plane
+ok 12 - grazing projection is partial instead of a false ellipse
+ok 13 - first-hit obstruction requires a hit before the destination
+ok 14 - six radial zones honor floor-view order and fine adjustment
+ok 15 - fresh matching motor telemetry is accepted
+ok 16 - canonical bench USB and Product Aim fields form the stable identity
+ok 17 - telemetry ages monotonically and cannot become fresh by repetition
+ok 18 - non-motor, missing session, identity mismatch, and profile mismatch fail
+ok 19 - telemetry requires an explicit fixture and profile binding
+ok 20 - disconnect, reboot, and non-monotonic sequence form continuity boundaries
+ok 21 - light capabilities use modern Kelvin bounds
+ok 22 - light capabilities fall back to legacy mired bounds
+ok 23 - automatic shared-mount view prefers an available Engineered profile
+ok 24 - automatic shared-mount view falls back to the current light
+ok 25 - explicit Engineered view remains a clearly simulated preview while offline
+ok 26 - both view keeps co-located identities visible without changing availability
+ok 27 - explicit spotlight and radial mappings prevent duplicates across roles
+ok 28 - normalization is lazy and preserves ordinary fixtures
+ok 29 - adding an Engineered profile preserves shared-mount geometry and tape
+ok 30 - Product request fails without a qualified frame binding
+ok 31 - simulation Product plane emits only the exact accepted body
+ok 32 - off-plane Product destination is rejected
+ok 33 - Product plane descriptor is invalidated by a profile digest change
+1..33

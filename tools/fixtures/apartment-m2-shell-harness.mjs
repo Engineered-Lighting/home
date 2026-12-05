@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 import Core from '../../app/src/home-equipment-registration.js';
 import { createEquipmentRegistrationGateway, initRegistration, readActiveBinding } from '../../web-gateway/equipment-registration.mjs';
 import { installPack, authoredDocument } from './apartment-home-shell-fixtures.mjs';
+import { authoredPrecompiledJsx } from './authored-precompiled-jsx.mjs';
 import { waitForDirectionalReadiness as waitReadiness } from './apartment-directional-readiness.mjs';
 
 const require = createRequire(import.meta.url), { chromium } = require('playwright');
@@ -56,11 +57,13 @@ function staticSources(root) {
       sources.set('/' + relative, file);
     }
   })(root);
+  for (const [url, file] of authoredPrecompiledJsx(root)) sources.set(url, file);
   return sources;
 }
 
 function launchOptions(platform = process.platform) {
   const args = ['--disable-background-networking', '--renderer-process-limit=2', '--js-flags=--max-old-space-size=512'];
+  if (process.env.M2_FULL_RASTER === '1') args.push('--disable-partial-raster','--disable-gpu-rasterization');
   if (platform === 'win32') args.unshift(process.env.M2_SWIFTSHADER === '1' ? '--use-angle=swiftshader' : '--use-angle=d3d11');
   else if (platform === 'linux') args.unshift('--use-angle=swiftshader', '--enable-unsafe-swiftshader');
   const installed = fs.existsSync(chromium.executablePath());
@@ -203,6 +206,14 @@ export async function runM2Shell(name, steps) {
     const shell = { page, origin, faults, stalled, requests, checks, receipt, echo, victoria, assetPath, waitSite, homes, selectedHome,
       toolbar, modeButton, notice, engineMode, openShell, tab, menu };
     await steps(shell);
+    if (sources.has('/precompiled/manifest.json')) {
+      const assets = new Set(requests.map(({ path }) => path));
+      for (const file of ['home-app', 'home-apartment']) {
+        assert.ok(assets.has('/precompiled/' + file + '.js'), file + ' used the checked JSX build');
+      }
+      assert.equal([...assets].some(file => file.endsWith('/babel.min.js')), false, 'no fallback to browser compilation');
+      checks.push({ stage: 'precompiled_shell_and_room_verified' });
+    }
     assert.deepEqual(forbidden, []); assert.deepEqual(errors, []);
     receipt.ok = true;
   }

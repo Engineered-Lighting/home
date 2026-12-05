@@ -16,20 +16,25 @@ const WORDS = Object.freeze({ reading: 'reading', hobby: 'a hobby', phone_use: '
 const finite = value => typeof value === 'number' && Number.isFinite(value);
 const short = text => (typeof text === 'string' ? text : '').replace(/\s+/g, ' ').trim().slice(0, 80);
 
-export function qwenLine(event, sinceEventS = 0) {
-    const qwen = event?.health?.qwen;
-    if (!qwen || typeof qwen !== 'object') return '';
+export function currentQwenReading(event, sinceEventS = 0) {
     let newest = null;
-    for (const track of Array.isArray(event.tracks) ? event.tracks : []) {
+    for (const track of Array.isArray(event?.tracks) ? event.tracks : []) {
         const a = track?.activity;
         if (a && typeof a.word === 'string' && finite(a.at) && (!newest || a.at > newest.at)) newest = a;
     }
     const since = Math.max(0, sinceEventS);
     const age = newest && finite(event.emitted_ts) ? Math.max(0, event.emitted_ts - newest.at + since) : null;
     const own = finite(newest?.valid_for_s) && newest.valid_for_s >= 0 ? newest.valid_for_s : Infinity;
-    if (newest && age != null && age < QWEN_ANSWER_S && since < own) {
-        const word = Object.hasOwn(WORDS, newest.word) ? WORDS[newest.word] : 'unclear';
-        return `Qwen: ${word}${newest.close_up === true ? ' (close-up work)' : ''} · ${Math.round(age)} s ago`;
+    return newest && age != null && age < QWEN_ANSWER_S && since < own
+        ? {word:Object.hasOwn(WORDS,newest.word)?newest.word:'unclear',closeUp:newest.close_up===true,age} : null;
+}
+
+export function qwenLine(event, sinceEventS = 0) {
+    const qwen = event?.health?.qwen;
+    if (!qwen || typeof qwen !== 'object') return '';
+    const reading = currentQwenReading(event,sinceEventS);
+    if (reading) {
+        return `Qwen: ${WORDS[reading.word]}${reading.closeUp ? ' (close-up work)' : ''} · ${Math.round(reading.age)} s ago`;
     }
     if (qwen.state === 'asking') return 'Qwen: asking…';
     if (qwen.state === 'unavailable') return `Qwen: unavailable${short(qwen.why) ? ` (${short(qwen.why)})` : ''}`;

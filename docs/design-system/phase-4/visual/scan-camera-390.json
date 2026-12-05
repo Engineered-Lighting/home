@@ -1,0 +1,151 @@
+{
+  "name": "scan-camera-390",
+  "reference": "ScanFirst",
+  "probe": {
+    "width": 390,
+    "props": {
+      "scene": "oak-hover",
+      "device": "phone",
+      "size": "phone",
+      "animate": "false"
+    }
+  },
+  "viewport": {
+    "width": 390,
+    "height": 844
+  },
+  "authoredFiles": {
+    "ScanFirst.dc.html": "9b19bc0375938df312d4e3396cb4a3156944fdc653066221dffa8ff9290d9d94",
+    "UiScanFixture.dc.html": "6d143af143030604e064cc535a6c99528d3b663ae7505be337e1df1be30c9535",
+    "UiScanLabel.dc.html": "fa1b37ae352991b60825b3792e22ef85b764718a9af8b51ca9f1c1b51b3a6ada",
+    "UiScanSensing.dc.html": "991ac3aed74c211f73fbb607d30f314163311cb0749611e6566acc1938efece6",
+    "UiScanCamera.dc.html": "34bba5e8a3f9eaef2ad5423c94c90a6f3cc36bc10d09d7c791f51ed83e5edb9c",
+    "UiGraph.dc.html": "86e7d83a5d3e4fb3b3daab71fe9df158709d2775736a694844f81c9ae5988578",
+    "UiScanAim.dc.html": "1795d33b7dc015fddb0fe9fd11e6d99300138cc271c6aa2af68fabc87e0aacb5",
+    "UiNavigation.dc.html": "58e4898775e6604d905cd038f7fcd5f4c28e7a5bf99ef0eac9f581f6f43f3262",
+    "UiViewMenu.dc.html": "50395197ac19ea90ceebb7d62e4022d9c0849b2f71a0bf9cbc362bc4624791cf",
+    "UiSegmented.dc.html": "58424ddda2db7c278ccb90d668fe6c49e73fe2715519664725fa198cd4eb928b",
+    "UiButton.dc.html": "e21b94e1f2cca65f5cdf32febf94c6d87e6428af774e5a7e4a0278d81cd23028"
+  },
+  "crops": {
+    "board": "viewport",
+    "live": "viewport"
+  },
+  "sha256": {
+    "board": "cd2c5a61f644d1a9c4f895b2f836af5d01f768ab55c8c5f90d3c8a758cdc1385",
+    "live": "180c82ef035613d29b2e9b4d18e7bb8792936b014ac5881b03468c95739c0f30"
+  },
+  "measurements": [
+    {
+      "label": "scan-camera target",
+      "property": "width",
+      "board": 44,
+      "live": 44,
+      "match": true,
+      "boardSelector": "[data-sf-device=\"oak\"]",
+      "liveSelector": "[data-scan-mark=\"lens\"]"
+    },
+    {
+      "label": "scan-camera target",
+      "property": "height",
+      "board": 44,
+      "live": 44,
+      "match": true,
+      "boardSelector": "[data-sf-device=\"oak\"]",
+      "liveSelector": "[data-scan-mark=\"lens\"]"
+    },
+    {
+      "label": "scan-camera target",
+      "property": "x",
+      "board": 300.734375,
+      "live": 249.140625,
+      "match": false,
+      "boardSelector": "[data-sf-device=\"oak\"]",
+      "liveSelector": "[data-scan-mark=\"lens\"]"
+    },
+    {
+      "label": "scan-camera target",
+      "property": "y",
+      "board": 393.859375,
+      "live": 411.640625,
+      "match": false,
+      "boardSelector": "[data-sf-device=\"oak\"]",
+      "liveSelector": "[data-scan-mark=\"lens\"]"
+    },
+    {
+      "label": "scan-camera target",
+      "property": "border-radius",
+      "board": "0px",
+      "live": "0px",
+      "match": true,
+      "boardSelector": "[data-sf-device=\"oak\"]",
+      "liveSelector": "[data-scan-mark=\"lens\"]"
+    },
+    {
+      "label": "scan-camera target",
+      "property": "background-color",
+      "board": "rgb(107, 107, 107)",
+      "live": "rgba(0, 0, 0, 0)",
+      "match": false,
+      "boardSelector": "[data-sf-device=\"oak\"]",
+      "liveSelector": "[data-scan-mark=\"lens\"]"
+    },
+    {
+      "label": "scan-camera target",
+      "property": "visibility",
+      "board": "visible",
+      "live": "visible",
+      "match": true,
+      "boardSelector": "[data-sf-device=\"oak\"]",
+      "liveSelector": "[data-scan-mark=\"lens\"]"
+    }
+  ],
+  "differences": [
+    {
+      "label": "scan-camera target",
+      "property": "x",
+      "board": 300.734375,
+      "live": 249.140625,
+      "match": false,
+      "boardSelector": "[data-sf-device=\"oak\"]",
+      "liveSelector": "[data-scan-mark=\"lens\"]"
+    },
+    {
+      "label": "scan-camera target",
+      "property": "y",
+      "board": 393.859375,
+      "live": 411.640625,
+      "match": false,
+      "boardSelector": "[data-sf-device=\"oak\"]",
+      "liveSelector": "[data-scan-mark=\"lens\"]"
+    },
+    {
+      "label": "scan-camera target",
+      "property": "background-color",
+      "board": "rgb(107, 107, 107)",
+      "live": "rgba(0, 0, 0, 0)",
+      "match": false,
+      "boardSelector": "[data-sf-device=\"oak\"]",
+      "liveSelector": "[data-scan-mark=\"lens\"]"
+    }
+  ],
+  "pixels": {
+    "boardSize": [
+      390,
+      844
+    ],
+    "liveSize": [
+      390,
+      844
+    ],
+    "changedPixels": 81577,
+    "comparedPixels": 329160,
+    "changedBounds": {
+      "left": 0,
+      "top": 22,
+      "right": 384,
+      "bottom": 831
+    },
+    "samples": []
+  }
+}

@@ -34,6 +34,7 @@ function binding(file, name) {
   const found = [];
   walk(file.ast, node => {
     if (node.type === 'VariableDeclaration' && node.declarations.some(item => item.id?.name === name)) found.push(node);
+    if (node.type === 'FunctionDeclaration' && node.id?.name === name) found.push(node);
   });
   assert.equal(found.length, 1, 'one production binding for ' + name); return text(file, found[0]);
 }
@@ -226,7 +227,7 @@ test('mounted production overlay respects editable ownership, one-layer Escape, 
     // Mount the actual parent callback, operation-opener effect, deferred focus
     // restoration and root capture props. Only their neighboring state/producer
     // values are authored; the complete Home/renderer/service graph is absent.
-    const parentBindings = ['rememberEscapeTrigger', 'restoreApartmentOperationFocus', 'clearVirtualFixtureSelection', 'handleApartmentEscape']
+    const parentBindings = ['rememberEscapeTrigger', 'restoreApartmentOperationFocus', 'clearVirtualFixtureSelection', 'scanRoomActive', 'handleApartmentEscape']
       .map(name => binding(apartment, name)).join('\n');
     const openerEffect = matchingStatement(apartment, 'ExpressionStatement', 'escapeOperationsRef.current = next;');
     const focusCleanup = matchingStatement(apartment, 'ExpressionStatement', 'cancelAnimationFrame(escapeFocusFrameRef.current);');
@@ -243,7 +244,7 @@ test('mounted production overlay respects editable ownership, one-layer Escape, 
             escapeOperationsRef=useRef({}), escapeFocusFrameRef=useRef(null),viewOpenRef=useRef(true),
             radialGestureOwnerRef=useRef(null),deskTargetCaptureRef=useRef(null), virtualAimGestureRef=useRef(null), travellingRef=useRef(false),
             spatialCoordinatorRef=useRef(null),calibPairCountRef=useRef(0),calibEscArmRef=useRef(0),
-            engineRef=useRef({renderer:{domElement:null},rig:{inCameraPose:()=>false},overlay:{setVirtualFixtureSelected:()=>{}}});
+            engineRef=useRef({siteId:'victoria',renderer:{domElement:null},rig:{inCameraPose:()=>false},overlay:{setVirtualFixtureSelected:()=>{}}});
           const mapRehearsalOpen=false,calibCam=null;
           // The W2 reticle, design tap-to-aim and proposal owners are inactive in this proof.
           const aimPresentationRef=useRef(null),tapAim=null,setTapAim=()=>{throw Error('inactive tap owner called')},

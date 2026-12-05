@@ -175,6 +175,29 @@ test('a new visit retires the previous visit’s offers, retry packets, and Undo
   assert.equal(commands.length,2);
   store.stop();
 });
+test('an installed gesture cannot move to a newly mapped socket, a new visit, or a newer control revision',async()=>{
+  const {store,state,commands}=await setup(),id=socket(3);
+  for(const key of ['mapping_revision','visit_id','epoch','control_revision']){
+    const held=store.captureGesture(id),group=store.captureGesture('group');
+    state[key]=typeof state[key]==='number'?state[key]+1:state[key]+'-next';
+    await store.refresh();
+    assert.equal(store.byId(id).available,true);
+    assert.equal(await store.change(id,'brightness',70,'room',{gesture:held}),false);
+    assert.equal(await store.group(false,false,null,group),false);
+  }
+  assert.equal(commands.length,0);
+  assert.equal(await store.change(id,'brightness',70,'room',{gesture:store.captureGesture(id)}),true);
+  store.stop();
+});
+test('sequential group control stops when an earlier response reveals a new visit',async()=>{
+  const {store,state,client,commands}=await setup();
+  state.targets.find(t=>t.id==='area:all').available=false;await store.refresh();
+  const post=client.post;
+  client.post=async(...args)=>{const reply=await post(...args);state.visit_id='next-visit';return reply;};
+  assert.equal(await store.group(false),false);
+  assert.equal(commands.length,1);
+  store.stop();
+});
 test('virtual selection, level, Undo and Redo use only the modeled room bridge',async()=>{
   const id='victoria-den-mount-03-virtual-fixture'; let selected=null;
   const model={downward:{on:true,brightness:.25},spotlight:{on:true,brightness:.3}};
@@ -241,7 +264,9 @@ test('apartment local bridge passes the hand-change gate and edits only the uncl
     virtualFixtureHandHolds:()=>held?[{fixture_id:'spot'}]:[],
     holdVirtualFixtureForHand:()=>commands.push('coordinator hold')
   }};
-  const sandbox={window:{HomeDenLayout:{read:()=>active}},selectedSiteId:'victoria',
+  const row={id:room.id,mode:'virtual',available:true};
+  const scan={active:true,mode:'virtual',fixtures:{byId:id=>id===room.id?row:null}};
+  const sandbox={window:{HomeDenLayout:{read:()=>active},HomeDS:{DenScanBus:{get:()=>scan}}},selectedSiteId:'victoria',
     engineRef:{current:engine},
     denDeskAimPreviewRef:{current:{readback:()=>({active:deskActive,fixtureId:'spot'}),manualTakeover:()=>commands.push('desk takeover')}},
     lightingBrainRef:{current:{follower:{handChange:()=>commands.push('brain override')}}},
@@ -252,6 +277,10 @@ test('apartment local bridge passes the hand-change gate and edits only the uncl
   const apply=vm.runInNewContext(hand+actual+'\napplyLayoutModeledPatch',sandbox);
   const patch={spotlight:{brightness:.7}};
   assert.equal(apply(room,patch).state.spotlight.brightness,.7);
+  scan.active=false;assert.equal(apply(room,patch),null);
+  scan.active=true;scan.mode='installed';assert.equal(apply(room,patch),null);
+  scan.mode='virtual';row.available=false;assert.equal(apply(room,patch),null);
+  row.available=true;
   for(const wrong of [{...room,key:'old'},{...room,siteId:'echo'},{...room,id:'new'},{...room,kind:'aim'}]) assert.equal(apply(wrong,patch),null);
   active=false;assert.equal(apply(room,patch),null);
   active=true;held=true;assert.equal(apply(room,patch),null);

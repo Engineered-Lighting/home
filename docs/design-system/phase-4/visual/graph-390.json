@@ -1,0 +1,520 @@
+{
+  "name": "graph-390",
+  "reference": "sf1-4",
+  "viewport": {
+    "width": 390,
+    "height": 844
+  },
+  "authoredFiles": {
+    "sf1-4.dc.html": "8482ff5381cbb4c043766bed32eb81ddd15be97b670c16cdb41c522c65f0f25d",
+    "ScanFirst.dc.html": "9b19bc0375938df312d4e3396cb4a3156944fdc653066221dffa8ff9290d9d94",
+    "UiScanCamera.dc.html": "34bba5e8a3f9eaef2ad5423c94c90a6f3cc36bc10d09d7c791f51ed83e5edb9c",
+    "UiScanFixture.dc.html": "6d143af143030604e064cc535a6c99528d3b663ae7505be337e1df1be30c9535",
+    "UiScanAim.dc.html": "1795d33b7dc015fddb0fe9fd11e6d99300138cc271c6aa2af68fabc87e0aacb5",
+    "UiNavigation.dc.html": "58e4898775e6604d905cd038f7fcd5f4c28e7a5bf99ef0eac9f581f6f43f3262",
+    "UiGraph.dc.html": "86e7d83a5d3e4fb3b3daab71fe9df158709d2775736a694844f81c9ae5988578",
+    "UiScanSensing.dc.html": "991ac3aed74c211f73fbb607d30f314163311cb0749611e6566acc1938efece6",
+    "UiViewMenu.dc.html": "50395197ac19ea90ceebb7d62e4022d9c0849b2f71a0bf9cbc362bc4624791cf",
+    "UiSegmented.dc.html": "58424ddda2db7c278ccb90d668fe6c49e73fe2715519664725fa198cd4eb928b",
+    "UiButton.dc.html": "e21b94e1f2cca65f5cdf32febf94c6d87e6428af774e5a7e4a0278d81cd23028"
+  },
+  "crops": {
+    "board": "viewport",
+    "live": "viewport"
+  },
+  "sha256": {
+    "board": "ea4a1d567b925c22535c36ca2200c8e71fbbb9cfbf0c6a46fe73a123dffa2d74",
+    "live": "6651c91ab6f812f3f302dcbab6194da68f66cb1148ade62226789aaac1461a95"
+  },
+  "measurements": [
+    {
+      "label": "Occupancy card",
+      "property": "x",
+      "board": 12,
+      "live": 12,
+      "match": true,
+      "boardSelector": ".sf-card[aria-label^=\"Occupancy,\"] [role=img]",
+      "liveSelector": ".ds-scan-card[data-role=occupancy]"
+    },
+    {
+      "label": "Occupancy card",
+      "property": "y",
+      "board": 12,
+      "live": 12,
+      "match": true,
+      "boardSelector": ".sf-card[aria-label^=\"Occupancy,\"] [role=img]",
+      "liveSelector": ".ds-scan-card[data-role=occupancy]"
+    },
+    {
+      "label": "Occupancy card",
+      "property": "width",
+      "board": 91.5,
+      "live": 91.5,
+      "match": true,
+      "boardSelector": ".sf-card[aria-label^=\"Occupancy,\"] [role=img]",
+      "liveSelector": ".ds-scan-card[data-role=occupancy]"
+    },
+    {
+      "label": "Occupancy card",
+      "property": "height",
+      "board": 48,
+      "live": 48,
+      "match": true,
+      "boardSelector": ".sf-card[aria-label^=\"Occupancy,\"] [role=img]",
+      "liveSelector": ".ds-scan-card[data-role=occupancy]"
+    },
+    {
+      "label": "Occupancy card",
+      "property": "box-sizing",
+      "board": "border-box",
+      "live": "border-box",
+      "match": true,
+      "boardSelector": ".sf-card[aria-label^=\"Occupancy,\"] [role=img]",
+      "liveSelector": ".ds-scan-card[data-role=occupancy]"
+    },
+    {
+      "label": "Occupancy card",
+      "property": "background-color",
+      "board": "rgba(10, 10, 10, 0.82)",
+      "live": "rgba(10, 10, 10, 0.82)",
+      "match": true,
+      "boardSelector": ".sf-card[aria-label^=\"Occupancy,\"] [role=img]",
+      "liveSelector": ".ds-scan-card[data-role=occupancy]"
+    },
+    {
+      "label": "Occupancy card",
+      "property": "border-top-width",
+      "board": "1px",
+      "live": "1px",
+      "match": true,
+      "boardSelector": ".sf-card[aria-label^=\"Occupancy,\"] [role=img]",
+      "liveSelector": ".ds-scan-card[data-role=occupancy]"
+    },
+    {
+      "label": "Occupancy card",
+      "property": "border-top-color",
+      "board": "rgba(255, 255, 255, 0.1)",
+      "live": "rgba(255, 255, 255, 0.1)",
+      "match": true,
+      "boardSelector": ".sf-card[aria-label^=\"Occupancy,\"] [role=img]",
+      "liveSelector": ".ds-scan-card[data-role=occupancy]"
+    },
+    {
+      "label": "Occupancy card",
+      "property": "border-top-left-radius",
+      "board": "8px",
+      "live": "8px",
+      "match": true,
+      "boardSelector": ".sf-card[aria-label^=\"Occupancy,\"] [role=img]",
+      "liveSelector": ".ds-scan-card[data-role=occupancy]"
+    },
+    {
+      "label": "Occupancy card",
+      "property": "padding-left",
+      "board": "7px",
+      "live": "7px",
+      "match": true,
+      "boardSelector": ".sf-card[aria-label^=\"Occupancy,\"] [role=img]",
+      "liveSelector": ".ds-scan-card[data-role=occupancy]"
+    },
+    {
+      "label": "Occupancy card",
+      "property": "padding-right",
+      "board": "7px",
+      "live": "7px",
+      "match": true,
+      "boardSelector": ".sf-card[aria-label^=\"Occupancy,\"] [role=img]",
+      "liveSelector": ".ds-scan-card[data-role=occupancy]"
+    },
+    {
+      "label": "Occupancy card",
+      "property": "backdrop-filter",
+      "board": "blur(12px)",
+      "live": "blur(12px)",
+      "match": true,
+      "boardSelector": ".sf-card[aria-label^=\"Occupancy,\"] [role=img]",
+      "liveSelector": ".ds-scan-card[data-role=occupancy]"
+    },
+    {
+      "label": "Role",
+      "property": "font-size",
+      "board": "10.5px",
+      "live": "12px",
+      "match": false,
+      "boardSelector": ".sf-card[aria-label^=\"Occupancy,\"] [role=img] > span:nth-child(2)",
+      "liveSelector": ".ds-scan-card[data-role=occupancy] .ds-scan-role"
+    },
+    {
+      "label": "Role",
+      "property": "font-weight",
+      "board": "500",
+      "live": "500",
+      "match": true,
+      "boardSelector": ".sf-card[aria-label^=\"Occupancy,\"] [role=img] > span:nth-child(2)",
+      "liveSelector": ".ds-scan-card[data-role=occupancy] .ds-scan-role"
+    },
+    {
+      "label": "Role",
+      "property": "line-height",
+      "board": "16px",
+      "live": "16px",
+      "match": true,
+      "boardSelector": ".sf-card[aria-label^=\"Occupancy,\"] [role=img] > span:nth-child(2)",
+      "liveSelector": ".ds-scan-card[data-role=occupancy] .ds-scan-role"
+    },
+    {
+      "label": "Role",
+      "property": "letter-spacing",
+      "board": "0.84px",
+      "live": "normal",
+      "match": false,
+      "boardSelector": ".sf-card[aria-label^=\"Occupancy,\"] [role=img] > span:nth-child(2)",
+      "liveSelector": ".ds-scan-card[data-role=occupancy] .ds-scan-role"
+    },
+    {
+      "label": "Role",
+      "property": "color",
+      "board": "rgb(161, 161, 161)",
+      "live": "rgb(161, 161, 161)",
+      "match": true,
+      "boardSelector": ".sf-card[aria-label^=\"Occupancy,\"] [role=img] > span:nth-child(2)",
+      "liveSelector": ".ds-scan-card[data-role=occupancy] .ds-scan-role"
+    },
+    {
+      "label": "Value",
+      "property": "font-size",
+      "board": "13px",
+      "live": "13px",
+      "match": true,
+      "boardSelector": ".sf-card[aria-label^=\"Occupancy,\"] [role=img] > span:nth-child(3)",
+      "liveSelector": ".ds-scan-card[data-role=occupancy] .ds-scan-value"
+    },
+    {
+      "label": "Value",
+      "property": "font-weight",
+      "board": "560",
+      "live": "560",
+      "match": true,
+      "boardSelector": ".sf-card[aria-label^=\"Occupancy,\"] [role=img] > span:nth-child(3)",
+      "liveSelector": ".ds-scan-card[data-role=occupancy] .ds-scan-value"
+    },
+    {
+      "label": "Value",
+      "property": "line-height",
+      "board": "18px",
+      "live": "18px",
+      "match": true,
+      "boardSelector": ".sf-card[aria-label^=\"Occupancy,\"] [role=img] > span:nth-child(3)",
+      "liveSelector": ".ds-scan-card[data-role=occupancy] .ds-scan-value"
+    },
+    {
+      "label": "Value",
+      "property": "letter-spacing",
+      "board": "-0.065px",
+      "live": "-0.065px",
+      "match": true,
+      "boardSelector": ".sf-card[aria-label^=\"Occupancy,\"] [role=img] > span:nth-child(3)",
+      "liveSelector": ".ds-scan-card[data-role=occupancy] .ds-scan-value"
+    },
+    {
+      "label": "Value",
+      "property": "color",
+      "board": "rgb(255, 255, 255)",
+      "live": "rgb(255, 255, 255)",
+      "match": true,
+      "boardSelector": ".sf-card[aria-label^=\"Occupancy,\"] [role=img] > span:nth-child(3)",
+      "liveSelector": ".ds-scan-card[data-role=occupancy] .ds-scan-value"
+    },
+    {
+      "label": "Place corner",
+      "property": "x",
+      "board": 12,
+      "live": 12,
+      "match": true,
+      "boardSelector": ".sf-place button[aria-haspopup=menu]",
+      "liveSelector": ".den-place .ds-den-place-button"
+    },
+    {
+      "label": "Place corner",
+      "property": "y",
+      "board": 68,
+      "live": 68,
+      "match": true,
+      "boardSelector": ".sf-place button[aria-haspopup=menu]",
+      "liveSelector": ".den-place .ds-den-place-button"
+    },
+    {
+      "label": "Place corner",
+      "property": "width",
+      "board": 122.96875,
+      "live": 122.96875,
+      "match": true,
+      "boardSelector": ".sf-place button[aria-haspopup=menu]",
+      "liveSelector": ".den-place .ds-den-place-button"
+    },
+    {
+      "label": "Place corner",
+      "property": "height",
+      "board": 44,
+      "live": 44,
+      "match": true,
+      "boardSelector": ".sf-place button[aria-haspopup=menu]",
+      "liveSelector": ".den-place .ds-den-place-button"
+    },
+    {
+      "label": "Controls corner",
+      "property": "x",
+      "board": 268.53125,
+      "live": 268.53125,
+      "match": true,
+      "boardSelector": ".vm-c button:has-text(\"Controls\")",
+      "liveSelector": ".ds-den-controls-corner button"
+    },
+    {
+      "label": "Controls corner",
+      "property": "y",
+      "board": 68,
+      "live": 68,
+      "match": true,
+      "boardSelector": ".vm-c button:has-text(\"Controls\")",
+      "liveSelector": ".ds-den-controls-corner button"
+    },
+    {
+      "label": "Controls corner",
+      "property": "width",
+      "board": 109.46875,
+      "live": 109.46875,
+      "match": true,
+      "boardSelector": ".vm-c button:has-text(\"Controls\")",
+      "liveSelector": ".ds-den-controls-corner button"
+    },
+    {
+      "label": "Controls corner",
+      "property": "height",
+      "board": 44,
+      "live": 44,
+      "match": true,
+      "boardSelector": ".vm-c button:has-text(\"Controls\")",
+      "liveSelector": ".ds-den-controls-corner button"
+    },
+    {
+      "label": "Fixture mode corner",
+      "property": "x",
+      "board": 12,
+      "live": 12,
+      "match": true,
+      "boardSelector": ".vm-c [aria-label=Fixtures]",
+      "liveSelector": ".den-mode .ds-segmented"
+    },
+    {
+      "label": "Fixture mode corner",
+      "property": "y",
+      "board": 788,
+      "live": 788,
+      "match": true,
+      "boardSelector": ".vm-c [aria-label=Fixtures]",
+      "liveSelector": ".den-mode .ds-segmented"
+    },
+    {
+      "label": "Fixture mode corner",
+      "property": "width",
+      "board": 166.125,
+      "live": 166.125,
+      "match": true,
+      "boardSelector": ".vm-c [aria-label=Fixtures]",
+      "liveSelector": ".den-mode .ds-segmented"
+    },
+    {
+      "label": "Fixture mode corner",
+      "property": "height",
+      "board": 44,
+      "live": 44,
+      "match": true,
+      "boardSelector": ".vm-c [aria-label=Fixtures]",
+      "liveSelector": ".den-mode .ds-segmented"
+    },
+    {
+      "label": "View corner",
+      "property": "x",
+      "board": 290.5,
+      "live": 290.5,
+      "match": true,
+      "boardSelector": ".vm-c button:has-text(\"View\")",
+      "liveSelector": ".ds-scan-view button"
+    },
+    {
+      "label": "View corner",
+      "property": "y",
+      "board": 788,
+      "live": 788,
+      "match": true,
+      "boardSelector": ".vm-c button:has-text(\"View\")",
+      "liveSelector": ".ds-scan-view button"
+    },
+    {
+      "label": "View corner",
+      "property": "width",
+      "board": 87.5,
+      "live": 87.5,
+      "match": true,
+      "boardSelector": ".vm-c button:has-text(\"View\")",
+      "liveSelector": ".ds-scan-view button"
+    },
+    {
+      "label": "View corner",
+      "property": "height",
+      "board": 44,
+      "live": 44,
+      "match": true,
+      "boardSelector": ".vm-c button:has-text(\"View\")",
+      "liveSelector": ".ds-scan-view button"
+    },
+    {
+      "label": "Perception card",
+      "property": "x",
+      "board": 103.5,
+      "live": 103.5,
+      "match": true,
+      "boardSelector": ".sf-card[aria-label^=\"Perception,\"]",
+      "liveSelector": ".ds-scan-card[data-role=perception]"
+    },
+    {
+      "label": "Perception card",
+      "property": "y",
+      "board": 12,
+      "live": 12,
+      "match": true,
+      "boardSelector": ".sf-card[aria-label^=\"Perception,\"]",
+      "liveSelector": ".ds-scan-card[data-role=perception]"
+    },
+    {
+      "label": "Perception card",
+      "property": "width",
+      "board": 91.5,
+      "live": 91.5,
+      "match": true,
+      "boardSelector": ".sf-card[aria-label^=\"Perception,\"]",
+      "liveSelector": ".ds-scan-card[data-role=perception]"
+    },
+    {
+      "label": "Perception card",
+      "property": "height",
+      "board": 48,
+      "live": 48,
+      "match": true,
+      "boardSelector": ".sf-card[aria-label^=\"Perception,\"]",
+      "liveSelector": ".ds-scan-card[data-role=perception]"
+    },
+    {
+      "label": "Activity card",
+      "property": "x",
+      "board": 195,
+      "live": 195,
+      "match": true,
+      "boardSelector": ".sf-card[aria-label^=\"Activity,\"]",
+      "liveSelector": ".ds-scan-card[data-role=activity]"
+    },
+    {
+      "label": "Activity card",
+      "property": "y",
+      "board": 12,
+      "live": 12,
+      "match": true,
+      "boardSelector": ".sf-card[aria-label^=\"Activity,\"]",
+      "liveSelector": ".ds-scan-card[data-role=activity]"
+    },
+    {
+      "label": "Activity card",
+      "property": "width",
+      "board": 91.5,
+      "live": 91.5,
+      "match": true,
+      "boardSelector": ".sf-card[aria-label^=\"Activity,\"]",
+      "liveSelector": ".ds-scan-card[data-role=activity]"
+    },
+    {
+      "label": "Activity card",
+      "property": "height",
+      "board": 48,
+      "live": 48,
+      "match": true,
+      "boardSelector": ".sf-card[aria-label^=\"Activity,\"]",
+      "liveSelector": ".ds-scan-card[data-role=activity]"
+    },
+    {
+      "label": "Light card",
+      "property": "x",
+      "board": 286.5,
+      "live": 286.5,
+      "match": true,
+      "boardSelector": ".sf-card[aria-label^=\"Light,\"]",
+      "liveSelector": ".ds-scan-card[data-role=light]"
+    },
+    {
+      "label": "Light card",
+      "property": "y",
+      "board": 12,
+      "live": 12,
+      "match": true,
+      "boardSelector": ".sf-card[aria-label^=\"Light,\"]",
+      "liveSelector": ".ds-scan-card[data-role=light]"
+    },
+    {
+      "label": "Light card",
+      "property": "width",
+      "board": 91.5,
+      "live": 91.5,
+      "match": true,
+      "boardSelector": ".sf-card[aria-label^=\"Light,\"]",
+      "liveSelector": ".ds-scan-card[data-role=light]"
+    },
+    {
+      "label": "Light card",
+      "property": "height",
+      "board": 48,
+      "live": 48,
+      "match": true,
+      "boardSelector": ".sf-card[aria-label^=\"Light,\"]",
+      "liveSelector": ".ds-scan-card[data-role=light]"
+    }
+  ],
+  "differences": [
+    {
+      "label": "Role",
+      "property": "font-size",
+      "board": "10.5px",
+      "live": "12px",
+      "match": false,
+      "boardSelector": ".sf-card[aria-label^=\"Occupancy,\"] [role=img] > span:nth-child(2)",
+      "liveSelector": ".ds-scan-card[data-role=occupancy] .ds-scan-role"
+    },
+    {
+      "label": "Role",
+      "property": "letter-spacing",
+      "board": "0.84px",
+      "live": "normal",
+      "match": false,
+      "boardSelector": ".sf-card[aria-label^=\"Occupancy,\"] [role=img] > span:nth-child(2)",
+      "liveSelector": ".ds-scan-card[data-role=occupancy] .ds-scan-role"
+    }
+  ],
+  "pixels": {
+    "boardSize": [
+      390,
+      844
+    ],
+    "liveSize": [
+      390,
+      844
+    ],
+    "changedPixels": 84308,
+    "comparedPixels": 329160,
+    "changedBounds": {
+      "left": 0,
+      "top": 12,
+      "right": 384,
+      "bottom": 835
+    },
+    "samples": []
+  }
+}

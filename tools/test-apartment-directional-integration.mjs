@@ -10,6 +10,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import * as THREE from '../app/src/vendor/three-0.180.0/three.module.js';
 import { createDirectAimGestureController } from '../app/src/home-3d/direct-aim-gesture.mjs';
+import { installApartmentOwnerFunctions } from './fixtures/apartment-owner-functions.mjs';
 
 const require = createRequire(import.meta.url);
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -311,6 +312,7 @@ function fixture({ mode = 'zones' } = {}) {
     requestAnimationFrame: () => assert.fail('directional integration cannot create a new RAF loop'),
   };
   const context = vm.createContext(values), cleanups = [];
+  installApartmentOwnerFunctions(actual.owner, actual.text, context);
   context.aptRetainEchoFixtureMemory = actual.evaluate(actual.component('aptRetainEchoFixtureMemory'), context);
   for (const name of ['selectionEngine', 'selectionLifecycle']) context[name] = actual.initializer(name, context);
   for (const name of ['getDirectionalSnapshot', 'isDirectionalProjectionCurrent', 'projectDirectionalFixture', 'changeFixtureInteractionMode', 'changeVirtualInspectorTab', 'selectVirtualFixture', 'changeVirtualFixture',

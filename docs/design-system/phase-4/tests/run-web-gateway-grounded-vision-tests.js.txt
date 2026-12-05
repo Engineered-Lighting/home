@@ -1,0 +1,42 @@
+
+web_gateway_grounded_vision_test
+  PASS  health advertises the narrow result route
+  PASS  health keeps the compatibility vision route during migration
+  PASS  result metadata requires gateway authentication
+  PASS  unauthenticated metadata does not reach vision
+  PASS  authenticated result metadata is proxied
+  PASS  metadata is never cached
+  PASS  metadata content type is pinned to JSON
+  PASS  result responses are same-origin resources
+  PASS  upstream CORS headers are removed
+  PASS  upstream auth challenges and cookies are removed
+  PASS  browser credentials are stripped upstream
+  PASS  successful gateway authentication issues a session cookie
+  PASS  annotated grounded-look image is proxied
+  PASS  cache-busted image is briefly immutable
+  PASS  session cookie is stripped upstream
+  PASS  authenticated image can be read with an unrelated browser bearer present
+  PASS  all browser authorization is stripped upstream
+  PASS  HEAD is allowed for zoom result images
+  PASS  HEAD is preserved upstream
+  PASS  describe metadata is available read-only
+  PASS  camera-scoped describe snapshot is available read-only
+  PASS  POST /proxy/vision-results/reason/latest is denied
+  PASS  GET /proxy/vision-results/reason/latest?within_ms=999999 is denied
+  PASS  GET /proxy/vision-results/reason is denied
+  PASS  POST /proxy/vision-results/reason_zoom is denied
+  PASS  GET /proxy/vision-results/api/status is denied
+  PASS  GET /proxy/vision-results/reason/living_room/annotated.jpg?cb=not-a-number is denied
+  PASS  GET /proxy/vision-results/reason/living_room/annotated.jpg?cb=1&extra=1 is denied
+  PASS  GET /proxy/vision-results/snapshot/living_room/current.jpg is denied
+  PASS  denied narrow-route requests never reach vision
+  PASS  existing natural-look compatibility route still works
+  PASS  compatibility route strips vision-adapter cookies
+  PASS  compatibility request reaches vision only after authentication
+  PASS  natural-look reason_zoom POST remains available
+  PASS  compatibility vision POST strips browser authorization
+  PASS  compatibility route no longer exposes arbitrary vision API paths
+  PASS  compatibility route rejects mutation methods
+  PASS  browser runtime publishes the dedicated grounded result base
+
+38 pass . 0 fail

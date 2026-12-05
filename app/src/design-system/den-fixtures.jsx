@@ -56,12 +56,13 @@
       rows: shown ? store.rows : [], byId: id => shown ? store.byId(id) : null,
       connection: shown ? store.connection : 'unavailable', mode, size, visitId: store.state?.visit_id, activity: activityName(activity),
       busy: !!store.busy, refresh: () => store.refresh(), activate: id => store.activate(id),
-      change: (id, channel, value, source) => store.change(id, channel, value, source),
+      captureGesture: id => store.captureGesture(id), gestureCurrent:(id,gesture)=>store.gestureCurrent(id,gesture),
+      change: (id, channel, value, source,gesture) => store.change(id, channel, value, source, {gesture}),
       line: (id, source) => store.line(id, source), receipt: id => store.entries.get(id),
-      hold: (id, active) => store.hold(id, active), preview: id => store.preview(id),
-      group: on => store.group(on), retryGroup: item => store.group(item.value, false, item.id),
+      hold: (id, active, reason) => store.hold(id, active, reason), preview: id => store.preview(id),
+      group: (on,gesture) => store.group(on,false,null,gesture), retryGroup: item => store.group(item.value, false, item.id),
       groupFailures: store.groupFailures || [], undo: id => store.undo(id),
-      retry: id => store.retry(id), redo: id => store.stepModel(id, true),
+      retry: (id, source) => store.retry(id, source), redo: id => store.stepModel(id, true),
       history: id => store.history(id),
       offer: (id, detail) => {
         const offer = store.lessons.get(id), task = activityName(activity) || offer?.task;
@@ -80,6 +81,12 @@
   }
   function DenFixtureControls({fixtures, id, onOpen, detail = false, selected = false}) {
     const row = fixtures.byId(id), uid = useId(), host = useRef(null), focusLesson = useRef(false);
+    const acquisition=useRef(null);
+    const capture=kind=>{acquisition.current={kind,gesture:fixtures.captureGesture(id)};};
+    const commit=(channel,value)=>{
+      const gesture=acquisition.current?.gesture;acquisition.current=null;
+      return fixtures.change(id,channel,value,'tray',gesture);
+    };
     const [zone, setZone] = useState(null);
     const lineId = 'den-fixture-line-' + uid;
     const line = fixtures.line(id), receipt = fixtures.receipt(id);
@@ -115,6 +122,15 @@
     const history = virtual && fixtures.history(id);
     const showChannels = row.readback || virtual;
     return <section ref={host} className="ds-den-fixture" data-mode={row.mode} data-size={fixtures.size} data-selected={selected || undefined}
+      onPointerDownCapture={e=>{if(e.target.closest('.ds-switch,.ds-slider'))capture('pointer');else acquisition.current=null;}}
+      onPointerCancel={()=>{acquisition.current=null;}}
+      onKeyDownCapture={e=>{if(!e.repeat && acquisition.current?.kind!=='key' && e.target.closest('.ds-switch,.ds-slider') &&
+        (e.key.startsWith('Arrow') || ['Home','End','PageUp','PageDown',' ','Enter'].includes(e.key)))capture('key');}}
+      onKeyUpCapture={()=>{
+        const captured=acquisition.current;
+        // Space activates a native switch after key-up's default action.
+        setTimeout(()=>{if(acquisition.current===captured)acquisition.current=null;},0);
+      }}
       data-detail={detail || undefined} data-fixture-id={id} role="group" aria-label={name + (virtual ? ', modeled fixture' : '')}>
       <div className="ds-den-fixture-head">
         <div className="ds-den-fixture-heading">
@@ -135,7 +151,7 @@
         {row.readback && <DS.Switch size={fixtures.size} checked={askingPower ? receipt.value : !!row.on} confirmed={!!row.on}
           state={askingPower ? (pending.busy ? 'sending' : 'asked') : 'rest'} tone={virtual ? 'virtual' : 'neutral'}
           disabled={!row.available} ariaLabel={name + ' power'} describedBy={status ? lineId : undefined}
-          onCheckedChange={v => fixtures.change(id, 'power', v)}/>}
+          onCheckedChange={v => commit('power',v)}/>}
       </div>
       {virtual && !row.available && <DS.Status text="Modeled controls unavailable" tone="muted" size={fixtures.size}/>}
       {showChannels && channels.map(channel => <React.Fragment key={channel}>
@@ -150,7 +166,7 @@
           pending={pending?.phase === 'sending' && receipt.channel === channel ? receipt.value : undefined}
           ariaLabel={channel === 'ring' && row.mixedRing ? 'Ring, average of zone levels' : channelName(channel)}
           describedBy={status ? lineId : undefined}
-          onValueChange={() => fixtures.preview(id)} onValueCommitted={v => fixtures.change(id,channel,v)}/></div>
+          onValueChange={() => fixtures.preview(id)} onValueCommitted={v => commit(channel,v)}/></div>
       </React.Fragment>)}
       {offer && <div className="ds-den-fixture-lesson" onFocus={() => fixtures.hold(id,true)} onBlur={() => fixtures.hold(id,false)}>
         <DS.Button layout={fixtures.size} label={'Save for ' + offer.task} disabled={!row.available} busy={receipt?.op === 'save' && pending?.phase === 'sending'}
@@ -160,14 +176,17 @@
   }
   function DenFixtureList({fixtures, onOpen, selectedId}) {
     const virtual = fixtures.mode === 'virtual', group = fixtures.line('group');
-    const groupLast = useRef(null), uid = useId();
+    const groupLast = useRef(null), groupGesture=useRef(null), uid = useId();
     const available = fixtures.rows.some(row => row.available);
     function groupAction(action) { groupLast.current?.focus(); if (action === 'undo') fixtures.undo('group'); }
     return <div className="ds-den-fixtures" data-mode={fixtures.mode}>
       {!virtual && fixtures.rows.length > 0 && <div className="ds-den-fixture-group" role="group" aria-label="All lights">
-        <div className="ds-den-fixture-group-buttons">{[true,false].map(on => <DS.Button key={String(on)} layout={fixtures.size}
+        <div className="ds-den-fixture-group-buttons" onPointerDownCapture={()=>{groupGesture.current=fixtures.captureGesture('group');}}
+          onKeyDownCapture={e=>{if(!e.repeat && [' ','Enter'].includes(e.key))groupGesture.current=fixtures.captureGesture('group');}}>
+          {[true,false].map(on => <DS.Button key={String(on)} layout={fixtures.size}
           label={on ? 'All on' : 'All off'} disabled={!available} onPress={event => {
-            groupLast.current = event?.currentTarget || document.activeElement; fixtures.group(on);
+            groupLast.current = event?.currentTarget || document.activeElement;
+            fixtures.group(on,groupGesture.current||undefined);groupGesture.current=null;
           }}/>)}</div>
         {group && <DS.Status {...group} size={fixtures.size} lineId={'den-group-' + uid} onAction={groupAction}
           onHold={active => fixtures.hold('group',active)} onEscape={() => groupLast.current?.focus()}/>}

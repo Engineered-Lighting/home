@@ -6,6 +6,7 @@ import { Switch } from '@base-ui/react/switch';
 import { Toggle } from '@base-ui/react/toggle'; // the items of a Toggle Group
 import { ToggleGroup } from '@base-ui/react/toggle-group';
 import { Tabs } from '@base-ui/react/tabs';
+import { Toolbar } from '@base-ui/react/toolbar';
 import { Drawer } from '@base-ui/react/drawer';
 import { Popover } from '@base-ui/react/popover';
 import { Menu } from '@base-ui/react/menu';
@@ -25,6 +26,7 @@ globalThis.BaseUI = Object.freeze({
   Toggle,
   ToggleGroup,
   Tabs,
+  Toolbar,
   Drawer,
   Popover,
   Menu,

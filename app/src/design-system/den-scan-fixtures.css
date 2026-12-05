@@ -1,0 +1,80 @@
+.ds-scan-fixture {
+  position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;
+  transform:translate(var(--x),var(--y));font-family:var(--ds-font-family-sans,"Geist",sans-serif);
+  --edge:var(--lamp);--core:color-mix(in srgb,var(--lamp), white 60%);
+}
+[data-den-scan-room]:focus-visible {outline:2px solid #ededed;outline-offset:-3px}
+/* Edge-aligned Base UI sliders can retain their hidden initial measurement
+   after the drawer reopens. The shared slider paints its own measured value. */
+.apt-home-shell[data-den-design=on] .ds-den-tray[data-open=true] .ds-den-fixture :is(.ds-slider-thumb,.ds-slider-fill) {
+  visibility:visible !important;
+}
+.ds-scan-fixture[data-lit=false] {--core:var(--ds-color-surface-raised,#191919);--edge:var(--ds-color-text-muted,#a1a1a1)}
+.ds-scan-fixture[data-offline=true] {--edge:var(--ds-color-wrong-9,#ff625f)}
+.ds-scan-fixture[data-mode=virtual] {--edge:var(--ds-color-virtual-9,#b8d8ff);--core:#e3efff}
+.ds-scan-fixture[data-mode=virtual][data-lit=false] {--core:rgba(184,216,255,.10)}
+.ds-scan-fixture .ds-scan-pool {
+  position:absolute;left:0;top:0;transform-origin:0 0;width:100px;height:100px;pointer-events:none;
+  opacity:var(--level);mix-blend-mode:plus-lighter;
+  background:radial-gradient(ellipse,color-mix(in srgb,var(--wash) 35%,transparent),color-mix(in srgb,var(--wash) 16%,transparent) 42%,transparent 72%);
+}
+.ds-scan-glow {position:absolute;left:0;top:0;width:var(--glow-size);height:var(--glow-size);
+  transform:translate(-50%,-50%);opacity:calc(.2 + .4 * var(--level));mix-blend-mode:plus-lighter;
+  background:radial-gradient(circle,var(--wash),color-mix(in srgb,var(--wash) 30%,transparent) 45%,transparent 72%);}
+.ds-scan-fixture[data-mode=virtual] .ds-scan-glow {opacity:calc(.1 + .2 * var(--level))}
+.ds-scan-mark,.ds-scan-rings,.ds-scan-glyph {position:absolute;left:0;top:0}
+.ds-scan-mark {width:24px;height:24px;transform:translate(-50%,-50%);pointer-events:auto;touch-action:none;cursor:pointer}
+.ds-scan-fixture[data-can-level=true] .ds-scan-mark {cursor:grab}
+.ds-scan-fixture[data-can-level=true] .ds-scan-mark:active {cursor:grabbing}
+.ds-scan-mark > input,.ds-scan-mark > button {position:absolute;inset:0;margin:0;padding:0;width:100%;height:100%;opacity:0;
+  border:0;background:transparent;cursor:inherit;pointer-events:none}
+.ds-scan-mark > button {pointer-events:auto}
+.ds-scan-glyph {left:50%;top:50%;transform:translate(-50%,-50%);overflow:visible;pointer-events:none}
+.ds-scan-glyph .under,.ds-scan-ring .under {fill:none;stroke:rgba(0,0,0,.6);stroke-width:3.5}
+.ds-scan-glyph .body {fill:var(--core);stroke:var(--edge);stroke-width:1.5}
+.ds-scan-fixture[data-new=true] .ds-scan-glyph .body {stroke-dasharray:3 2}
+.ds-scan-mark:has(:focus-visible) .ds-scan-glyph {border-radius:5px;outline:2px solid #ededed;outline-offset:0;box-shadow:0 0 0 2px black}
+.ds-scan-rings {display:block;width:1px;height:1px;overflow:visible;pointer-events:none}
+.ds-scan-ring .over {fill:none;stroke:var(--ds-color-scan-line-rest);stroke-width:1.5;stroke-linecap:round}
+.ds-scan-fixture[data-holding] .ds-scan-ring:not(.ds-scan-start) .over {
+  stroke-dasharray:100 100;animation:ds-scan-arm 420ms linear both}
+@keyframes ds-scan-arm { from {stroke-dashoffset:100} to {stroke-dashoffset:0} }
+@media(prefers-reduced-motion:reduce) {
+  .ds-scan-fixture[data-holding] .ds-scan-ring:not(.ds-scan-start) .over {animation:ds-scan-arm-opacity 420ms linear both;stroke-dasharray:none}
+  @keyframes ds-scan-arm-opacity { from {opacity:.30} to {opacity:1} }
+}
+.ds-scan-fixture[data-owned=true] .ds-scan-ring .over {stroke:var(--ds-color-scan-line-active)}
+.ds-scan-fixture[data-detent] .ds-scan-ring .over,.ds-scan-start .over,
+.ds-scan-fixture[data-mode=virtual] .ds-scan-ring .over {stroke-dasharray:6 4}
+.ds-scan-fixture[data-mode=virtual][data-owned=false] .ds-scan-ring .over {stroke:#b8d8ff}
+.ds-scan-handle {fill:rgba(0,0,0,.6);stroke:#fff;stroke-width:1.5}
+.ds-scan-handle[data-caught=true] {fill:#fff;stroke:rgba(0,0,0,.6);stroke-width:1}
+.ds-scan-label {position:absolute;left:var(--tag-x);top:var(--tag-y);height:38px;width:0;
+  color:#fff;font-family:"Geist",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap;z-index:1;
+  text-shadow:var(--ds-color-black-outline),var(--ds-color-black-halo)}
+.ds-scan-label-name {position:absolute;left:0;top:0;transform:translateX(-50%);font-weight:560;font-size:13px;line-height:18px;
+  letter-spacing:-.005em;max-width:280px;white-space:nowrap}
+.ds-scan-label-name > span {position:absolute;right:calc(100% + 8px);color:#a1a1a1;font-weight:400}
+.ds-scan-label-sub {position:absolute;left:0;top:22px;font-size:12px;line-height:16px;font-weight:400;letter-spacing:0;color:#ededed}
+.ds-scan-label-words {position:relative;display:inline-block;left:var(--word-start);pointer-events:auto}
+.ds-scan-label[data-tone=wrong] .ds-scan-label-sub {color:#ff625f}
+.ds-scan-label[data-tone=muted] .ds-scan-label-sub {color:#a1a1a1}
+.ds-scan-label[data-tone=virtual] .ds-scan-label-sub {color:#b8d8ff}
+.ds-scan-label[data-tone=you] .ds-scan-label-sub {color:#ffb45f}
+.ds-scan-label-icon {position:absolute;right:calc(100% + 4px);top:2px;display:grid;place-items:center;width:12px;height:12px;
+  filter:drop-shadow(0 0 2px #000)}
+.ds-scan-label-icon svg {width:12px;height:12px;stroke:currentColor}
+.ds-scan-label-sub button {position:absolute;left:calc(100% + 8px);top:-8px;height:24px;display:flex;align-items:flex-end;
+  padding:0;margin:0;border:0;border-radius:0;background:transparent;white-space:nowrap;
+  font:inherit;font-weight:500;color:inherit;text-shadow:inherit;pointer-events:auto;cursor:pointer;
+  text-decoration:underline;text-underline-offset:3px;text-decoration-color:color-mix(in srgb,currentColor 45%,transparent)}
+.ds-scan-label-sub button:before {content:"";position:absolute;left:-4px;right:-4px;top:0;bottom:0}
+.ds-scan-label-sub button[data-scan-receipt-action=undo] {color:#fff}
+.ds-scan-label-sub button:focus-visible {outline:2px solid #ededed;outline-offset:2px}
+.ds-scan-fixture[data-size=phone] .ds-scan-mark {width:44px;height:44px}
+.ds-scan-fixture[data-size=phone] .ds-scan-label-sub button {top:-28px;height:44px;min-width:44px}
+@media (pointer:coarse) {
+  .ds-scan-mark {width:44px;height:44px}
+  .ds-scan-label-sub button {top:-28px;height:44px;min-width:44px}
+}
+@media (forced-colors:active){.ds-scan-glyph .body{fill:Canvas;stroke:ButtonText}.ds-scan-label{color:CanvasText;text-shadow:none}}

@@ -38,8 +38,12 @@ function walk(node, visit, parents = []) {
 const owners = program.body.filter(node => node.type === 'FunctionDeclaration' && node.id?.name === 'HomeApartmentLiveView');
 assert.equal(owners.length, 1, 'one actual Apartment owner');
 const owner = owners[0], declarations = new Map();
-for (const statement of owner.body.body) if (statement.type === 'VariableDeclaration')
-  for (const declaration of statement.declarations) if (declaration.id.type === 'Identifier') declarations.set(declaration.id.name, declaration.init);
+for (const statement of owner.body.body) {
+  if (statement.type === 'FunctionDeclaration') declarations.set(statement.id.name, statement);
+  if (statement.type === 'VariableDeclaration') {
+    for (const declaration of statement.declarations) if (declaration.id.type === 'Identifier') declarations.set(declaration.id.name, declaration.init);
+  }
+}
 const calleeName = call => call.callee.type === 'Identifier' ? call.callee.name
   : call.callee.type === 'MemberExpression' && !call.callee.computed ? call.callee.property.name
   : call.callee.type === 'OptionalMemberExpression' ? call.callee.property.name : null;
@@ -66,6 +70,7 @@ test('the switch point is one owner-level function bound to the Den takeover and
   assert.ok(hook && hook.type === 'ArrowFunctionExpression', 'one actual ' + HOOK);
   // Den binds the seam to the desk-preview takeover and the brain's handChange.
   const log = [], refs = (preview, follower, siteId = 'victoria') => ({
+    window: { HomeDenLayout: { read: () => false } },
     engineRef: { current: { siteId } }, denDeskAimPreviewRef: { current: preview }, lightingBrainRef: { current: follower },
   });
   const idle = vm.runInNewContext('(' + text(hook) + ')', refs(null, null));
@@ -197,11 +202,12 @@ function authored() {
     aimVirtualFixtureAtTarget: (id, target, options) => { calls.push(['aim', id, options.expectedGeneration]); return { ok: true, descriptor: descriptor(id) }; },
     restoreVirtualFixtureAim: (id, snapshot) => { calls.push(['restore', id, snapshot.state.pan_deg]); return { ok: true }; },
   };
-  const engine = { overlay };
+  const engine = { siteId: 'victoria', overlay };
   let pending = { id: 'p1', origin: 'manual', target: { point_m: [1, 2, 0], valid: true, normal_m: [0, 0, 1] } };
   const store = { take: (s, id) => { calls.push(['take', id]); pending = null; return { ok: true }; },
     propose: () => ({ ok: true, proposal: pending }), restore: () => ({ ok: false }), current: () => pending };
   const context = vm.createContext({
+    engineRef: { current: engine }, window: { HomeDenLayout: { read: () => false } },
     calls, aimProposals: store, showToast: text => calls.push(['toast', text]), setVirtualAimNotice() {},
     aimPresentationRef: { current: {} }, startAimFromRoom: () => calls.push(['start']),
     syncVirtualFixturePreview: () => calls.push(['sync']), recordAimHistory: () => calls.push(['history']),
@@ -210,6 +216,8 @@ function authored() {
     aimScopeFor: id => ({ context: { engine }, descriptor: descriptor(id), scope, proposal: pending }),
     releaseFixtureForHandChange: (id, { reason } = {}) => { calls.push(['switch', id, reason]); return { released: false, restored: false, excluded: false }; },
   });
+  install('scanHandAllowed', context);
+  install('scanRoomActive', context);
   return { context, calls, set pending(value) { pending = value; }, get pending() { return pending; } };
 }
 

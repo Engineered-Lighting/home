@@ -5814,7 +5814,7 @@ function HomeNormalApp({ density = "airy", metricsStyle = "ticker", initialEvent
   const [shellState, setShellState] = useState(null);
   const [denPreference, setDenPreference] = useState(() => window.HomeDenLayout?.read() === true);
   const [denReady, setDenReady] = useState(() => !!window.HomeDS?.DenWorkspace);
-  const [denDrawerOpen, setDenDrawerOpen] = useState(true);
+  const [denDrawerOpen, setDenDrawerOpen] = useState(false);
   const [denChatHost, setDenChatHost] = useState(null);
   const wantsDen = denPreference && unifiedHome && shellState?.siteId === "victoria" && !shellState.setupActive;
   const denLayout = wantsDen && denReady;
@@ -12025,6 +12025,7 @@ function HomeNormalApp({ density = "airy", metricsStyle = "ticker", initialEvent
           background: "#000",
         }}>
           <window.HomeApartmentView
+            denScan={denLayout}
             open={true}
             embedded={true}
             onClose={() => {}}

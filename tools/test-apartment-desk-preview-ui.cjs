@@ -146,7 +146,7 @@ test('actual parent manual controls/history/gesture/desk selection take over bef
       nowMs:()=>0,setTimeout:fn=>{timers.set(++seq,fn);return seq;},clearTimeout:id=>timers.delete(id)});
     c.setEnabled(true);c.update(preview());assert.equal(c.readback().active,true);log.length=0;
     const ref={current:{readback:()=>c.readback(),manualTakeover(reason){log.push('takeover:'+reason);return c.manualTakeover(reason);}}};
-    const ctx={engineRef:{current:engine},denDeskAimPreviewRef:ref,virtualFixtureDocument:{binding,revision:2,digest:hash('e')},
+    const ctx={window:{HomeDenLayout:{read:()=>false}},engineRef:{current:engine},denDeskAimPreviewRef:ref,virtualFixtureDocument:{binding,revision:2,digest:hash('e')},
       selectedVirtualFixture:{fixture_id:'fixture-0'},virtualFixtureItems:[{fixture_id:'fixture-0'}],directionalViewRef:{current:null},phase:'ready',workspaceAuthorityRef:{current:{key:'authority'}},apartmentAuthorityKey:'authority',
       syncVirtualFixturePreview:()=>log.push('sync'),setVirtualAimNotice:()=>{},releaseFixtureForHandChange:(id,{reason})=>log.push('release:'+reason),setVirtualFixtureId:()=>{},setVirtualAimHistoryVersion:()=>{},
       virtualFixtureBindingKey:'fixture-binding',virtualAimHistoryRef:{current:{undo:[{binding:'fixture-binding',fixture_id:'fixture-0',before:copy(f.before[0]),after:copy(f.before[0])}],redo:[]}}};

@@ -46,6 +46,7 @@ import os
 import re
 import signal
 import stat as stat_bits
+import sqlite3
 import sys
 from pathlib import Path, PurePosixPath
 from urllib.parse import urlsplit
@@ -301,6 +302,7 @@ def coordinator_settings(config, fixed, *, credentials=None):
         if not isinstance(fixtures, dict) or not fixtures or not isinstance(binding, dict):
             return None, "preview needs the registered fixture geometry and binding"
         return {"preview": True, "fixtures": fixtures, "binding": binding, "seat_mark": seat,
+                **({"hue_socket_geometry": geometry} if block.get("hue_socket_mapping") is True and geometry else {}),
                 "bulbs": block.get("bulbs") is True, "walking": walking_settings(block)}, None
     virtual = block.get("mode") == "virtual"
     if fixed is None and not virtual:
@@ -379,6 +381,15 @@ def coordinator_starter(settings, fixed, *, state, tree, credentials=None):
             service = preview.Preview(core, state=state, fixtures=fixtures,
                                       binding=settings["binding"], seat_mark=settings["seat_mark"],
                                       walking=settings.get("walking"))
+            if settings.get("hue_socket_geometry") and fixed:
+                try:
+                    import installed_control_source
+                    manual = installed_control_source.configure(settings["hue_socket_geometry"], service.folder,
+                                                                 fixed, credentials)
+                    if manual:
+                        service.installed_gateway_key, service.installed_control = manual
+                except (ImportError, ValueError, KeyError, OSError, TypeError, sqlite3.Error):
+                    say("Installed manual controls are unavailable. The coordinator continues.")
             if mapping is not None:
                 attached = desk.attach(service, mapping, fixed)
             if bulbs:
@@ -525,6 +536,7 @@ def write_config(*, settings_path, gateway_pid, venv_python, models, out, dropin
         own = settings.get("coordinator")
         bulbs = isinstance(own, dict) and own.get("preview") is True and own.get("bulbs") is True and ha is not None
         config["coordinator"] = {"preview": True, "transform_id": coordinator.get("transform_id"), "hue_overlay": False,
+                                 **({"hue_socket_mapping": True} if isinstance(own, dict) and own.get("hue_socket_mapping") is True else {}),
                                  **({"walking": own["walking"]} if isinstance(own, dict) and "walking" in own else {}),
                                  **({"bulbs": True} if bulbs else {})}
     # The desk (desk.py): only from this install's own settings, never kept from the last one, and only with this

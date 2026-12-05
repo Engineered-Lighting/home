@@ -1,0 +1,109 @@
+test_automation_credential_alone_and_other_site_never_enable_manual_dispatch (test_owner_installed_sender.OwnerRouteTests.test_automation_credential_alone_and_other_site_never_enable_manual_dispatch) ... ok
+test_empty_and_unknown_confirm_per_socket_and_retry_once (test_owner_installed_sender.OwnerRouteTests.test_empty_and_unknown_confirm_per_socket_and_retry_once) ... ok
+test_group_requires_all_verified_and_partial_stays_partial (test_owner_installed_sender.OwnerRouteTests.test_group_requires_all_verified_and_partial_stays_partial) ... ok
+test_missing_operator_pin_held_pending_and_stale_never_dispatch (test_owner_installed_sender.OwnerRouteTests.test_missing_operator_pin_held_pending_and_stale_never_dispatch) ... ok
+test_occupied_save_corrected_activity_and_undo (test_owner_installed_sender.OwnerRouteTests.test_occupied_save_corrected_activity_and_undo) ... ok
+test_old_receiver_and_unwitnessed_hardware_fail_closed (test_owner_installed_sender.OwnerRouteTests.test_old_receiver_and_unwitnessed_hardware_fail_closed) ... ok
+test_stream_binds_key_before_dispatch_without_network (test_owner_installed_sender.OwnerRouteTests.test_stream_binds_key_before_dispatch_without_network) ... ok
+test_correct_then_save_uses_receiver_level_and_undo_leaves_other_lesson_and_bulb (test_corrected_activity_lesson.CorrectedActivityLessonTests.test_correct_then_save_uses_receiver_level_and_undo_leaves_other_lesson_and_bulb) ... ok
+test_corrected_activity_with_real_socket_map_and_receiver_status_adapter (test_corrected_activity_lesson.CorrectedActivityLessonTests.test_corrected_activity_with_real_socket_map_and_receiver_status_adapter) ... ok
+test_corrections_cannot_be_counted_as_a_trend_for_the_wrong_activity (test_corrected_activity_lesson.CorrectedActivityLessonTests.test_corrections_cannot_be_counted_as_a_trend_for_the_wrong_activity) ... ok
+test_explicit_activity_cannot_override_stale_data_changed_bulb_or_person (test_corrected_activity_lesson.CorrectedActivityLessonTests.test_explicit_activity_cannot_override_stale_data_changed_bulb_or_person) ... ok
+test_legacy_lesson_with_both_readback_fields_replays_without_reteaching (test_corrected_activity_lesson.CorrectedActivityLessonTests.test_legacy_lesson_with_both_readback_fields_replays_without_reteaching) ... ok
+test_preexisting_request_and_withdrawing_older_same_axis_receipt (test_corrected_activity_lesson.CorrectedActivityLessonTests.test_preexisting_request_and_withdrawing_older_same_axis_receipt) ... ok
+test_rejects_unsupported_inputs_and_power_even_for_confirmed_receipt (test_corrected_activity_lesson.CorrectedActivityLessonTests.test_rejects_unsupported_inputs_and_power_even_for_confirmed_receipt) ... ok
+test_same_activity_and_channel_remain_independent_for_two_sockets (test_corrected_activity_lesson.CorrectedActivityLessonTests.test_same_activity_and_channel_remain_independent_for_two_sockets) ... ok
+test_without_inferred_activity_owner_can_name_task_but_cannot_claim_a_person (test_corrected_activity_lesson.CorrectedActivityLessonTests.test_without_inferred_activity_owner_can_name_task_but_cannot_claim_a_person) ... ok
+test_clear_recovers_when_ha_restarts_after_a_lost_response (test_hue_overlay.HueOverlayClearTest.test_clear_recovers_when_ha_restarts_after_a_lost_response) ... ok
+test_a_plan_for_every_bulb_waits_for_den_lightings_list (test_hue_overlay.OverlayTest.test_a_plan_for_every_bulb_waits_for_den_lightings_list) ... ok
+test_a_release_with_nothing_of_ours_live_sends_nothing (test_hue_overlay.OverlayTest.test_a_release_with_nothing_of_ours_live_sends_nothing) ... ok
+test_clear_while_off_is_local_and_calls_nothing (test_hue_overlay.OverlayTest.test_clear_while_off_is_local_and_calls_nothing) ... ok
+test_den_lightings_own_switch_off_means_no_call_even_with_bulbs_on (test_hue_overlay.OverlayTest.test_den_lightings_own_switch_off_means_no_call_even_with_bulbs_on) ... ok
+test_off_by_default_reads_but_never_calls (test_hue_overlay.OverlayTest.test_off_by_default_reads_but_never_calls) ... ok
+test_on_claims_sends_the_previews_plan_and_renews_with_a_new_generation (test_hue_overlay.OverlayTest.test_on_claims_sends_the_previews_plan_and_renews_with_a_new_generation) ... ok
+test_the_end_of_the_task_releases_and_off_hands_the_bulbs_back_at_once (test_hue_overlay.OverlayTest.test_the_end_of_the_task_releases_and_off_hands_the_bulbs_back_at_once) ... ok
+test_a_learned_scene_wins_light_by_light (test_bulb_plan.BulbPlanTest.test_a_learned_scene_wins_light_by_light) ... ok
+test_gaming_is_den_lightings_own_scene_plus_what_was_learned (test_bulb_plan.BulbPlanTest.test_gaming_is_den_lightings_own_scene_plus_what_was_learned) ... ok
+test_payload_speaks_den_lighting_1_2 (test_bulb_plan.BulbPlanTest.test_payload_speaks_den_lighting_1_2) ... ok
+test_reading_dims_each_lit_bulb_warm_and_never_brightens_one (test_bulb_plan.BulbPlanTest.test_reading_dims_each_lit_bulb_warm_and_never_brightens_one) ... ok
+test_reading_never_asks_a_bulb_for_a_white_warmer_than_it_has (test_bulb_plan.BulbPlanTest.test_reading_never_asks_a_bulb_for_a_white_warmer_than_it_has) ... ok
+test_several_people_get_no_reading_scene (test_bulb_plan.BulbPlanTest.test_several_people_get_no_reading_scene) ... ok
+test_sitting_plays_only_what_was_learned (test_bulb_plan.BulbPlanTest.test_sitting_plays_only_what_was_learned) ... ok
+test_the_ambient_records_goal_sets_the_reading_scene (test_bulb_plan.BulbPlanTest.test_the_ambient_records_goal_sets_the_reading_scene) ... ok
+test_vacant_unknown_and_nothing_learned_release_to_den_lightings_rules (test_bulb_plan.BulbPlanTest.test_vacant_unknown_and_nothing_learned_release_to_den_lightings_rules) ... ok
+test_without_den_lightings_list_one_scene_stands_for_every_lit_bulb (test_bulb_plan.BulbPlanTest.test_without_den_lightings_list_one_scene_stands_for_every_lit_bulb) ... ok
+test_den_lightings_status_decides_and_may_be_learned_from (test_bulb_plan.SituationTest.test_den_lightings_status_decides_and_may_be_learned_from) ... ok
+test_without_home_assistant_den_live_decides_and_nothing_is_learned (test_bulb_plan.SituationTest.test_without_home_assistant_den_live_decides_and_nothing_is_learned) ... ok
+test_den_lives_own_body_never_stands_in_for_den_cores (test_coordinator_live.LoadTest.test_den_lives_own_body_never_stands_in_for_den_cores) ... ok
+test_ha_event_occupancy_gaming_and_corrections (test_coordinator_live.MappingTest.test_ha_event_occupancy_gaming_and_corrections) ... ok
+test_ha_event_on_needs_the_switch_and_den_lightings_automatic (test_coordinator_live.MappingTest.test_ha_event_on_needs_the_switch_and_den_lightings_automatic) ... ok
+test_joints_map_to_den_core_confidences (test_coordinator_live.MappingTest.test_joints_map_to_den_core_confidences) ... ok
+test_the_coordinator_tree_is_pinned_and_passes_the_scan (test_coordinator_live.ReleaseScanTest.test_the_coordinator_tree_is_pinned_and_passes_the_scan) ... ok
+test_get_and_post_routes (test_coordinator_live.RoutesOverHttpTest.test_get_and_post_routes) ... ok
+test_refusals (test_coordinator_live.RoutesOverHttpTest.test_refusals) ... ok
+test_a_correction_is_learned_and_becomes_a_bulb_plan (test_coordinator_live.ServiceTest.test_a_correction_is_learned_and_becomes_a_bulb_plan) ... ok
+test_a_failed_send_is_counted_and_says_why_without_the_url (test_coordinator_live.ServiceTest.test_a_failed_send_is_counted_and_says_why_without_the_url) ... ok
+test_clear_keeps_the_old_file_and_sends_an_empty_plan (test_coordinator_live.ServiceTest.test_clear_keeps_the_old_file_and_sends_an_empty_plan) ... ok
+test_fixture_calls_are_written_down_and_only_real_fixtures_are_sent (test_coordinator_live.ServiceTest.test_fixture_calls_are_written_down_and_only_real_fixtures_are_sent) ... ok
+test_nothing_learned_sends_nothing (test_coordinator_live.ServiceTest.test_nothing_learned_sends_nothing) ... ok
+test_routes (test_coordinator_live.ServiceTest.test_routes) ... ok
+test_settings_survive_a_restart (test_coordinator_live.ServiceTest.test_settings_survive_a_restart) ... ok
+test_the_observer_passes_the_event_through_and_feeds_people (test_coordinator_live.ServiceTest.test_the_observer_passes_the_event_through_and_feeds_people) ... ok
+test_virtual_latch_persists_blocks_stale_resume_and_never_writes_ha (test_coordinator_live.ServiceTest.test_virtual_latch_persists_blocks_stale_resume_and_never_writes_ha) ... ok
+test_the_block_and_its_refusals (test_coordinator_live.SettingsBlockTest.test_the_block_and_its_refusals) ... ok
+test_a_torn_tail_never_swallows_the_next_line (test_manual.LogTest.test_a_torn_tail_never_swallows_the_next_line)
+Review L1/L4: a crash or a full disk left half a line; the next append starts on its own line. ... ok
+test_bad_bytes_are_skipped_never_fatal (test_manual.LogTest.test_bad_bytes_are_skipped_never_fatal) ... ok
+test_clear_keeps_the_old_log_whole_and_starts_empty (test_manual.LogTest.test_clear_keeps_the_old_log_whole_and_starts_empty) ... ok
+test_lines_come_back_in_order_and_a_torn_last_line_is_skipped (test_manual.LogTest.test_lines_come_back_in_order_and_a_torn_last_line_is_skipped) ... ok
+test_a_good_event_is_normalised (test_manual.ParseTest.test_a_good_event_is_normalised) ... ok
+test_bad_events_are_refused_with_a_reason (test_manual.ParseTest.test_bad_events_are_refused_with_a_reason) ... ok
+test_every_shape_home_sends (test_manual.ParseTest.test_every_shape_home_sends) ... ok
+test_the_bodies_home_444_sends (test_manual.ParseTest.test_the_bodies_home_444_sends)
+#444's handDiff, as built (eafd0885): whole keys with null where it had no value, a target with null ... ok
+test_a_first_correction_without_brightness_teaches_no_light (test_fixture_learning.LearningTest.test_a_first_correction_without_brightness_teaches_no_light)
+Review L3: an aim or an off, first in its situation, learns no light from whatever the snapshot showed (a ... ok
+test_a_hold_supersedes_its_own_first_change (test_fixture_learning.LearningTest.test_a_hold_supersedes_its_own_first_change)
+A hand hold's later changes redo its first one: one halfway step, n counted once, and replay agrees. ... ok
+test_an_aim_further_than_the_limit_is_pointing_elsewhere (test_fixture_learning.LearningTest.test_an_aim_further_than_the_limit_is_pointing_elsewhere) ... ok
+test_back_and_forth_settles_in_between_and_the_scale_stays_in_range (test_fixture_learning.LearningTest.test_back_and_forth_settles_in_between_and_the_scale_stays_in_range) ... ok
+test_each_correction_moves_halfway_from_what_was_there (test_fixture_learning.LearningTest.test_each_correction_moves_halfway_from_what_was_there) ... ok
+test_level_warmth_and_off_agree_with_den_cores_learner (test_fixture_learning.LearningTest.test_level_warmth_and_off_agree_with_den_cores_learner)
+The same corrections through den-core's Learner (0-255 brightness for one bulb) and through this store ... ok
+test_no_spot_takes_two_offs_in_a_row (test_fixture_learning.LearningTest.test_no_spot_takes_two_offs_in_a_row) ... ok
+test_replay_rebuilds_the_store_from_the_log (test_fixture_learning.LearningTest.test_replay_rebuilds_the_store_from_the_log) ... ok
+test_the_room_glow_moves_halfway_and_warmth_in_mireds (test_fixture_learning.LearningTest.test_the_room_glow_moves_halfway_and_warmth_in_mireds) ... ok
+
+----------------------------------------------------------------------
+Ran 70 tests in 2.181s
+
+OK
+test_capability_requires_current_receiver_pin (test_owner_receiver.ReceiverTests.test_capability_requires_current_receiver_pin) ... ok
+test_empty_and_unknown_room_support_measured_manual_channels (test_owner_receiver.ReceiverTests.test_empty_and_unknown_room_support_measured_manual_channels) ... ok
+test_hardware_change_between_read_and_write_is_fenced (test_owner_receiver.ReceiverTests.test_hardware_change_between_read_and_write_is_fenced) ... ok
+test_legacy_sofa_service_still_requires_occupied_room (test_owner_receiver.ReceiverTests.test_legacy_sofa_service_still_requires_occupied_room) ... ok
+test_owner_and_mapping_failures_do_not_dispatch (test_owner_receiver.ReceiverTests.test_owner_and_mapping_failures_do_not_dispatch) ... ok
+test_readback_failure_and_replay (test_owner_receiver.ReceiverTests.test_readback_failure_and_replay) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.074s
+
+OK
+✔ the situation reads in words (0.505ms)
+✔ "Why" names each spot's job, then each refusal, once (6.1915ms)
+✔ the bulb plan and what it learned (0.6898ms)
+✔ the summary line (0.1695ms)
+✔ Save sends only the settings that changed, and only ones den-live has (0.1273ms)
+✔ every setting the coordinator has today has words (0.084ms)
+✔ the installed manual path requires a signed-in owner session, permitted origin, and scoped gateway credential (0.4773ms)
+✔ only installed GET/POST are recognized; look-only, query variants and arbitrary subroutes are refused (0.2445ms)
+✔ owner writes keep the normal CSRF/body limits and strip all caller credentials and forwarding headers (0.5641ms)
+✔ the explicit endpoint keeps its receiver path while the virtual manual and automation paths keep their rules (0.2208ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 73.5064

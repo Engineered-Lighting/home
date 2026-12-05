@@ -2309,8 +2309,12 @@ class Preview:
                 ("POST", "/coordinator/manual"): self.manual_change,
                 ("POST", "/coordinator/manual/resume"): self.manual_resume,
                 ("POST", "/coordinator/learned/clear"): self.learned_clear}
-        return {**routes, **{(method, path.replace("/coordinator", "/coordinator/virtual", 1)): handler
-                            for (method, path), handler in routes.items()}}
+        result = {**routes, **{(method, path.replace("/coordinator", "/coordinator/virtual", 1)): handler
+                              for (method, path), handler in routes.items()}}
+        if getattr(self, "installed_control", None) is not None:
+            result[("GET", "/coordinator/installed-control")] = self.installed_control.get
+            result[("POST", "/coordinator/installed-control")] = self.installed_control.post
+        return result
 
     def state(self, _body=None):
         with self.lock:

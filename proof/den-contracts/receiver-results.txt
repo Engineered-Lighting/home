@@ -1,0 +1,19 @@
+Receiver overlay on e670ce9758c8473396bc5613f424323971501367
+
+test_capability_requires_current_receiver_pin (test_owner_receiver.ReceiverTests.test_capability_requires_current_receiver_pin) ... ok
+test_empty_and_unknown_room_support_measured_manual_channels (test_owner_receiver.ReceiverTests.test_empty_and_unknown_room_support_measured_manual_channels) ... ok
+test_hardware_change_between_read_and_write_is_fenced (test_owner_receiver.ReceiverTests.test_hardware_change_between_read_and_write_is_fenced) ... ok
+test_legacy_sofa_service_still_requires_occupied_room (test_owner_receiver.ReceiverTests.test_legacy_sofa_service_still_requires_occupied_room) ... ok
+test_owner_and_mapping_failures_do_not_dispatch (test_owner_receiver.ReceiverTests.test_owner_and_mapping_failures_do_not_dispatch) ... ok
+test_readback_failure_and_replay (test_owner_receiver.ReceiverTests.test_readback_failure_and_replay) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.099s
+
+OK
+
+Checked all 16 packaged runtime members. Only installed_control.py, sofa_brightness.py changed.
+Assembled zip SHA-256: a31d7c0da701f5b57409c8d11d4658e130c001c7f7d7451bfda34c4b14b3728c
+Registered adjust_installed confirmed an empty-room adjustment with one fake write and readback.
+The assembled coordinator rejected empty/unknown-room decisions and accepted the same occupied decision.
+Changed upstream policy.py was rejected before the builder created the destination.

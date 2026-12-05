@@ -495,6 +495,7 @@ def serve(*, trees, take, camera, room_model, camera_id, floor, packs, site, reg
             if lighting is not None:
                 lighting[0].site = site
                 lighting[0].connect(out.publish_spot)
+                out.installed_gateway_key = getattr(lighting[0], "installed_gateway_key", None)
                 out.routes.update(lighting[0].routes())
         person = None if person_log is None else person_state.Log(person_log)
         try:

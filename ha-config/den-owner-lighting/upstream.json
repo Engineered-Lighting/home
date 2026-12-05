@@ -1,0 +1,21 @@
+{
+  "revision": "e670ce9758c8473396bc5613f424323971501367",
+  "runtime_sha256": {
+    "__init__.py": "5879c43245c8a97fbd7284fa338ebc29dc9b687e5da0f8405f9fef50cd1ab76c",
+    "c12_motion.py": "80f1ca209b177136d02dd818421331970e3cfa4135d4f783234739395f21a98c",
+    "color_paddle.py": "0cdb53bce1630778a51c57c3cfb21aeaee21d1fa3191e2b27fb61f0579b2f69d",
+    "gesture_journal.py": "07511a0b3c09534487392c26c6da8b6a1f83e40a17fc0722e8f792582736e43c",
+    "hue_identify.py": "ba69745970a24447bc1d8572587d4c69eebda5dc756e8bb5b01636195c3f600e",
+    "installed_control.py": "39c1eacf69224f488c302ede53e6efb0452fa3b4d6e95ffa08e72a74e3a342b9",
+    "manifest.json": "f5783f29aea16d9eae9e713c4d3f55492cb3c8db3146548647341bb0b00d6a3c",
+    "paddle.py": "338a893debc9dcb63e4cfc5344cacdc37ca9d499bf4500965a8fa380ae4f568f",
+    "pc_context.py": "f88816dd44f57d5b3d50d2052a62b1ad7a06e75eeb1a90cdb6673ab67537437e",
+    "policy.py": "0b2260b2eef484d8c490508021720a5a08adaed9da2e34e75511334780f75689",
+    "presence_pro.py": "952ecaefec9662da141dd66f65b33a4a02a617aaf2fa444bcea07c824656cc99",
+    "readback.py": "025a7e9ff5879a5eacb5fee89d01d3d72dc35c48f1bc140d1a4200e1920b8964",
+    "sensor.py": "e3d087a37620896346206241939d041a29c28a64b74bbb74cf1a4833f8242c46",
+    "services.yaml": "82ca39d10ad7ba1cd85d63c776304b05947cf4ab29789ae6d3d7e2ed59c3aeed",
+    "sofa_brightness.py": "ccd272fb9de0ed2576a2cd793083479a8c474e703c2caaa9bd02283b03f7c14d",
+    "switch.py": "7141a1641f101abcd6891e469461ff50a880ac569e10e0b1cdc4541a513f87c5"
+  }
+}

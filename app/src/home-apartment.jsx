@@ -5605,7 +5605,16 @@ function HomeApartmentLiveView({ open, onClose, endpoint, token, sim, connection
    * to aimPreview.releaseForManual(fixtureId, { reason }), when it composes the
    * desk preview. It never throws and never starts aiming. Proposals change no
    * fixture, so proposing, discarding and restoring a proposal do not call it. */
-  const releaseFixtureForHandChange = (fixtureId, { reason } = {}) => {
+  const releaseFixtureForHandChange = (fixtureId, { reason } = {}, layoutRef) => {
+    // A scan-first preview may edit an unclaimed model, but must never take a
+    // fixture from another hand or send an override to the lighting brain.
+    if (layoutRef) {
+      let allowed = false;
+      try {
+        allowed = engineRef.current?.siteId === "victoria" && layoutRef.id === fixtureId && !!readLayoutModeledLight(layoutRef);
+      } catch (_) { /* Missing ownership evidence excludes the edit. */ }
+      return { released: false, restored: false, excluded: !allowed };
+    }
     if (engineRef.current?.siteId !== "victoria") return { released: false, restored: false, excluded: false };
     let released = false;
     try {
@@ -5624,7 +5633,8 @@ function HomeApartmentLiveView({ open, onClose, endpoint, token, sim, connection
     return { released, restored: false, excluded: false };
   };
   const changeVirtualFixtureByHand = (patch, fixtureId = selectedVirtualFixture?.fixture_id, options) => {
-    releaseFixtureForHandChange(fixtureId, { reason: "change" });
+    const hand = releaseFixtureForHandChange(fixtureId, { reason: "change" }, options?.layoutRef);
+    if (options?.layoutRef && hand?.excluded !== false) return false;
     return changeVirtualFixture(patch, fixtureId, options);
   };
   const changeVirtualChannel = (patch) => changeVirtualFixtureByHand(virtualFixtureChannel.startsWith("radial-")
@@ -9453,11 +9463,13 @@ function HomeApartmentLiveView({ open, onClose, endpoint, token, sim, connection
         !chatRoomIsCurrent(ref) || ref.kind !== "light") return null;
     const context = getVirtualFixtureSelectionContext();
     if (!context || context.engine.overlay.virtualFixtureHandHolds?.().some(hold => hold.fixture_id === ref.id)) return null;
+    const desk = denDeskAimPreviewRef.current?.readback?.();
+    if (desk?.active && desk.fixtureId === ref.id) return null;
     const fixture = context.preview.fixtures.find(item => item.fixture_id === ref.id);
     return fixture ? { state: fixture.state, color_temp_ranges: fixture.color_temp_ranges } : null;
   };
   const applyLayoutModeledPatch = (ref, patch) => {
-    if (!readLayoutModeledLight(ref) || changeVirtualFixture(patch, ref.id) !== true) return null;
+    if (!ref || changeVirtualFixtureByHand(patch, ref.id, { layoutRef: ref }) !== true) return null;
     const after = readLayoutModeledLight(ref);
     return after ? { ok: true, state: after.state } : null;
   };

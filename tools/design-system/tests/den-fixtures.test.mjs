@@ -228,28 +228,38 @@ test('modeled power changes only the outputs supported on each socket',async()=>
   assert.equal(commands.length,0);
   store.stop();
 });
-test('apartment local bridge reads the bound fixture and applies only the local overlay edit',()=>{
+test('apartment local bridge passes the hand-change gate and edits only the unclaimed local fixture',()=>{
   const source=readFileSync(new URL('../../../app/src/home-apartment.jsx',import.meta.url),'utf8');
+  const hand=source.slice(source.indexOf('  const releaseFixtureForHandChange ='),source.indexOf('  const changeVirtualChannel ='));
   const actual=source.slice(source.indexOf('  const readLayoutModeledLight = ref =>'),source.indexOf('  chatRoomActionsRef.current = {'));
-  assert.match(actual,/applyLayoutModeledPatch/);
+  assert.match(actual,/changeVirtualFixtureByHand\(patch, ref\.id,/);
   const room={siteId:'victoria',key:'room',kind:'light',id:'spot'};
   const fixture={fixture_id:'spot',state:{spotlight:{on:true,brightness:.1}}};
-  let active=true,contextReady=true,held=false;
-  const edits=[];
+  let active=true,contextReady=true,held=false,deskActive=false;
+  const edits=[],commands=[];
+  const engine={siteId:'victoria',overlay:{
+    virtualFixtureHandHolds:()=>held?[{fixture_id:'spot'}]:[],
+    holdVirtualFixtureForHand:()=>commands.push('coordinator hold')
+  }};
   const sandbox={window:{HomeDenLayout:{read:()=>active}},selectedSiteId:'victoria',
+    engineRef:{current:engine},
+    denDeskAimPreviewRef:{current:{readback:()=>({active:deskActive,fixtureId:'spot'}),manualTakeover:()=>commands.push('desk takeover')}},
+    lightingBrainRef:{current:{follower:{handChange:()=>commands.push('brain override')}}},
     chatRoomIsCurrent:ref=>ref.siteId==='victoria'&&ref.key==='room',
-    getVirtualFixtureSelectionContext:()=>contextReady?{preview:{fixtures:[fixture]},engine:{overlay:{
-      virtualFixtureHandHolds:()=>held?[{fixture_id:'spot'}]:[]}}}:null,
+    getVirtualFixtureSelectionContext:()=>contextReady?{preview:{fixtures:[fixture]},engine}:null,
     changeVirtualFixture:(patch,id)=>{edits.push(id);Object.assign(fixture.state.spotlight,patch.spotlight);return true;},
-    changeVirtualFixtureByHand:()=>assert.fail('classic writer entered'),fetch:()=>assert.fail('unexpected network request')};
-  const apply=vm.runInNewContext(actual+'\napplyLayoutModeledPatch',sandbox);
+    fetch:()=>commands.push('network request')};
+  const apply=vm.runInNewContext(hand+actual+'\napplyLayoutModeledPatch',sandbox);
   const patch={spotlight:{brightness:.7}};
   assert.equal(apply(room,patch).state.spotlight.brightness,.7);
   for(const wrong of [{...room,key:'old'},{...room,siteId:'echo'},{...room,id:'new'},{...room,kind:'aim'}]) assert.equal(apply(wrong,patch),null);
   active=false;assert.equal(apply(room,patch),null);
   active=true;held=true;assert.equal(apply(room,patch),null);
-  held=false;contextReady=false;assert.equal(apply(room,patch),null);
+  held=false;deskActive=true;assert.equal(apply(room,patch),null);
+  deskActive=false;engine.siteId='echo';assert.equal(apply(room,patch),null);
+  engine.siteId='victoria';contextReady=false;assert.equal(apply(room,patch),null);
   assert.deepEqual(edits,['spot']);
+  assert.deepEqual(commands,[]);
   assert.match(source,/applyModeledPatch: \(ref, patch\) => \{[\s\S]*?changeVirtualFixtureByHand\(patch, ref.id\)/);
 });
 test('owner client accepts only the injected same-origin installed route and requires write capability',async()=>{

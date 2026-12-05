@@ -108,8 +108,8 @@ test('actual unread hook and shell tabs preserve Chat owners and accessible resp
       function AuthoredUnreadComposition() {
         const [snapshot,setSnapshot]=useState({events:authoredState.initialEvents,endpoint:'https://authored-a.invalid',
           token:'authored-token-a',conversationId:'authored-conversation-a',connection:'disconnected',unifiedHome:true,
-          theme:'dark',shellDetent:'half',viewportWidth:1366});
-        const {events,endpoint,token,conversationId,connection,unifiedHome,theme,shellDetent}=snapshot;
+          theme:'dark',shellDetent:'half',viewportWidth:1366,denLayout:false,denDrawerOpen:true});
+        const {events,endpoint,token,conversationId,connection,unifiedHome,theme,shellDetent,denLayout,denDrawerOpen}=snapshot;
         const {perceptionLabOpen=false,videoLabelerOpen=false,peopleOpen=false,intelligenceOpen=false,
           shellMetricsOpen=false,remotePanelOpen=false,externalKeyModalOpen=false,simulationControlsOpen=false,
           worldStateDrawerOpen=false,lightsOpen=false,spatialDrawerOpen=false,lookDrawerOpen=false,apartmentOpen=false}=snapshot;
@@ -154,12 +154,16 @@ test('actual unread hook and shell tabs preserve Chat owners and accessible resp
     await checkUnread(false,'history_rerender_does_not_set_unread');
     await select('chat');
     const draft = page.getByRole('textbox',{name:'Authored retained draft'});
+    await update({denDrawerOpen:false});
+    assert.equal(await draft.isVisible(),true,'the previous layout keeps Chat visible when the Den drawer is closed');
+    await update({denDrawerOpen:true});
     await draft.fill('Authored unsent draft');
     await page.getByRole('button',{name:'undo',exact:true}).click();
     await page.waitForFunction(()=>window.__unreadProof.undoCalls===1);
     await page.evaluate(()=>{window.__unreadProof.originalSurface=document.querySelector('[data-home-chat-surface]');
       window.__unreadProof.originalDraft=document.querySelector('input[aria-label="Authored retained draft"]')});
     await select('controls');
+    assert.equal(await page.locator('[data-home-chat-surface]').isHidden(),true,'Controls hides the retained Chat surface');
     let events=[...history,home('new-partial','new-turn','Authored new partial',{streaming:true})];
     await update({events}); await checkUnread(true,'new_hidden_assistant_turn_sets_unread');
     assert.equal(await unread.getAttribute('aria-hidden'),'true','the dot is decorative');

@@ -12,6 +12,7 @@ import vm from 'node:vm';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { createDirectAimGestureController } from '../app/src/home-3d/direct-aim-gesture.mjs';
+import { installApartmentOwnerFunctions } from './fixtures/apartment-owner-functions.mjs';
 
 const require = createRequire(import.meta.url);
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -83,7 +84,7 @@ function actualSource(source) {
     return vm.runInContext('(' + text(node) + ')', context, { timeout: 1000 });
   }
 
-  return { text, capture, callback, listSelect,
+  return { owner, text, capture, callback, listSelect,
     gestureEffect: findEffect('overlay.createVirtualFixtureAimGesture'),
     keyboardEffect: findEffect('const semanticCycleFromCard'),
     echoPickEffect: findEffect('engine.overlay.setTargetHover?.(targetId'),
@@ -248,6 +249,7 @@ function fixture(actual, { site = 'victoria', echoVirtualActive = false } = {}) 
     zoomRequestRef: { current: () => {} },
   };
   const context = vm.createContext(values), cleanups = [];
+  installApartmentOwnerFunctions(actual.owner, actual.text, context);
   for (const name of ['selectionEngine', 'selectionLifecycle']) actual.capture(name, context);
   values.aimActionsRef.current.applyDirect = actual.callback('applyDirectAim', context);
   const mount = node => { const cleanup = actual.callback(node, context)(); if (typeof cleanup === 'function') cleanups.push(cleanup); };

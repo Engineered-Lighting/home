@@ -264,7 +264,9 @@ test('apartment local bridge passes the hand-change gate and edits only the uncl
     virtualFixtureHandHolds:()=>held?[{fixture_id:'spot'}]:[],
     holdVirtualFixtureForHand:()=>commands.push('coordinator hold')
   }};
-  const sandbox={window:{HomeDenLayout:{read:()=>active}},selectedSiteId:'victoria',
+  const row={id:room.id,mode:'virtual',available:true};
+  const scan={active:true,mode:'virtual',fixtures:{byId:id=>id===room.id?row:null}};
+  const sandbox={window:{HomeDenLayout:{read:()=>active},HomeDS:{DenScanBus:{get:()=>scan}}},selectedSiteId:'victoria',
     engineRef:{current:engine},
     denDeskAimPreviewRef:{current:{readback:()=>({active:deskActive,fixtureId:'spot'}),manualTakeover:()=>commands.push('desk takeover')}},
     lightingBrainRef:{current:{follower:{handChange:()=>commands.push('brain override')}}},
@@ -275,6 +277,10 @@ test('apartment local bridge passes the hand-change gate and edits only the uncl
   const apply=vm.runInNewContext(hand+actual+'\napplyLayoutModeledPatch',sandbox);
   const patch={spotlight:{brightness:.7}};
   assert.equal(apply(room,patch).state.spotlight.brightness,.7);
+  scan.active=false;assert.equal(apply(room,patch),null);
+  scan.active=true;scan.mode='installed';assert.equal(apply(room,patch),null);
+  scan.mode='virtual';row.available=false;assert.equal(apply(room,patch),null);
+  row.available=true;
   for(const wrong of [{...room,key:'old'},{...room,siteId:'echo'},{...room,id:'new'},{...room,kind:'aim'}]) assert.equal(apply(wrong,patch),null);
   active=false;assert.equal(apply(room,patch),null);
   active=true;held=true;assert.equal(apply(room,patch),null);

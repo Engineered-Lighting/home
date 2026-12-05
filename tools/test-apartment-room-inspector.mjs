@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
+import { installApartmentOwnerFunctions } from './fixtures/apartment-owner-functions.mjs';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
@@ -256,6 +257,7 @@ function callbackFixture(site = 'echo') {
   };
   state.selectedSite = site;
   const context = vm.createContext(values);
+  installApartmentOwnerFunctions(apartmentOwner, sources.apartment.text, context);
   for (const name of ['selectionEngine', 'selectionLifecycle', 'roomInspectorFrame', 'roomInspectorRegistration', 'roomLightGroups', 'roomPowerDisabledReason']) context[name] = actualInitializer(name, context);
   context.aptUnifiedRadialPowerPatch = vm.runInContext('(' + sources.apartment.text(owner(sources.apartment, 'aptUnifiedRadialPowerPatch')) + ')', context, { timeout: 1000 });
   context.aptVirtualFixturePowerPatch = vm.runInContext('(' + sources.apartment.text(owner(sources.apartment, 'aptVirtualFixturePowerPatch')) + ')', context, { timeout: 1000 });

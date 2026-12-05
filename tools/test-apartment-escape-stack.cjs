@@ -28,7 +28,10 @@ const apartment = parsed('home-apartment.jsx'), editor = parsed('home-apartment-
 const text = (file, node) => file.source.slice(node.start, node.end);
 function local(file, name) {
   const found = [];
-  walk(file.ast, node => { if (node.type === 'VariableDeclarator' && node.id?.name === name) found.push(node.init); });
+  walk(file.ast, node => {
+    if (node.type === 'VariableDeclarator' && node.id?.name === name) found.push(node.init);
+    if (node.type === 'FunctionDeclaration' && node.id?.name === name) found.push(node);
+  });
   assert.equal(found.length, 1, 'exactly one production binding for ' + name);
   const value = found[0];
   return value.type === 'CallExpression' && value.callee?.name === 'useCallback' ? value.arguments[0] : value;
@@ -299,10 +302,20 @@ function apartmentOperation(flags = {}) {
     deskTargetCaptureRef: { current: !!flags.desk },
     virtualAimGestureRef: { current: { readback: () => ({ active: !!flags.drag }), cancel: () => calls.push('drag') } },
     mapRehearsalOpen: !!flags.rehearsal,
-    window: { HomeMapRehearsalUI: { close: () => calls.push('rehearsal') } },
+    window: {
+      HomeMapRehearsalUI: { close: () => calls.push('rehearsal') },
+      HomeDenLayout: { read: () => !!flags.scan },
+      HomeDS: {
+        DenScanBus: { get: () => ({ active: !!flags.scan }) },
+        denScanModelFeedback: { cancel: () => {
+          if (!current.scanFeedback) return false;
+          calls.push('scan-feedback'); current.scanFeedback = false; return true;
+        } },
+      },
+    },
     travellingRef: { current: !!flags.travel }, spatialCoordinatorRef: { current: { getState: () => ({ phase: flags.phase || 'idle' }) } },
     aimMode: !!flags.tap, calibCam: !!flags.calibration, calibPairCountRef: refs.count, calibEscArmRef: refs.arm,
-    engineRef: { current: { rig: { inCameraPose: () => !!flags.camera } } },
+    engineRef: { current: { siteId: 'victoria', rig: { inCameraPose: () => !!flags.camera } } },
     editing: !!flags.setup, cardId: flags.card ? 'authored-card' : null, virtualFixtureControlsOpen: !!flags.selection,
     Date: { now: () => current.now || 10000 },
     cancelDeskTargetSelection: () => calls.push('desk'), cancelSpatialTravel: () => calls.push('travel'),
@@ -330,6 +343,7 @@ function apartmentOperation(flags = {}) {
       calls.push(owner); flags[owner] = false; return true;
     } } },
   };
+  bindings.scanRoomActive = evaluate(apartment, local(apartment, 'scanRoomActive'), bindings);
   const handle = evaluate(apartment, local(apartment, 'handleApartmentEscape'), bindings);
   return { handle, calls, focus, refs, current, bindings };
 }
@@ -379,6 +393,12 @@ test('actual ZIP Escape order: reticle drag, then proposal, then selection, then
   f.bindings.virtualFixtureControlsOpen = false;
   const idle = evaluate(apartment, local(apartment, 'handleApartmentEscape'), f.bindings);
   assert.equal(idle(), false, 'then nothing happens'); assert.deepEqual(f.calls, ['reticle', 'proposal', 'selection']);
+});
+
+test('scan feedback owns one Escape before the underlying radial gesture', () => {
+  const f = apartmentOperation({ scan: true, scanFeedback: true, radial: true });
+  assert.equal(f.handle(), true); assert.deepEqual(f.calls, ['scan-feedback']);
+  assert.equal(f.handle(), true); assert.deepEqual(f.calls, ['scan-feedback', 'radial']);
 });
 
 test('actual radial Escape cancels only painting and retains the selected fixture for a later Escape', () => {

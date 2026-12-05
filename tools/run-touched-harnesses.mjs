@@ -169,6 +169,7 @@ const MAP = [
   [/^app\/src\/home-apartment(?:-edit)?\.jsx$/, ["test-apartment-escape-stack.cjs", "test-apartment-escape-browser.mjs"]],
   [/^app\/src\/home-apartment\.jsx$/, ["test-apartment-room-selection.mjs", "test-apartment-room-selection-browser.mjs"]],
   [/^tools\/test-apartment-room-selection(?:-browser)?\.mjs$/, ["test-apartment-room-selection.mjs", "test-apartment-room-selection-browser.mjs"]],
+  [/^tools\/fixtures\/apartment-owner-functions\.mjs$/, ["test-apartment-room-selection.mjs", "test-apartment-directional-integration.mjs", "test-apartment-room-inspector.mjs"]],
   [/^(?:app\/src\/(?:home-apartment\.jsx|home-3d\/(?:engine|pointcloud|assets)\.js)|tools\/test-apartment-slow-scan-browser\.mjs)$/, ["test-apartment-slow-scan-browser.mjs"]],
   [/^app\/src\/home-apartment(?:-cards|-edit)?\.jsx$/, ["test-apartment-room-inspector.mjs", "test-apartment-room-inspector-browser.mjs"]],
   [/^tools\/test-apartment-room-inspector(?:-browser)?\.mjs$/, ["test-apartment-room-inspector.mjs", "test-apartment-room-inspector-browser.mjs"]],

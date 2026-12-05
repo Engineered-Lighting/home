@@ -106,7 +106,10 @@ async function upstreamRequest(req, res) {
   if (pathname === denBase + '/stream') return openEvents(res, fake.streams, out => {
     const now = Date.now() / 1000;
     const mono = performance.now() / 1000;
-    if (fake.modelPipeline && (!fake.freezePipeline || !fake.pipelineEvidence)) {
+    // The coordinator and people stream can report several heartbeats for one source
+    // capture. Keep that capture's original lease and frame identity on every repeat.
+    if (fake.modelPipeline && (!fake.pipelineEvidence ||
+        (!fake.freezePipeline && mono - fake.pipelineEvidence.path.evaluated_mono >= .6))) {
       fake.pipelineEvidence = modelPipelineEvidence({ nowMono: mono, scanRevision: den.revision,
         fixtureId: fixtureIds()[0], frameId: fake.seq + 1 });
       // Exercise evidence produced immediately before writing, still inside the clock interval at receipt.
@@ -909,9 +912,17 @@ inPart(1, 'the pipeline runs through the room: camera to perception to Qwen to t
         });
         assert.deepEqual(layout, { rightFits: true, bottomFits: true, noHorizontalOverflow: true, scrolls: true });
         await page.keyboard.press('Escape');
-        // The optional adviser is unloaded, while the independent geometric path remains visible.
-        assert.equal((await page.evaluate(() => window.HomeDenLiveView.status().forecast.beams.length)), 1);
+        // After closing details, observe one new, matching source frame with the
+        // adviser unloaded. Keep sending its original evidence to check expiry below.
+        const previousFrame = fake.pipelineEvidence.frame.frame_id;
         fake.freezePipeline = true;
+        fake.pipelineEvidence = null;
+        await page.waitForFunction(previous => {
+          const result = window.HomeDenLiveView?.status()?.forecast;
+          if (result?.forecasts.length !== 1 || result.beams.length !== 1) return false;
+          const frame = result.forecasts[0].binding.frame_id;
+          return frame > previous && result.beams[0].source_motion.frame_id === frame;
+        }, previousFrame, { timeout: 10000 });
         await page.waitForFunction(() => {
           const f = window.HomeDenLiveView?.status()?.forecast;
           return f?.forecasts.length === 0 && f.beams.length === 0;

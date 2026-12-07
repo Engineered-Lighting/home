@@ -47,9 +47,21 @@ test('the Den camera reads only on demand, separates exact analysis, retains con
     const originalWidth=await page.evaluate(()=>window.__APT_ENGINE.renderer.domElement.clientWidth);
     await action.click();const view=page.getByRole('region',{name:'OAK-D Pro camera view'});
     await view.getByRole('img',{name:'Live picture from the OAK-D Pro'}).waitFor();
+    assert.equal(await page.evaluate(()=>window.HomeCameraQuery.validateAuthority()),true);
     assert.equal(await page.evaluate(()=>window.__APT_ENGINE.rig.inCameraPose()),false);
     assert.deepEqual(await coordinates(),before);
+    // Reopening can paint the camera portal before the drawer accepts focus.
+    const drawer=page.locator('.ds-den-tray');
+    await drawer.evaluate(el=>{el.inert=true;});
     await page.getByRole('button',{name:'Return to room'}).click();
+    const pictureAction=drawer.locator('.ds-den-camera-content > .ds-button');
+    await pictureAction.waitFor();
+    const deferred=await pictureAction.evaluate(async button=>{
+      for(let n=0;n<4;n++)await new Promise(requestAnimationFrame);
+      const tray=button.closest('.ds-den-tray'),held=tray.inert && document.activeElement!==button;
+      tray.inert=false;return held;
+    });
+    assert.equal(deferred,true,'the picture was ready before the drawer could accept focus');
     await page.waitForFunction(()=>document.activeElement?.matches('.ds-den-camera-content > .ds-button'));
     assert.deepEqual(await coordinates(),before);
     await page.waitForFunction(width=>window.__APT_ENGINE.renderer.domElement.clientWidth===width,originalWidth);
@@ -75,8 +87,14 @@ test('the Den camera reads only on demand, separates exact analysis, retains con
     assert.ok(await view.isVisible(),'horizontal swipe remains in camera');
     await step('touchStart',[x,y]);await step('touchMove',[x,y+35]);await step('touchMove',[x,y+86]);await step('touchEnd');
     await view.waitFor({state:'detached'});await action.waitFor();await touch.detach();
+    // Revocation still retires a pending return and every decoded picture.
+    await action.click();await image.waitFor();
+    await drawer.evaluate(el=>{el.inert=true;});
+    await page.getByRole('button',{name:'Return to room'}).click();await pictureAction.waitFor();
     signedIn=false;await page.evaluate(()=>window.HomeCameraQuery.validateAuthority());
-    await frame.waitFor({state:'detached'});await noGrowth();
+    await frame.waitFor({state:'detached'});
+    await drawer.evaluate(el=>{el.inert=false;});await noGrowth();
+    assert.equal(await action.count(),0);
     assert.ok(media.every(([method,site])=>method==='GET' && site==='victoria'));
     assert.equal(replay.commands.length,0);
   },{width:1440,height:900,scene:true});

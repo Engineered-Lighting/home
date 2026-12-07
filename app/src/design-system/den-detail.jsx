@@ -375,12 +375,26 @@
     const showBusy=DS.useDelayedBusy(cold,{hold:true});
     React.useEffect(()=>{
       if(!restoring || expanded || (cold && !blocked && !waitingAccess))return;
-      const target=hasImage?lookButton.current:frameElement.current?.parentElement?.querySelector('.ds-segment-option[aria-pressed=true]');
-      if(!target)return;
-      let next=requestAnimationFrame(()=>{next=requestAnimationFrame(()=>{
-        if(target.isConnected && target.getClientRects().length)target.focus({preventScroll:true});
-        onRestored(false);
-      });});
+      let deadline;
+      function focus(node) {
+        if(!node?.isConnected || node.closest('[hidden],[inert]') || !node.getClientRects().length)return false;
+        node.focus({preventScroll:true});return document.activeElement===node;
+      }
+      function restoreFocus() {
+        const frame=frameElement.current,source=frame?.parentElement?.querySelector('.ds-segment-option[aria-pressed=true]');
+        if(focus(hasImage?lookButton.current:source)){onRestored();return;}
+        // After an interrupted drawer transition, give the room its pose back
+        // and place focus on an available navigation control.
+        deadline??=performance.now()+2000;
+        if(performance.now()>=deadline){
+          if(!focus(source) && !focus(frame?.closest('.ds-den-tray')?.querySelector('[role=tab][aria-selected=true]')))
+            focus(frame?.closest('.apt-home-shell')?.querySelector('.ds-den-place-button'));
+          onRestored();return;
+        }
+        // The picture can move into its portal before the drawer accepts focus.
+        next=requestAnimationFrame(restoreFocus);
+      }
+      let next=requestAnimationFrame(()=>{next=requestAnimationFrame(restoreFocus);});
       return ()=>cancelAnimationFrame(next);
     },[restoring,expanded,cold,blocked,waitingAccess,hasImage,onRestored]);
     const previous=Number.isFinite(lastRead)?lastRead:lastPictureAt;

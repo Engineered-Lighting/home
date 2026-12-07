@@ -231,7 +231,7 @@
       if(window.HG_WEB_MODE && !previous.session && cameraScope.session && previous.site===cameraScope.site &&
         previous.content===cameraScope.content && previous.visit===cameraScope.visit)return;
       cameraOrigin.current?.release?.();cameraOrigin.current=null;pendingRoomPose.current?.();pendingRoomPose.current=null;
-      setCameraExpanded(false);setCameraHealth(null);
+      setCameraExpanded(false);setReturningToPicture(false);setCameraHealth(null);
     },[cameraScope]);
     const scope = useRef({session:navigationSession, roomKey, visitId:null});
     React.useLayoutEffect(() => {

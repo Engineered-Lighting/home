@@ -253,8 +253,9 @@ async function unusedPort() {
   return port;
 }
 // Each worker runs its own Serve cases under the touched runner's 180 s limit.
-// Part 1 owns timing and the managed HA WebSocket. Part 2 covers mobile Stop and the label editor.
+// Part 1 owns previous-layout timing and the managed HA WebSocket. Part 2 covers mobile Stop and the label editor.
 // Part 3 exercises cross-home Chat recovery. Part 4 covers the gateway contracts and real producer trace.
+// Part 5 checks default-layout timing on desktop and phone.
 const PART = globalThis.HOME_DEN_SERVE_PART ?? 1;
 const inPart = (part, ...args) => { if (part === PART) test(...args); };
 
@@ -360,7 +361,12 @@ async function openHome(mobile, { latency = false, deviceScaleFactor = 1, previo
   return { page, context };
 }
 
-inPart(1, 'opt-in desktop and phone timing exports join exact body and spot draws through GPU completion', { timeout: 120000 }, async () => {
+inPart(1, 'previous-layout desktop and phone timing exports join exact body and spot draws through GPU completion',
+  { timeout: 120000 }, t => checkTiming(true, t));
+inPart(5, 'default-layout desktop and phone timing exports join body draws through GPU completion and isolate Virtual spot draws',
+  { timeout: 120000 }, t => checkTiming(false, t));
+
+async function checkTiming(previousLayout, t) {
   const initial = { ...fake.control }, firstAction = fake.actions.length;
   const initialInterval = fake.eventIntervalMs, initialLease = fake.bodyLeaseS;
   // Give hosted software rendering a complete frame before the next packet supersedes it.
@@ -368,11 +374,11 @@ inPart(1, 'opt-in desktop and phone timing exports join exact body and spot draw
   fake.eventIntervalMs = 1000; fake.bodyLeaseS = 2;
   fake.control = { ...fake.control, on: true, stopped: false };
   try {
-    for (const { mobile, previousLayout } of [
-      { mobile: false, previousLayout: true }, { mobile: true, previousLayout: true },
-      { mobile: false, previousLayout: false }, { mobile: true, previousLayout: false },
-    ]) {
+    for (const mobile of [false, true]) {
+      const started = performance.now(), viewport = mobile ? 'phone' : 'desktop';
+      const phase = name => t.diagnostic(`${viewport}, ${Math.round(performance.now() - started)} ms: ${name}`);
       // Keep full logical desktop/phone layouts while bounding software-renderer pixel work.
+      phase('opening room');
       const { page, context } = await openHome(mobile, { latency: true, deviceScaleFactor: 0.5, previousLayout });
       try {
         // The previous room draws the coordinator's modeled spot mesh. Den's
@@ -380,11 +386,13 @@ inPart(1, 'opt-in desktop and phone timing exports join exact body and spot draw
         // must never get credit for the independent preview.
         const kinds = previousLayout ? ['body', 'spot'] : ['body'];
         if (!previousLayout) {
+          phase('selecting Virtual');
           await page.locator('.den-mode [data-value="virtual"]').click();
           await page.waitForFunction(() =>
             window.HomeDS?.DenScanBus?.get().mode === 'virtual' &&
             window.__APT_ENGINE?.overlay?.virtualFixturesReadback?.()?.visible === true);
         }
+        phase('waiting for GPU timing evidence');
         await page.waitForFunction(({ kinds, previousLayout }) => {
           const rows = window.HomeDenLatency?.snapshot().entries || [];
           return kinds.every(kind => rows.some(row => row.kind === kind && row.phase === 'gpu_completed')) &&
@@ -407,6 +415,7 @@ inPart(1, 'opt-in desktop and phone timing exports join exact body and spot draw
           assert.equal(same.find(row => row.phase === 'submitted').frame_id, completed.frame_id);
           assert.ok(completed.gpu_completed_at_ms >= completed.frame_submitted_at_ms);
         }
+        phase('matched timing evidence; exporting trace');
         const timingHost = previousLayout ? page : await openDenRoomTools(page);
         const [download] = await Promise.all([page.waitForEvent('download'), timingHost.getByRole('button', { name: 'Save timing', exact: true }).click()]);
         assert.equal(download.suggestedFilename(), 'home-den-latency.json');
@@ -421,6 +430,7 @@ inPart(1, 'opt-in desktop and phone timing exports join exact body and spot draw
         assert.equal(capture.clock_mapping.invalid_samples, 0);
         assert.ok(capture.clock_mapping.setup_round_trip_bound_ms.p50 >= 0);
         assert.ok(capture.clock_mapping.uncertainty_at_receive_ms.p50 >= 5);
+        phase('verified downloaded trace');
       } catch (error) {
         const diagnostics = await Promise.race([page.evaluate(() => {
           const trace = window.HomeDenLatency?.snapshot(), den = window.HomeDenLiveView?.status();
@@ -468,7 +478,7 @@ inPart(1, 'opt-in desktop and phone timing exports join exact body and spot draw
     }
     assert.equal(fake.actions.length, firstAction, 'timing and local downloads create no upstream writes');
   } finally { fake.control = initial; fake.eventIntervalMs = initialInterval; fake.bodyLeaseS = initialLease; }
-});
+}
 
 async function startPreview(config) {
   const child = spawn(process.env.PYTHON || 'python', ['-B', 'tools/den-live/test_sofa_browser_backend.py'],

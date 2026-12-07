@@ -132,11 +132,11 @@ test('Den Serve selects all three workers together and assigns each to a differe
     for (const name of parts) assert.equal(plan.filter(item => item === name).length, 1, argv.join(' ') + ' selects ' + name);
   }
   const argv = ['--files', 'tools/test-den-live-serve-browser-part3.mjs'];
-  for (const count of [3, 16]) {
+  for (const count of [3, 16, 24]) {
     const plans = Array.from({length:count}, (_, index) => planOf([...argv, '--shard', (index + 1) + '/' + count]));
-    const owners = parts.flatMap(name => plans.flatMap((plan, index) => plan.includes(name) ? [index] : []));
-    assert.equal(owners.length, parts.length);
-    assert.equal(new Set(owners).size, parts.length);
+    const owners = parts.map(name => plans.flatMap((plan, index) => plan.includes(name) ? [index] : []));
+    assert.ok(owners.every(indices => indices.length === 1), 'every Serve part has one worker');
+    assert.equal(new Set(owners.flat()).size, parts.length);
   }
 });
 
@@ -281,9 +281,9 @@ const FILE_SETS = [
   ['tools/run-touched-harnesses.mjs'], ['web-gateway/server.mjs', 'app/src/index.html'],
 ];
 
-test('for the actual base, every worker count 1..16 partitions the unsharded --list exactly', () => {
+test('for the actual base, worker counts through the hosted 24 partition the unsharded --list exactly', () => {
   const base = actualBase();
-  const full = assertExactCover(['--base', base], [1, 2, 3, 4, 5, 6, 7, 8, 12, 16]);
+  const full = assertExactCover(['--base', base], [1, 2, 3, 4, 5, 6, 7, 8, 12, 16, 24]);
   const listed = run(['--base', base, '--list']).stdout.split('\n')[0];
   assert.match(listed, new RegExp(`^\\[touched-harnesses\\] \\d+ changed files → ${full.filter(name => name !== 'check-jsx.js').length} harnesses`));
 });
@@ -333,7 +333,7 @@ test('receipts from real sharded runs verify, and every inexact or failing cover
     const files = ['--files', 'tools/test-apartment-travel-guard.cjs,tools/test-apartment-chat-presenter.cjs'];
     const plan = planOf(files);
     assert.deepEqual(plan, ['test-apartment-chat-presenter.cjs', 'test-apartment-travel-guard.cjs']);
-    for (const count of [2, 3, 8]) {
+    for (const count of [2, 3, 8, 24]) {
       const sub = path.join(dir, String(count)); fs.mkdirSync(sub);
       for (let index = 1; index <= count; index++) {
         const result = run([...files, '--shard', `${index}/${count}`, '--receipt', path.join(sub, `shard-${index}-of-${count}.json`)], 180000);

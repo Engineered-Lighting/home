@@ -28,5 +28,6 @@
 .den-legacy-room-toolbar .apt-ui-room-toolbar {position:static!important;inset:auto!important;transform:none!important;display:flex!important;flex-wrap:wrap;max-width:100%;}
 .apt-home-shell[data-den-design=on] :is(.den-mode,.den-place,.ds-den-controls-corner) {z-index:30;}
 .apt-home-shell[data-den-design=on] .home-den-labels:not(.is-open) .home-den-labels-toggle { display:none; }
+.apt-home-shell[data-den-design=on] .home-den-labels-panel {bottom:calc(var(--ds-space-16) + var(--ds-size-control-default-phone) + var(--ds-space-8) + env(safe-area-inset-bottom,0px));}
 .apt-home-shell[data-den-design=on] [data-den-existing-tools] .home-den-live-chip {position:static!important;inset:auto!important;transform:none!important;max-width:100%;margin:8px 0;}
 .apt-home-shell[data-den-design=on] .apt-home-stage .home-den-live-chip {display:none;}

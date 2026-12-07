@@ -23,9 +23,12 @@ test('Den scan keyboard navigation, camera bounds and help focus through the mou
     }
     assert.ok(await focused(scan),'Tab order: '+tabOrder.join(' → '));
     const home=await pose();
+    const input=await page.context().newCDPSession(page);
     for(const [width,height,touch] of [[1440,900,false],[390,844,true]]) {
+      await input.send('Emulation.setTouchEmulationEnabled',{enabled:touch,maxTouchPoints:touch?2:1});
       await page.setViewportSize({width,height});
       await page.emulateMedia({reducedMotion:touch?'reduce':'no-preference'});
+      await page.waitForFunction(phone=>document.querySelector('.ds-scan-rail')?.hasAttribute('data-phone')===phone,touch);
       await page.keyboard.down('?');
       await list.waitFor();
       await page.waitForFunction(()=>document.activeElement?.matches('.ds-scan-keys'));
@@ -62,6 +65,7 @@ test('Den scan keyboard navigation, camera bounds and help focus through the mou
       await page.keyboard.press('h');
       assert.deepEqual(await pose(),home);
     }
+    await input.detach();
     assert.deepEqual(replay.commands,[]);
   },{width:1440,height:900,scene:true});
 });

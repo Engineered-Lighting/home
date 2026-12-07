@@ -102,15 +102,19 @@
     useEffect(() => {
       const timing = readTiming();
       let timer;
-      if (active && started.current === null) {
-        timer = setTimeout(() => { started.current = performance.now(); setVisible(true); }, timing.busyDelay);
-      } else if (!active && started.current !== null) {
+      // Measure the hold after React commits the visible indicator. Rendering
+      // a busy room can take a frame after the delay timer fires.
+      if(visible)started.current ??= performance.now();
+      else started.current = null;
+      if (active && !visible) {
+        timer = setTimeout(() => setVisible(true), timing.busyDelay);
+      } else if (!active && visible) {
         const delay = hold ? Math.max(0, started.current + timing.busyHold - performance.now()) : 0;
         const hide = () => { started.current = null; setVisible(false); };
         if (delay) timer = setTimeout(hide, delay); else hide();
       }
       return () => clearTimeout(timer);
-    }, [active, hold]);
+    }, [active, hold, visible]);
     return visible && (active || hold);
   }
   const api = { createDelivery, readTiming, useDelayedBusy };

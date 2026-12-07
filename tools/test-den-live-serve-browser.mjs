@@ -366,18 +366,37 @@ inPart(1, 'opt-in desktop and phone timing exports join exact body and spot draw
   fake.eventIntervalMs = 1000; fake.bodyLeaseS = 2;
   fake.control = { ...fake.control, on: true, stopped: false };
   try {
-    for (const mobile of [false, true]) {
+    for (const { mobile, previousLayout } of [
+      { mobile: false, previousLayout: true }, { mobile: true, previousLayout: true },
+      { mobile: false, previousLayout: false }, { mobile: true, previousLayout: false },
+    ]) {
       // Keep full logical desktop/phone layouts while bounding software-renderer pixel work.
-      const { page, context } = await openHome(mobile, { latency: true, deviceScaleFactor: 0.5 });
+      const { page, context } = await openHome(mobile, { latency: true, deviceScaleFactor: 0.5, previousLayout });
       try {
-        await page.waitForFunction(() => {
+        // The previous room draws the coordinator's modeled spot mesh. Den's
+        // isolated Virtual view draws its own output, so the live spot packet
+        // must never get credit for the independent preview.
+        const kinds = previousLayout ? ['body', 'spot'] : ['body'];
+        if (!previousLayout) {
+          await page.locator('.den-mode [data-value="virtual"]').click();
+          await page.waitForFunction(() =>
+            window.HomeDS?.DenScanBus?.get().mode === 'virtual' &&
+            window.__APT_ENGINE?.overlay?.virtualFixturesReadback?.()?.visible === true);
+        }
+        await page.waitForFunction(({ kinds, previousLayout }) => {
           const rows = window.HomeDenLatency?.snapshot().entries || [];
-          return ['body', 'spot'].every(kind => rows.some(row => row.kind === kind && row.phase === 'gpu_completed'));
-        }, null, { timeout: 60000 });
+          return kinds.every(kind => rows.some(row => row.kind === kind && row.phase === 'gpu_completed')) &&
+            (previousLayout || rows.some(row => row.kind === 'spot' && row.phase === 'unavailable'));
+        }, { kinds, previousLayout }, { timeout: 60000 });
         const state = await page.evaluate(() => window.HomeDenLatency.snapshot());
         assert.equal(state.presentation_observed, false); assert.equal(state.physical_commands, false);
         assert.ok(state.entries.every(row => Number.isFinite(row.at_ms) && Number.isFinite(row.unix_ms)));
-        for (const kind of ['body', 'spot']) {
+        if (!previousLayout) {
+          assert.ok(state.entries.some(row => row.kind === 'spot' && row.phase === 'applied' && row.lit));
+          assert.equal(state.entries.some(row => row.kind === 'spot' && ['submitted', 'gpu_completed'].includes(row.phase)), false,
+            'a local preview draw does not witness a coordinator packet');
+        }
+        for (const kind of kinds) {
           const completed = state.entries.find(row => row.kind === kind && row.phase === 'gpu_completed');
           const identity = kind === 'body' ? 'run_id' : 'epoch';
           assert.equal(completed[identity], kind === 'body' ? 'authored-run' : fake.epoch);
@@ -386,7 +405,8 @@ inPart(1, 'opt-in desktop and phone timing exports join exact body and spot draw
           assert.equal(same.find(row => row.phase === 'submitted').frame_id, completed.frame_id);
           assert.ok(completed.gpu_completed_at_ms >= completed.frame_submitted_at_ms);
         }
-        const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save timing', exact: true }).click()]);
+        const timingHost = previousLayout ? page : await openDenRoomTools(page);
+        const [download] = await Promise.all([page.waitForEvent('download'), timingHost.getByRole('button', { name: 'Save timing', exact: true }).click()]);
         assert.equal(download.suggestedFilename(), 'home-den-latency.json');
         const exported = JSON.parse(fs.readFileSync(await download.path(), 'utf8'));
         assert.doesNotMatch(JSON.stringify(exported), /position_mm|target_m|shoulder|track_id|private/);
@@ -440,8 +460,8 @@ inPart(1, 'opt-in desktop and phone timing exports join exact body and spot draw
               apartment: perf?.bootFiles?.filter(row => row.file === 'home-apartment.jsx').map(row => ({ phase: row.phase, ms: row.durationMs })).slice(-4) },
           };
         }), delay(3000).then(() => ({ evaluation_timeout: true }))]);
-        error.message += '\nTiming: ' + JSON.stringify({ viewport: mobile ? 'phone' : 'desktop', ...diagnostics });
-        throw error;
+        throw new Error(error.message + '\nTiming: ' +
+          JSON.stringify({ viewport: mobile ? 'phone' : 'desktop', previousLayout, ...diagnostics }), { cause: error });
       } finally { await context.close(); }
     }
     assert.equal(fake.actions.length, firstAction, 'timing and local downloads create no upstream writes');
@@ -614,6 +634,14 @@ for(const previousLayout of [true,false])inPart(1, 'cross-home card works during
   } finally { fake.haOffline = false; fake.dropLightingReply = false; await context.close(); }
 });
 
+async function openDenRoomTools(page) {
+  await page.getByRole('button', { name: 'Victoria Den', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Room tools', exact: true }).click();
+  const tools = page.getByRole('dialog', { name: 'Controls', exact: true });
+  await tools.getByRole('heading', {name:'Room tools'}).waitFor();
+  return tools;
+}
+
 // SwiftShader on a busy runner can slow this case well past its usual minute. If it still times out, the abort puts the
 // fake back and closes this case's browser at once, so the cases after it don't inherit paused streams or a Stop.
 inPart(2, 'the mobile Den draws a face-free figure, and Stop holds the visible spot through replay, restart and reload', { timeout: 240000 }, async t => {
@@ -660,6 +688,7 @@ inPart(2, 'the mobile Den draws a face-free figure, and Stop holds the visible s
     await page.waitForFunction(() => window.HomeDenLiveView?.status()?.coordinator?.kind === 'running');
     const dark = await readDrawn();
     assert.ok(dark.length && dark.every(on => on === false));
+    await openDenRoomTools(page);
     await panel.locator('summary').click();
     await clickCoordinator(page, button('switch'), 'switch');
     await waitForSpot(true);
@@ -698,9 +727,8 @@ inPart(2, 'the mobile Den draws a face-free figure, and Stop holds the visible s
       const observed = await other.evaluate(() => window.HomeDenLiveView.status().spot.stop_counter);
       await page.bringToFront();
       await page.waitForFunction(() => !document.hidden && window.HomeDenLiveView?.status()?.chip);
-      await panel.locator('summary').evaluate(summary => {
-        if (!summary.parentElement.open) summary.click();
-      });
+      await openDenRoomTools(page);
+      if (!(await panel.evaluate(details => details.open))) await panel.locator('summary').click();
       await clickCoordinator(page, button('stop'), 'stop');
       const staleResume = await other.evaluate(async ({ url, stop_counter }) => {
         const response = await fetch(url + '/resume', { method: 'POST', headers: {
@@ -738,7 +766,8 @@ inPart(2, 'the normal Den label editor saves a label and keeps a draft across a 
   const name = 'Table beside the sofa';
   try {
     await page.waitForFunction(() => window.HomeDenLabelsView?.status()?.load === 'ok', null, { timeout: 60000 });
-    await page.getByRole('button', { name: 'Label objects in the den' }).click();
+    const tools = await openDenRoomTools(page);
+    await tools.getByRole('button', { name: 'Label objects in the den' }).click();
     await page.locator('.home-den-labels-list [data-act="select"]').first().click();
     await page.locator('[data-field="name"]').fill(name);
     await page.locator('[data-field="name"]').press('Tab');
@@ -833,9 +862,9 @@ inPart(2, 'the real coordinator trace, virtual spot and Stop agree through Full 
     await waitForDark();
     preview.command({ scene: 'reading' });
     await waitForLit();
-    await page.locator('[data-den-coordinator] summary').evaluate(summary => {
-      if (!summary.parentElement.open) summary.click();
-    });
+    await openDenRoomTools(page);
+    const coordinator = page.locator('[data-den-coordinator]');
+    if (!(await coordinator.evaluate(details => details.open))) await coordinator.locator('summary').click();
     await clickCoordinator(page, button('stop'), 'stop');
     await waitForDark();
     await page.waitForFunction(() => window.HomeDenLiveView?.status()?.spot?.stopped === true);
@@ -875,6 +904,7 @@ inPart(2, 'the real coordinator trace, virtual spot and Stop agree through Full 
 // Part 1 holds it (the lighter part), so with HOME_DEN_PIPELINE_SUITE=1 it runs once, not once per part.
 inPart(1, 'the pipeline runs through the room: camera to perception to Qwen to the light, and back onto the person', { timeout: 120000, skip: !PIPELINE_SUITE && 'set HOME_DEN_PIPELINE_SUITE=1' }, async () => {
   const initial = { ...fake.control };
+  const previousLayout = process.env.HOME_DEN_TEST_PIPELINE_PREVIOUS_LAYOUT === '1';
   try {
     for (const mobile of [false, true]) {
       const now = Date.now() / 1000;
@@ -883,18 +913,40 @@ inPart(1, 'the pipeline runs through the room: camera to perception to Qwen to t
         activity: { word: 'reading', close_up: true, at: now - 1, facts: { held_object: 'book' }, basis: ['book_in_hands'] } };
       fake.control.on = true; fake.control.stopped = false;
       fake.subject = { track_id: 'authored-person', camera_epoch: 1, association_revision: 1, request_id: 'ask-1' };
-      const { page, context } = await openHome(mobile);
+      const { page, context } = await openHome(mobile, { previousLayout });
       const cards = () => page.evaluate(() => window.HomeDenLiveView?.status()?.pipeline ?? null);
-      const insetTop = () => page.evaluate(() => window.__APT_ENGINE?.viewInsets?.()?.top ?? null);
+      const tray = page.getByRole('dialog', { name: 'Controls', exact: true });
+      const toggle = async (leaveToolsOpen = false) => {
+        if (!previousLayout) await openDenRoomTools(page);
+        await page.getByRole('button', { name: 'Pipeline', exact: true }).click();
+        if (!previousLayout && mobile) {
+          assert.equal(await tray.getByRole('slider', { name: 'Sheet height' }).getAttribute('aria-valuetext'), 'Half height');
+        }
+        if (!previousLayout && !leaveToolsOpen) await tray.getByRole('button', { name: 'Close controls' }).click();
+      };
+      const geometry = (settled = false) => {
+        const rail = document.querySelector('.home-den-pipeline-rail').getBoundingClientRect();
+        const gate = document.querySelector('.home-den-pipeline-card[data-node="occupancy"]').getBoundingClientRect();
+        const host = window.__APT_ENGINE.renderer.domElement.getBoundingClientRect();
+        const graph = document.querySelector('[aria-label="Inference graph"]')?.getBoundingClientRect();
+        const graphBottom = graph?.height ? graph.bottom : null;
+        const fit = { graphBottom, off: graphBottom == null ? 0 : Math.round(graphBottom - host.top + 12),
+          on: Math.round(Math.max(rail.bottom, gate.bottom) - host.top + 12), railTop: rail.top,
+          actual: window.__APT_ENGINE?.viewInsets?.()?.top };
+        return !settled || (fit.actual === fit.on && fit.actual > fit.off + 40) ? fit : false;
+      };
       try {
         await page.waitForFunction(() => window.HomeDenLiveView?.status()?.pipeline?.on === false, null, { timeout: 60000 });
-        assert.equal(await insetTop(), 0, 'off: the room has its whole canvas');
-        await page.locator('.home-den-live-chip-icon[data-icon="pipeline"]').click();
+        if (!previousLayout) await page.getByRole('toolbar', {name:'Inference graph'}).waitFor();
+        const baseline = await page.evaluate(geometry);
+        assert.equal(baseline.off, previousLayout ? 0 : mobile ? 72 : 80, 'room framing includes the visible graph and its clearance');
+        await page.waitForFunction(top => window.__APT_ENGINE?.viewInsets?.()?.top === top, baseline.off);
+        await toggle();
         await page.waitForFunction(() => window.HomeDenLiveView?.status()?.pipeline?.on === true);
-        await page.waitForFunction(() => (window.__APT_ENGINE?.viewInsets?.()?.top ?? 0) > 40, null, { timeout: 5000 });
+        await page.waitForFunction(top => (window.__APT_ENGINE?.viewInsets?.()?.top ?? 0) > top + 40, baseline.off, { timeout: 5000 });
         if (mobile) {
-          // a phone: the sheet steps down to peek so the room has the screen, and Frigate's gate hangs under Qwen
-          await page.waitForFunction(() => document.querySelector('.apt-home-shell')?.dataset.sheet === 'peek', null, { timeout: 5000 });
+          if (previousLayout) await page.waitForFunction(() => document.querySelector('.apt-home-shell')?.dataset.sheet === 'peek', null, { timeout: 5000 });
+          else await tray.waitFor({state:'hidden'});
           await page.waitForFunction(() => {
             const box = node => document.querySelector(`.home-den-pipeline-card[data-node="${node}"]`)?.getBoundingClientRect();
             const gate = box('occupancy'), qwen = box('qwen');
@@ -904,6 +956,9 @@ inPart(1, 'the pipeline runs through the room: camera to perception to Qwen to t
         await page.waitForFunction(() => /%/.test(window.HomeDenLiveView?.status()?.pipeline?.cards?.coordinator?.value ?? ''), null, { timeout: 60000 })
           .catch(async error => { console.log('pipeline status', JSON.stringify(await cards())); throw error; });
         const shown = await cards();
+        const framed = await page.waitForFunction(geometry, true, {timeout:5000}).then(handle => handle.jsonValue())
+          .catch(async error => assert.fail(error.message + '\nPipeline fit: ' + JSON.stringify(await page.evaluate(geometry))));
+        assert.ok(framed.graphBottom == null || framed.railTop >= framed.graphBottom, 'pipeline cards clear the inference graph');
         assert.match(shown.cards.camera.value, /^2\.9 fps$/);
         assert.equal(shown.cards.occupancy.value, 'Occupied');
         assert.equal(shown.cards.perception.value, '1 person');
@@ -973,26 +1028,32 @@ inPart(1, 'the pipeline runs through the room: camera to perception to Qwen to t
         if (shots) await page.screenshot({ path: path.join(shots, `pipeline-${mobile ? 'phone' : 'desktop'}-open.png`) });
         await page.keyboard.press('Escape');
         await page.waitForFunction(() => window.HomeDenLiveView?.status()?.pipeline?.open === null);
-        await page.locator('.home-den-live-chip-icon[data-icon="pipeline"]').click();
-        await page.waitForFunction(() => window.__APT_ENGINE?.viewInsets?.()?.top === 0, null, { timeout: 5000 });
-        if (mobile) await page.waitForFunction(() => document.querySelector('.apt-home-shell')?.dataset.sheet === 'half', null, { timeout: 5000 });
+        await toggle();
+        await page.waitForFunction(top => window.__APT_ENGINE?.viewInsets?.()?.top === top, baseline.off, { timeout: 5000 });
+        if (mobile && previousLayout) await page.waitForFunction(() => document.querySelector('.apt-home-shell')?.dataset.sheet === 'half', null, { timeout: 5000 });
         if (shots) await page.screenshot({ path: path.join(shots, `pipeline-${mobile ? 'phone' : 'desktop'}-off.png`) });
         if (mobile) {
           // Only the person's toggle moves the sheet. With the pipeline left on, a re-mount (the page hidden and shown, as
           // on an app switch) keeps the height they chose, and so does a page load.
-          const sheet = () => page.evaluate(() => document.querySelector('.apt-home-shell')?.dataset.sheet);
-          await page.locator('.home-den-live-chip-icon[data-icon="pipeline"]').click();
-          await page.waitForFunction(() => document.querySelector('.apt-home-shell')?.dataset.sheet === 'peek', null, { timeout: 5000 });
-          // the person raises the sheet back to half with the pipeline still on
-          await page.evaluate(() => window.dispatchEvent(new CustomEvent('home-sheet-detent', { detail: { detent: 'half' } })));
-          await page.waitForFunction(() => document.querySelector('.apt-home-shell')?.dataset.sheet === 'half');
+          const sheet = () => page.evaluate(previous => previous ? document.querySelector('.apt-home-shell')?.dataset.sheet :
+            document.querySelector('.ds-den-tray')?.dataset.detent,previousLayout);
+          await toggle(true);
+          if (previousLayout) {
+            await page.waitForFunction(() => document.querySelector('.apt-home-shell')?.dataset.sheet === 'peek', null, { timeout: 5000 });
+            await page.evaluate(() => window.dispatchEvent(new CustomEvent('home-sheet-detent', { detail: { detent: 'half' } })));
+            await page.waitForFunction(() => document.querySelector('.apt-home-shell')?.dataset.sheet === 'half');
+          } else {
+            await tray.getByRole('slider', {name:'Sheet height'}).press('End');
+            await page.waitForFunction(() => document.querySelector('.ds-den-tray')?.dataset.detent === 'full');
+          }
+          const chosen = previousLayout ? 'half' : 'full';
           await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true })));
           await page.waitForFunction(() => window.HomeDenLiveView?.status()?.pipeline === null);
-          assert.equal(await sheet(), 'half', 'hiding the page leaves the sheet where it is');
+          assert.equal(await sheet(), chosen, 'hiding the page leaves the sheet where it is');
           await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })));
           await page.waitForFunction(() => window.HomeDenLiveView?.status()?.pipeline?.on === true, null, { timeout: 10000 });
           await delay(800);
-          assert.equal(await sheet(), 'half', 'the re-mount with the pipeline on leaves the sheet where they put it');
+          assert.equal(await sheet(), chosen, 'the re-mount with the pipeline on leaves the sheet where they put it');
           await page.reload({ waitUntil: 'domcontentloaded' });
           await page.waitForFunction(() => window.HomeDenLiveView?.status()?.pipeline?.on === true, null, { timeout: 60000 });
           await delay(800);

@@ -288,14 +288,29 @@ export function attachDenPipeline({ engine, host, markers, names = () => ({}), r
 
     let latest = null, latestAt = 0, spot = null, spotAt = 0, model = {}, open = null, disposed = false, raf = null;
     let lastAnswerAt = null, lastSpotKey = null, box = null, measuredAt = -Infinity, on = false, fit = null;
-    /* The room's top inset eases to the rail's bottom (on) or to 0 (off); the rest of the insets stay the shell's. */
+    function chromeTop(c = canvas.getBoundingClientRect()) {
+        const stage = host.closest('[data-den-design="on"]');
+        if (!stage) return 0;
+        let top = 0;
+        for (const node of stage.querySelectorAll('[data-apt-view-inset="top"]')) {
+            if (layer.contains(node)) continue;
+            const box = node.getBoundingClientRect();
+            if (box.width > 0 && box.height > 0 && box.bottom > c.top && box.top < c.bottom) {
+                top = Math.max(top, Math.round(box.bottom - c.top + 12));
+            }
+        }
+        return top;
+    }
+    /* The rail adds to the space already occupied by the room controls. */
     function insetTarget() {
-        if (!on) return 0;
-        const c = canvas.getBoundingClientRect(), r = rail.getBoundingClientRect();
-        // on a phone Frigate's gate hangs under the rail, so the room starts below it
-        const gate = layer.dataset.compact === '1' ? cards.get('occupancy').el.getBoundingClientRect() : null;
-        const bottom = Math.max(r.bottom, gate && gate.height > 0 ? gate.bottom : 0);
-        return r.height > 0 ? Math.max(0, Math.round(bottom - c.top + 12)) : 0;
+        const base = chromeTop();
+        if (!on) return base;
+        // Read the landed position independently of the entry transform and keep fractional card heights.
+        const gate = cards.get('occupancy').el;
+        const r = rail.getBoundingClientRect();
+        const height = layer.dataset.compact === '1' ? Math.max(r.height, gate.getBoundingClientRect().bottom - r.top) : r.height;
+        const top = layer.getBoundingClientRect().top - canvas.getBoundingClientRect().top + rail.offsetTop;
+        return height > 0 ? Math.max(base, Math.round(top + height + 12)) : base;
     }
     /* Home's sheet (a phone or tablet) covers the room's lower half. Turning the pipeline on asks the sheet down to peek
      * and keeps the height it found; turning it off puts that back only if the sheet still sits at peek. */
@@ -324,11 +339,17 @@ export function attachDenPipeline({ engine, host, markers, names = () => ({}), r
         engine.setViewInsets({ ...insets, top: Math.round(fit.from + (fit.target - fit.from) * e) });
         if (u >= 1) fit = null;
     }
+    function registerCompactGate() {
+        // This card hangs outside its rail. The room's overlay observer must include it when refitting.
+        const gate = cards.get('occupancy').el;
+        if (on && layer.dataset.compact === '1') gate.dataset.aptViewInset = 'top'; else delete gate.dataset.aptViewInset;
+    }
     function setOn(value, { remember = true } = {}) {
         on = value === true;
         layer.dataset.on = on ? '1' : '0';
         toggle.setAttribute('aria-pressed', String(on));
         if (on) rail.dataset.aptViewInset = 'top'; else delete rail.dataset.aptViewInset;
+        registerCompactGate();
         if (!on) { open = null; renderPop(); }
         // only the person's toggle moves the sheet: attaching with the stored state (remember false) never does
         if (remember) { if (on) lowerSheet(); else restoreSheet(); }
@@ -340,8 +361,13 @@ export function attachDenPipeline({ engine, host, markers, names = () => ({}), r
     toggle.addEventListener('click', event => { event.stopPropagation(); setOn(!on); });
     const hot = new Map();   // wire id -> clock() when a record last went through it
     const heat = id => hot.set(id, clock());
-    const resized = typeof ResizeObserver === 'function' ? new ResizeObserver(() => { measuredAt = -Infinity; }) : null;
+    const resized = typeof ResizeObserver === 'function' ? new ResizeObserver(() => {
+        measuredAt = -Infinity;
+        if (!disposed && on) fitTo(insetTarget());
+    }) : null;
     resized?.observe(host);
+    resized?.observe(rail);
+    resized?.observe(cards.get('occupancy').el);
 
     function measure() {
         if (box && clock() - measuredAt < MEASURE_MS) return box;
@@ -349,7 +375,7 @@ export function attachDenPipeline({ engine, host, markers, names = () => ({}), r
         const rel = r => ({ left: r.left - h.left, right: r.right - h.left, top: r.top - h.top, bottom: r.bottom - h.top, width: r.width, height: r.height });
         const chip = host.querySelector('[data-den-live-chip]')?.getBoundingClientRect();
         const labels = host.querySelector('.home-den-labels-toggle')?.getBoundingClientRect();
-        box = { canvas: rel(c), w: h.width, h: h.height, chip: chip && chip.width > 0 ? rel(chip) : null,
+        box = { canvas: rel(c), w: h.width, h: h.height, chromeTop: chromeTop(c), chip: chip && chip.width > 0 ? rel(chip) : null,
             labels: labels && labels.width > 0 ? rel(labels) : null,
             cards: new Map([...cards].map(([id, c2]) => [id, rel(c2.el.getBoundingClientRect())])) };
         measuredAt = clock();
@@ -438,7 +464,11 @@ export function attachDenPipeline({ engine, host, markers, names = () => ({}), r
         if (disposed) return;
         const b = measure();
         const compact = b.w < COMPACT_PX;
-        if (layer.dataset.compact !== (compact ? '1' : '0')) { layer.dataset.compact = compact ? '1' : '0'; measuredAt = -Infinity; }
+        if (layer.dataset.compact !== (compact ? '1' : '0')) {
+            layer.dataset.compact = compact ? '1' : '0';
+            registerCompactGate();
+            measuredAt = -Infinity;
+        }
         // the rail sits beside the status chip on a wide view, under it on a narrow one
         // The toggle sits beside the status chip (under it on a narrow view). The rail takes its own row under the top
         // controls, the canvas's full width, so each card has room for its value; beside the chip only while the chip
@@ -448,14 +478,14 @@ export function attachDenPipeline({ engine, host, markers, names = () => ({}), r
         const tw = ownToggle ? toggle.offsetWidth || 80 : 0, th = ownToggle ? toggle.offsetHeight || 30 : 0;
         const chipTall = !!chip && chip.height > 120;
         const rowTop = Math.max(tTop + th, chip && !chipTall ? chip.bottom : 0, labels ? labels.bottom : 0) + 10;
-        const top = compact ? (ownToggle ? tTop + th + 6 : tTop) : chipTall ? tTop + th + 8 : rowTop;
+        const top = Math.max(b.chromeTop + b.canvas.top, compact ? (ownToggle ? tTop + th + 6 : tTop) : chipTall ? tTop + th + 8 : rowTop);
         const left = compact || !chipTall ? 12 : chip.right + 12;
         const place = `${Math.round(left)}px ${Math.round(top)}px ${Math.round(tLeft)}px ${Math.round(tTop)}px`;
         if (rail.dataset.at !== place) {
             rail.dataset.at = place; rail.style.left = `${Math.round(left)}px`; rail.style.top = `${Math.round(top)}px`; rail.style.right = '12px';
             toggle.style.left = `${Math.round(tLeft)}px`; toggle.style.top = `${Math.round(tTop)}px`; measuredAt = -Infinity;
             legend.style.right = '14px'; legend.style.top = `${Math.round(top - 16)}px`;
-            if (on && !fit) requestAnimationFrame(() => { if (!disposed && on) fitTo(insetTarget()); });   // the rail moved: refit below it
+            if (on) requestAnimationFrame(() => { if (!disposed && on) fitTo(insetTarget()); });
         }
         // on a phone Frigate's gate hangs centred under Qwen's station (its top is CSS: just under the rail)
         const gate = cards.get('occupancy').el, qBox = b.cards.get('qwen'), gBox = b.cards.get('occupancy');
@@ -574,7 +604,7 @@ export function attachDenPipeline({ engine, host, markers, names = () => ({}), r
             disposed = true;
             if (raf != null) cancelAnimationFrame(raf);
             clearInterval(tick); resized?.disconnect();
-            if (on && typeof engine.setViewInsets === 'function') engine.setViewInsets({ ...(engine.viewInsets?.() || {}), top: 0 });
+            if (on && typeof engine.setViewInsets === 'function') engine.setViewInsets({ ...(engine.viewInsets?.() || {}), top: chromeTop() });
             // the sheet stays where it is: hiding the room is not the person turning the pipeline off
             doc.removeEventListener('keydown', onKey); doc.removeEventListener('pointerdown', onDown, true);
             layer.remove();

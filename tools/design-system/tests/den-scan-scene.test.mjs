@@ -62,9 +62,19 @@ test('registered Virtual edits survive coordinator playback, and the guarded len
     await page.keyboard.up('ArrowRight');
     const aimed=(await read()).target;assert.ok(aimed && aimed.normal[2]>.65);
     assert.equal(await pool.getAttribute('d'),proposed,'release lands the proposed footprint');
-    const box=await target.boundingBox();
-    await page.mouse.move(box.x+box.width/2,box.y+box.height/2);await page.mouse.down();
-    await page.mouse.move(76,205,{steps:4});
+    // The room fits its active editor and authored scan. Pick empty space from
+    // the current displayed surface instead of assuming a fixed desktop pixel missed.
+    const empty=await page.evaluate(()=>{
+      const e=window.__APT_ENGINE, box=e.renderer.domElement.getBoundingClientRect();
+      for(let y=box.top+100;y<box.bottom-60;y+=24) for(const x of [box.left+28,box.right-28]) {
+        if(!e.displaySurfaceHit(x,y))return {x,y};
+      }
+      return null;
+    });
+    assert.ok(empty,'the registered display has empty space beside the room');
+    await target.hover();
+    await page.mouse.down();
+    await page.mouse.move(empty.x,empty.y,{steps:4});
     const outside=scan.getByText('Outside the den',{exact:true});
     await outside.waitFor();
     const guideCrossesLabel=await outside.evaluate(label=>{
@@ -92,8 +102,14 @@ test('registered Virtual edits survive coordinator playback, and the guarded len
     assert.equal(await detail.getAttribute('data-fixture-id'),id);
     assert.equal(await detail.getByRole('button',{name:/Spot, aimable spotlight/i}).getAttribute('aria-pressed'),'true');
     await detail.getByRole('button',{name:'Undo',exact:true}).click();assert.deepEqual((await read()).target,aimed);
+    // History returns to the editor where the nudge began. Reopen the tray and
+    // verify that its Redo reaches the same shared history and landed point.
+    await tray.waitFor({state:'hidden'});
+    await panel.waitFor();
+    await page.getByRole('button',{name:'Controls',exact:true}).click();
+    await detail.waitFor();
     await detail.getByRole('button',{name:'Redo',exact:true}).click();assert.deepEqual((await read()).target,next);
-    await tray.getByRole('button',{name:'Close controls'}).click();
+    await tray.waitFor({state:'hidden'});
     // Exercise the same native presentation sink as the local coordinator stream.
     // Playback keeps its baseline current while the owner edits the isolated model.
     const saved=await read();

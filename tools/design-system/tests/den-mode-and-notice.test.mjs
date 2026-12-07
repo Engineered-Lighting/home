@@ -158,7 +158,7 @@ for (const [width,height] of [[1440,900],[390,844]]) {
       await hub.focus();
       assert.equal(await hub.getAttribute('aria-pressed'),'false');
       await hub.press('Enter');
-      const scanEditor=page.getByRole('group',{name:'Socket 03 fixture controls',exact:true});
+      const scanEditor=page.getByRole('dialog',{name:'Socket 03 Rear right, in-room controls',exact:true});
       await scanEditor.waitFor();
       const virtualMark={mode:'virtual',detail:null,selectedId:virtual.selectedId};
       assert.deepEqual(await current(),virtualMark);

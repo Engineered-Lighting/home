@@ -15,11 +15,11 @@ test('replacement setup locates only the witnessed socket and waits for receiver
     const replace = button('Replace device');
     await replace.click();
     const confirmation = tray.getByRole('dialog');
-    await confirmation.getByRole('button', {name:'Cancel', exact:true}).waitFor();
-    assert.ok(await confirmation.getByRole('button', {name:'Cancel', exact:true}).evaluate(el => el === document.activeElement));
+    const cancel = confirmation.getByRole('button', {name:'Cancel', exact:true});
+    await cancel.and(page.locator(':focus')).waitFor();
     await page.keyboard.press('Escape');
     await confirmation.waitFor({state:'hidden'});
-    assert.ok(await replace.evaluate(el => el === document.activeElement));
+    await replace.and(page.locator(':focus')).waitFor();
     assert.equal(mappingWrites().length, 0);
 
     await replace.click();

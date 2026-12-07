@@ -126,7 +126,9 @@ test('"?" is bound by the guide and wired from the toolbar', () => {
   const hook = declarators(guide, 'onKey');
   assert.equal(hook.length, 1);
   assert.deepEqual(keyLiterals(guide, hook[0]), ['?']);
-  assert.match(apartment.source, /Guide\.useHelpShortcut\(!guideDialog, \(\) => openGuide\("help"\)\)/);
+  assert.match(apartment.source, /Guide\.useHelpShortcut\(!guideDialog && !denScan, \(\) => openGuide\("help"\)\)/);
+  assert.match(read('design-system/den-scan-graph.jsx'), /e\.key==='\?'[^\n]+toggleHelp\(true\)/,
+    'the Den scan owns its own help shortcut while the previous shortcut is inactive');
 });
 
 test('gestures list exactly the bound pointer input, pan and pinch included', () => {

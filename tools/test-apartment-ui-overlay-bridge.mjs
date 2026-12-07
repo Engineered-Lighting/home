@@ -457,7 +457,8 @@ function engineFixture() {
   const f = fixture(); f.layer.dispose();
   const canvas = f.document.createElement('canvas'); canvas.removeEventListener = () => {}; f.host.appendChild(canvas);
   const scene = new THREE.Scene(); scene.add(f.apartmentRoot);
-  const state = { imports: 0, importPromise: null, activeHost: f.host, clock: 1000, renders: 0, scheduled: [], canceled: [], terminal: [] };
+  const state = { imports: 0, importPromise: null, activeHost: f.host, clock: 1000, renders: 0, scheduled: [], canceled: [], terminal: [],
+    housingFrames: [], spotGuideFrames: [] };
   const sceneIdentity = { siteId: 'victoria', contentRevision: 'authored-r1', registrationVersion: 1, frameDigest: 'a'.repeat(64) };
   const manifest = { revision: 'authored-r1', registrationVersion: 1,
     assets: { 'frame.json': { sha256: 'a'.repeat(64) }, 'collision.glb': { sha256: 'b'.repeat(64) } } };
@@ -468,6 +469,15 @@ function engineFixture() {
     siteId: 'victoria', contentRevision: 'authored-r1', uiCollisionDigest: 'b'.repeat(64),
     disposed: false, disposing: false, running: false, rafId: 0, last: 1000, statsAt: 1000, frameTimes: [], renderTimes: [],
     camera: f.camera, apartmentRoot: f.apartmentRoot, lifetimeController, emitter: new EventTarget(),
+    viewSize: { width: f.host.clientWidth, height: f.host.clientHeight },
+    denHousings: {
+      frame: (camera, width, height) => state.housingFrames.push({ camera, width, height }),
+      dispose: () => state.terminal.push('den housings'),
+    },
+    denSpotGuide: {
+      frame: (camera, width, height) => state.spotGuideFrames.push({ camera, width, height }),
+      dispose: () => state.terminal.push('den spot guide'),
+    },
     overlay: { overlayRoot: f.overlayRoot, update() {}, dispose: () => state.terminal.push('overlay') },
     picking: { getHost: () => state.activeHost, projectToScreen: f.options.projectWorld },
     window: { devicePixelRatio: 1, HomeLiveSceneShadow: { active: false },
@@ -513,6 +523,9 @@ test('the actual engine frame supplies its existing clock and clamped delta once
   assert.deepEqual(frames, []);
   f.frame(1016); f.frame(1266);
   assert.deepEqual(frames, [{ nowMs: 1016, deltaSeconds: .016 }, { nowMs: 1266, deltaSeconds: .1 }]);
+  const denFrame = { camera: f.camera, width: f.host.clientWidth, height: f.host.clientHeight };
+  assert.deepEqual(f.state.housingFrames, [denFrame, denFrame]);
+  assert.deepEqual(f.state.spotGuideFrames, [denFrame, denFrame]);
   assert.equal(f.state.renders, 2, 'the original renderer still renders each admitted frame'); f.engine.dispose();
 });
 
@@ -533,7 +546,7 @@ test('pause retires only presentation leases synchronously and running events le
   assert.ok(resumed); assert.notEqual(resumed, layer); f.frame(1048); assert.equal(frames.length, 2);
   unsubscribe(); f.engine.setRunning(false); assert.equal(events.at(-1), 'withdraw');
   f.engine.dispose(); assert.equal(passiveDisposals, 1);
-  assert.deepEqual(f.state.terminal, ['cutaway', 'budget', 'modes', 'overlay', 'renderer', 'context']);
+  assert.deepEqual(f.state.terminal, ['den housings', 'den spot guide', 'cutaway', 'budget', 'modes', 'overlay', 'renderer', 'context']);
 });
 
 test('an import started before pause cannot create an old presentation lease after resume', async () => {
@@ -633,5 +646,5 @@ test('a running notification cannot resume a terminally disposing engine', () =>
   f.engine.on('running', value => { if (!value.running) resumeResult = f.engine.setRunning(true); });
   f.engine.setRunning(true); assert.equal(f.engine.dispose(), true); f.frame(1016);
   assert.equal(resumeResult, false); assert.equal(f.state.renders, 0);
-  assert.deepEqual(f.state.terminal, ['cutaway', 'budget', 'modes', 'overlay', 'renderer', 'context']);
+  assert.deepEqual(f.state.terminal, ['den housings', 'den spot guide', 'cutaway', 'budget', 'modes', 'overlay', 'renderer', 'context']);
 });

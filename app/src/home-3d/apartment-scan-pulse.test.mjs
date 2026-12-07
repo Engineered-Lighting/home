@@ -50,6 +50,25 @@ test('a clear room has no crest, echo or arrival',t=>{
     assert.equal(group.userData.contact,null);
 });
 
+test('the return has a bright head, dark keyline and tapered wake',t=>{
+    const {group}=setup(t,{once:true,contact:[.84,0,0]});
+    const echo=group.getObjectByName('Sensor echo');
+    const arrival=group.getObjectByName('Sensor arrival');
+    const pixel=(sprite,u,v)=>{
+        const {data,width,height}=sprite.material.map.image;
+        const index=4*(Math.floor(v*height)*width+Math.floor(u*width));
+        return data.subarray(index,index+4);
+    };
+    const head=pixel(echo,echo.center.x,.5),edge=pixel(echo,echo.center.x,.81);
+    const wake=pixel(echo,.32,.5),tail=pixel(echo,.14,.5),ahead=pixel(echo,.98,.5);
+    assert.ok(head[2]>240 && head[3]>240);
+    assert.ok(edge[2]<40 && edge[3]>75);
+    assert.ok(wake[2]>200 && wake[3]>tail[3] && tail[3]>ahead[3]);
+    const rim=pixel(arrival,.5,.84);
+    assert.ok(rim[2]<40 && rim[3]>75);
+    assert.equal(pixel(arrival,.08,.5)[3],pixel(arrival,.92,.5)[3]);
+});
+
 test('later observation starts a return on the next wave with its own clock',t=>{
     let contact=null;
     const {group,seek}=setup(t,{getContact:()=>contact});

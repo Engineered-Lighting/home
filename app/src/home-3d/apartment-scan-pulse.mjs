@@ -179,8 +179,38 @@ function glowTexture() {
         bytes[i]=227-43*blend;bytes[i+1]=239-23*blend;bytes[i+2]=255;
         bytes[i+3]=255*(1-.4*ramp(.25,.42,r))*(1-ramp(.42,1,r));
     }
-    const t=new THREE.DataTexture(bytes,size,size);t.colorSpace=THREE.SRGBColorSpace;
-    t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearFilter;t.needsUpdate=true;return t;
+    return pulseTexture(bytes,size,size);
+}
+
+function pulseTexture(bytes,width,height) {
+    const texture=new THREE.DataTexture(bytes,width,height);
+    texture.colorSpace=THREE.SRGBColorSpace;
+    texture.magFilter=THREE.LinearFilter;texture.minFilter=THREE.LinearFilter;texture.needsUpdate=true;
+    return texture;
+}
+
+const echoAnchor=.64;
+function returnTexture(moving) {
+    const width=moving?84:60,height=moving?42:60,bytes=new Uint8Array(width*height*4);
+    const anchor=moving?echoAnchor:.5;
+    for(let y=0;y<height;y++)for(let x=0;x<width;x++) {
+        const dx=((x+.5)/width-anchor)*(moving?28:20);
+        const dy=Math.abs((y+.5)/height-.5)*(moving?14:20);
+        const head=Math.hypot(dx/(moving?4.6:6),dy/(moving?3.8:6));
+        const headInk=1-ramp(.70,.91,head);
+        const headEdge=.93*(1-ramp(1.04,1.30,head));
+        const taper=moving && dx<0?ramp(-16,-4,dx):0;
+        const wake=taper*(1-ramp(.72*taper,1.25*taper,dy));
+        const wakeEdge=.92*taper*(1-ramp(1.1*taper+.55,1.1*taper+1.1,dy));
+        const ink=Math.max(headInk,wake),coverage=Math.max(headEdge,wakeEdge,ink);
+        const ice=coverage>0?ink/coverage:0;
+        const i=(y*width+x)*4;
+        bytes[i]=12+(Math.max(184,227*headInk)-12)*ice;
+        bytes[i+1]=18+(Math.max(216,239*headInk)-18)*ice;
+        bytes[i+2]=25+230*ice;
+        bytes[i+3]=255*coverage;
+    }
+    return pulseTexture(bytes,width,height);
 }
 
 function echoSprite(group,texture,name){
@@ -251,12 +281,14 @@ export function createScanPulse(engine,origin,{reducedMotion=false,once=false,co
     const endAt=Math.max(far?Math.min(lifetime,timeAtRadius(far)):lifetime,first?first.arrivalAt+.64:0);
     Object.assign(group.userData,{distance:first?.distance??0,crestAt:first?.crestAt??null,echoAt:first?.echoAt??null,
         arrivalAt:first?.arrivalAt??null,endAt,contact:first?.struck.toArray()??null});
-    const texture=glowTexture(),echo=echoSprite(group,texture,'Sensor echo'),arrival=echoSprite(group,texture,'Sensor arrival');
+    const crestTexture=glowTexture(),echoTexture=returnTexture(true),arrivalTexture=returnTexture(false);
+    const echo=echoSprite(group,echoTexture,'Sensor echo'),arrival=echoSprite(group,arrivalTexture,'Sensor arrival');
+    echo.center.set(echoAnchor,.5);
     const crestGeo=new THREE.BufferGeometry();
     const capacity=root.getObjectByName('body-recording')?.geometry?.getAttribute('position')?.count??1;
     let pos=new THREE.Float32BufferAttribute(new Float32Array(capacity*3),3);
     pos.setUsage(THREE.DynamicDrawUsage);crestGeo.setAttribute('position',pos);crestGeo.setDrawRange(0,0);
-    const crestMat=new THREE.PointsMaterial({color:0xb8d8ff,map:texture,size:4.8,
+    const crestMat=new THREE.PointsMaterial({color:0xb8d8ff,map:crestTexture,size:4.8,
         toneMapped:false,sizeAttenuation:false,transparent:true,depthWrite:false});
     const crest=new THREE.Points(crestGeo,crestMat);crest.name='Measured crest';crest.frustumCulled=false;crest.renderOrder=25;
     crest.raycast=()=>{};
@@ -271,7 +303,8 @@ export function createScanPulse(engine,origin,{reducedMotion=false,once=false,co
     const start=now();let stopped=null,disposed=false,raf=0,stillDrawn=false;
     function dispose(){
         if(disposed)return;disposed=true;cancelAnimationFrame(raf);group.removeFromParent();receiver.dispose();
-        echo.material.dispose();arrival.material.dispose();texture.dispose();crestGeo.dispose();crestMat.dispose();onDispose?.();
+        echo.material.dispose();arrival.material.dispose();
+        crestTexture.dispose();echoTexture.dispose();arrivalTexture.dispose();crestGeo.dispose();crestMat.dispose();onDispose?.();
     }
     function flightPoint(struck,p,out){return out.copy(struck).lerp(center,p).setZ(struck.z+(center.z-struck.z)*p+.22*Math.sin(Math.PI*p));}
     function tick(){
@@ -326,14 +359,14 @@ export function createScanPulse(engine,origin,{reducedMotion=false,once=false,co
         pos.needsUpdate=true;crestGeo.setDrawRange(0,crestCount);crest.visible=crestCount>0;crestMat.opacity=.58*alpha;
         echo.visible=valid&&!reducedMotion&&!!returning;
         if(echo.visible){
-            flightPoint(returning.struck,progress,echo.position);echo.material.opacity=alpha;spriteSize(echo,18-8*progress,11-5*progress);
+            flightPoint(returning.struck,progress,echo.position);echo.material.opacity=alpha;spriteSize(echo,28-8*progress,14-4*progress);
             if(engine.camera){projected.copy(echo.position).applyMatrix4(root.matrixWorld).project(engine.camera);
                 flightPoint(returning.struck,Math.min(1,progress+.015),next).applyMatrix4(root.matrixWorld).project(engine.camera);
                 echo.material.rotation=Math.atan2(next.y-projected.y,(next.x-projected.x)*engine.camera.aspect);}
         }
         if(reducedMotion)bloom=newest ? .8 : 0;
         arrival.visible=valid&&bloom>0;
-        if(arrival.visible){arrival.material.opacity=alpha*bloom;spriteSize(arrival,18,18);}
+        if(arrival.visible){arrival.material.opacity=alpha*bloom;spriteSize(arrival,20,20);}
         raf=requestAnimationFrame(tick);
     }
     tick();

@@ -53,15 +53,24 @@ test('the Den camera reads only on demand, separates exact analysis, retains con
     // Reopening can paint the camera portal before the drawer accepts focus.
     const drawer=page.locator('.ds-den-tray');
     await drawer.evaluate(el=>{el.inert=true;});
-    await page.getByRole('button',{name:'Return to room'}).click();
-    const pictureAction=drawer.locator('.ds-den-camera-content > .ds-button');
-    await pictureAction.waitFor();
-    const deferred=await pictureAction.evaluate(async button=>{
-      for(let n=0;n<4;n++)await new Promise(requestAnimationFrame);
-      const tray=button.closest('.ds-den-tray'),held=tray.inert && document.activeElement!==button;
-      tray.inert=false;return held;
-    });
-    assert.equal(deferred,true,'the picture was ready before the drawer could accept focus');
+    const pictureSelector='.ds-den-tray[data-open=true] .ds-den-camera-content > .ds-button';
+    const pictureAction=page.locator(pictureSelector);
+    const [gate]=await Promise.all([
+      page.waitForFunction(selector=>{
+        // Read the current portal action on every frame as decoded pictures change.
+        const tray=document.querySelector('.ds-den-tray[data-open=true]');
+        if(!tray)return false;
+        const button=document.querySelector(selector);
+        if(!button?.getClientRects().length){tray.cameraTestReadyFrames=0;return false;}
+        tray.cameraTestReadyFrames=(tray.cameraTestReadyFrames || 0)+1;
+        if(tray.cameraTestReadyFrames<4)return false;
+        delete tray.cameraTestReadyFrames;
+        const held=tray.inert && document.activeElement!==button;
+        tray.inert=false;return {held};
+      },pictureSelector),
+      page.getByRole('button',{name:'Return to room'}).click(),
+    ]);
+    assert.equal((await gate.jsonValue()).held,true,'the picture was ready before the drawer could accept focus');
     await page.waitForFunction(()=>document.activeElement?.matches('.ds-den-camera-content > .ds-button'));
     assert.deepEqual(await coordinates(),before);
     await page.waitForFunction(width=>window.__APT_ENGINE.renderer.domElement.clientWidth===width,originalWidth);

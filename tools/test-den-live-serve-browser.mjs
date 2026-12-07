@@ -730,6 +730,8 @@ inPart(2, 'the mobile Den draws a face-free figure, and Stop holds the visible s
       await openDenRoomTools(page);
       if (!(await panel.evaluate(details => details.open))) await panel.locator('summary').click();
       await clickCoordinator(page, button('stop'), 'stop');
+      // The second tab submits its previously observed counter when the owner returns to it.
+      await other.bringToFront();
       const staleResume = await other.evaluate(async ({ url, stop_counter }) => {
         const response = await fetch(url + '/resume', { method: 'POST', headers: {
           'Content-Type': 'application/json', 'X-Home-Den-Live-CSRF': '1',
@@ -737,6 +739,7 @@ inPart(2, 'the mobile Den draws a face-free figure, and Stop holds the visible s
         return response.status;
       }, { url: denBase + '/coordinator', stop_counter: observed });
       assert.equal(staleResume, 409, 'a second tab cannot resume past a newer Stop');
+      await page.bringToFront();
       assert.ok((await readDrawn()).every(on => on === false));
     } catch (error) {
       const otherState = await other.evaluate(() => ({ hidden: document.hidden, den: window.HomeDenLiveView?.status(),

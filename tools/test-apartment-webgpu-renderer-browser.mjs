@@ -30,7 +30,7 @@ import http from 'node:http';
 import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
-import { deflateSync } from 'node:zlib';
+import { deflateSync, inflateSync } from 'node:zlib';
 import Core from '../app/src/home-equipment-registration.js';
 import { createEquipmentRegistrationGateway, initRegistration, readActiveBinding } from '../web-gateway/equipment-registration.mjs';
 import { installPack, authoredDocument } from './fixtures/apartment-home-shell-fixtures.mjs';
@@ -108,6 +108,12 @@ function assertNumericallyEqual(actual, expected, label, epsilon = 1e-9) {
  * seen is the RGB channels. Alpha is reported apart: at silhouettes it is
  * MSAA coverage, which WebGPU and ANGLE's D3D11 resolve differently.
  */
+function decoded(shot) {
+  const pixels = inflateSync(Buffer.from(shot.base64, 'base64'));
+  assert.equal(pixels.length, shot.width * shot.height * 4, 'the renderer returned a complete RGBA frame');
+  return { width: shot.width, height: shot.height, pixels };
+}
+
 function compareFrames(a, b) {
   assert.equal(a.width, b.width); assert.equal(a.height, b.height);
   const histogram = new Uint32Array(256);
@@ -155,14 +161,16 @@ async function proofInPage({modes, phase}) {
     const until = performance.now() + 900;
     while (performance.now() < until) await frames(1);
   };
-  const encode = frame => {
-    // Top-down RGBA, base64.
+  const encode = async frame => {
+    // Transfer the full top-down RGBA losslessly. Large raw base64 strings can stall the second browser launch.
     const rows = frame.height, stride = frame.width * 4, out = new Uint8Array(frame.pixels.length);
     for (let y = 0; y < rows; y++) out.set(frame.pixels.subarray((frame.bottomUp ? rows - 1 - y : y) * stride, ((frame.bottomUp ? rows - 1 - y : y) + 1) * stride), y * stride);
-    let text = ''; for (let i = 0; i < out.length; i += 0x8000) text += String.fromCharCode(...out.subarray(i, i + 0x8000));
+    const stream = new Blob([out]).stream().pipeThrough(new CompressionStream('deflate'));
+    const packed = new Uint8Array(await new Response(stream).arrayBuffer());
+    let text = ''; for (let i = 0; i < packed.length; i += 0x8000) text += String.fromCharCode(...packed.subarray(i, i + 0x8000));
     return { width: frame.width, height: frame.height, base64: btoa(text) };
   };
-  const capture = async () => {
+  const capture = async (resume = true) => {
     e.setRunning(false);
     e.pointsMaterial.uniforms.uTime.value = 0;
     // Photo: Spark sorts and commits the cut asynchronously, so on a slow
@@ -173,7 +181,7 @@ async function proofInPage({modes, phase}) {
       for (let i = 0; i < 2; i++) { e.modes.tickSplat(e.camera, performance.now() / 1000); await e.modes.whenSparkIdle(); }
     }
     const frame = await e.captureFrame({ scale: 1 });
-    e.setRunning(true);
+    if (resume) e.setRunning(true);
     return frame ? encode(frame) : null;
   };
   const errors = [];
@@ -190,6 +198,59 @@ async function proofInPage({modes, phase}) {
       console.info('renderer-proof:' + mode + ':' + name);
       e.rig.snapHome(0); await settle(); apply(); await settle();
       result.poses.push({ mode, pose: name, frame: await capture() });
+    }
+    if (mode === 'points') {
+      e.rig.snapHome(0);
+      await settle();
+      const u = e.pointsMaterial.uniforms;
+      const shots = {};
+      result.lightFrames = { points: shots };
+      e.modes.setDenScanPresentation(true);
+      u.uDenDim.value = 0.55;
+      await capture(false);
+      shots.base = await capture(false);
+      e.setDenScanBulb(0, [2, 2, 2.4], 100, '#ffa95e');
+      shots.bulb = await capture(false);
+      e.setDenScanBulb(0, null, 0);
+      u.uDenDim.value = 0;
+      u.uDenCustom.value = 1;
+      u.uDenSources.value[1].set(2, 2, 2.4, 1);
+      u.uDenAxes.value[14].set(0, 0, -1, 0);
+      u.uDenTints.value[14].set('#6fb6ff');
+      shots.dark = await capture(false);
+      u.uDenAxes.value[14].w = 1;
+      shots.down = await capture(false);
+      u.uDenCustom.value = 0;
+      u.uDenSources.value[1].w = 0;
+      u.uDenAxes.value[14].w = 0;
+      e.modes.setDenScanPresentation(false);
+      e.setRunning(true);
+    }
+    if (mode === 'mesh') {
+      // Same camera and surface, with an authored installed lamp then a virtual EL-1 downlight.
+      // Capture actual pixels so omitting a TSL light term cannot pass by accepting a fresh source hash.
+      e.rig.snapHome(0);
+      await settle();
+      e.modes.setDenScanPresentation(true);
+      await settle();
+      const u = e.pointsMaterial.uniforms;
+      await capture(false);
+      result.meshLighting = { neutral: await capture(false) };
+      e.setDenScanBulb(0, [2, 2, 2.4], 100, '#ffc48a');
+      result.meshLighting.pool = await capture(false);
+      e.setDenScanBulb(0, null, 0);
+      // The authored floor has only two triangles. Light a real vertex for the vertex-interpolated custom receiver.
+      u.uDenSources.value[0].set(0, 4, 0.5, 1);
+      u.uDenAxes.value[6].set(0, 0, -1, 0);
+      u.uDenTints.value[6].set('#f2be91');
+      u.uDenCustom.value = 1;
+      result.meshLighting.unlit = await capture(false);
+      u.uDenAxes.value[6].w = 1;
+      result.meshLighting.custom = await capture();
+      u.uDenCustom.value = 0;
+      u.uDenSources.value[0].w = 0;
+      u.uDenAxes.value[6].w = 0;
+      e.modes.setDenScanPresentation(false);
     }
   }
   if (phase === 'frames') { result.webgpu = e.webgpuReadback(); return result; }
@@ -369,7 +430,7 @@ test(`WebGPU renderer foundation matches the WebGL engine in ${proofModes.map(mo
       assert.equal(candidate.backend, backend === 'webgpu' ? 'webgpu' : 'webgpu-webgl2', 'the requested backend is the one running: ' + candidate.gpu);
       assert.deepEqual(candidate.webgpu.ports.problems, [], 'every drawn GLSL site used its port');
       // The fixture body draws with built-in materials only; the beam's flat source glow isn't drawn beside the spot's.
-      for (const id of ['scan-display-floor-1', 'equipment-receiver', 'equipment-beam']) {
+      for (const id of ['scan-den-display-floor-1', 'equipment-receiver', 'equipment-beam']) {
         assert.ok(candidate.webgpu.ports.builds[id] > 0, id + ' was built from its port');
       }
       assert.equal(candidate.webgpu.lost, null);
@@ -394,12 +455,39 @@ test(`WebGPU renderer foundation matches the WebGL engine in ${proofModes.map(mo
       }
       assert.equal(reference.poses.length, proofPhase === 'contracts' ? 0 : proofModes.length * 3, 'every selected format retains all three original poses');
       const comparisons = [];
+      for(const [mode,referenceFrames] of Object.entries(reference.lightFrames||{})){
+        const candidateFrames=candidate.lightFrames[mode];
+        for(const [name,shot] of Object.entries(referenceFrames)){
+          comparisons.push({mode,pose:'lighting-'+name,...compareFrames(decoded(shot),decoded(candidateFrames[name]))});
+          if(!['bulb','spot','down'].includes(name))continue;
+          const prior=name==='down'?'dark':'base';
+          for(const [renderer,shots] of [['WebGL',referenceFrames],[backend,candidateFrames]]){
+            const difference=compareFrames(decoded(shots[prior]),decoded(shots[name]));
+            const changedPixels = Math.round(difference.covered * difference.over16);
+            console.log(renderer + ' ' + name + ' changes ' + changedPixels + ' Cloud pixels by over 16/255');
+            assert.ok(changedPixels >= 100,`${mode} ${renderer} ${name} changes visible receiver pixels: ${JSON.stringify(difference)}`);
+          }
+        }
+      }
+      if (reference.meshLighting) {
+        for (const name of ['neutral', 'pool', 'unlit', 'custom']) {
+          const a = decoded(reference.meshLighting[name]), b = decoded(candidate.meshLighting[name]);
+          comparisons.push({ mode: 'mesh', pose: name, ...compareFrames(a, b) });
+          const prior = name === 'custom' ? 'unlit' : 'neutral';
+          if (name === 'pool' || name === 'custom') for (const [renderer, frame, neutral] of [
+            ['WebGL', a, reference.meshLighting[prior]], [backend, b, candidate.meshLighting[prior]],
+          ]) {
+            const change = compareFrames(decoded(neutral), frame);
+            console.log(renderer + ' ' + name + ' changes ' + Math.round(change.covered * change.over16) + ' pixels by more than 16/255');
+            assert.ok(change.covered * change.over16 >= 100, renderer + ' visibly renders the ' + name + ' on the Den mesh');
+          }
+        }
+      }
       for (const [index, shot] of reference.poses.entries()) {
         const other = candidate.poses[index];
         assert.equal(other.mode + other.pose, shot.mode + shot.pose);
         assert.ok(shot.frame && other.frame, 'both backends captured ' + shot.mode + ' ' + shot.pose);
-        const a = { width: shot.frame.width, height: shot.frame.height, pixels: Buffer.from(shot.frame.base64, 'base64') };
-        const b = { width: other.frame.width, height: other.frame.height, pixels: Buffer.from(other.frame.base64, 'base64') };
+        const a = decoded(shot.frame), b = decoded(other.frame);
         const diff = compareFrames(a, b);
         comparisons.push({ mode: shot.mode, pose: shot.pose, ...diff });
         if (imageDir) {

@@ -94,6 +94,7 @@ for (const [width,height] of [[1440,900],[390,844]]) {
       await tray.getByRole('button',{name:'Controls, back'}).click();
       const notice = tray.locator('.ds-den-notice');
       const retry = notice.getByRole('button',{name:'Try again: reconnect to Victoria'});
+      const focusedTab = tray.getByRole('tab',{selected:true}).and(page.locator(':focus'));
       await retry.waitFor();
       assert.equal(await tray.getByText(/Can’t reach Victoria/).count(),1);
       await page.screenshot({path:path.join(receipt.run,'single-outage-notice.png')});
@@ -112,14 +113,14 @@ for (const [width,height] of [[1440,900],[390,844]]) {
           await retry.press('Enter');
           await received.promise;
           await notice.getByText('Reconnecting to Victoria…',{exact:true}).waitFor();
-          assert.ok(await tray.getByRole('tab',{selected:true}).evaluate(el=>el===document.activeElement));
+          await focusedTab.waitFor();
         } finally {
           release.resolve();
           await page.unroute('**/installed-control',holdRead);
         }
         if (recovers) {
           await notice.waitFor({state:'hidden'});
-          assert.ok(await tray.getByRole('tab',{selected:true}).evaluate(el=>el===document.activeElement));
+          await focusedTab.waitFor();
         } else {
           await page.waitForFunction(()=>document.activeElement?.getAttribute('aria-label')==='Try again: reconnect to Victoria');
         }

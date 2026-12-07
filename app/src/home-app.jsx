@@ -10115,6 +10115,22 @@ function HomeNormalApp({ density = "airy", metricsStyle = "ticker", initialEvent
     window.addEventListener('pagehide',clearPrivateCameraContext);
     return ()=>{clearInterval(timer);window.removeEventListener('focus',check);window.removeEventListener('pagehide',clearPrivateCameraContext);};
   }, [clearPrivateCameraContext]);
+  useEffect(() => {
+    if (!window.HG_WEB_MODE || !denLayout || !denDrawerOpen || shellTab !== 'chat' || scopedConversation) return;
+    const authority = window.HomeCameraQuery;
+    if (!authority) return;
+    let active = true, timer;
+    const verify = async attempt => {
+      await authority.validateAuthority(clearPrivateCameraContext);
+      if (active && !authority.readAuthority() && attempt < 2) {
+        timer = setTimeout(() => verify(attempt + 1), 750);
+      }
+    };
+    // A cold room can overlap the first sign-in check with scan loading. Retry
+    // only the verification while Chat is visible, without exposing a draft or receipt.
+    void verify(0);
+    return () => { active = false; clearTimeout(timer); };
+  }, [denLayout, denDrawerOpen, shellTab, scopedConversation, clearPrivateCameraContext]);
 
   const runNaturalDeepLook = useCallback(async (text, scoped) => {
     const {addEvent}=scoped || legacyChatOutput;

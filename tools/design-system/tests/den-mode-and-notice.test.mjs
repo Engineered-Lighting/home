@@ -1,3 +1,4 @@
+import {deferred} from '../tray-proof/deferred.mjs';
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import test from 'node:test';
@@ -98,7 +99,7 @@ for (const [width,height] of [[1440,900],[390,844]]) {
       await page.screenshot({path:path.join(receipt.run,'single-outage-notice.png')});
 
       async function attempt(recovers) {
-        const received = Promise.withResolvers(), release = Promise.withResolvers();
+        const received = deferred(), release = deferred();
         const holdRead = async route => {
           received.resolve();
           await release.promise;

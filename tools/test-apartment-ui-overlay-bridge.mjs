@@ -488,7 +488,7 @@ function engineFixture() {
     unsubscribePerformanceBudget: () => state.terminal.push('budget'), onApartmentContextLost() {}, onApartmentContextRestored() {},
   });
   const declarations = engineNodes.filter(node => node.type === 'VariableDeclaration' && node.declarations.length === 1
-    && ['uiLayers', 'presentationUiLayers', 'presentationRevision', 'retireUiLayer', 'emit'].includes(node.declarations[0].id?.name));
+    && ['uiLayers', 'scanPulses', 'scanCutaway', 'denSpotEnabled', 'presenting', 'presentationUiLayers', 'presentationRevision', 'retireUiLayer', 'emit'].includes(node.declarations[0].id?.name));
   const frame = actualEngineNode(node => node.type === 'FunctionDeclaration' && node.id?.name === 'frame');
   vm.runInContext(declarations.map(actualEngineText).join('\n') + '\n' + actualEngineText(frame)
     + '\nglobalThis.engine = { siteId, contentRevision, sceneIdentity, displaySurfaceHit: () => null, '

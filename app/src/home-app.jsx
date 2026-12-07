@@ -5950,6 +5950,54 @@ function HomeNormalApp({ density = "airy", metricsStyle = "ticker", initialEvent
     return () => window.removeEventListener("home-sheet-detent", onDetent);
   }, []);
   const [shellState, setShellState] = useState(null);
+  const [metrics, setMetrics] = useState(CLEARED_METRICS);
+  // Tray v3: rolling 40-sample history per metric for inline sparklines.
+  // Pushed inside the same /metrics polling effect that updates `metrics`.
+  const [metricsHistory, setMetricsHistory] = useState(emptyMetricsHistory);
+  // Live Frigate-derived detection labels per camera, e.g.
+  //   { kitchen: ["person"], driveway: ["car", "person"] }
+  // Sourced from binary_sensor.{camera}_{label}_occupancy state_changed events.
+  const [cameraLabels, setCameraLabels] = useState({});
+  // Lifted from MetricsStrip so sim scenarios can inject mock traces.
+  // In live mode the MetricsStrip's poll effect writes via these
+  // setters (passed in as props).
+  const [traceSummary, setTraceSummary] = useState(null);
+  const [lastTrace, setLastTrace] = useState(null);
+
+  // Simulation Mode: per-room camera-state map ("online-empty",
+  // "offline", etc.) consumed by HomeVisionFrame's simulationSrc prop.
+  // Stays null in live mode. See simulation-cameras.jsx.
+  const [simCameraStates, setSimCameraStates] = useState(null);
+
+  // Proactive-assistant coordinator UI state (see home-proactive.jsx).
+  // The coordinator hook (called below) drives this; sim scenarios drive
+  // it directly via the sim setters. ONE useState — render-stability.
+  //   { phase, reason, room, person, away, sightingLevel, sinceTs }
+  const proactiveIdleState = window.PROACTIVE_IDLE_STATE || {
+    phase: "idle", away: false, reason: null, room: null, person: null,
+    sightingLevel: "none", sinceTs: 0,
+  };
+  const [proactive, setProactive] = useState(() => (
+    typeof window.loadProactivePending === "function"
+      ? window.loadProactivePending(proactiveIdleState)
+      : proactiveIdleState
+  ));
+
+  // Simulation Mode hook (see simulation.jsx). Reads URL params /
+  // localStorage on boot; provides activate/deactivate/setScenario.
+  // The hook writes synthetic data into the real setters below.
+  const sim = window.useSimulation({
+    setMetrics, setMetricsHistory,
+    setBridgeHealth, setHostMetrics, setFrigateMetrics,
+    setNetworkMetrics, setRoomContext, setVisionHealth, setVisionSidecarOnline,
+    setTraceSummary, setLastTrace,
+    setIdentity, setMedia, setCameraLabels, setSimCameraStates,
+    setConnection, setSidecarOnline, setBridgeOnline,
+    setAiStackOnline, setAiStackState,
+    setVoice: setVoiceInternal, setEvents,
+    // proactive deltas merge (a timeline step may patch just `phase`)
+    setProactive: (val) => setProactive((prev) => ({ ...prev, ...val })),
+  });
   const [denPreference, setDenPreference] = useState(() => window.HomeDenLayout?.read() === true);
   const [denReady, setDenReady] = useState(() => !!window.HomeDS?.DenWorkspace);
   const [denDrawerOpen, setDenDrawerOpen] = useState(false);
@@ -5957,7 +6005,8 @@ function HomeNormalApp({ density = "airy", metricsStyle = "ticker", initialEvent
   const [,refreshDenChat]=useState(0);
   const denChatRegistry=useRef(null);
   const [denAuthority,setDenAuthority]=useState(null);
-  const denScopeEnabled=denPreference && unifiedHome;
+  // Simulation feeds authored events into the dedicated Simulation transcript.
+  const denScopeEnabled=denPreference && unifiedHome && !sim.active;
   useEffect(()=>{
     if(!denScopeEnabled)return;
     let alive=true,registry=null,identity;
@@ -6005,7 +6054,7 @@ function HomeNormalApp({ density = "airy", metricsStyle = "ticker", initialEvent
   const input=denScopeEnabled?(scopedConversation?.draft || ''):legacyInput;
   const setInput=denScopeEnabled?(scopedConversation?.setDraft || (()=>{})):setLegacyInput;
   const visibleChatEvents=denScopeEnabled?(scopedConversation?.events || []):events;
-  const wantsDen = denPreference && unifiedHome && shellState?.siteId === "victoria" && !shellState.setupActive;
+  const wantsDen = denScopeEnabled && shellState?.siteId === "victoria" && !shellState.setupActive;
   const denLayout = wantsDen && denReady;
   useEffect(() => {
     const sync = () => setDenPreference(window.HomeDenLayout?.read() === true);
@@ -6093,10 +6142,6 @@ function HomeNormalApp({ density = "airy", metricsStyle = "ticker", initialEvent
     };
   }, []);
   const [availableModels, setAvailableModels] = useState(null);
-  const [metrics, setMetrics] = useState(CLEARED_METRICS);
-  // Tray v3: rolling 40-sample history per metric for inline sparklines.
-  // Pushed inside the same /metrics polling effect that updates `metrics`.
-  const [metricsHistory, setMetricsHistory] = useState(emptyMetricsHistory);
   const [conversationId, setConversationId] = useState(initialConvId);
   const shellChatUnread = useApartmentChatUnread({ events:visibleChatEvents, endpoint:denScopeEnabled?endpoint+'|'+(shellState?.siteId || ''):endpoint, token,
     conversationId:denScopeEnabled?scopedConversation?.convId:conversationId,
@@ -6104,16 +6149,6 @@ function HomeNormalApp({ density = "airy", metricsStyle = "ticker", initialEvent
       || remotePanelOpen || externalKeyModalOpen || simulationControlsOpen || worldStateDrawerOpen
       || lightsOpen || spatialDrawerOpen || lookDrawerOpen || (apartmentOpen && !unifiedHome))
       && (!unifiedHome || (shellTab === "chat" && !(viewport.width < 900 && shellDetent === "peek"))) });
-  // Live Frigate-derived detection labels per camera, e.g.
-  //   { kitchen: ["person"], driveway: ["car", "person"] }
-  // Sourced from binary_sensor.{camera}_{label}_occupancy state_changed events.
-  const [cameraLabels, setCameraLabels] = useState({});
-  // Lifted from MetricsStrip so sim scenarios can inject mock traces.
-  // In live mode the MetricsStrip's poll effect writes via these
-  // setters (passed in as props).
-  const [traceSummary, setTraceSummary] = useState(null);
-  const [lastTrace, setLastTrace] = useState(null);
-
   // Lab tab (Addendum 10): rolling buffers for time-aligned chart.
   // refs (not state) to avoid re-render storms; labTick triggers
   // refresh when relevant. Per-turn samples on each LabTurn means
@@ -6468,40 +6503,6 @@ function HomeNormalApp({ density = "airy", metricsStyle = "ticker", initialEvent
   // (Sim injection useEffect lives below — needs `sim` after useSimulation
   // call; deferred until after that hook initializes.)
 
-  // Simulation Mode: per-room camera-state map ("online-empty",
-  // "offline", etc.) consumed by HomeVisionFrame's simulationSrc prop.
-  // Stays null in live mode. See simulation-cameras.jsx.
-  const [simCameraStates, setSimCameraStates] = useState(null);
-
-  // Proactive-assistant coordinator UI state (see home-proactive.jsx).
-  // The coordinator hook (called below) drives this; sim scenarios drive
-  // it directly via the sim setters. ONE useState — render-stability.
-  //   { phase, reason, room, person, away, sightingLevel, sinceTs }
-  const proactiveIdleState = window.PROACTIVE_IDLE_STATE || {
-    phase: "idle", away: false, reason: null, room: null, person: null,
-    sightingLevel: "none", sinceTs: 0,
-  };
-  const [proactive, setProactive] = useState(() => (
-    typeof window.loadProactivePending === "function"
-      ? window.loadProactivePending(proactiveIdleState)
-      : proactiveIdleState
-  ));
-
-  // Simulation Mode hook (see simulation.jsx). Reads URL params /
-  // localStorage on boot; provides activate/deactivate/setScenario.
-  // The hook writes synthetic data into the real setters below.
-  const sim = window.useSimulation({
-    setMetrics, setMetricsHistory,
-    setBridgeHealth, setHostMetrics, setFrigateMetrics,
-    setNetworkMetrics, setRoomContext, setVisionHealth, setVisionSidecarOnline,
-    setTraceSummary, setLastTrace,
-    setIdentity, setMedia, setCameraLabels, setSimCameraStates,
-    setConnection, setSidecarOnline, setBridgeOnline,
-    setAiStackOnline, setAiStackState,
-    setVoice: setVoiceInternal, setEvents,
-    // proactive deltas merge (a timeline step may patch just `phase`)
-    setProactive: (val) => setProactive((prev) => ({ ...prev, ...val })),
-  });
   useEffect(() => {
     if (!sim.active) setSimulationControlsOpen(false);
   }, [sim.active]);
@@ -6729,10 +6730,10 @@ function HomeNormalApp({ density = "airy", metricsStyle = "ticker", initialEvent
   }, []);
 
   useEffect(() => {
-    if(!window.HomeServe?.active)return;
+    if(sim.active || !window.HomeServe?.active)return;
     if(!denScopeEnabled)window.HomeLightingControl?.restorePending?.(addEvent);
     else if(scopedConversation?.receiptScope)window.HomeLightingControl?.restorePending?.(scopedConversation.addEvent,scopedConversation.receiptScope);
-  }, [addEvent,denScopeEnabled,scopedConversation]);
+  }, [addEvent,denScopeEnabled,scopedConversation,sim.active]);
 
   const ensureFeature = useCallback(async (feature, label = feature, reason = "open") => {
     const loader = window.HomeFeatureLoader;

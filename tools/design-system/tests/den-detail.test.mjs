@@ -1,3 +1,4 @@
+import {deferred} from '../tray-proof/deferred.mjs';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import test from 'node:test';
@@ -141,7 +142,7 @@ test('dismissing a submitted optical check returns to Controls and reopening rea
     await details.click();await tray.getByRole('button',{name:'Replace device',exact:true}).click();
     await page.getByRole('dialog',{name:'Replace device',exact:true}).getByRole('button',{name:'Replace',exact:true}).click();
     await tray.getByRole('button',{name:'Identify socket 04',exact:true}).click();
-    const received=Promise.withResolvers(),release=Promise.withResolvers();
+    const received=deferred(),release=deferred();
     const pattern='**/hue-sockets';
     const pauseConfirmation=async route=>{
       const request=route.request();

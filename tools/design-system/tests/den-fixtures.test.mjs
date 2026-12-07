@@ -1,3 +1,4 @@
+import {deferred} from '../tray-proof/deferred.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -379,7 +380,7 @@ test('a later bridge disconnect retires an in-flight reply, old GET, group conti
     lights.forEach(row=>{row.verified=true;});
     state.targets.at(-1).available=false;await store.refresh();
     const read=client.read,post=client.post;
-    const lateRead=Promise.withResolvers(),latePost=Promise.withResolvers();
+    const lateRead=deferred(),latePost=deferred();
     client.read=()=>lateRead.promise;
     const outdated=store.refresh(),oldState=structuredClone(state);
     let receipt;
@@ -620,9 +621,9 @@ test('the old fixture is retired before a mapping change and only a new approved
   const {store,client,state,lights,commands}=await setup(),id=socket(4);
   lights[3].verified=true;await store.refresh();
   const previous=structuredClone(state),held=store.captureGesture(id),successfulRead=client.read;
-  const oldGet=Promise.withResolvers();client.read=()=>oldGet.promise;
+  const oldGet=deferred();client.read=()=>oldGet.promise;
   const stale=store.refresh();
-  const finish=Promise.withResolvers(),fresh=Promise.withResolvers(),requested=Promise.withResolvers();
+  const finish=deferred(),fresh=deferred(),requested=deferred();
   const edit=store.editMapping(id,()=>finish.promise);
   assert.equal(store.connection,'loading');assert.equal(store.byId(id).on,null);
   assert.equal(store.byId(id).available,false);assert.equal(await store.refresh(),false);
@@ -785,6 +786,7 @@ test('custom room bridge isolates output and aim edits and validates room, gener
     engineRef:{current:engine},getVirtualFixtureSelectionContext:()=>({engine,preview:{fixtures:[fixture]}}),
     aimPresentationRef:{current:{describeDirectAim:()=>({valid})}},
     denDeskAimPreviewRef:{current:{readback:()=>({active:deskActive,fixtureId:'custom'})}},
+    lightingBrainRef:{current:{follower:{handChange:()=>assert.fail('preview cannot override the lighting brain')}}},
     virtualFixtureItems:[fixture],phase:'ready',apartmentAuthorityKey:'den',workspaceAuthorityRef:{current:{key:'den'}},
     virtualFixtureDocument:{scope:{site_id:'victoria'},binding:{content_revision:'local',registration_version:1,frame_digest:'test'}}};
   const {read,patch,aim}=vm.runInNewContext(hand+body+'\n;({read:readLayoutModeledLight,patch:applyLayoutModeledPatch,aim:applyLayoutModeledAim})',sandbox);

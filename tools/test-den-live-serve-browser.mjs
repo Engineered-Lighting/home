@@ -569,7 +569,9 @@ inPart(4, 'label CAS, exact virtual controls and body rollback gate through the 
 
 for(const previousLayout of [true,false])inPart(3, 'cross-home card works during HA outage and recovers a lost reply on reload · '+(previousLayout?'previous layout':'Den phone'), { timeout: 120000 }, async () => {
   fake.haOffline = true;
-  const { page, context } = await openHome(!previousLayout,{previousLayout});
+  // Keep the same desktop/phone CSS geometry while limiting the scan's
+  // software-renderer work across the three cold page loads.
+  const { page, context } = await openHome(!previousLayout,{previousLayout,deviceScaleFactor:0.5});
   let phase = 'open chat';
   let blockAuth = false, deniedAuth = 0;
   page.setDefaultTimeout(15_000);
@@ -594,11 +596,16 @@ for(const previousLayout of [true,false])inPart(3, 'cross-home card works during
         await page.locator('[data-den-chat-composer] textarea').waitFor();
         return;
       }
-      // The Serve shell can be up before the Apartment UI that holds the Chat tab has rendered (slow runners compile the
-      // JSX in the browser), so the tab gets its own wait before the 15 s click.
-      await page.locator('#apt-home-tab-chat').waitFor({ timeout: 45000 });
-      await page.locator('#apt-home-tab-chat').click();
-      await page.locator('[data-home-chat-surface]').waitFor();
+      // The previous shell can present its tabs before the registered room
+      // has taken ownership. Verify the mounted room before activating Chat.
+      await page.waitForFunction(() => window.__APT_ENGINE?.siteId === 'victoria' &&
+        document.querySelector('.apt-home-stage [data-home-apartment-view="1"] canvas')?.isConnected, null, { timeout: 45000 });
+      const tab = page.getByRole('tab', {name:'Chat',exact:true});
+      await tab.focus();
+      await tab.and(page.locator(':focus')).waitFor();
+      await page.keyboard.press('Enter');
+      await page.locator('#apt-home-tab-chat[aria-selected=true]').waitFor();
+      await page.getByRole('combobox', {name:'Command input'}).waitFor();
     }
     await showChat();
     await page.evaluate(() => localStorage.setItem('hg-prefs', JSON.stringify({

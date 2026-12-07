@@ -51,7 +51,8 @@ test('independent workers retain runtime, deadlines, six original commands and u
     ['touched_contracts', touched, ['name', 'runs-on', 'timeout-minutes', 'strategy']]]) {
     const prefix = jobs[name].split('    steps:\n')[0];
     assert.deepEqual([...prefix.matchAll(/^    (\S+):/gm)].map(match => match[1]), keys);
-    assert.equal(field(prefix, 'runs-on'), 'ubuntu-latest'); assert.equal(field(prefix, 'timeout-minutes'), '10');
+    assert.equal(field(prefix, 'runs-on'), name === 'touched_contracts' ? 'ubuntu-24.04' : 'ubuntu-latest');
+    assert.equal(field(prefix, 'timeout-minutes'), '10');
     assert.match(entries[0], /^      - uses: actions\/checkout@v4$/m); assert.equal(field(entries[0], 'fetch-depth', 10), '0');
     assert.match(entries[1], /^      - uses: actions\/setup-node@v4$/m); assert.equal(field(entries[1], 'node-version', 10), '20');
     for (const entry of entries) {

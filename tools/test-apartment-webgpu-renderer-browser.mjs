@@ -187,10 +187,28 @@ async function proofInPage({modes, phase}) {
     apply?.();
     e.rig.update(0);
   };
+  const presentAuthoredPose = async apply => {
+    authorPose(apply);
+    if (e.modes.mode !== 'points') return;
+    // A live renderer tick derives point size, depth fade and cutaway from the camera.
+    // Hold the authored pose while that tick runs and the mounted layer retires again.
+    const release = e.holdDenCameraPicture();
+    try {
+      const clock = e.pointsMaterial.uniforms.uTime, previous = clock.value;
+      e.setRunning(true);
+      const end = performance.now() + 10000;
+      while (clock.value === previous && performance.now() < end) await frames(1);
+      if (clock.value === previous) throw new Error('Cloud did not present its authored pose');
+      await pauseRoom();
+    } finally {
+      release();
+    }
+  };
+  const valueOfUniform = value => Array.isArray(value) ? value.map(valueOfUniform) : value?.toArray?.() ?? value;
   const capture = async (resume = true, pose = null, apply = null) => {
     if (resume) await pauseRoom();
     else e.setRunning(false);
-    if (pose) authorPose(apply);
+    if (pose) await presentAuthoredPose(apply);
     e.pointsMaterial.uniforms.uTime.value = 0;
     // Photo: Spark sorts and commits the cut asynchronously, so on a slow
     // GPU (SwiftShader in CI) the last update can still belong to an earlier
@@ -201,15 +219,19 @@ async function proofInPage({modes, phase}) {
     }
     if (pose) Object.assign(pose, { mode: e.modes.mode, az: e.rig.azimuthIndex(), zoom: e.rig.zoomIndex(),
       radius: e.rig.currentRadius(), detentRadius: e.rig.detentRadius(e.rig.zoomIndex()), projection: e.camera.projectionMatrix.toArray(), view: e.camera.matrixWorldInverse.toArray() });
+    const cloudInputs = e.modes.mode === 'points' ? {
+      view: e.camera.matrixWorldInverse.toArray(), projection: e.camera.projectionMatrix.toArray(),
+      uniforms: Object.fromEntries(Object.entries(e.pointsMaterial.uniforms).map(([name, u]) => [name, valueOfUniform(u.value)])),
+    } : null;
     const frame = await e.captureFrame({ scale: 1 });
     if (resume) e.setRunning(true);
-    return frame ? encode(frame) : null;
+    return frame ? { ...await encode(frame), cloudInputs } : null;
   };
   const freezeDen = async () => {
     // Pausing the live loop retires the mounted presentation. Let its cleanup finish
     // before enabling the authored lighting on the stationary renderer.
     await pauseRoom();
-    authorPose();
+    await presentAuthoredPose();
     await capture(false);
     e.modes.setDenScanPresentation(true);
     await frames(1);
@@ -518,6 +540,7 @@ test(`WebGPU renderer foundation matches the WebGL engine in ${proofModes.map(mo
       for(const [mode,referenceFrames] of Object.entries(reference.lightFrames||{})){
         const candidateFrames=candidate.lightFrames[mode];
         for(const [name,shot] of Object.entries(referenceFrames)){
+          if (mode === 'points') assertNumericallyEqual(candidateFrames[name].cloudInputs, shot.cloudInputs, 'Cloud ' + name + ' source inputs');
           comparisons.push({mode,pose:'lighting-'+name,...compareFrames(decoded(shot),decoded(candidateFrames[name]))});
           if(!['bulb','spot','down'].includes(name))continue;
           const prior=name==='down'?'dark':'base';
@@ -555,6 +578,7 @@ test(`WebGPU renderer foundation matches the WebGL engine in ${proofModes.map(mo
         }
         assertNumericallyEqual(other.camera, shot.camera, shot.mode + ' ' + shot.pose + ' captured camera');
         assert.ok(shot.frame && other.frame, 'both backends captured ' + shot.mode + ' ' + shot.pose);
+        if (shot.mode === 'points') assertNumericallyEqual(other.frame.cloudInputs, shot.frame.cloudInputs, 'Cloud ' + shot.pose + ' source inputs');
         const a = decoded(shot.frame), b = decoded(other.frame);
         const diff = compareFrames(a, b);
         comparisons.push({ mode: shot.mode, pose: shot.pose, ...diff });

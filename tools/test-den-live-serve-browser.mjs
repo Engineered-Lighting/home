@@ -993,18 +993,22 @@ inPart(1, 'the pipeline runs through the room: camera to perception to Qwen to t
         // Freeze only a new frame that the mounted forecast and beam both consumed.
         // A source frame missed by the browser must not stall this capture.
         const previousFrame = fake.pipelineEvidence.frame.frame_id;
-        await page.exposeFunction('freezeShownPipelineFrame', frame => {
-          if (frame <= previousFrame || fake.pipelineEvidence?.frame.frame_id !== frame) return false;
-          fake.freezePipeline = true;
-          return true;
-        });
-        await page.waitForFunction(async previous => {
-          if (!document.querySelector('.home-den-pipeline-pop')?.hidden) return false;
-          const result = window.HomeDenLiveView?.status()?.forecast;
-          if (result?.forecasts.length !== 1 || result.beams.length !== 1) return false;
-          const frame = result.forecasts[0].binding.frame_id;
-          return frame > previous && result.beams[0].source_motion.frame_id === frame && window.freezeShownPipelineFrame(frame);
-        }, previousFrame, { timeout: 10000 });
+        const deadline = performance.now() + 10000;
+        let shownFrame = previousFrame;
+        do {
+          const remaining = Math.ceil(deadline - performance.now());
+          assert.ok(remaining > 0, 'a newly displayed forecast and beam must match the current source frame within 10 seconds');
+          const admission = await page.waitForFunction(previous => {
+            if (!document.querySelector('.home-den-pipeline-pop')?.hidden) return false;
+            const result = window.HomeDenLiveView?.status()?.forecast;
+            if (result?.forecasts.length !== 1 || result.beams.length !== 1) return false;
+            const id = result.forecasts[0].binding.frame_id;
+            return id > previous && result.beams[0].source_motion.frame_id === id && id;
+          }, shownFrame, {timeout:remaining});
+          shownFrame = await admission.jsonValue();
+          await admission.dispose();
+        } while (shownFrame !== fake.pipelineEvidence.frame.frame_id);
+        fake.freezePipeline = true;
         await page.waitForFunction(() => {
           const f = window.HomeDenLiveView?.status()?.forecast;
           return f?.forecasts.length === 0 && f.beams.length === 0;

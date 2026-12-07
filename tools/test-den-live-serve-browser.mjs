@@ -249,10 +249,9 @@ async function unusedPort() {
   await new Promise(resolve => server.close(resolve));
   return port;
 }
-// The suite runs as two files, so neither nears the touched-harness runner's 180 s per-file limit: this one (part 1:
-// the Serve shell with the managed HA WebSocket, and the cross-home card) and test-den-live-serve-browser-part2.mjs
-// (label CAS, the phone Den's Stop, the label editor and the real coordinator trace), which imports this module with
-// part 2 selected.
+// Each worker runs its own Serve cases under the touched runner's 180 s limit.
+// Part 1 owns timing and the managed HA WebSocket. Part 2 owns labels and the coordinator.
+// Part 3 exercises cross-home Chat recovery in the previous and scan-first layouts.
 const PART = globalThis.HOME_DEN_SERVE_PART ?? 1;
 const inPart = (part, ...args) => { if (part === PART) test(...args); };
 
@@ -555,7 +554,7 @@ inPart(2, 'label CAS, exact virtual controls and body rollback gate through the 
   } finally { fake.bodyAvailable = true; fake.control = initial; await context.close(); }
 });
 
-for(const previousLayout of [true,false])inPart(1, 'cross-home card works during HA outage and recovers a lost reply on reload · '+(previousLayout?'previous layout':'Den phone'), { timeout: 120000 }, async () => {
+for(const previousLayout of [true,false])inPart(3, 'cross-home card works during HA outage and recovers a lost reply on reload · '+(previousLayout?'previous layout':'Den phone'), { timeout: 120000 }, async () => {
   fake.haOffline = true;
   const { page, context } = await openHome(!previousLayout,{previousLayout});
   let phase = 'open chat';
@@ -904,7 +903,7 @@ inPart(2, 'the real coordinator trace, virtual spot and Stop agree through Full 
   }
 });
 
-// Part 1 holds it (the lighter part), so with HOME_DEN_PIPELINE_SUITE=1 it runs once, not once per part.
+// The dedicated model-pipeline wrapper selects this case from Part 1.
 inPart(1, 'the pipeline runs through the room: camera to perception to Qwen to the light, and back onto the person', { timeout: 120000, skip: !PIPELINE_SUITE && 'set HOME_DEN_PIPELINE_SUITE=1' }, async () => {
   const initial = { ...fake.control };
   const previousLayout = process.env.HOME_DEN_TEST_PIPELINE_PREVIOUS_LAYOUT === '1';

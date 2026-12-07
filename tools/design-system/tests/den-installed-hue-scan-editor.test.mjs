@@ -14,6 +14,60 @@ function roomLight(page) {
   });
 }
 
+test('a quick Hue brightness tap on phone settles the room light and glow at readback, including Undo', async () => {
+  await withDen('hue-phone-tap-readback', async ({page,tray,replay}) => {
+    const session=await page.context().newCDPSession(page);
+    const id=socket(4);
+    const fixture=page.locator('.ds-scan-fixture[data-scan-id="'+id+'"]');
+    const panel=fixture.locator('[data-hue-panel]');
+    async function tap(target,fraction=.5) {
+      await target.click({trial:true});
+      const {x,y}=await target.evaluate((el,f)=>{
+        const b=el.getBoundingClientRect();
+        return {x:b.left+b.width*f,y:b.top+b.height/2};
+      },fraction);
+      await session.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
+      await session.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+    }
+    async function verifySettled(level,phase) {
+      await page.waitForFunction(({id,level,phase})=>{
+        const fx=window.HomeDS.DenScanBus.get().fixtures;
+        return fx.receipt(id)?.delivery.getState().phase===phase && fx.byId(id)?.brightness===level;
+      },{id,level,phase});
+      assert.equal(replay.lights[3].brightness_pct,level);
+      await page.waitForFunction(({id,level})=>{
+        const glow=document.querySelector('[data-scan-id="'+id+'"] .ds-scan-glow');
+        return window.__APT_ENGINE.pointsMaterial.uniforms.uDenBulbs.value[3].w===level/100*.85*2.4 &&
+          glow && !glow.hidden && Number(glow.style.getPropertyValue('--level'))===level/100 &&
+          parseFloat(glow.style.getPropertyValue('--glow-size'))===16+56*level/100;
+      },{id,level},{timeout:6000}).catch(async error=>{
+        const rendered=await fixture.locator('.ds-scan-glow').evaluate(glow=>({
+          intensity:window.__APT_ENGINE.pointsMaterial.uniforms.uDenBulbs.value[3].w,
+          glow:glow.style.getPropertyValue('--level'),diameter:glow.style.getPropertyValue('--glow-size')
+        }));
+        throw new Error('Expected '+phase+' '+level+'%, rendered '+JSON.stringify(rendered),{cause:error});
+      });
+    }
+    try {
+      await session.send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:1});
+      await tray.getByRole('button',{name:'Close controls'}).click();
+      await tap(fixture.locator('.ds-scan-mark'));
+      await tap(panel.locator('[data-op=brightness]'));
+      await page.emulateMedia({reducedMotion:'no-preference'});
+      const before=await roomLight(page);
+      assert.equal(before[3].level,40);
+
+      // A track tap previews and commits on the same touchend, without any touchmove.
+      await tap(panel.locator('.ds-slider-control'));
+      await verifySettled(50,'confirmed');
+      await tap(fixture.getByRole('button',{name:/^Undo /}));
+      await verifySettled(40,'restored');
+      assert.deepEqual(await roomLight(page),before);
+      assert.deepEqual(replay.commands.map(c=>[c.target,c.channel,c.value]),[[id,'brightness',50],[id,'brightness',40]]);
+    } finally {await session.detach();}
+  },{width:390,height:844,scene:true});
+});
+
 for (const [width,height] of [[1440,900],[390,844]]) {
   test('Installed Hue scan editor previews and confirms each bulb independently at ' + width, async () => {
     await withDen('hue-in-scan-' + width, async ({page,tray,replay}) => {

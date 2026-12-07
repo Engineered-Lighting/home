@@ -537,6 +537,8 @@
     const view=scan.view||scan.geometry||{}, lighting=view.lighting!==false;
     const index=Number(row.number)-1, anchor=registered.display_anchor_m;
     const held=!!gesture?.armed,detent=!!gesture?.detent,free=!!gesture?.left && !detent;
+    // A tap may preview and confirm the same number in one React update.
+    // Reconcile the visible light with each new receipt, including Undo.
     useLayoutEffect(()=>{
       if(virtual || !engine?.setDenScanBulb)return;
       const v=visual.current,target=known?level:0;
@@ -567,7 +569,7 @@
           v.light=v.ring;
         }else {
           const t=held?progress:1-(1-progress)**2;
-          v.light=initial?target:fromLight+(target-fromLight)*t;
+          v.light=finished?target:fromLight+(target-fromLight)*t;
         }
         previous=now;v.alpha=crossfade && !finished?progress:1;
         if(finished)v.trail=null;
@@ -576,11 +578,11 @@
         const glow=node.current?.querySelector('.ds-scan-glow');
         if(glow){glow.style.setProperty('--level',value/100);glow.style.setProperty('--glow-size',(16+56*value/100)+'px');glow.hidden=value<.01;}
         presentation?.frame?.();
-        if(!finished && (spring || crossfade || Math.abs(v.light-target)>.001))raf=requestAnimationFrame(frame);
+        if(!finished && (spring || crossfade || v.light!==target))raf=requestAnimationFrame(frame);
       }
       frame(begin);
       return ()=>cancelAnimationFrame(raf);
-    },[engine,index,anchor,virtual,level,kelvin,known,lighting,showRing,held,detent,free,presentation]);
+    },[engine,index,anchor,virtual,level,kelvin,known,lighting,showRing,held,detent,free,presentation,phase,entry?.request]);
     useLayoutEffect(()=>()=>{if(!virtual)engine?.setDenScanBulb?.(index,null,0);},[engine,index,virtual]);
     const color=virtual?'var(--ds-color-virtual-9, #b8d8ff)':!known || !level?'var(--ds-color-text-muted,#a1a1a1)':
       kelvinColor(Math.max(kelvin||2700,2700));

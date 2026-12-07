@@ -27,7 +27,12 @@ test('Presence Pro inspection uses the local room, releases cleanly, and stays t
     const quiet=()=>pro.locator('small').waitFor({state:'hidden'});
     const focus=el=>el.evaluate(node=>node===document.activeElement);
     const grip=async()=>{
-      const r=await pro.boundingBox();return {x:r.x+r.width/2,y:r.y+r.height/2};
+      await settledMark();
+      return pro.evaluate(el=>{
+        const r=el.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2;
+        if(!el.contains(document.elementFromPoint(x,y)))throw new Error('Presence Pro is not reachable at its registered position');
+        return {x,y};
+      });
     };
     const pose=()=>page.evaluate(()=>{const rig=window.__APT_ENGINE.rig;return [rig.azimuthIndex(),rig.elevationIndex(),rig.zoomIndex()];});
     const home=await pose();
@@ -52,20 +57,28 @@ test('Presence Pro inspection uses the local room, releases cleanly, and stays t
     assert.equal(await pro.getAttribute('aria-pressed'),'false');
     assert.equal(await page.locator('#den-scene-desc-pro').innerText(),'Pulse unavailable');
     assert.equal(await page.locator('.den-scene-marks [role=status]').innerText(),'Presence Pro. Pulse unavailable.');
-    await view.click();await page.getByRole('checkbox',{name:'Labelled surfaces'}).click();await page.keyboard.press('Escape');
-    await page.setViewportSize({width:390,height:844});
-    await page.mouse.move(6,90);
-    await settledMark();
+    await view.click();
+    const surfaces=page.getByRole('checkbox',{name:'Labelled surfaces'});
+    await surfaces.click();
+    assert.equal(await surfaces.getAttribute('aria-checked'),'true');
+    await page.keyboard.press('Escape');
+    assert.equal(await page.locator('#den-scene-desc-pro').innerText(),'Plays an illustrative pulse');
     const session=await page.context().newCDPSession(page);
     const touch=(type,touchPoints)=>session.send('Input.dispatchTouchEvent',{type,touchPoints});
     try {
       await session.send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:2});
-      const point=await grip(),finger=[{id:1,...point}];
-      await touch('touchStart',finger);await touch('touchEnd',[]);await playing();
+      await page.setViewportSize({width:390,height:844});
+      await page.mouse.move(6,90);
+      await page.waitForFunction(()=>document.querySelector('.ds-scan-rail')?.hasAttribute('data-phone'));
+      // Let the browser schedule the complete tap. A driver round trip between
+      // down and up can turn a tap into the 420 ms hold whose release stops it.
+      await session.send('Input.synthesizeTapGesture',{...await grip(),gestureSourceType:'touch',duration:60});
+      await playing();
       assert.equal(await page.locator('[data-role=occupancy]').getAttribute('data-lit'),'true');
       await quiet();await page.waitForFunction(()=>!document.querySelector('[data-scan-mark=pro] .den-scan-mark-name').hasAttribute('data-shown'));
-      await touch('touchStart',finger);await playing();
+      await touch('touchStart',[{id:1,...await grip()}]);await playing();
       await touch('touchEnd',[]);await quiet();assert.deepEqual(await pose(),home);
+      const point=await grip(),finger=[{id:1,...point}];
       await touch('touchStart',finger);
       await touch('touchMove',[{id:1,x:point.x-65,y:point.y}]);await touch('touchEnd',[]);
       await quiet();assert.notEqual((await pose())[0],home[0],'moving before the hold gives the drag to the scan');

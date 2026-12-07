@@ -31,10 +31,17 @@ function fixture(t,vertices) {
 
 test('point fallback draws the admitted range, weights the three still contours and respects the cutaway',t=>{
     const f=fixture(t,[[9,0,1],[-1,0,1],[-2,0,1],[-3,0,1],[1,0,1],[-3.5,0,1]]);
+    // Even with a collision mesh, a node renderer uses the registered samples.
+    f.engine.renderer.isWebGPURenderer=true;
+    const collision=new THREE.Mesh(new THREE.BoxGeometry(),new THREE.MeshBasicMaterial());
+    f.engine.collision=collision;f.engine.cutawayUniforms={};
+    t.after(()=>{collision.geometry.dispose();collision.material.dispose();});
     // Skip one admissible point before the draw range and one slot after it.
     f.g.setIndex([3,1,2,3,4,1]);f.g.setDrawRange(1,4);
     f.engine.getCutaway=()=>({enabled:true,center:[0,0,0],halfExtent:[1,1,1],direction:[1,0],floorZ:.25,threshold:.78,feather:.03});
     const {wave}=f.run([0,0,1],{reducedMotion:true});
+    assert.equal(wave.isPoints,true);
+    assert.equal(wave.material.isPointsMaterial,true);
     f.seek(.22);
     const {position,color}=wave.geometry.attributes;
     assert.equal(wave.geometry.drawRange.count,3);
@@ -64,7 +71,8 @@ test('crest follows updated measured geometry and presentation objects never ans
     const geometry=new THREE.BufferGeometry(),p=new THREE.Float32BufferAttribute([1,0,0,1.05,0,0],3);
     geometry.setAttribute('position',p);geometry.setAttribute('aKind',new THREE.Float32BufferAttribute([0,0],1));
     geometry.setAttribute('normal',new THREE.Float32BufferAttribute([-1,0,0,-1,0,0],3));
-    const body=new THREE.Points(geometry,new THREE.ShaderMaterial({uniforms:{uMeasuredOnly:{value:1}}}));
+    const body=new THREE.Points(geometry,new THREE.PointsMaterial());
+    body.material.uniforms={uMeasuredOnly:{value:1}};
     body.name='body-recording';f.root.add(body);
     t.after(()=>{geometry.dispose();body.material.dispose();});
     let head=[1,0,0];

@@ -39,8 +39,13 @@ export function shaderMaterialFingerprint(material) {
 
 /** Runs the site's own patch on a probe; never touches a real program. */
 export function probeOnBeforeCompile(material) {
+    // Display meshes also patch neutral albedo and post-encoding display pools at these two includes.
+    const scanDisplay = /^home-scan-(?:den-)?display-floor-/.test(material.customProgramCacheKey?.());
     const shader = { uniforms: {}, defines: {}, vertexShader: PROBE_SHADER.vertexShader,
-        fragmentShader: PROBE_SHADER.fragmentShader };
+        fragmentShader: scanDisplay
+            ? PROBE_SHADER.fragmentShader.replace('#include <opaque_fragment>',
+                '#include <color_fragment>\n#include <opaque_fragment>\n#include <colorspace_fragment>')
+            : PROBE_SHADER.fragmentShader };
     material.onBeforeCompile(shader, null);
     return {
         uniforms: shader.uniforms,
@@ -52,33 +57,36 @@ export function probeOnBeforeCompile(material) {
  * found by the site's customProgramCacheKey(); ShaderMaterial ports by their
  * fingerprint alone. */
 export const PORT_FINGERPRINTS = Object.freeze({
-    'pointcloud': '7ef3a4af',
-    'scan-display-floor-0': '8e98ac3b',
-    'scan-display-floor-1': '7e3e27ee',
+    'pointcloud': '229d6f1f',
+    'scan-display-floor-0': '19217e2c',
+    'scan-display-floor-1': '9490556f',
+    'scan-den-display-floor-0': '95178d4d',
+    'scan-den-display-floor-1': '04a8c57a',
     'equipment-receiver': '00703afb',
     'equipment-beam': 'a35832a8',
     'equipment-glow': '7f6790f3',
     'directional-fill': '85fab0ed',
-    'splat-cutaway': 'f1801faf',
+    'splat-cutaway': '5a18740a',
 });
 
 /**
  * Spark's Photo cutaway (splat-cutaway.js) is a dyno graph, not a material:
- * its GLSL is the two shared function sources plus the graph's statements.
+ * its GLSL includes the cutaway, exterior and display pool functions and both dyno blocks.
  * splat-cutaway-tsl.mjs is its TSL twin on the WebGPU splat pipeline.
  */
-export function splatCutawayFingerprint({ dollhouseGlsl, exteriorGlsl, statementsSource }) {
-    return fingerprintText(`${dollhouseGlsl}\n//--exterior--\n${exteriorGlsl}\n//--statements--\n${statementsSource}`);
+export function splatCutawayFingerprint({ dollhouseGlsl, exteriorGlsl, displayPoolsGlsl, statementsSource }) {
+    return fingerprintText([dollhouseGlsl,exteriorGlsl,displayPoolsGlsl,...statementsSource].join('\n//--splat-stage--\n'));
 }
 
-/** The dyno statements block, as written in splat-cutaway.js's source. */
+/** Each dyno statements block, as written in splat-cutaway.js's source. */
 export function splatCutawayStatements(source) {
-    const match = /statements: \(\{ inputs: i, outputs: o \}\) => \[([\s\S]*?)\n\s*\],/.exec(String(source));
-    return match ? match[1].trim() : null;
+    return Array.from(String(source).matchAll(/statements:\s*\(\{\s*inputs:\s*i,\s*outputs:\s*o\s*\}\)\s*=>\s*\[([\s\S]*?)\n\s*\],/g), match => match[1].trim());
 }
 
 export const ON_BEFORE_COMPILE_PORTS = Object.freeze({
     'home-scan-display-floor-0-1': 'scan-display-floor-0',
     'home-scan-display-floor-1-1': 'scan-display-floor-1',
+    'home-scan-den-display-floor-0-1': 'scan-den-display-floor-0',
+    'home-scan-den-display-floor-1-1': 'scan-den-display-floor-1',
     'equipment-visible-receiver-1': 'equipment-receiver',
 });

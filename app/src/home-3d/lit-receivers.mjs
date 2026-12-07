@@ -338,6 +338,7 @@ export async function createLitReceivers({ renderer, kind, object, layer, look =
                 for (let i = 0; i < count; i++) values[i] = intensity.getX(i);
                 const lit = ports.createPointSpriteMaterial(object.material, {
                     positions: new THREE.InstancedBufferAttribute(position.array, 3), intensity: new THREE.InstancedBufferAttribute(values, 1),
+                    normal: object.geometry.getAttribute('normal'),
                     litColor: T.storage(output, 'vec4', count).toReadOnly() });
                 const original = sprite.material;
                 sprite.material = lit;

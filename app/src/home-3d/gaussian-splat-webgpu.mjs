@@ -272,6 +272,7 @@ export class HomeGaussianSplat extends Mesh {
                 const sh = gpu ? this._shRead.element(index).rgb : shContribution(b, index, centre, this._cameraLocal, degree);
                 rgb.addAssign(sh.mul(shWeight));
             }
+            if(this._cutaway?.applyLight)rgb.assign(this._cutaway.applyLight(centre,rgb));
             const alpha = color.a.mul(this._keep(centre, covA, covB)).mul(this._opacity).toVar('splatAlpha');
             splatUv.assign(positionGeometry.xy.mul(SPLAT_RASTER.maxStdDev));
 

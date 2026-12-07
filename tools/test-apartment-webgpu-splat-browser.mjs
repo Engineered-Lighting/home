@@ -91,6 +91,18 @@ const poses = [
   { name: 'cutaway', ...cameraAt('overview', 0.3), policy: cut, exterior: null },
   { name: 'metric-cutaway+exterior', ...cameraAt('overview', 0.62), policy: metricCut, exterior },
 ];
+const lightUniforms = {
+  uDenBulbs: { value: Array.from({ length: 4 }, () => new THREE.Vector4(0, 0, 0, 0)) },
+  uDenColors: { value: Array.from({ length: 4 }, () => new THREE.Color('#ffbf7f')) },
+  uDenSpot: { value: new THREE.Vector4(0, 0, 0, 0) },
+  // The visible face of the transformed synthetic room's near wall.
+  uDenSpotTarget: { value: new THREE.Vector3(5.13, -5.44, 1.545) },
+};
+const lightStates = ['unlit', 'bulb', 'spot'];
+const setLight = (state) => {
+  lightUniforms.uDenBulbs.value[0].set(4, -3, 2.3, state === 'bulb' ? 2.04 : 0);
+  lightUniforms.uDenSpot.value.w = state === 'spot' ? 3.072 : 0;
+};
 const placeSplat = (object) => { object.position.set(0.3, 0, -0.2); object.rotation.y = 0.12; object.scale.setScalar(1.03); object.updateMatrixWorld(true); };
 const placeCamera = (camera, pose) => { camera.position.fromArray(pose.eye); camera.lookAt(...pose.target); camera.aspect = ${W} / ${H}; camera.updateProjectionMatrix(); camera.updateMatrixWorld(); };
 const encode = (rows) => { let t = ''; for (let i = 0; i < rows.length; i += 0x8000) t += String.fromCharCode(...rows.subarray(i, i + 0x8000)); return btoa(t); };
@@ -107,11 +119,12 @@ async function sparkFrames(options) {
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(50, 768 / 432, 0.05, 200); scene.add(camera);
   const splat = new SplatMesh({ fileBytes: ply, fileName: 'synthetic.ply' }); await splat.initialized;
   placeSplat(splat); splat.frustumCulled = false; scene.add(splat);
-  const modifier = await createSplatCutawayModifier(splat);
+  const modifier = await createSplatCutawayModifier(splat, lightUniforms);
   const spark = new SparkRenderer({ renderer, autoUpdate: false }); spark.frustumCulled = false; camera.add(spark);
   const gl = renderer.getContext(), frames = [];
-  for (const pose of poses) {
-    modifier.update(pose.policy, worldToApartment, pose.exterior);
+  for (const pose of [...poses, ...lightStates.map(light => ({ ...poses[0], name: 'lighting-' + light, light }))]) {
+    setLight(pose.light);
+    modifier.update(pose.policy, worldToApartment, pose.exterior, !!pose.light);
     placeCamera(camera, pose);
     for (let i = 0; i < 4; i++) { await spark.update({ scene, camera, time: 0 }); renderer.render(scene, camera); }
     const pixels = new Uint8Array(768 * 432 * 4); gl.readPixels(0, 0, 768, 432, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
@@ -186,7 +199,7 @@ async function nodeProof(options) {
 
   // 2. Frames at the shared poses, through the worker parser like the app.
   const data = await parseSplatInWorker(ply.buffer.slice(0));
-  const cutaway = createSplatCutawayNode();
+  const cutaway = createSplatCutawayNode(lightUniforms);
   const splat = new HomeGaussianSplat(data, { renderer, keyBits: 16, cutaway });
   placeSplat(splat);
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(50, 768 / 432, 0.05, 200);
@@ -202,8 +215,9 @@ async function nodeProof(options) {
     return rows;
   };
   result.frames = [];
-  for (const pose of poses) {
-    cutaway.update(pose.policy, worldToApartment, pose.exterior, splat.matrixWorld);
+  for (const pose of [...poses, ...lightStates.map(light => ({ ...poses[0], name: 'lighting-' + light, light }))]) {
+    setLight(pose.light);
+    cutaway.update(pose.policy, worldToApartment, pose.exterior, splat.matrixWorld, !!pose.light);
     placeCamera(camera, pose);
     splat.update(renderer, camera);
     result.frames.push({ pose: pose.name, pixels: encode(await capture()) });
@@ -312,7 +326,7 @@ test('the WebGPU splat pipeline matches Spark and the CPU twins', { timeout: 145
       try { return await runInPage(browser, origin, 'spark', sparkFrames, { splats: SPLATS }); } finally { await browser.close(); browsers.delete(browser); }
     })();
     assert.deepEqual(reference.errors, [], 'Spark page errors');
-    assert.equal(reference.frames.length, 4);
+    assert.equal(reference.frames.length, 7);
     for (const backend of backends) {
       const browser = await chromium.launch(browserOptions(backend === 'webgpu'));
       browsers.add(browser);
@@ -331,6 +345,15 @@ test('the WebGPU splat pipeline matches Spark and the CPU twins', { timeout: 145
       for (const [index, frame] of result.frames.entries()) {
         const spark = Buffer.from(reference.frames[index].pixels, 'base64'), node = Buffer.from(frame.pixels, 'base64');
         const diff = compare(spark, node);
+        if (frame.pose === 'lighting-bulb' || frame.pose === 'lighting-spot') {
+          for (const [label, candidate] of [['Spark', reference.frames], [backend, result.frames]]) {
+            const base = Buffer.from(candidate.find(item => item.pose === 'lighting-unlit').pixels, 'base64');
+            const delta = compare(base, Buffer.from(candidate[index].pixels, 'base64'));
+            const changed = Math.round(delta.covered * delta.over16);
+            console.log(label + ' ' + frame.pose + ': ' + changed + ' pixels change by over 16/255');
+            assert.ok(changed >= 100, frame.pose + ' visibly changes the ' + label + ' splat receivers');
+          }
+        }
         console.log(`${backend} vs Spark, ${frame.pose}: covered ${diff.covered}, mean ${diff.mean.toFixed(2)}, >16 ${(diff.over16 * 100).toFixed(2)}%, >48 ${(diff.over48 * 100).toFixed(2)}%`);
         if (imageDir) {
           fs.mkdirSync(imageDir, { recursive: true });

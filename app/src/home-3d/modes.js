@@ -420,7 +420,8 @@ export function createModes({ apartmentRoot, pointsMaterial, sim, assetCandidate
                 // later is released by runAssetLoad before it can join the scene.
                 // The node renderer's splat sizes its sort and SH from the budget.
                 const budget = performanceController?.getBudget?.() ?? null;
-                splat = await runAssetLoad('splat', url, (load) => adapters.loadSplat({ ...load, budget }),
+                const denUniforms = siteId === 'victoria' ? pointsMaterial?.uniforms : null;
+                splat = await runAssetLoad('splat', url, (load) => adapters.loadSplat({ ...load, budget, denUniforms }),
                     loadTimeoutMs ?? (mobile ? 45000 : 90000));
                 assertLive();
                 applyRegistration(splat, frame);
@@ -662,7 +663,7 @@ float denNeutralAlbedo(vec3 local) {
                                 .replace('#include <dithering_fragment>',
                                     '#include <dithering_fragment>\nif (uMeshNearCut > 0.0 && vViewZ < uMeshNearCut) discard;');
                         };
-                        mat.customProgramCacheKey = () => `home-scan-display-floor-${usePhotoFloor ? 1 : 0}-1`;
+                        mat.customProgramCacheKey = () => `home-scan-${installCustomFixtureLight ? 'den-' : ''}display-floor-${usePhotoFloor ? 1 : 0}-1`;
                         o.material = mat;
                     });
                     releaseMaterials(originals, retainedTextures);
@@ -717,7 +718,7 @@ float denNeutralAlbedo(vec3 local) {
         const splat = state.splat;
         sparkUpdateCounts.started += 1;
         try {
-            state.splatCutaway?.update(desiredCutaway.policy, desiredCutaway.inverse, exteriorBounds);
+            state.splatCutaway?.update(desiredCutaway.policy, desiredCutaway.inverse, exteriorBounds, denScanPresentation);
             const degree = performanceController?.getBudget?.()?.splatMaxShDegree;
             if (Number.isInteger(degree)) splat.setMaxShDegree(degree);
             const result = splat.update(renderer, cam);

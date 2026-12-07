@@ -48,13 +48,15 @@ function recordOnBeforeCompile(material) {
 }
 
 // modes.js: the real display-mesh path, with an authored in-memory GLB scene.
-async function scanDisplayMaterial(photoFloorSupport) {
+async function scanDisplayMaterial(photoFloorSupport, den = false) {
   const { createModes } = await import(fileUrl('home-3d/modes.js'));
+  const {createPointsMaterial, installCustomFixtureMeshLight} = await import(fileUrl('home-3d/pointcloud.js'));
   const group = new THREE.Group();
   const texture = new THREE.Texture();
   group.add(new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ map: texture })));
   const frame = { frame: 'z_up_metric_floor0', extents_m: [4, 4, 2.5], splat_baked: true, site: 'victoria' };
-  const modes = createModes({ apartmentRoot: new THREE.Group(), pointsMaterial: { uniforms: { uOpacity: { value: 1 } } },
+  const modes = createModes({ apartmentRoot: new THREE.Group(), pointsMaterial: createPointsMaterial(),
+    installCustomFixtureLight: den ? installCustomFixtureMeshLight : null,
     sim: false, assetCandidates: name => ['memory://' + name], fetchFrame: async () => frame, getPoints: () => null,
     scene: null, renderer: null, camera: null, performanceController: null, siteId: 'victoria', contentRevision: 'authored-r1',
     requireRegistration: true, dollhouseCutaway: true, photoFloorSupport,
@@ -65,13 +67,16 @@ async function scanDisplayMaterial(photoFloorSupport) {
   modes.getMesh().traverse(node => { if (node.isMesh) material = node.material; });
   return { material, modes };
 }
-for (const photoFloor of [false, true]) {
-  const { material, modes } = await scanDisplayMaterial(photoFloor);
-  const probe = recordOnBeforeCompile(material);
-  for (const name of ['uDollhouseWorldToLocal', 'uDollhouseConfig', 'uMeshNearCut', ...(photoFloor ? ['uPhotoFloorOnly'] : [])]) {
-    assert.ok(probe.uniforms[name] && 'value' in probe.uniforms[name], 'scan display hands back ' + name);
+for (const den of [false, true]) {
+  for (const photoFloor of [false, true]) {
+    const { material, modes } = await scanDisplayMaterial(photoFloor, den);
+    const probe = recordOnBeforeCompile(material);
+    for (const name of ['uDollhouseWorldToLocal', 'uDollhouseConfig', 'uMeshNearCut', ...(photoFloor ? ['uPhotoFloorOnly'] : []),
+      ...(den ? ['uDenCustom', 'uDenMeshLighting', 'uDenSources', 'uDenAxes', 'uDenTints', 'uDenBulbs', 'uDenColors', 'uDenSpot', 'uDenSpotTarget'] : [])]) {
+      assert.ok(probe.uniforms[name] && 'value' in probe.uniforms[name], 'scan display hands back ' + name);
+    }
+    modes.dispose();
   }
-  modes.dispose();
 }
 
 // equipment-virtual-fixtures.mjs: the real authored fixtures, as the radial
@@ -113,10 +118,12 @@ for (const photoFloor of [false, true]) {
 {
   const { DOLLHOUSE_CUTAWAY_GLSL } = await import(fileUrl('home-3d/dollhouse-cutaway.mjs'));
   const { SPLAT_EXTERIOR_CLEANUP_GLSL } = await import(fileUrl('home-3d/splat-exterior-cleanup.mjs'));
+  const { DEN_DISPLAY_POOLS_GLSL } = await import(fileUrl('home-3d/den-display-pools.mjs'));
   const statementsSource = Prints.splatCutawayStatements(fs.readFileSync(path.join(SRC, 'home-3d/splat-cutaway.js'), 'utf8'));
-  assert.ok(statementsSource, 'splat-cutaway.js keeps one dyno statements block');
+  assert.equal(statementsSource.length,2,'both opacity and color dyno blocks are guarded');
+  assert.match(statementsSource[1],/denSpotPool/);
   record('splat-cutaway', Prints.splatCutawayFingerprint({ dollhouseGlsl: DOLLHOUSE_CUTAWAY_GLSL,
-    exteriorGlsl: SPLAT_EXTERIOR_CLEANUP_GLSL, statementsSource }));
+    exteriorGlsl: SPLAT_EXTERIOR_CLEANUP_GLSL, displayPoolsGlsl:DEN_DISPLAY_POOLS_GLSL, statementsSource }));
 }
 
 // apartment-directional-presentation.mjs needs a DOM canvas to build; its fill
@@ -154,7 +161,10 @@ test('no other module in home-3d builds a GLSL material', () => {
     'lit-view.mjs',
     // The live body's Recording look: its ShaderMaterials are the WebGL path's; on the node renderer the layer hides
     // them and draws the TSL twin in apartment-body-webgpu.mjs (tools/test-apartment-body-webgpu.mjs).
-    'apartment-body-layer.mjs']);
+    'apartment-body-layer.mjs',
+    // Only the WebGL framebuffer receiver builds a shader. The node renderer draws pulse contours with
+    // PointsMaterial, including in a registered collision scene (apartment-scan-pulse-fallback.test.mjs).
+    'apartment-scan-pulse.mjs']);
   for (const name of fs.readdirSync(path.join(SRC, 'home-3d'))) {
     if (!/\.(?:m?js)$/.test(name) || known.has(name)) continue;
     const text = fs.readFileSync(path.join(SRC, 'home-3d', name), 'utf8');

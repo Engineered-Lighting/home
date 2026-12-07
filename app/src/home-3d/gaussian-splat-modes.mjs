@@ -36,7 +36,7 @@ export function splatBudget(budget) {
 
 export function createSplatModeAdapters({ renderer }) {
     return Object.freeze({
-        async loadSplat({ url, signal, siteId = null, contentRevision = null, budget = null }) {
+        async loadSplat({ url, signal, siteId = null, contentRevision = null, budget = null, denUniforms = null }) {
             if (signal?.aborted) throw abortError();
             const [{ HomeGaussianSplat }, { parseSplatInWorker }, { createSplatCutawayNode }, { fetchApartmentAssetBytes }] = await load();
             if (signal?.aborted) throw abortError();
@@ -45,7 +45,7 @@ export function createSplatModeAdapters({ renderer }) {
             const data = await parseSplatInWorker(bytes, { signal });
             if (signal?.aborted) throw abortError();
             const { keyBits, maxShDegree } = splatBudget(budget);
-            const splat = new HomeGaussianSplat(data, { renderer, keyBits, maxShDegree, cutaway: createSplatCutawayNode() });
+            const splat = new HomeGaussianSplat(data, { renderer, keyBits, maxShDegree, cutaway: createSplatCutawayNode(denUniforms) });
             splat.userData.source = { parseMs: Math.round(data.parseMs ?? 0), format: data.source };
             return splat;
         },
@@ -53,9 +53,9 @@ export function createSplatModeAdapters({ renderer }) {
             if (!dollhouseCutaway || !splat?.isHomeGaussianSplat || !splat._cutaway) return null;
             const node = splat._cutaway;
             return {
-                update(policy, matrix, exteriorBounds = null) {
+                update(policy, matrix, exteriorBounds = null, denScan = false) {
                     splat.updateWorldMatrix(true, false);
-                    return node.update(policy, matrix, exteriorBounds, splat.matrixWorld);
+                    return node.update(policy, matrix, exteriorBounds, splat.matrixWorld, denScan);
                 },
                 dispose() { /* the node lives and dies with the splat */ },
             };

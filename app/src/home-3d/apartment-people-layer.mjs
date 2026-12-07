@@ -32,7 +32,8 @@ function release(root) {
     root.clear();
 }
 
-export function attachApartmentPeopleLayer(engine, { now = () => performance.now() / 1000, animate = true, floorMarker = true } = {}) {
+export function attachApartmentPeopleLayer(engine, { now = () => performance.now() / 1000, animate = true, floorMarker = true,
+    showTrail = () => true } = {}) {
     const parent = engine?.apartmentRoot;
     if (!parent || typeof parent.add !== 'function') throw Error('apartment_people_root_missing');
     const root = new THREE.Group();
@@ -110,6 +111,7 @@ export function attachApartmentPeopleLayer(engine, { now = () => performance.now
             m.group.position.set(s.x, s.y, 0);
             m.ring.scale.setScalar(Math.max(.18, 2 * m.sigma));
             m.pivot.visible = m.heading != null;
+            m.trail.visible = showTrail();
             if (m.heading != null) m.pivot.rotation.z = -m.heading * Math.PI / 180;   // a bearing runs clockwise from +y
             const strength = fade * (m.coasting ? COASTING : 1);
             m.disc.material.opacity = .95 * strength; m.ring.material.opacity = .3 * strength;

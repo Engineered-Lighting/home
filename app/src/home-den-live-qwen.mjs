@@ -25,8 +25,9 @@ export function currentQwenReading(event, sinceEventS = 0) {
     const since = Math.max(0, sinceEventS);
     const age = newest && finite(event.emitted_ts) ? Math.max(0, event.emitted_ts - newest.at + since) : null;
     const own = finite(newest?.valid_for_s) && newest.valid_for_s >= 0 ? newest.valid_for_s : Infinity;
-    return newest && age != null && age < QWEN_ANSWER_S && since < own
-        ? {word:Object.hasOwn(WORDS,newest.word)?newest.word:'unclear',closeUp:newest.close_up===true,age} : null;
+    if (!newest || !finite(age) || age >= QWEN_ANSWER_S || since >= own) return null;
+    const basis = Array.isArray(newest.basis) ? newest.basis.filter(token => typeof token === 'string').slice(0,6) : [];
+    return {word:Object.hasOwn(WORDS,newest.word)?newest.word:'unclear',closeUp:newest.close_up===true,age,basis};
 }
 
 export function qwenLine(event, sinceEventS = 0) {

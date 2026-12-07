@@ -1,0 +1,56 @@
+.ds-virtual-scan {position:absolute;inset:0;pointer-events:none;isolation:isolate;color:var(--ds-color-text-default);font:400 13px/18px var(--ds-type-family-sans);}
+.ds-virtual-scan[hidden],.ds-virtual-scan [hidden]{display:none!important;}
+.ds-virtual-scan[data-editing=true]{z-index:2;}
+.ds-virtual-scan[data-painting=true] [data-virtual-panel],.ds-virtual-scan[data-painting=true] [data-virtual-receipt]{opacity:0;visibility:hidden;pointer-events:none;}
+.ds-virtual-geometry {position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;}
+.ds-virtual-geometry path {stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke;}
+.ds-virtual-contour,.ds-virtual-before,.ds-virtual-ray {filter:drop-shadow(0 0 1px #000);}
+.ds-virtual-contour {fill:transparent;stroke:#b8d8ff;stroke-width:1.5px;pointer-events:fill;touch-action:none;}
+.ds-virtual-before,.ds-virtual-ray {fill:none;stroke:rgb(184 216 255/.66);stroke-width:1px;stroke-dasharray:4 4;}
+.ds-virtual-ray {stroke:#b8d8ff;stroke-dasharray:6 4;stroke-width:1.5px;}
+.ds-virtual-ray.invalid {stroke:var(--ds-color-role-wrong,#ff625f);}
+.ds-virtual-aim-under {fill:none;stroke:rgb(0 0 0/.6);stroke-width:3.5px;pointer-events:none;}
+.ds-virtual-hit {fill:transparent;pointer-events:all;cursor:grab;touch-action:none;}
+.ds-virtual-scan [data-zone] {touch-action:none;}
+.ds-virtual-tip {fill:#93adc9;stroke:rgb(0 0 0/.78);stroke-width:1px;pointer-events:none;}
+.ds-virtual-scan [data-selected=true] .ds-virtual-tip {fill:#e0efff;}
+.ds-virtual-scan [data-inspected=true] .ds-virtual-tip {fill:white;}
+.ds-virtual-scan [data-off=true] .ds-virtual-tip {fill:#090e14;stroke:#8194a8;}
+.ds-virtual-scan [data-off=true][data-selected=true] .ds-virtual-tip {stroke:#d3e8ff;}
+.ds-virtual-hub,.ds-virtual-target,.ds-virtual-emitter,.ds-virtual-reading {position:absolute;left:var(--cx,-100px);top:var(--cy,-100px);transform:translate(-50%,-50%);}
+.ds-virtual-emitter {width:76px;height:76px;pointer-events:none;}
+.ds-virtual-hub,.ds-virtual-target {box-sizing:border-box;pointer-events:auto;touch-action:none;appearance:none;width:24px;height:26px;padding:0;border:0;border-radius:7px;background:transparent;cursor:grab;color:#b8d8ff;}
+.ds-virtual-hub:focus-visible,.ds-virtual-target:focus-visible {outline:2px solid #fff;outline-offset:3px;}
+.ds-virtual-scan :is(.ds-virtual-hub,.ds-virtual-target):active {transform:translate(-50%,-50%);transition:none;}
+.ds-virtual-scan[data-painting=true] .ds-virtual-hub:focus-visible {outline:none;}
+.ds-virtual-target > span {display:block;margin:auto;width:5px;height:5px;border-radius:50%;background:currentColor;box-shadow:0 0 0 1px rgb(0 0 0/.6);}
+.ds-virtual-target[data-lit=false] > span {visibility:hidden;}
+.ds-virtual-scan[data-family=spot] .ds-virtual-pool {fill:none;stroke:#b8d8ff;stroke-width:1.5px;stroke-dasharray:6 4;}
+.ds-virtual-target[data-invalid=true]{color:#ff625f;}
+.ds-virtual-pool {fill:rgb(184 216 255/.025);stroke:rgb(184 216 255/.6);stroke-width:1px;}
+.ds-virtual-reading {z-index:2;transform:none;white-space:nowrap;color:#ededed;font-size:12px;font-weight:400;line-height:16px;pointer-events:none;text-shadow:var(--ds-color-black-outline),var(--ds-color-black-halo);}
+.ds-virtual-source-name {font-size:13px;line-height:18px;font-weight:560;letter-spacing:-.005em;color:white;}
+.ds-virtual-source-name > span {margin-right:6px;color:#a1a1a1;font-weight:400;}
+.ds-virtual-source-name > b {font-weight:inherit;}
+.ds-virtual-zone-value {color:var(--ds-color-role-virtual,#b8d8ff);font-variant-numeric:tabular-nums;}
+.ds-virtual-pool-name {color:var(--ds-color-role-virtual,#b8d8ff);}
+.ds-virtual-pool-name[data-invalid=true] {color:var(--ds-color-role-wrong,#ff625f);}
+@media(pointer:coarse),(max-width:759px){.ds-virtual-hub,.ds-virtual-target{min-width:44px;min-height:44px;}}
+@media(forced-colors:active){.ds-virtual-contour,.ds-virtual-ray,.ds-virtual-before,.ds-virtual-tip{stroke:CanvasText;}.ds-virtual-reading{background:Canvas;color:CanvasText;}}
+/* Single-zone ink follows registered bearings. Broad, transparent round
+   strokes own the whole pull, including the 17 px Off segment. */
+.ds-vf-spoke,.ds-vf-spoke-under,.ds-vf-spoke-hit {stroke-linecap:round;vector-effect:non-scaling-stroke;}
+.ds-vf-spoke {stroke:#b8d8ff;stroke-width:1px;opacity:.67;pointer-events:none;}
+.ds-vf-spoke-under {stroke:rgba(0,0,0,.65);stroke-width:2.5px;pointer-events:none;}
+.ds-vf-spoke-hit {stroke:transparent;pointer-events:stroke;touch-action:none;cursor:grab;}
+.ds-virtual-scan[data-technique=single] .ds-virtual-tip {opacity:0;}
+.ds-virtual-scan[data-technique=single] [data-off=true] .ds-vf-spoke {opacity:.49;}
+.ds-virtual-scan[data-technique=single][data-direction=true] [data-inspected=false] .ds-vf-spoke {opacity:.28;}
+.ds-virtual-scan[data-technique=single] [data-inspected=true] .ds-vf-spoke {opacity:1;}
+.ds-virtual-scan[data-technique=single][data-painting=true] [data-inspected=false] {visibility:hidden;}
+.ds-virtual-scan[data-technique=single][data-painting=true] [data-inspected=true] .ds-vf-spoke {stroke:white;}
+@media(forced-colors:active){.ds-vf-spoke{stroke:CanvasText;}}
+@media(forced-colors:active){.ds-virtual-aim-under{display:none;}.ds-virtual-pool{stroke:CanvasText;}}
+/* Fixture controls win the shared pixel when a ray crosses a registered sensor.
+   Empty portions of this overlay stay transparent to pointer input. */
+.apt-room-overlay:has(.ds-virtual-scan[data-editing=true]) {z-index:7!important;}

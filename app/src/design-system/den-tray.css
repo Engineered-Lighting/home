@@ -17,6 +17,18 @@
 .ds-den-tray:focus {outline:none;}
 .ds-den-tabs-root {display:flex;flex:1 1 auto;min-height:0;flex-direction:column;}
 .ds-den-head {position:relative;flex:none;user-select:none;touch-action:none;}
+.ds-den-custom-fixture-head {height:64px;display:flex;align-items:center;gap:8px;padding-inline:var(--ds-den-inset-start) var(--den-end);border-bottom:1px solid var(--ds-color-line-default);}
+.ds-den-custom-fixture-head h2 {display:flex;align-items:baseline;gap:9px;flex:1;min-width:0;margin:0;font-size:20px;font-weight:560;line-height:24px;letter-spacing:-.035em;}
+.ds-den-custom-fixture-head small {color:var(--ds-color-text-muted);font-size:13px;font-weight:400;letter-spacing:normal;font-variant-numeric:tabular-nums;}
+.ds-den-custom-fixture-head > button:not(.ds-button) {appearance:none;min-height:32px;padding:0 5px;border:0;border-radius:4px;background:none;color:var(--ds-color-text-default);font:500 12px var(--ds-type-family-sans);cursor:pointer;}
+.ds-den-custom-fixture-head > button:last-child {margin-inline-end:-5px;}
+.ds-den-custom-fixture-head > button:focus-visible {outline:2px solid var(--ds-color-text-default);outline-offset:-2px;}
+@media(hover:hover){.ds-den-custom-fixture-head > button:hover {text-decoration:underline;text-underline-offset:3px;}}
+.ds-den-tray[data-band=phone] .ds-den-custom-fixture-head {height:52px;}
+.ds-den-tray[data-band=phone] .ds-den-custom-fixture-head h2 {font-size:18px;}
+.ds-den-tray[data-band=phone] .ds-den-custom-fixture-head > button {min-height:44px;min-width:44px;}
+@media(max-height:499px){.ds-den-tray .ds-den-custom-fixture-head {height:48px;}}
+.ds-den-tray:has(.ds-den-custom-fixture-head) .ds-den-panel > [data-den-panel-body] {height:100%;padding-bottom:0;}
 .ds-den-bar {display:flex;box-sizing:border-box;height:var(--ds-layout-tray-header);align-items:flex-start;justify-content:space-between;
   padding:var(--ds-space-16) var(--den-end) 0 var(--ds-den-inset-start);border-bottom:1px solid var(--ds-color-line-subtle);}
 .ds-den-tray[data-band="phone"] .ds-den-bar {height:calc(var(--ds-layout-sheet-header) - var(--ds-space-20));padding-top:0;}
@@ -26,8 +38,6 @@
   color:var(--ds-color-text-strong);background-color:transparent;}
 .ds-den-tabs .ds-segment-pill {transition:left var(--ds-motion-spring-control-duration) var(--ds-motion-spring-control-easing);}
 .ds-den-head-actions {display:flex; align-items:center; gap:var(--ds-space-8);}
-.ds-den-head-actions > :last-child {margin-inline-end:calc(-1 * (var(--ds-space-12) - .75px));}
-.ds-den-tray[data-band="phone"] .ds-den-head-actions > :last-child {margin-inline-end:calc(-1 * var(--ds-space-12));padding-inline-end:7.75px;}
 .ds-den-tab-name {position:relative;}
 .ds-den-unread {position:absolute;top:1.5px;left:calc(100% + var(--ds-space-4));width:6px;height:6px;border-radius:50%;background:var(--ds-color-text-default);}
 .ds-den-grab {height:var(--ds-space-20);display:grid;justify-content:center;align-items:start;box-sizing:content-box;cursor:ns-resize;touch-action:none;}

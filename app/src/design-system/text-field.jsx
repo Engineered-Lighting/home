@@ -4,7 +4,6 @@
   const {useEffect, useId, useLayoutEffect, useRef, useState} = React;
   // Text field §4.7 debounces option speech while the active descendant moves immediately.
   const optionSpeechDelay = 150;
-  const pointerFocusWindow = 150;
   const commandsDefault = [
     {cmd: '/recap', desc: 'What happened lately'}, {cmd: '/why', desc: 'How the last reply was routed'},
     {cmd: '/cameras', desc: 'A snapshot from each camera'}, {cmd: '/mute', desc: 'Quiet for a while'},
@@ -30,8 +29,9 @@
     const listening = flag(micPressed);
     const generated = useId();
     const id = idBase || ('ds-field-' + generated);
-    const input = useRef(null), box = useRef(null), menu = useRef(null), previousWords = useRef(value);
-    const pointerFocus = useRef(-Infinity), lastCommit = useRef(value), sent = useRef(null);
+    const input = useRef(null), box = useRef(null), previousWords = useRef(value);
+    const [listElement,setListElement] = useState(null);
+    const pointerFocus = useRef(false), lastCommit = useRef(value), sent = useRef(null);
     const [draft, setDraft] = useState(value);
     const words = typeof onValueChange === 'function' ? String(value ?? '') : draft;
     const [focused, setFocused] = useState(false), [keyboard, setKeyboard] = useState(false);
@@ -50,6 +50,19 @@
     const feedbackId = feedback.text ? id + '-status' : null;
     const described = [describedBy, feedbackId, composer && !words ? id + '-hint' : null].filter(Boolean).join(' ') || undefined;
     const ring = state === 'focus' || (focused && keyboard);
+    // Menu and Commands picks can return focus from outside the field, including through a portal.
+    useEffect(() => {
+      const doc = input.current?.ownerDocument;
+      if (!doc) return;
+      const pointer = () => { pointerFocus.current = true; };
+      const key = () => { pointerFocus.current = false; };
+      doc.addEventListener('pointerdown', pointer, true);
+      doc.addEventListener('keydown', key, true);
+      return () => {
+        doc.removeEventListener('pointerdown', pointer, true);
+        doc.removeEventListener('keydown', key, true);
+      };
+    }, []);
     const previousStatus = useRef(status);
     const previousError = useRef(error);
     useEffect(() => {
@@ -70,13 +83,17 @@
       const item = matches[selected];
       const message = !item ? 'No matching command' : matches.length + (matches.length === 1 ? ' command. ' : ' commands. ') + item.cmd + ', ' + item.desc + ', ' + (selected + 1) + ' of ' + matches.length;
       const timer = setTimeout(() => setAnnouncement(message), optionSpeechDelay);
-      if (item) menu.current?.children[selected]?.scrollIntoView({block: 'nearest'});
+      if (item) listElement?.children[selected]?.scrollIntoView({block: 'nearest'});
       return () => clearTimeout(timer);
-    }, [listOpen, words, selected, matches.length]);
-    useEffect(() => {
-      if (!listOpen || !menu.current) return;
-      updateFade(menu.current, setMenuFades);
-    }, [listOpen, words, phone, matches.length]);
+    }, [listOpen, words, selected, matches.length,listElement]);
+    useLayoutEffect(() => {
+      if (!listOpen || !listElement) return;
+      const measure = () => updateFade(listElement, setMenuFades);
+      measure();
+      const observer = new ResizeObserver(measure);
+      observer.observe(listElement);
+      return () => observer.disconnect();
+    }, [listOpen,listElement,words,phone]);
     useLayoutEffect(() => {
       const el = input.current;
       if (!composer || !el) return;
@@ -181,22 +198,20 @@
       id: id + '-input', ref: input, value: words, disabled, placeholder: hint, 'aria-describedby': described,
       'aria-invalid': !composer && !!error && !busy || undefined,
       autoComplete: 'off', autoCapitalize: 'sentences',
-      onFocus: () => { setFocused(true); setKeyboard(performance.now() - pointerFocus.current > pointerFocusWindow); },
+      onFocus: () => { setFocused(true); setKeyboard(!pointerFocus.current); },
       onBlur: () => { rememberList(); setFocused(false); if (!composer) commit(false); },
-      onPointerDown: () => { pointerFocus.current = performance.now(); setKeyboard(false); },
       onKeyDown: keyDown, onValueChange: next => { if (listening) voice(false); edit(next); }
     };
     const line = feedback.text && <span id={feedbackId} className="ds-field-message"><DS.Status {...feedback} size={size}/></span>;
     return <BaseUI.Field.Root className="ds-field" data-variant={variant} data-size={size} data-view={state}
-      onPointerDownCapture={() => { pointerFocus.current = performance.now(); setKeyboard(false); }}
-      onPointerUpCapture={() => { pointerFocus.current = performance.now(); }}
+      onPointerDownCapture={() => setKeyboard(false)}
       data-ring={ring || undefined} name={composer ? 'message' : fieldName} disabled={disabled} invalid={!composer && !!error && !busy}>
       <BaseUI.Field.Label className={composer ? 'ds-field-sr' : 'ds-field-label'} htmlFor={id + '-input'}>{name}</BaseUI.Field.Label>
       {composer ? <>
         <span id={id + '-hint'} className="ds-field-sr">Type / for commands</span>
         {line}
         <div className="ds-field-box" ref={box} onPointerDown={event => {
-          if (event.target === event.currentTarget && !disabled) { event.preventDefault(); pointerFocus.current = performance.now(); focusText(); }
+          if (event.target === event.currentTarget && !disabled) { event.preventDefault(); focusText(); }
         }}>
           <div className="ds-field-writing">
             <Control {...common} className="ds-field-area" render={<textarea />} rows={1} data-fade={fades}
@@ -223,7 +238,7 @@
                 collisionAvoidance={{side:'none',align:'none'}} className="ds-field-positioner">
                 <div className="ds-field-popup" data-leaving={!listOpen || undefined} aria-hidden={!listOpen || undefined}
                   onAnimationEnd={event => { if (!listOpen && event.target === event.currentTarget) setDeparting(null); }}>
-                  {currentList.length ? <div ref={menu} id={id + '-list'} role="listbox" aria-label="Commands" className="ds-field-list"
+                  {currentList.length ? <div ref={setListElement} id={id + '-list'} role="listbox" aria-label="Commands" className="ds-field-list"
                     data-fade={menuFades} onScroll={event => updateFade(event.currentTarget, setMenuFades)}>
                     {currentList.map((item,i) => <div key={item.cmd} id={id + '-option-' + i} role="option" aria-selected={i === selected}
                       onMouseDown={event => event.preventDefault()} onClick={() => complete(item)}>
@@ -237,7 +252,7 @@
         </div>
       </> : <>
         <span className="ds-field-input-wrap" onPointerDown={event => {
-          if (event.target === event.currentTarget && !disabled) { event.preventDefault(); pointerFocus.current = performance.now(); focusText(); }
+          if (event.target === event.currentTarget && !disabled) { event.preventDefault(); focusText(); }
         }}><Control {...common} className="ds-field-input" enterKeyHint="done"/></span>
         {line}
       </>}

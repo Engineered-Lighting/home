@@ -260,6 +260,8 @@ export async function runShellBrowserProof({ part }) {
     const context = await browser.newContext({ viewport: { width: 1366, height: 768 }, serviceWorkers: 'block' });
     await context.addCookies([{ name: 'authored_owner_session', value: '1', url: origin }]);
     await context.addInitScript(() => {
+      // Exercise the retained Victoria Home tabs, room inspector and classic escape hatch.
+      localStorage.setItem('home.den.scanFirst.v1', '0');
       localStorage.setItem('apartment3d.site', 'echo'); localStorage.setItem('home.perf.backgroundWarmup', 'off');
       window.HG_DISABLE_SERVICE_WORKER = true;
     });

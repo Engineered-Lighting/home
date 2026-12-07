@@ -31,6 +31,7 @@ const MAX_PREVIEW = THREE.MathUtils.degToRad(20);
 const DRAG_RESIST = 0.35;
 const COMMIT_PX = 24;
 const ELEV_PX = 36;
+const DEN_ORBIT_STEP_PX = 125;
 const PIVOT_MAX = 0.010;              // rad — EL feel, slightly amplified
 const TAU_PIVOT = 0.55;               // s (EL 0.003/frame ≈ 5.5 s is too dreamy for a dashboard at first paint; 10× faster, still soft)
 const TAU_DRIFT = 1.1;
@@ -119,10 +120,12 @@ export function createRig(camera) {
 
     const cur = { az: azRad(HOME.az), el: elRad(HOME.el), radius: 18 };
     let tween = null;
+    let limitBounce = null;
     let poseTween = null;   // absolute-pose flight (camera snap)
     let heldPose = null;    // held camera pose after arrival
     let editReturn = null;  // detented pose restored when Apartment editing ends
     let pan = null;         // { from } while a pan drag is live
+    let denScanGestures = false, denPinch = null;
     const BASE_FOV = camera.fov;
     /* Where detent 0 orbits (fitBounds() sets it), the world-space box the
      * zoom focus may not leave, and the cursor of the wheel event being
@@ -256,12 +259,26 @@ export function createRig(camera) {
         return mid.addScaledVector(WORLD_UP, lift);
     }
 
+    function orbitRadius() {
+        if (denPinch) return denPinch.radius;
+        const limitOffset = limitBounce ? -limitBounce.direction * 0.04 * Math.sin(Math.PI * limitBounce.progress) : 0;
+        return cur.radius * (1 + state.overshoot + limitOffset);
+    }
+
+    function pinchTargetAt(pinch, radius, out) {
+        out.copy(pinch.startTarget);
+        if (radius < pinch.startRadius && pinch.focus) out.lerp(pinch.focus, 1 - radius / pinch.startRadius);
+        const remaining = zoomRadius(0) - pinch.startRadius;
+        if (radius > pinch.startRadius && remaining > 0) out.lerp(homeTarget, (radius - pinch.startRadius) / remaining);
+        return out;
+    }
+
     function applyOrbitPose() {
         const p = state.pivot;
         const az = cur.az + state.previewAz;
         const el = THREE.MathUtils.clamp(cur.el + state.previewEl, 0.05, Math.PI / 2 - 0.02);
-        const r = cur.radius * (1 + state.overshoot);
-        const t = state.target;
+        const r = orbitRadius();
+        const t = denPinch?.target ?? state.target;
         camera.position.set(
             t.x + r * Math.cos(el) * Math.sin(az),
             t.y + r * Math.sin(el),
@@ -285,6 +302,7 @@ export function createRig(camera) {
      * return). Detent 0 still lands on the fitted centre, and the saved centre
      * is clamped to the current bounds in case the Apartment was refitted. */
     function goTo({ az = state.az, el = state.el, zoom = state.zoom, dur = 450, focus = null, target = null }) {
+        limitBounce = null;
         const fromZoom = state.zoom;
         const goalTarget = tween ? tween.toTarget : state.target;
         state.az = ((az % AZ_STOPS) + AZ_STOPS) % AZ_STOPS;
@@ -315,6 +333,38 @@ export function createRig(camera) {
     const rig = {
         state,
         goTo,
+        denScanGesturesEnabled: () => denScanGestures,
+        setDenScanGestures(active) {
+            if (denScanGestures === active) return;
+            if (!active) { rig.endDenPinch(true); rig.dragCancel(); }
+            denScanGestures = active;
+        },
+        beginDenPinch(ndc) {
+            if (!denScanGestures || state.locked) return;
+            const radius = orbitRadius(), target = state.target.clone();
+            denPinch = { startRadius:radius, radius, startZoom:state.zoom, startTarget:target, target:target.clone(),
+                focus:zoomFocusPoint(ndc), ownerPose:state.ownerPose };
+        },
+        previewDenPinch(ratio) {
+            if (!denPinch || state.locked || !(ratio > 0)) return;
+            const p = denPinch;
+            p.radius = THREE.MathUtils.clamp(p.startRadius / ratio, zoomRadius(ZOOM_FACTORS.length - 1), zoomRadius(0));
+            pinchTargetAt(p, p.radius, p.target);
+            applyOrbitPose();
+        },
+        endDenPinch(cancelled = false) {
+            if (!denPinch) return;
+            const p = denPinch;
+            // Land on the same detents as wheel and keys, starting the settle
+            // at the actual finger-held pose, including its point of focus.
+            const landing = cancelled ? p.startTarget : pinchTargetAt(p, zoomRadius(state.zoom), new THREE.Vector3());
+            denPinch = null;
+            if (state.locked) return;
+            cur.radius = p.radius;
+            state.target.copy(p.target);
+            if (cancelled) state.ownerPose = p.ownerPose;
+            goTo({ zoom:cancelled ? p.startZoom : state.zoom, target:landing, dur:150 });
+        },
         stepAzimuth(dir, dur = 450) { if (!state.locked) { state.ownerPose = true; goTo({ az: state.az + dir, dur }); } },
         stepElevation(dir, dur = 450) {
             if (state.locked) return;
@@ -336,6 +386,12 @@ export function createRig(camera) {
             state.ownerPose = true;
             goTo({ zoom: next, dur, focus });
             return { accepted: true, zoom: state.zoom };
+        },
+        bounceZoomLimit(direction) {
+            if (state.locked || reducedMotion()) return;
+            if ((direction === -1 && state.zoom === 0) || (direction === 1 && state.zoom === ZOOM_FACTORS.length - 1)) {
+                limitBounce = { direction, progress: 0 };
+            }
         },
         /* The cursor of the wheel event currently being dispatched, as
          * normalized device coordinates, or null. attachInput() sets it around
@@ -366,7 +422,7 @@ export function createRig(camera) {
          * refreshes the fit (distance, fitted centre, bounds) without moving
          * the camera: the owner has orbited or zoomed, so a layout change must
          * not throw the view back to the default zoom and centre. */
-        fitBounds(box3, { dur = 700, frame = null, keepPose = false } = {}) {
+        fitBounds(box3, { dur = 700, frame = null, keepPose = false, homePose = null } = {}) {
             const sphere = box3.getBoundingSphere(new THREE.Sphere());
             const aspect = frame && Number.isFinite(frame.aspect) && frame.aspect > 0
                 ? frame.aspect : (camera.aspect || 1);
@@ -383,8 +439,8 @@ export function createRig(camera) {
             const viewFit = projectedFitDistance(
                 box3,
                 fitted,
-                azRad(state.az),
-                elRad(state.el),
+                azRad(!keepPose && homePose ? homePose.az : state.az),
+                elRad(!keepPose && homePose ? homePose.el : state.el),
                 fovV,
                 aspect,
                 viewport.safeX,
@@ -393,12 +449,19 @@ export function createRig(camera) {
             state.fitDistance = Math.max(sphereFit, viewFit) * viewport.extra;
             if (keepPose) return;
             state.ownerPose = false;
-            goTo({ zoom: HOME.zoom, dur });
+            goTo(homePose ? { ...homePose, target: fitted, dur } : { zoom: HOME.zoom, dur });
         },
 
         /* pointer-driven previews (rubber band) ------------------------------ */
         dragPreview(dxPx, dyPx, elWidth) {
             if (state.locked) return;
+            if (denScanGestures) {
+                const vertical = Math.abs(dyPx) > Math.abs(dxPx);
+                state.previewAz = vertical ? 0 : -dxPx / DEN_ORBIT_STEP_PX * azRad(1);
+                const tilt = -dyPx / DEN_ORBIT_STEP_PX * (elRad(1) - elRad(0));
+                state.previewEl = vertical ? THREE.MathUtils.clamp(tilt, elRad(0) - cur.el, elRad(1) - cur.el) : 0;
+                return;
+            }
             const full = (dxPx / elWidth) * Math.PI; // full width ≈ 180°
             state.previewAz = THREE.MathUtils.clamp(full * DRAG_RESIST, -MAX_PREVIEW, MAX_PREVIEW);
             state.previewEl = THREE.MathUtils.clamp((-dyPx / 600) * DRAG_RESIST, -0.12, 0.12);
@@ -420,7 +483,8 @@ export function createRig(camera) {
                 return;
             }
             if (Math.abs(dxPx) > COMMIT_PX || Math.abs(vxPxPerMs) > 0.6) {
-                const extra = Math.abs(vxPxPerMs) > 1.4 ? 2 : 1;
+                const extra = denScanGestures ? Math.max(1, Math.round(Math.abs(dxPx) / DEN_ORBIT_STEP_PX)) :
+                    Math.abs(vxPxPerMs) > 1.4 ? 2 : 1;
                 rig.stepAzimuth(dxPx < 0 ? extra : -extra);
             } else {
                 goTo({ dur: 300 }); // snap back
@@ -449,7 +513,7 @@ export function createRig(camera) {
         },
         panMove(dxPx, dyPx, viewportHeightPx) {
             if (!pan || state.locked) return;
-            const r = cur.radius * (1 + state.overshoot);
+            const r = orbitRadius();
             const perPx = (2 * r * Math.tan(THREE.MathUtils.degToRad(BASE_FOV) / 2))
                 / Math.max(1, Number(viewportHeightPx) || 800);
             const az = cur.az + state.previewAz;
@@ -489,6 +553,10 @@ export function createRig(camera) {
 
         /* per-frame ----------------------------------------------------------- */
         update(dt) {
+            if (limitBounce) {
+                limitBounce.progress += dt / 0.32;
+                if (limitBounce.progress >= 1 || state.locked) limitBounce = null;
+            }
             // absolute-pose flight takes priority over the spherical rig
             if (poseTween) {
                 const p = poseTween;
@@ -547,7 +615,7 @@ export function createRig(camera) {
         elevationIndex() { return state.el; },
         zoomIndex() { return state.zoom; },
         atWorldBoundary() { return !state.locked && state.zoom === 0; },
-        currentRadius() { return cur.radius * (1 + state.overshoot); },
+        currentRadius() { return orbitRadius(); },
 
         /* Continuous pre-zoom past the overview detent. `k` is a fraction of the
          * detent radius; 0 restores the detent exactly. */
@@ -583,6 +651,7 @@ export function createRig(camera) {
 
         restorePose(snapshot) {
             if (!snapshot) return false;
+            limitBounce = null;
             tween = null;
             poseTween = null;
             heldPose = null;
@@ -626,7 +695,7 @@ export function createRig(camera) {
             const invRoot = apartmentRoot.getWorldQuaternion(new THREE.Quaternion()).invert();
             const az = cur.az + state.previewAz;
             const el = THREE.MathUtils.clamp(cur.el + state.previewEl, 0.05, Math.PI / 2 - 0.02);
-            const radius = cur.radius * (1 + state.overshoot);
+            const radius = orbitRadius();
             const t = state.target;
 
             let forwardWorld;
@@ -745,6 +814,7 @@ export function createRig(camera) {
             // A close while pulled back must not strand the overshoot on the
             // resident rig; the reopened view would start silently zoomed out.
             state.overshoot = 0;
+            limitBounce = null;
             state.pivot.tx = 0; state.pivot.ty = 0;
             state.pivot.cx = 0; state.pivot.cy = 0;
             state.pivot.dx = 0; state.pivot.dy = 0;
@@ -803,7 +873,11 @@ export function attachInput(el, rig, { onZoomStep = null } = {}) {
         }
     };
 
+    // The room and its registered controls share this native event ancestor.
+    // Let a control keep its pointer through release, even over another surface.
+    const controlOwnsInput = (e) => Boolean(e.target?.closest?.('[data-apt-input-owner]'));
     const onDown = (e) => {
+        if (controlOwnsInput(e)) return;
         if (e.pointerType === 'touch' || pointers.size > 0) pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
         if (pointers.size >= 2) {
             if (drag) { rig.dragCancel?.(); drag = null; }
@@ -811,6 +885,7 @@ export function attachInput(el, rig, { onZoomStep = null } = {}) {
             if ((!pinch || pinch.ended) && pointers.size === 2) {
                 const s = spread();
                 pinch = { d0: Math.max(1, s.d), steps: 0 };
+                rig.beginDenPinch?.(ndcAt(s.x,s.y));
             }
             capture(e);
             return;
@@ -835,6 +910,7 @@ export function attachInput(el, rig, { onZoomStep = null } = {}) {
             const target = Math.trunc(Math.log(Math.max(1e-3, s.d / pinch.d0)) / Math.log(PINCH_STEP));
             while (pinch && pinch.steps < target) { pinch.steps += 1; zoomStep(1, s); }
             while (pinch && pinch.steps > target) { pinch.steps -= 1; zoomStep(-1, s); }
+            rig.previewDenPinch?.(s.d / pinch.d0);
             return;
         }
         if (panDrag) {
@@ -842,12 +918,13 @@ export function attachInput(el, rig, { onZoomStep = null } = {}) {
             return;
         }
         if (drag) {
+            if (e.pointerId !== drag.id) return;
             const now = performance.now();
             const dtm = Math.max(1, now - drag.lastT);
             drag.vx = (e.clientX - drag.lastX) / dtm;
             drag.lastX = e.clientX; drag.lastT = now;
             rig.dragPreview(e.clientX - drag.x0, e.clientY - drag.y0, el.clientWidth || 800);
-        } else {
+        } else if (!controlOwnsInput(e)) {
             const rect = el.getBoundingClientRect();
             const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
             const ny = ((e.clientY - rect.top) / rect.height) * 2 - 1;
@@ -857,6 +934,7 @@ export function attachInput(el, rig, { onZoomStep = null } = {}) {
     const onUp = (e) => {
         pointers.delete(e.pointerId);
         if (pinch) {
+            if (!pinch.ended && pointers.size < 2) rig.endDenPinch?.(e.type === 'pointercancel');
             // A finger left after a pinch stays inert until every finger lifts.
             if (!pointers.size) pinch = null;
             else if (pointers.size < 2) pinch.ended = true;
@@ -871,13 +949,15 @@ export function attachInput(el, rig, { onZoomStep = null } = {}) {
             return;
         }
         if (!drag || drag.id !== e.pointerId) return;
-        rig.dragRelease(e.clientX - drag.x0, e.clientY - drag.y0, drag.vx);
+        if (e.type === 'pointercancel' && rig.denScanGesturesEnabled?.()) rig.dragCancel();
+        else rig.dragRelease(e.clientX - drag.x0, e.clientY - drag.y0, drag.vx);
         drag = null;
         release(e);
     };
     // The canvas has no context menu; a right-drag pans instead.
     const onContextMenu = (e) => { e.preventDefault?.(); };
     const onWheel = (e) => {
+        if (controlOwnsInput(e)) return;
         e.preventDefault();
         const now = performance.now();
         const direction = e.deltaY > 0 ? -1 : 1;
@@ -923,6 +1003,7 @@ export function attachInput(el, rig, { onZoomStep = null } = {}) {
     el.addEventListener('pointerleave', onLeave);
     el.addEventListener('contextmenu', onContextMenu);
     return () => {
+        if (pinch) rig.endDenPinch?.(true);
         el.removeEventListener('pointerdown', onDown);
         el.removeEventListener('pointermove', onMove);
         el.removeEventListener('pointerup', onUp);

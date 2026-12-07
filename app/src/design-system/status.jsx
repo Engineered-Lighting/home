@@ -25,7 +25,7 @@
     </span>;
   }
 
-  function Status({text = '', tone = 'default', glyph = 'none', action = 'none', actionAria,
+  function Status({text = '', children, tone = 'default', glyph = 'none', action = 'none', actionAria, actionDisabled,
     surface = 'panel', size = 'desktop', draw = true, lineId, reducedMotion, onHold, onAction,
     onEscape, className = ''}) {
     const hold = useRef({pointer: false, focus: false});
@@ -51,15 +51,15 @@
       onPointerEnter={event => { if (event.pointerType !== 'touch') setHold('pointer', true); }}
       onPointerLeave={() => setHold('pointer', false)}>
       <span className="ds-status-slot" aria-hidden="true"><StatusGlyph name={parts.glyph} draw={draw} reducedMotion={reducedMotion} keyline={parts.surface !== 'panel'}/></span>
-      <span className="ds-status-words" title={text}>{text}</span>
+      <span className="ds-status-words" title={text}>{children ?? text}</span>
       {parts.action !== 'none' && <BaseUI.Button type="button" id={lineId ? lineId + '-act' : undefined}
-        className="ds-status-action" data-action={parts.action} aria-label={actionAria}
+        className="ds-status-action" data-action={parts.action} aria-label={actionAria} aria-disabled={actionDisabled || undefined}
         aria-keyshortcuts={parts.action === 'undo' ? 'Control+Z Meta+Z' : undefined}
         onFocus={() => setHold('focus', true)} onBlur={() => setHold('focus', false)}
         onKeyDown={event => {
           if (event.repeat && [' ', 'Enter'].includes(event.key)) event.preventDefault();
           if (event.key === 'Escape' && onEscape) { event.stopPropagation(); onEscape(); }
-        }} onClick={() => onAction?.(parts.action)}>
+        }} onClick={() => { if (!actionDisabled) onAction?.(parts.action); }}>
         {parts.action === 'undo' ? 'Undo' : 'Try again'}
       </BaseUI.Button>}
     </span>;

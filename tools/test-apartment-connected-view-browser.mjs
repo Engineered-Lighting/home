@@ -17,6 +17,7 @@ const digest = value => createHash('sha256').update(Buffer.from(value, 'base64')
 
 test('connected Apartment: actual viewer joins authored body, camera playback, scoped Qwen/JEV and coordinator-driven rendering', { timeout: 145000 }, async () => {
   await runFullUiShell('apartment-connected-view-browser', async ({page, origin, openShell, waitSite, homes, checks, receipt, inViewport, victoria}) => {
+    await page.addInitScript(() => localStorage.setItem('home.den.scanFirst.v1', '0')); // The previous Camera tab hosts the Den dock.
     const calls = [], state = { loop: 'running', qwen: 0, advanceQwen: false, cameraFailed: false, brain: 0 };
     const layer = authoredLightingLayer(victoria);
     await page.context().route('**/content-packs/**',route=>{

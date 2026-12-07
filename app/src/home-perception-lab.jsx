@@ -1979,13 +1979,20 @@
   function RecordingBanner({
     onOpen,
     labOpen,
-    inline = false
+    inline = false,
+    den = false
   }) {
-    const s = useLab(),
-      rec = s.sessions.find(D.isRecording) || (D.isRecording(s.detail?.session) ? s.detail.session : null);
+    const s = useLab();
+    // A previously opened session may remain in the Lab detail after capture ends.
+    // The room's privacy indication follows the active session inventory.
+    const rec = den ? (s.activeSession || s.sessions.find(D.isRecording)) :
+      (s.sessions.find(D.isRecording) || (D.isRecording(s.detail?.session) ? s.detail.session : null));
     if (!rec || labOpen) return null;
     if (inline) {
-      const label = (s.mode === 'demo' ? 'Demo ' : '') + D.recordingLabel(rec) + ' ' + D.formatTime(D.seconds(rec));
+      const otherCamera = den && rec.camera_id && (rec.site_id!=='victoria' || rec.camera_id!=='den');
+      const cameraName = otherCamera && (s.capabilities?.cameras?.find(camera=>camera.id===rec.camera_id)?.name || rec.camera_id);
+      const status = den && s.status==='blocked' ? 'Capture status unknown' : D.recordingLabel(rec)+' '+D.formatTime(D.seconds(rec));
+      const label = (s.mode === 'demo' ? 'Demo ' : '') + status + (cameraName ? ' · '+cameraName : '');
       return <div className="pl-inline-recording"><button type="button" className="apt-ui-button" onClick={onOpen}
         aria-label={'Open Perception Lab · ' + label} title={label + ' · continues while you use Home'}>
         <i className="pl-rec-dot" aria-hidden="true" /><span>Lab</span><span className="pl-inline-recording-detail">{label}</span>

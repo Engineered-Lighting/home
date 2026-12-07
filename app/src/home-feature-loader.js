@@ -11,6 +11,8 @@
         ...["button", "switch", "slider", "segmented", "choices", "text-field", "status"]
           .map(name => ["design-system/" + name + ".jsx", true]),
         ["design-system/den-fixture-client.js", false], ["design-system/den-fixtures.jsx", true],
+        ["design-system/den-virtual-optics.js", false], ["design-system/den-virtual-controls.jsx", true],
+        ["design-system/den-virtual-scan.jsx", true],
         ["design-system/den-tray.jsx", true], ["design-system/den-detail.jsx", true],
         ["design-system/den-scan-fixtures.jsx", true], ["design-system/den-scan-graph.jsx", true],
         ["design-system/den-scan-scene.jsx", true],

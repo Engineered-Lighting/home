@@ -36,7 +36,10 @@ test('each Den fixture shows one label: its HTML label, never also its canvas eq
     browser = await chromium.launch(launchOptions());
     const context = await browser.newContext({ viewport: { width: 1366, height: 768 }, serviceWorkers: 'block' });
     await context.addCookies([{ name: 'authored_owner_session', value: '1', url: served.origin }]);
-    await context.addInitScript(() => { localStorage.setItem('apartment3d.site', 'echo'); localStorage.setItem('home.perf.backgroundWarmup', 'off'); window.HG_DISABLE_SERVICE_WORKER = true; });
+    await context.addInitScript(() => {
+      localStorage.setItem('home.den.scanFirst.v1', '0'); // Verify the existing HTML labels and canvas fallback on the previous room.
+      localStorage.setItem('apartment3d.site', 'echo'); localStorage.setItem('home.perf.backgroundWarmup', 'off'); window.HG_DISABLE_SERVICE_WORKER = true;
+    });
     await context.route('**/*', route => { const url = new URL(route.request().url());
       return ['data:', 'blob:'].includes(url.protocol) || url.origin === served.origin ? route.continue() : route.abort(); });
     await context.routeWebSocket('**/*', socket => socket.close());

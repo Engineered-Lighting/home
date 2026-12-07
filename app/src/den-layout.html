@@ -9,8 +9,8 @@ main{max-width:32rem;margin:12vh auto;padding:0 24px}h1{font-size:20px}label,a{d
 </style>
 <script src="design-system/den-layout-setting.js"></script>
 </head><body><main><h1>Den layout</h1>
-<label><input type="checkbox" id="enabled">Use the scan-first Den layout</label>
-<p>Applies to the Victoria den in this browser.</p>
+<label><input type="checkbox" id="enabled" aria-describedby="layout-hint">Use the scan-first Den layout</label>
+<p id="layout-hint">Victoria Den opens in this layout by default. Uncheck it to use the previous layout in this browser.</p>
 <a href="./">Return to Home</a><p role="status" id="status"></p>
 </main><script>
 const box=document.getElementById('enabled');

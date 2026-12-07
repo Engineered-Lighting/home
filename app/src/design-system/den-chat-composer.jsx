@@ -83,7 +83,11 @@
   }
 
   function commandGroups(scope, commands) {
-    if (scope !== 'all') return [['In the list', DS.textFieldParts.everydayCommands]];
+    if (scope !== 'all') {
+      const everyday = DS.textFieldParts.everydayCommands.map(entry => entry.cmd === '/why'
+        ? {...entry, desc:'How the last answer was routed'} : entry);
+      return [['In the list', everyday]];
+    }
     const groups = new Map();
     for (const entry of commands) {
       const category = entry.category || 'Other';

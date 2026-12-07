@@ -5,6 +5,108 @@ import vm from 'node:vm';
 import {APP_SRC,loadBabel,loadPrecompiledRuntime,compileJsx} from '../../lib/precompiled-jsx.mjs';
 import {withDen} from '../tray-proof/app-shell.mjs';
 
+test('Installed paints registered lights on the room, restores Virtual picks, and clears stale illumination on disconnect',async()=>{
+  await withDen('den-installed-scene-light',async({page,tray,replay})=>{
+    const fixtures=page.locator('.ds-scan-fixture[data-mode=installed]');
+    await page.waitForFunction(()=>window.__APT_ENGINE?.pointsMaterial.uniforms.uDenBulbs.value.every(p=>p.w>0));
+    assert.deepEqual(await page.evaluate(()=>{const rig=window.__APT_ENGINE.rig;
+      return [rig.azimuthIndex(),rig.elevationIndex(),rig.zoomIndex()];}),[1,0,1]);
+    const registered=await page.evaluate(()=>{
+      const {pointsMaterial,overlay,renderer}=window.__APT_ENGINE;
+      const u=pointsMaterial.uniforms, models=overlay.virtualFixturesReadback().fixtures;
+      return {dim:u.uDenDim.value,lights:u.uDenBulbs.value.map(p=>p.toArray()),
+        fixtureIds:models.map(f=>f.fixture_id),
+        anchors:models.map(f=>overlay.virtualFixtureInteractionDescriptor(f.fixture_id).display_anchor_m),
+        colors:u.uDenColors.value.map(c=>c.getHexString()),
+        visible:overlay.virtualFixturesGroup.visible,picks:overlay.virtualFixturePickObjects().length,
+        bodies:models.map(f=>overlay.markersById.get(f.mount_id)?.body.visible),
+        spot:overlay.scanSpotReceiver(),spotGain:u.uDenSpot.value.w,
+        registeredSpot:models.find(f=>f.mount_id==='victoria-den-mount-03').state.spotlight,
+        shaderErrors:renderer.info.programs.filter(p=>p.diagnostics?.runnable===false).length};
+    });
+    assert.equal(registered.dim,.6);assert.equal(registered.visible,false);assert.equal(registered.picks,0);
+    assert.equal(registered.shaderErrors,0);assert.deepEqual(registered.bodies,[false,false,false,false]);
+    assert.ok(registered.spot?.origin.every(Number.isFinite));
+    assert.ok(Math.abs(Math.hypot(...registered.spot.direction)-1)<1e-6);
+    assert.equal(registered.spot.level,registered.registeredSpot.brightness);
+    assert.ok(Math.abs(registered.spotGain-registered.spot.level*1.6*1.92)<1e-6);
+    for(const [i,[x,y,z,w]] of registered.lights.entries()){
+      const [ax,ay,az]=registered.anchors[i];
+      assert.deepEqual([x,y,z],[ax,ay,az-.1]);
+      assert.ok(Math.abs(w-.85*2.4*replay.lights[i].brightness_pct/100)<1e-6);
+      assert.equal(registered.colors[i],'ffe3be');
+    }
+    assert.equal(await fixtures.locator('.ds-scan-pool').count(),0);
+    assert.equal(await fixtures.locator('.ds-scan-glow').count(),4);
+    const glyph=await fixtures.first().locator('.ds-scan-glyph').boundingBox();
+    assert.deepEqual([glyph.width,glyph.height],[9,13]);
+    assert.ok(Number.isInteger(glyph.x) && Number.isInteger(glyph.y));
+    await tray.getByRole('button',{name:'Close controls'}).click();
+    await page.locator('.den-mode [data-value=virtual]').click();
+    await page.waitForFunction(()=>window.__APT_ENGINE.overlay.virtualFixturesGroup.visible &&
+      window.__APT_ENGINE.overlay.virtualFixturePickObjects().length>=4);
+    const virtualMarks=page.locator('.ds-scan-fixture[data-mode=virtual],.ds-virtual-scan[data-virtual-fixture]');
+    assert.equal(registered.fixtureIds.length,4);
+    for(const id of registered.fixtureIds) {
+      await page.locator('[data-scan-id="'+id+'"] [data-den-scan-device]').waitFor({state:'attached'});
+    }
+    assert.deepEqual(await virtualMarks.evaluateAll(elements=>elements.map(el=>el.dataset.scanId).sort()),registered.fixtureIds.toSorted());
+    await page.locator('.den-mode [data-value=installed]').click();
+    await page.setViewportSize({width:390,height:844});
+    await page.waitForFunction(()=>window.__APT_ENGINE.pointsMaterial.uniforms.uDenDim.value===.45);
+    const lightLayer=page.getByRole('checkbox',{name:'Lighting',exact:true});
+    await page.getByRole('button',{name:'View',exact:true}).click();
+    const modelLayer=page.getByRole('checkbox',{name:'Show virtual spotlights in 3D'});
+    await modelLayer.click();
+    await page.waitForFunction(()=>window.__APT_ENGINE.overlay.scanSpotReceiver()===null &&
+      window.__APT_ENGINE.pointsMaterial.uniforms.uDenSpot.value.w===0);
+    assert.equal(await fixtures.locator('.ds-scan-glow').count(),4);
+    await modelLayer.click();
+    await page.waitForFunction(()=>window.__APT_ENGINE.pointsMaterial.uniforms.uDenSpot.value.w>0);
+    await lightLayer.click();
+    await page.waitForFunction(()=>window.__APT_ENGINE.pointsMaterial.uniforms.uDenDim.value===0);
+    assert.equal(await fixtures.locator('.ds-scan-glow').count(),0);
+    assert.equal(await fixtures.locator('.ds-scan-pool').count(),0);
+    await lightLayer.click();await page.keyboard.press('Escape');
+    await page.waitForFunction(()=>window.__APT_ENGINE.pointsMaterial.uniforms.uDenBulbs.value.every(p=>p.w>0));
+    // The installed receiver can stop reporting while the room coordinator and scan stay online.
+    const last=await page.evaluate(async url=>(await fetch(url)).json(),replay.runtime.installedControl);
+    const stale={...last,available:false,reason:'fresh_receiver_required',targets:last.targets.map(row=>({...row,
+      verified:false,available:false,reason:'verified_readbacks_required',channels:[],on:null,
+      brightness_pct:null,kelvin:null,min_kelvin:null,max_kelvin:null}))};
+    const installedRoute='**/coordinator/installed-control';
+    const expiredReceiver=route=>{
+      assert.equal(route.request().method(),'GET');
+      return route.fulfill({json:stale});
+    };
+    await page.route(installedRoute,expiredReceiver);
+    await page.evaluate(()=>window.HomeDS.DenScanBus.get().fixtures.refresh());
+    await page.waitForFunction(()=>{
+      const scan=window.HomeDS.DenScanBus.get(), uniforms=window.__APT_ENGINE.pointsMaterial.uniforms;
+      return !scan.offline && scan.fixtures.connection==='offline' && uniforms.uDenDim.value===.45 &&
+        uniforms.uDenBulbs.value.length===4 && uniforms.uDenBulbs.value.every(p=>p.w===0) && uniforms.uDenSpot.value.w===0;
+    });
+    assert.equal(await fixtures.locator('input[aria-disabled=true]').count(),4);
+    assert.equal(await fixtures.locator('.ds-scan-glow').count(),0);
+    await page.unroute(installedRoute,expiredReceiver);
+    await page.evaluate(()=>window.HomeDS.DenScanBus.get().fixtures.refresh());
+    await page.waitForFunction(()=>{
+      const scan=window.HomeDS.DenScanBus.get(), uniforms=window.__APT_ENGINE.pointsMaterial.uniforms;
+      return !scan.offline && scan.fixtures.connection==='online' && uniforms.uDenDim.value===.45 &&
+        uniforms.uDenBulbs.value.every(p=>p.w>0) && uniforms.uDenSpot.value.w>0;
+    });
+    assert.equal(await fixtures.locator('input[aria-disabled=true]').count(),0);
+    replay.setOffline(true);await page.evaluate(()=>window.HomeDS.DenScanBus.get().fixtures.refresh());
+    await page.waitForFunction(()=>window.HomeDS.DenScanBus.get().offline && window.__APT_ENGINE.pointsMaterial.uniforms.uDenDim.value===0 &&
+      window.__APT_ENGINE.pointsMaterial.uniforms.uDenBulbs.value.every(p=>p.w===0));
+    assert.equal(await fixtures.count(),4);assert.equal(await fixtures.locator('.ds-scan-glow').count(),0);
+    assert.equal(await page.evaluate(()=>window.__APT_ENGINE.pointsMaterial.uniforms.uDenSpot.value.w),0);
+    assert.equal(await fixtures.locator('input[aria-disabled=true]').count(),4);
+    assert.equal(await fixtures.locator('.ds-scan-ring:visible').count(),0);
+    assert.equal(replay.commands.length,0);
+  },{width:1440,height:900,scene:true});
+});
+
 test('emitter-plane inverse recovers physical metres at a perspective tilt and fixture IDs require registered identity',async()=>{
   const source=await readFile(new URL('../../../app/src/design-system/den-scan-fixtures.jsx',import.meta.url),'utf8');
   const runtime=loadPrecompiledRuntime(),babel=loadBabel(APP_SRC,runtime);
@@ -21,6 +123,9 @@ test('emitter-plane inverse recovers physical metres at a perspective tilt and f
   }
   assert.equal(ringShape(metric,.01,center,6.5).outline,true);
   assert.equal(ringShape(metric,1.2,center,6.5).outline,false);
+  const clipped=p=>{const projected=projection(p);return projected.x<=center.x+.05 ? projected : null;};
+  const edge=plane(clipped,anchor,z);
+  assert.ok(Math.abs(edge.screen(-.9,.1).x-projection([anchor[0]-.9,anchor[1]+.1,z]).x)<1e-8);
   assert.equal(fixtureKey('victoria-den-proposed-fixture-01','installed'),null);
   assert.equal(fixtureKey('victoria-den-proposed-fixture-01','installed','victoria-den-mount-01'),'victoria-den-mount-01');
   assert.equal(fixtureKey('echo-den-mount-03-virtual-fixture','installed'),null);
@@ -105,12 +210,20 @@ test('mounted room controls select, preview, cancel, send, recover focus, and re
     await page.waitForFunction(()=>document.querySelector('.ds-scan-fixture[data-size=phone] .ds-scan-mark')?.offsetWidth===44);
     const hit=await fixture.locator('.ds-scan-mark').boundingBox();
     assert.equal(hit.width,44);assert.equal(hit.height,44);
-    const undo=fixture.getByRole('button',{name:'Undo Rear right'});
-    assert.equal(await undo.evaluate(el=>{
-      const r=el.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;
-      return r.width>=44 && r.height>=44 && [[-21,0],[21,0],[0,-21],[0,21]].every(([dx,dy])=>
-        el.contains(document.elementFromPoint(x+dx,y+dy)));
-    }),true);
+    await fixture.getByRole('button',{name:'Undo Rear right'}).waitFor();
+    // On resize, the mark's CSS changes before the scene reprojects and lays out its receipt label.
+    await page.waitForFunction(async id=>{
+      const reachable=()=>{
+        const el=document.querySelector('[data-scan-id="'+id+'"] [data-scan-receipt-action=undo]');
+        if(!el)return false;
+        const r=el.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;
+        return r.width>=44 && r.height>=44 && [[-21,0],[21,0],[0,-21],[0,21]].every(([dx,dy])=>
+          el.contains(document.elementFromPoint(x+dx,y+dy)));
+      };
+      if(!reachable())return false;
+      await new Promise(requestAnimationFrame);
+      return reachable();
+    },socket);
     assert.ok(replay.commands.every(c=>c.target===socket && c.channel==='brightness'));
   },{width:1440,height:900,scene:true});
 });

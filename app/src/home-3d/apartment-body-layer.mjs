@@ -12,6 +12,7 @@
  * stream calls update(). */
 import * as THREE from 'three';
 import { KIND, decodeBodyFrame, drawBuffers, mergeFrames, mergeJoints, zoomRatio, MAX_POINTS } from './apartment-body-frame.mjs';
+import { SEATED_PELVIS_M } from './apartment-body-annotation-model.mjs';
 
 export const RECORDING = Object.freeze({ tint: [1.0, 0.5, 0.16], core: [1.0, 0.88, 0.62], object: [0x4d / 255, 0x9c / 255, 0xff / 255],
     // No per-dot glow (glowGain 0): the design's glow was one bloom over the figure, and a halo behind every dot read
@@ -42,6 +43,7 @@ void main() {
 }`;
 const COMMON = /* glsl */`
 uniform float uTime, uGain, uOpacity, uFlicker;
+uniform float uScan;
 uniform vec3 uTint, uCore;
 varying float vAlpha, vRim, vKind, vMotion, vRand, vHead, vWz;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
@@ -56,6 +58,13 @@ const HOLO = COMMON + /* glsl */`
 void main() {
   float d = length(gl_PointCoord - vec2(0.5)); if (d > 0.5 || thinHead() || isObj() > 0.5) discard;
   float g = isGuess();
+  if (uScan > 0.5) {
+    float light = mix(0.86, 1.0, smoothstep(0.55, 0.95, vRim));
+    float provenance = 1.0 - 0.3 * g - 0.2 * isMem() - 0.35 * isBack();
+    float dotMask = 1.0 - smoothstep(0.32, 0.5, d);
+    gl_FragColor = vec4(vec3(light * provenance * dotMask * uGain * uOpacity * vAlpha), 1.0);
+    return;
+  }
   float core = exp(-d * d * 18.0);
   float band = 0.62 + 0.38 * pow(0.5 + 0.5 * sin(vWz * 150.0 + uTime * 2.2), 3.0);
   float e = (0.75 + 1.3 * vRim * vRim * (1.0 - vHead) + 1.1 * vMotion) * band * uFlicker * uGain * (1.0 - 0.3 * vHead);
@@ -100,6 +109,82 @@ function release(root) {
     root.clear();
 }
 
+// Project a world-space circle to build constant-CSS-pixel strokes. The resulting
+// ribbons live back in the scan's depth buffer, so the person and room occlude them.
+function createDenBodyGuide(parent) {
+    const root = new THREE.Group();
+    root.name = 'body-scan-guide';
+    root.visible = false;
+    root.userData.presentation_only = true;
+    parent.add(root);
+    function ribbon(name, steps, width, color, opacity, order) {
+        const geo = new THREE.BufferGeometry(), indices = [];
+        const positions = new THREE.BufferAttribute(new Float32Array((steps + 1) * 6), 3).setUsage(THREE.DynamicDrawUsage);
+        geo.setAttribute('position', positions);
+        for (let i = 0; i < steps; i++) {
+            const k = i * 2;
+            indices.push(k, k + 1, k + 2, k + 1, k + 3, k + 2);
+        }
+        geo.setIndex(indices);
+        const mat = new THREE.MeshBasicMaterial({color, opacity, transparent:true, depthWrite:false,
+            depthTest:true, side:THREE.DoubleSide, toneMapped:false});
+        mat.forceSinglePass = true;
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.name = name;
+        mesh.raycast = () => {};
+        mesh.frustumCulled = false;
+        mesh.renderOrder = order;
+        root.add(mesh);
+        return {mesh, positions, width, steps};
+    }
+    const circle = [ribbon('body-seat-ring-under', 80, 3, 0x000000, .6, 22),
+        ribbon('body-seat-ring', 80, 1, 0xffffff, .3, 23)];
+    const facing = [ribbon('body-facing-arc-under', 16, 3.5, 0x000000, .6, 22),
+        ribbon('body-facing-arc', 16, 1.5, 0xffffff, .6, 23)];
+    const m = new THREE.Matrix4(), inverse = new THREE.Matrix4();
+    const projected = new THREE.Vector3(), tangent = new THREE.Vector3(), q = new THREE.Vector3();
+    let cached = null;
+    function draw(parts, radius, start, end, width, height) {
+        const steps = parts[0].steps;
+        for (let i = 0; i <= steps; i++) {
+            const a = start + (end - start) * i / steps;
+            projected.set(Math.cos(a) * radius, Math.sin(a) * radius, 0).applyMatrix4(m);
+            tangent.set(Math.cos(a + .001) * radius, Math.sin(a + .001) * radius, 0).applyMatrix4(m);
+            const dx = (tangent.x - projected.x) * width, dy = (tangent.y - projected.y) * height;
+            const len = Math.hypot(dx, dy) || 1;
+            for (const {positions, width:stroke} of parts) {
+                const ox = -dy / len * stroke / width, oy = dx / len * stroke / height;
+                q.set(projected.x + ox, projected.y + oy, projected.z).applyMatrix4(inverse);
+                positions.setXYZ(i * 2, q.x, q.y, q.z);
+                q.set(projected.x - ox, projected.y - oy, projected.z).applyMatrix4(inverse);
+                positions.setXYZ(i * 2 + 1, q.x, q.y, q.z);
+            }
+        }
+        for (const part of parts) part.positions.needsUpdate = true;
+    }
+    return {root, update(camera, width, height, center, torso, emphasis) {
+        root.visible = !!(camera && width > 0 && height > 0 && center);
+        if (!root.visible) return;
+        const seated = Number.isFinite(torso?.pelvisZ) && torso.pelvisZ < SEATED_PELVIS_M;
+        const radius = seated ? .42 : .45;
+        const angle = Number.isFinite(torso?.facingDeg) ? Math.PI / 2 - torso.facingDeg * Math.PI / 180 : null;
+        root.position.set(center[0], center[1], seated ? Math.max(.02, torso.pelvisZ - .1) : .01);
+        root.updateWorldMatrix(true, false);
+        m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).multiply(root.matrixWorld);
+        circle[1].mesh.material.opacity = emphasis ? 1 : .3;
+        facing[1].mesh.material.opacity = emphasis ? 1 : .6;
+        for (const part of facing) part.mesh.visible = angle !== null;
+        if (cached && cached.matrix.equals(m) && cached.radius === radius && cached.angle === angle &&
+            cached.width === width && cached.height === height) return;
+        inverse.copy(m).invert();
+        const halfArc = Math.PI / 6;
+        draw(circle, radius, angle === null ? 0 : angle + halfArc,
+            angle === null ? 2 * Math.PI : angle + 2 * Math.PI - halfArc, width, height);
+        if (angle !== null) draw(facing, radius, angle - halfArc, angle + halfArc, width, height);
+        cached = {matrix:m.clone(), radius, angle, width, height};
+    }};
+}
+
 export function attachApartmentBodyLayer(engine, { now = () => performance.now() / 1000, animate = true, reducedMotion = false,
     zoomT = null, look = RECORDING, measuredOnly = false } = {}) {
     const parent = engine?.apartmentRoot;
@@ -111,7 +196,7 @@ export function attachApartmentBodyLayer(engine, { now = () => performance.now()
     if (measuredOnly) root.userData.excludeFromApartmentCapture = true;
     parent.add(root);
 
-    const shared = { uTime: { value: 0 }, uScalePx: { value: 600 }, uFlicker: { value: 1 }, uGlitch: { value: new THREE.Vector3(9, 9, 0) },
+    const shared = { uTime: { value: 0 }, uScan:{value:0}, uScalePx: { value: 600 }, uFlicker: { value: 1 }, uGlitch: { value: new THREE.Vector3(9, 9, 0) },
         uMeasuredOnly: { value: measuredOnly }, uSizeMul: { value: 1 }, uTint: { value: new THREE.Vector3(...look.tint) },
         uCore: { value: new THREE.Vector3(...look.core) } };
     const material = (fragmentShader, extra, options) => new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader,
@@ -153,6 +238,15 @@ export function attachApartmentBodyLayer(engine, { now = () => performance.now()
     const pool = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.4), poolMat); pool.name = 'body-floor-pool'; pool.position.z = 0.012; pool.renderOrder = 3; root.add(pool);
     // The measured figure: the person's points, and what they hold in the accent blue (steady, no glow), nothing else.
     if (measuredOnly) for (const child of root.children) child.visible = child.name === 'body-recording' || child.name === 'body-held-object';
+    const guide = measuredOnly ? createDenBodyGuide(root) : null;
+    // Keep additive overlap between body samples, then seal just the drawn dots
+    // in depth before the two guide strokes render.
+    const depth = measuredOnly && !engine.renderer?.isWebGPURenderer ? points(now0,
+        material(COMMON + `void main() {
+            if (length(gl_PointCoord - vec2(0.5)) > 0.5 || thinHead() || isObj() > 0.5 || vAlpha < .01) discard;
+            gl_FragColor = vec4(0.0);
+        }`, {}, {colorWrite:false, depthWrite:true}), 'body-guide-depth', 21.5) : null;
+    if (depth) depth.visible = false;
 
     // The WebGPU path (?renderer=webgpu) can't run the GLSL above: there the layer hides it and draws through the TSL
     // twin in apartment-body-webgpu.mjs, from the same buffers and uniforms (the particles and the held object).
@@ -162,15 +256,43 @@ export function attachApartmentBodyLayer(engine, { now = () => performance.now()
         const cb = new URL(import.meta.url).search;
         import(`./apartment-body-webgpu.mjs${cb}`).then(({ createBodySprites }) => {
             if (disposed) return;
-            twin = createBodySprites({ B: now0.B, shared, body: holo.uniforms, held: objectMat.uniforms });
+            twin = createBodySprites({ B: now0.B, shared, body: holo.uniforms, held: objectMat.uniforms, guideDepth:measuredOnly });
             for (const o of twin.objects) root.add(o);
             twin.update(now0.B.n);
         }).catch(error => console.warn('[home-3d] body layer: WebGPU twin unavailable', error));
     }
 
     let disposed = false, rafId = null, last = null, frames = [], period = 0.15, presence = 0, centroid = null, joints = {}, trackId = null, seen = null, poolOn = true;
-    let speed = 0, prevCentroid = null, object = null, torso = null;
+    let speed = 0, prevCentroid = null, object = null, torso = null, measuredTop = null;
+    let scanPalette = false, showGuide = false, guideEmphasis = false, guideXY = null, positionOnly = false;
     const scratch = new THREE.Vector3(), camWorld = new THREE.Vector3();
+    const clip = new THREE.Matrix4(), lastClip = new THREE.Matrix4();
+    let lastProjectionVersion = -1, screenCrown = null, projectedSpan = 0;
+
+    function measureProjection(camera) {
+        if (!camera || !measuredTop) return;
+        root.updateWorldMatrix(true, false);
+        clip.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).multiply(root.matrixWorld);
+        const version = now0.g.attributes.position.version;
+        if (lastProjectionVersion === version && lastClip.equals(clip)) return;
+        lastClip.copy(clip);
+        lastProjectionVersion = version;
+        // The highest physical sample and the top of the silhouette can be
+        // different on an oblique view. The connector and dot gain use the latter.
+        const m = clip.elements, b = now0.B;
+        let high = -Infinity, low = Infinity, crown = -1;
+        for (let i = 0; i < b.n; i++) {
+            if (b.kind[i] !== KIND.measured || b.alpha[i] < .01 || (b.head[i] > .35 && b.rand[i] > .45)) continue;
+            const j = i * 3, x = b.pos[j], y = b.pos[j+1], z = b.pos[j+2];
+            const w = m[3]*x + m[7]*y + m[11]*z + m[15], depth = m[2]*x + m[6]*y + m[10]*z + m[14];
+            if (w <= 0 || depth < -w || depth > w) continue;
+            const ndc = (m[1]*x + m[5]*y + m[9]*z + m[13]) / w;
+            if (ndc > high) { high = ndc; crown = j; }
+            if (ndc < low) low = ndc;
+        }
+        screenCrown = crown < 0 ? null : Array.from(b.pos.subarray(crown, crown+3));
+        projectedSpan = crown < 0 ? 0 : high-low;
+    }
 
     function write(F, geo, fade = 1) {
         const B = geo.B;
@@ -202,6 +324,13 @@ export function attachApartmentBodyLayer(engine, { now = () => performance.now()
         if (disposed || !measuredOnly) return false;
         write(frame, now0);
         twin?.update(now0.B.n);
+        // The graph ends at the top of the visible measured body. A carried object can be higher.
+        let highest = -1;
+        for (let i = 0; i < frame.n; i++) {
+            if (frame.kind[i] !== KIND.measured || frame.alpha[i] <= 0) continue;
+            if (highest < 0 || frame.pos[i*3+2] > frame.pos[highest*3+2]) highest = i;
+        }
+        measuredTop = highest < 0 ? null : Array.from(frame.pos.subarray(highest*3,highest*3+3));
         trackId = frame.trackId;
         seen = now();
         centroid = frame.centroid;
@@ -214,7 +343,9 @@ export function attachApartmentBodyLayer(engine, { now = () => performance.now()
     function clear() {
         if (disposed) return;
         frames = []; trackId = null; seen = null; centroid = null; prevCentroid = null; joints = {};
-        torso = null; object = null; speed = 0; presence = 0; period = 0.15;
+        torso = null; measuredTop = null; screenCrown = null; object = null; speed = 0; presence = 0; period = 0.15;
+        if (guide) guide.root.visible = false;
+        if (depth) depth.visible = false;
         write(null, now0);
         for (const geo of ghostGeo) write(null, geo);
         for (const mat of [holo, objectMat, glow, halo, ...ghosts, moteMat, poolMat]) mat.uniforms.uOpacity.value = 0;
@@ -263,8 +394,22 @@ export function attachApartmentBodyLayer(engine, { now = () => performance.now()
             shared.uScalePx.value = h / (2 * Math.tan(camera.fov * Math.PI / 360));
         }
         if (measuredOnly) {
-            shared.uSizeMul.value = 1 + 0.25 * currentZoom();
-            shared.uFlicker.value = still ? 1 : 0.93 + 0.05 * Math.sin(at * 31) + 0.03 * Math.sin(at * 77);
+            shared.uSizeMul.value = scanPalette ? 1 : 1 + 0.25 * currentZoom();
+            const minPx = scanPalette ? 1.3 * (renderer?.getPixelRatio?.() || 1) : look.minPx;
+            holo.uniforms.uMinPx.value = minPx;
+            if (depth) depth.material.uniforms.uMinPx.value = minPx;
+            shared.uFlicker.value = still || scanPalette ? 1 : 0.93 + 0.05 * Math.sin(at * 31) + 0.03 * Math.sin(at * 77);
+            const {clientWidth:w, clientHeight:h} = renderer?.domElement || {};
+            if (scanPalette && camera && h > 0 && measuredTop) {
+                shared.uTime.value = 0;
+                measureProjection(camera);
+                const height = projectedSpan * h / 2;
+                holo.uniforms.uGain.value = 1.12 * Math.sqrt(height / 182);
+            }
+            const guided = scanPalette && showGuide && (positionOnly || measuredTop) && root.visible;
+            guide.update(camera, w, h, guided ? guideXY || centroid : null, positionOnly ? null : torso, guideEmphasis);
+            if (depth) depth.visible = guide.root.visible && !positionOnly;
+            twin?.setGuideDepth?.(guide.root.visible && !positionOnly);
             holo.uniforms.uOpacity.value = presence; objectMat.uniforms.uOpacity.value = presence;
             return;
         }
@@ -318,7 +463,19 @@ export function attachApartmentBodyLayer(engine, { now = () => performance.now()
         updateMeasured,
         clear,
         tick,
+        measuredTop: () => measuredTop && {trackId,point:measuredTop.slice()},
+        measuredCrown() {
+            if (!measuredTop) return null;
+            measureProjection(engine.camera);
+            return screenCrown && {trackId, point:screenCrown.slice()};
+        },
+        setScanGuide(visible, emphasis, xy = null, floorOnly = false) {
+            showGuide = visible; guideEmphasis = emphasis; guideXY = xy; positionOnly = floorOnly;
+        },
         setScanPalette(enabled) {
+            scanPalette = enabled;
+            shared.uScan.value = enabled ? 1 : 0;
+            holo.uniforms.uGain.value = look.gain;
             shared.uTint.value.set(...(enabled?[1,1,1]:look.tint));
             shared.uCore.value.set(...(enabled?[1,1,1]:look.core));
             objectMat.uniforms.uTint.value.set(...(enabled?[237/255,237/255,237/255]:look.object));

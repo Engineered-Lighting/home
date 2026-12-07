@@ -10,6 +10,7 @@ test('M2 shell: Photo missing, mode recovery, camera views and every former scre
   await runM2Shell('apartment-m2-shell-browser', async shell => {
     const { page, faults, stalled, requests, checks, receipt, echo, assetPath, waitSite, homes, selectedHome, toolbar, modeButton, notice, engineMode, openShell, tab, menu } = shell;
     receipt.former_screens = FORMER_SCREENS;
+    await page.addInitScript(() => localStorage.setItem('home.den.scanFirst.v1', '0')); // Walk the previous room toolbar and Home menu.
     // Opt-in stills for visual review; CI stays functional-only.
     const still = async name => {
       if (process.env.M2_SCREENSHOTS !== '1') return;

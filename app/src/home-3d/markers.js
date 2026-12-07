@@ -269,8 +269,9 @@ export function createOverlay(apartmentRoot, { siteId } = {}) {
      * stands for, its socket's box and its own record's ball, draw nothing: no body, see-through copy, glow or floor
      * hairline, wherever a measured mount offset puts them. Their picks and tags stay. The survey editor hides the
      * fixtures, so there every marker draws as before. */
+    let scanInstalled = false, virtualFixturesVisible = true;
     function syncOrbPlaces() {
-        const drawn = new Set(virtualFixtures.root.visible
+        const drawn = new Set(virtualFixtures.root.visible || scanInstalled
             ? virtualFixtures.readback().fixtures.flatMap(item => [item.fixture_id, item.mount_id]) : []);
         for (const m of markersById.values()) m.body.visible = !(m.device.equipment_record && drawn.has(m.device.id));
     }
@@ -1204,13 +1205,31 @@ export function createOverlay(apartmentRoot, { siteId } = {}) {
         releaseVirtualFixtureHands: virtualFixtures.releaseHands,
         virtualFixtureHandHolds: virtualFixtures.handHolds,
         onVirtualFixtureHand: virtualFixtures.onHandChange,
-        setVirtualFixturesVisible(visible) { virtualFixtures.setVisible(visible); syncOrbPlaces(); },
+        setVirtualFixturesVisible(visible) {
+            if (typeof visible !== 'boolean') throw TypeError('equipment_preview_visibility_boolean');
+            virtualFixtures.setVisible(visible && !scanInstalled);
+            virtualFixturesVisible = visible;
+            syncOrbPlaces();
+        },
+        setScanInstalled(active) {
+            if (scanInstalled === active) return;
+            scanInstalled = active;
+            virtualFixtures.setVisible(virtualFixturesVisible && !active);
+            syncOrbPlaces();
+        },
+        scanSpotReceiver() { return scanInstalled && virtualFixturesVisible ? virtualFixtures.scanSpotReceiver() : null; },
         virtualFixturesReadback: virtualFixtures.readback,
         virtualFixturePickObjects: virtualFixtures.pickObjects,
         virtualFixtureAimPickObjects: virtualFixtures.aimPickObjects,
         virtualFixtureBeamPickObjects: virtualFixtures.beamPickObjects,
         visibleSpotlightBeamDistance: virtualFixtures.visibleSpotlightBeamDistance,
         virtualFixtureInteractionDescriptor: virtualFixtures.interactionDescriptor,
+        setVirtualFixtureLayoutPreview: virtualFixtures.setLayoutPreview,
+        setScanLightLayers: virtualFixtures.setScanLightLayers,
+        virtualFixtureLayoutDescriptor: virtualFixtures.layoutDescriptor,
+        setVirtualFixtureLayoutState: virtualFixtures.setLayoutState,
+        aimVirtualFixtureLayoutAtTarget: virtualFixtures.aimLayoutAtTarget,
+        restoreVirtualFixtureLayoutAim: virtualFixtures.restoreLayoutAim,
         aimVirtualFixtureAtTarget: virtualFixtures.aimAtTarget,
         virtualFixturesPresentationActive: () => virtualFixtures.presentationActive?.() === true,
         restoreVirtualFixtureAim: virtualFixtures.restoreAim,

@@ -20,17 +20,17 @@ const THREE = await import(threeURL);
 const { attachApartmentBodyLayer } = await import(fileUrl('home-3d/apartment-body-layer.mjs'));
 const { decodeLiveBodyEvent, encodeBodyFrame, KIND } = await import(fileUrl('home-3d/apartment-body-frame.mjs'));
 
-function fixture(options = {}) {
+function fixture(options = {}, renderer) {
     const apartmentRoot = new THREE.Group(), camera = new THREE.PerspectiveCamera(35, 1.5, 0.1, 100), clock = { t: 100 };
     camera.position.set(0, -6, 3); camera.lookAt(0, 0, 1); camera.updateMatrixWorld();
-    const layer = attachApartmentBodyLayer({ apartmentRoot, camera }, { now: () => clock.t, animate: false, ...options });
+    const layer = attachApartmentBodyLayer({ apartmentRoot, camera, renderer }, { now: () => clock.t, animate: false, ...options });
     const advance = (seconds, steps = Math.max(1, Math.round(seconds / 0.02))) => { for (let i = 0; i < steps; i++) { clock.t += seconds / steps; layer.tick(seconds / steps); } };
     let ts = 10;
     const frame = (points, extra = {}) => encodeBodyFrame({ trackId: 'trk-1', captureTs: (ts += 0.1), points, ...extra });
     const body = (dx = 0, extra = []) => [...Array.from({ length: 30 }, (_, i) => ({ key: i + 1, xyz_m: [dx + 0.01 * (i % 5), 0, 0.2 + i * 0.05], kind: KIND.measured })), ...extra];
     const group = () => apartmentRoot.getObjectByName('home-apartment-body-owned');
     const drawn = name => group().getObjectByName(name).geometry.drawRange.count;
-    return { apartmentRoot, layer, clock, advance, frame, body, group, drawn };
+    return { apartmentRoot, camera, layer, clock, advance, frame, body, group, drawn };
 }
 
 test('the layer is its own group under the apartment root, with no lighting authority, and dispose removes it', () => {
@@ -135,9 +135,89 @@ test('the measured WebGL figure uses only the newest samples and clears in the s
     assert.equal(f.layer.snapshot().torso, null);
 });
 
+test('Den shows the registered seat ring and supplied facing at CSS width, scaling the measured dots with the viewport', () => {
+    const domElement = {clientWidth:1440, clientHeight:900};
+    const f = fixture({measuredOnly:true}, {domElement});
+    const event = measuredBodyEvent();
+    const frame = decodeLiveBodyEvent({...event, pelvis_z_m:.56}).decoded;
+    f.layer.setScanPalette(true);
+    f.layer.updateMeasured(frame);
+    const tracked = [1.3, 1.48];
+    f.layer.setScanGuide(true, false, tracked);
+    f.advance(.05);
+    const guide = f.group().getObjectByName('body-scan-guide'), ring = guide.getObjectByName('body-seat-ring');
+    const arc = guide.getObjectByName('body-facing-arc'), depth = f.group().getObjectByName('body-guide-depth');
+    assert.ok(guide.visible && arc.visible && depth.visible);
+    assert.deepEqual(guide.position.toArray().slice(0, 2), tracked, 'leaning or carrying a book cannot shift the seat');
+    assert.ok(Math.abs(guide.position.z - .46) < .00001);
+    const points = ring.geometry.attributes.position;
+    const v = i => new THREE.Vector3().fromBufferAttribute(points, i);
+    const start = v(0).lerp(v(1), .5);
+    assert.ok(Math.abs(Math.hypot(start.x, start.y) - .42) < .00001);
+    assert.equal(ring.material.opacity, .3);
+    assert.equal(arc.material.opacity, .6);
+    assert.equal(depth.material.colorWrite, false);
+    assert.equal(depth.material.depthWrite, true);
+    assert.equal(ring.material.depthTest, true);
+    const gain = f.group().getObjectByName('body-recording').material.uniforms.uGain;
+    const largeGain = gain.value;
+    domElement.clientHeight /= 2;
+    f.layer.setScanGuide(true, true);
+    f.advance(.05);
+    assert.ok(Math.abs(gain.value / largeGain - Math.SQRT1_2) < .00001);
+    assert.equal(arc.material.opacity, 1);
+    assert.equal(ring.material.opacity, 1);
+    f.layer.updateMeasured({...frame, torso:{...frame.torso, facingDeg:null}});
+    f.advance(.05);
+    assert.equal(arc.visible, false);
+    assert.equal(guide.visible, true);
+    f.layer.setScanGuide(false, false);
+    f.advance(.05);
+    assert.equal(guide.visible, false);
+    assert.equal(depth.visible, false);
+    f.layer.setScanGuide(true, false);
+    f.advance(.05);
+    f.layer.clear();
+    assert.equal(guide.visible, false);
+    assert.equal(depth.visible, false);
+    assert.equal(f.drawn('body-recording'), 0);
+    f.layer.setScanGuide(true, false, tracked, true);
+    f.advance(.05);
+    assert.ok(guide.visible);
+    assert.deepEqual(guide.position.toArray(), [...tracked, .01]);
+    assert.equal(arc.visible, false, 'position alone gives no heading');
+    assert.equal(depth.visible, false, 'position alone supplies no occluding body');
+    assert.equal(f.layer.measuredTop(), null);
+});
+
+test('the scan connector follows the visible crown while a sensor keeps its physical contact reference', () => {
+    const f = fixture({measuredOnly:true});
+    const frame = decodeLiveBodyEvent(measuredBodyEvent({held:true})).decoded;
+    const measured = new THREE.Vector3(), clip = new THREE.Vector3();
+    // Across the sightline, a lower but more distant sample is higher on screen.
+    frame.n = 3;
+    frame.pos.set([0,-1,1.6, 0,2,1.5, 0,3,2.4]);
+    frame.alpha.fill(1); frame.head.fill(0);
+    frame.kind.set([KIND.measured, KIND.measured, KIND.heldObject]);
+    f.layer.updateMeasured(frame);
+    const positions = [0,1].map(i=>measured.fromArray(frame.pos,i*3).clone());
+    const topOnScreen = () => positions.slice().sort((a,b)=>
+        clip.copy(b).project(f.camera).y - clip.copy(a).project(f.camera).y)[0];
+    assert.deepEqual(f.layer.measuredCrown().point, topOnScreen().toArray());
+    assert.notDeepEqual(f.layer.measuredCrown().point, f.layer.measuredTop().point);
+    f.camera.position.set(0,6,3); f.camera.lookAt(0,0,1); f.camera.updateMatrixWorld();
+    assert.deepEqual(f.layer.measuredCrown().point, topOnScreen().toArray(), 'a camera move invalidates the projected bounds');
+    f.layer.clear();
+    assert.equal(f.layer.measuredCrown(), null);
+});
+
 test('the measured figure shows what the person holds in the accent blue, with its label for the tag', () => {
     const f = fixture({ measuredOnly: true, reducedMotion: true });
     const frame = decodeLiveBodyEvent(measuredBodyEvent({ held: true })).decoded;
+    const book=frame.kind.indexOf(KIND.heldObject);
+    frame.pos[book*3+2]=2.5;
+    frame.pos[2]=3;frame.alpha[0]=0;
+    frame.pos[5]=4;frame.kind[1]=KIND.backFill;
     f.layer.updateMeasured(frame);
     f.advance(0.01);
     const held = f.group().getObjectByName('body-held-object');
@@ -145,6 +225,9 @@ test('the measured figure shows what the person holds in the accent blue, with i
     assert.equal(held.material.uniforms.uOpacity.value, 1, 'steady, at the figure presence');
     assert.deepEqual([...held.material.uniforms.uTint.value.toArray()].map(v => +v.toFixed(3)), [0x4d / 255, 0x9c / 255, 0xff / 255].map(v => +v.toFixed(3)));
     const snap = f.layer.snapshot();
+    const top=f.layer.measuredTop();
+    assert.equal(top.trackId,frame.trackId);
+    assert.ok(Math.abs(top.point[2]-1.537)<0.001,'the graph anchor uses visible measured body samples only');
     assert.deepEqual(snap.object, { label: 'book', confidence: 0.91 });
     assert.ok(snap.objectPoints.length > 8);
     const plain = fixture({ measuredOnly: true, reducedMotion: true });
@@ -157,5 +240,6 @@ test('the measured figure shows what the person holds in the accent blue, with i
     assert.deepEqual(unnamed.layer.snapshot().object, { label: null, confidence: null }, 'located but unnamed: still its marker');
     assert.deepEqual(plain.layer.snapshot().objectPoints, []);
     f.layer.clear();
+    assert.equal(f.layer.measuredTop(),null,'a cleared measurement has no graph anchor');
     assert.equal(f.layer.snapshot().object, null);
 });

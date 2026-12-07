@@ -130,7 +130,10 @@ test('real authored room inspector preserves named aims and modeled channel bind
     browser = await chromium.launch(receipt.browser); context = await browser.newContext({ viewport: { width: 1366, height: 768 }, deviceScaleFactor: 1, serviceWorkers: 'block' });
     receipt.runtime = { node: process.version, playwright: require('playwright/package.json').version, module: require.resolve('playwright'), browser: browser.version() };
     await context.addCookies([{ name: 'authored_owner_session', value: '1', url: origin }]);
-    await context.addInitScript(() => { localStorage.setItem('apartment3d.site', 'echo'); localStorage.setItem('home.perf.backgroundWarmup', 'off'); window.HG_DISABLE_SERVICE_WORKER = true; });
+    await context.addInitScript(() => {
+      localStorage.setItem('home.den.scanFirst.v1', '0'); // Verify the retained room inspector and its stored selections.
+      localStorage.setItem('apartment3d.site', 'echo'); localStorage.setItem('home.perf.backgroundWarmup', 'off'); window.HG_DISABLE_SERVICE_WORKER = true;
+    });
     await context.route('**/*', route => {
       const request = route.request(), url = new URL(request.url());
       if (['data:', 'blob:'].includes(url.protocol)) return route.continue();

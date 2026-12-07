@@ -53,8 +53,8 @@ export function probeOnBeforeCompile(material) {
  * fingerprint alone. */
 export const PORT_FINGERPRINTS = Object.freeze({
     'pointcloud': '7ef3a4af',
-    'scan-display-floor-0': 'be8a8d1f',
-    'scan-display-floor-1': '2cbf54a2',
+    'scan-display-floor-0': '8e98ac3b',
+    'scan-display-floor-1': '7e3e27ee',
     'equipment-receiver': '00703afb',
     'equipment-beam': 'a35832a8',
     'equipment-glow': '7f6790f3',

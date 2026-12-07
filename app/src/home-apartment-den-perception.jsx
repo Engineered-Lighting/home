@@ -84,7 +84,7 @@
   function HomeApartmentDenPerception({engine,active=true,mobile=false,source:injectedSource,
     loadLayer=defaultLayer,onAimPreviewController,onAimPreviewChange,legacyDeskAimPreview=false,
     capability:suppliedCapability=null,dockState:controlledDock,onDockState,detail:controlledDetail,onDetail,
-    onOpenLab=null,onScanHead=null,Icon=null}){
+    onOpenLab=null,onScanHead=null,onScanPicture=null,scanPictureWanted=false,Icon=null}){
     const source=injectedSource||global.HomeApartmentPerceptionSource;
     const [opened,setOpened]=useState(false),[sessions,setSessions]=useState([]),[sessionId,setSessionId]=useState(''),
       [arm,setArm]=useState('B'),[notice,setNotice]=useState(''),[discovering,setDiscovering]=useState(false),
@@ -242,10 +242,10 @@
         layerRef.current=layer;setLayerReady(true);if(lastViewRef.current)layer.draw(roomView(lastViewRef.current));
       }catch(error){if(token===generationRef.current)setNotice(error.message||'Perception view unavailable');}
     }
-    function viewActivityLoop(){
+    function viewActivityLoop({scanOnly=false}={}){
       if(typeof source?.watchActivityLoop!=='function')return;
-      stop('activity_loop_selected');setOpened(true);setLoopState({status:'connecting',reason:null});
-      setFrameSource(global.HomeApartmentOwnerCamera?'live':'analyzed');
+      stop('activity_loop_selected');setLoopState({status:'connecting',reason:null});
+      if(!scanOnly){setOpened(true);setFrameSource(global.HomeApartmentOwnerCamera?'live':'analyzed');}
       const options=analysisOptions();
       loopRef.current=source.watchActivityLoop({...options,onChange:next=>{
         if(!options.isCurrent())return;
@@ -278,6 +278,25 @@
       catch(error){setNotice(error.message||'Owned analysis stop not confirmed. Retry Stop own analysis.');}
     }
     function changeSelection(value,kind){stop('selection_changed');if(kind==='arm')setArm(value);else setSessionId(value);}
+    // Subscribe to the existing loop only. The analysis-start controls remain explicit Lab actions.
+    useEffect(()=>{
+      if(!scanPictureWanted || !active || capability.variant!=='exact-frame' || !engine || playerRef.current || loopRef.current ||
+        typeof source?.watchActivityLoop!=='function')return;
+      viewActivityLoop({scanOnly:true});
+      return ()=>stop('scan_picture_closed');
+    },[scanPictureWanted,active,capability.variant,engine,source,stop]);
+    useEffect(()=>{
+      if(!onScanPicture)return;
+      const v=state?.view,frame=state?.frame;
+      if(!active || siteId!=='victoria' || cameraId!=='den' || !frame || !v?.frame || !state.imageUrl?.startsWith('blob:')){
+        onScanPicture(null);return;
+      }
+      const timing=model().frameTiming(v), phase=model().frameState(v,state,timing), detector=model().detector(v);
+      const description=detector.status==='available'?(detector.count===0?'No one in view':detector.count===1?'1 person':detector.count+' people'):'Analyzed frame';
+      onScanPicture({engine,url:state.imageUrl,frameId:frame.frame_id,phase,description,timing:timing.text,pose:v.pose2d,
+        width:frame.width,height:frame.height});
+      return ()=>onScanPicture(null);
+    },[state,active,siteId,cameraId,onScanPicture,engine]);
     function close(){stop();if(analysisBindingRef.current)source?.releaseAnalysis?.(analysisBindingRef.current);setOpened(false);}
     function toggleAimPreview(){
       const controller=aimPreviewRef.current;if(!controller)return;

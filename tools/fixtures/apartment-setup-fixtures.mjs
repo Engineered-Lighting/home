@@ -222,6 +222,7 @@ async function openSetupContext(browser, origin, log, { viewport = { width: 1366
   const context = await browser.newContext({ viewport, deviceScaleFactor: 1, serviceWorkers: 'block', isMobile: mobile, hasTouch: mobile });
   await context.addCookies([{ name: 'authored_owner_session', value: '1', url: origin }]);
   await context.addInitScript(({ site, theme }) => {
+    localStorage.setItem('home.den.scanFirst.v1', '0'); // Exercise the retained Home menu, Setup rail and previous editor.
     localStorage.setItem('apartment3d.site', site); localStorage.setItem('home.perf.backgroundWarmup', 'off');
     if (theme === 'light') localStorage.setItem('hg-prefs', JSON.stringify({ theme: 'light' }));
     window.HG_DISABLE_SERVICE_WORKER = true;

@@ -29,13 +29,14 @@ test('two optical witnesses bind replacement hardware; only a matching receiver 
   }
   const replacement=replay.simulateReplacement(socketId);
   assert.notEqual(replacement.identity,replacement.previousIdentity);
-  assert.notEqual(replacement.entity,replacement.previousEntity);
+  assert.equal(replacement.entity,replacement.previousEntity);
   assert.equal((await mapping('remove')).status,200);
-  assert.equal(replay.map.entities[replacement.previousEntity],undefined);
   assert.equal(replay.map.entities[replacement.entity],'Rear left');
   const identify=await mapping('identify',{entity:replacement.entity,request_id:'first'});
   assert.equal((await mapping('confirm',{token:identify.data.token})).data.verified,false);
   assert.equal((await readTarget()).available,false);
+  assert.equal((await readTarget()).on,null);
+  assert.deepEqual((await readTarget()).channels,[]);
   const verify=await mapping('verify',{request_id:'second'});
   assert.equal((await mapping('confirm',{token:verify.data.token})).data.verified,true);
   assert.equal(replay.map.sockets[3].entity,replacement.entity);
@@ -94,7 +95,7 @@ test('one real readback enables the row; repeat -> corrected activity save -> ta
   assert.equal(store.lessons.get(id).inRow,false);
   await store.change(id,'brightness',60);
   assert.equal(store.lessons.get(id).inRow,true);
-  store.activity='reading';
+  store.correction='reading';
   assert.equal(await store.lesson(id),true);
   assert.match(store.line(id).text,/Saved for reading/);
   assert.deepEqual(commands[2],{action:'remember',scope:'household',activity:'reading',event_id:commands[1].event_id});
@@ -102,6 +103,94 @@ test('one real readback enables the row; repeat -> corrected activity save -> ta
   assert.deepEqual(commands[3],{action:'undo',preference_id:'p-' + commands[1].event_id});
   assert.equal(store.byId(id).brightness,60);
   assert.equal(store.line(id).text,'Removed');
+  store.stop();
+});
+test('only the owner-selected task overrides the receiver lesson; scope and channel must be offered',async()=>{
+  const {store,commands,client}=await setup(),id=socket(3);
+  const post=client.post;
+  await store.change(id,'brightness',55);
+  assert.equal(store.offer(id,false),null);
+  assert.equal(store.offer(id,true).task,'resting');
+  await store.lesson(id);
+  assert.deepEqual(commands.at(-1),{action:'remember',event_id:commands[0].event_id,scope:'household'});
+  assert.equal(store.savedCorrection('resting'),false);
+  store.correction='reading';
+  for(const [channel,value,scopes] of [['power',false,['household']],['brightness',65,['owner']]]) {
+    client.post=async packet=>({...await post(packet),lesson:{activity:'resting',scopes}});
+    await store.change(id,channel,value);
+    assert.equal(store.offer(id,true),null);
+    assert.equal(await store.lesson(id),false);
+  }
+  assert.equal(commands.filter(packet=>packet.action==='remember').length,1);
+  store.stop();
+});
+test('the confirmed change stays in place during Save; retry keeps the chosen task and original event',async()=>{
+  const {store,commands,client,state}=await setup(),id=socket(3);
+  store.correction='reading';
+  await store.change(id,'brightness',60);
+  const change=store.ownerChange(id), line=store.line(id);
+  const post=client.post;
+  let fail;
+  client.post=async packet=>{
+    const result=await post(packet);
+    if(packet.action==='remember') await new Promise((_,reject)=>{fail=reject;});
+    return result;
+  };
+  const pending=store.lesson(id);
+  await Promise.resolve(); await Promise.resolve();
+  assert.deepEqual(store.line(id),line);
+  assert.equal(store.offer(id,true).task,'reading');
+  assert.equal(await store.lesson(id),false);
+  assert.equal(store.savedCorrection('reading'),false);
+  fail(new Error('Lost mock response'));
+  assert.equal(await pending,false);
+  assert.equal(store.offer(id,true),null);
+  assert.equal(store.line(id).action,'retry');
+  store.correction='working';
+  client.post=post;
+  const retried=store.retry(id);
+  assert.equal(store.line(id).text,'Saving…');
+  assert.equal(store.offer(id,true),null);
+  assert.equal(await retried,true);
+  assert.deepEqual(commands[1],commands[2]);
+  assert.equal(commands[2].activity,'reading');
+  assert.equal(store.line(id).text,'Saved for reading');
+  const pref='p-'+commands[0].event_id;
+  state.preferences=[{id:pref}];
+  await store.refresh();
+  assert.equal(store.savedCorrection('reading'),true);
+  assert.deepEqual(store.ownerChange(id),change);
+  await store.undo(id);
+  assert.deepEqual(commands[3],{action:'undo',preference_id:pref});
+  assert.equal(store.savedCorrection('reading'),false);
+  assert.equal(store.line(id).text,'Removed');
+  assert.deepEqual(store.ownerChange(id),change);
+  assert.equal(store.byId(id).brightness,60);
+  state.control_revision++;
+  await store.refresh();
+  assert.equal(store.ownerChange(id),null);
+  store.stop();
+});
+test('a saved correction outlasts the transient receipt; stale reads cannot erase it and fresh withdrawals do',async()=>{
+  const {store,client,state,commands}=await setup(),id=socket(3);
+  store.correction='reading';
+  await store.change(id,'brightness',55);
+  const snapshot=structuredClone({...state,preferences:[]});
+  let releaseRead;
+  client.read=()=>new Promise(resolve=>{releaseRead=()=>resolve(snapshot);});
+  const stale=store.refresh();
+  assert.equal(await store.lesson(id),true);
+  releaseRead();
+  assert.equal(await stale,false);
+  store.entries.get(id).delivery.reset();
+  assert.equal(store.line(id),null);
+  assert.equal(store.savedCorrection('reading'),true);
+  assert.equal(store.ownerChange(id).value,55);
+  client.read=async()=>({...state,preferences:[]});
+  await store.refresh();
+  assert.equal(store.savedCorrection('reading'),false);
+  assert.equal(store.ownerChange(id).value,55);
+  assert.deepEqual(commands.map(c=>c.action),['apply','remember']);
   store.stop();
 });
 test('unconfirmed physical result retains readback; Try again refreshes fences; source owns the receipt',async()=>{
@@ -146,6 +235,344 @@ test('already-on group sends zero commands, offline sockets receive no writes, e
   assert.deepEqual(store.groupFailures.map(r=>r.id),[socket(2)]);
   store.stop();
 });
+test('off receipts and repeated off reads retain only the last verified display warmth in this scope',async()=>{
+  const {store,client,state,lights,commands}=await setup();
+  const id=socket(1),lamp=lights[0];
+  Object.assign(lamp,{verified:true,kelvin:3000});
+  await store.refresh();
+  const post=client.post;
+  client.post=async packet=>{
+    const receipt=await post(packet);
+    lamp.kelvin=null;
+    lamp.channels=['power','brightness'];
+    // Only the power operation was acknowledged. An off bulb supplies no fresh Kelvin.
+    delete receipt.receipts[0].actual.kelvin;
+    return receipt;
+  };
+  assert.equal(await store.change(id,'power',false),true);
+  for (let i=0;i<2;i++) {
+    await store.refresh();
+    const row=store.byId(id);
+    assert.equal(row.kelvin,null);assert.equal(row.lastKelvin,3000);
+    assert.deepEqual(row.channels,['power','brightness']);
+    assert.equal(await store.change(id,'kelvin',3000),false);
+  }
+  assert.deepEqual(commands.map(p=>p.channel),['power']);
+  for (const boundary of ['mapping_revision','epoch','visit_id']) {
+    Object.assign(lamp,{on:true,kelvin:3300});await store.refresh();
+    Object.assign(lamp,{on:false,kelvin:null});await store.refresh();
+    assert.equal(store.byId(id).lastKelvin,3300);
+    state[boundary]+='-new';await store.refresh();
+    assert.equal(store.byId(id).lastKelvin,undefined);
+    assert.equal(store.byId(id).kelvin,null);
+  }
+  Object.assign(lamp,{verified:false,on:true,kelvin:4000});await store.refresh();
+  Object.assign(lamp,{verified:true,on:false,kelvin:null});await store.refresh();
+  assert.equal(store.byId(id).lastKelvin,undefined);
+  Object.assign(lamp,{on:true,kelvin:4000});await store.refresh();
+  Object.assign(lamp,{on:false,kelvin:null,verified:false});await store.refresh();
+  assert.equal(store.byId(id).lastKelvin,undefined);
+  Object.assign(lamp,{verified:true,on:true,kelvin:3000});await store.refresh();
+  Object.assign(lamp,{on:false,kelvin:null,min_kelvin:2700});await store.refresh();
+  assert.equal(store.byId(id).lastKelvin,undefined);
+  store.setMode('installed');await store.refresh();
+  assert.equal(store.byId(id).lastKelvin,undefined);
+  assert.equal(commands.length,1);
+  store.stop();
+});
+// OwnerInputs discards every observation when the receiver sample ages out.
+// Its registered sockets and mapping revision are still included in the public GET.
+function staleReceiver(state) {
+  return {...structuredClone(state),available:false,reason:'fresh_receiver_required',
+    targets:state.targets.map(t=>({...t,available:false,verified:false,reason:'verified_readbacks_required',
+      on:null,brightness_pct:null,kelvin:null,min_kelvin:null,max_kelvin:null,channels:[]}))};
+}
+test('last confirmed belongs to a verified reading and is renewed on a value change, new scope or bridge recovery',async()=>{
+  let now=100;
+  const {store,lights,client,state,commands}=await setup({now:()=>now});
+  const stamp=n=>store.byId(socket(n)).confirmedAt;
+  lights.forEach(l=>{l.verified=true;});
+  Object.assign(lights[1],{on:false,brightness_pct:null,kelvin:null,channels:['power','brightness']});
+  Object.assign(lights[2],{available:false,reason:'receiver_operator_approval_required'});
+  Object.assign(lights[3],{verified:false,on:null,brightness_pct:null,kelvin:null});
+  await store.refresh();
+  assert.deepEqual([1,2,3,4].map(stamp),[100,100,undefined,undefined]);
+
+  now=200;state.control_revision++;await store.refresh();
+  assert.deepEqual([1,2].map(stamp),[100,100]);
+  now=300;lights[0].kelvin=3400;await store.refresh();
+  assert.deepEqual([1,2].map(stamp),[300,100]);
+  const read=client.read;
+  now=400;
+  client.read=async()=>{now=500;return read();};
+  assert.equal(await store.change(socket(1),'brightness',60),true);
+  assert.equal(stamp(1),400);assert.equal(stamp(2),100);
+  client.read=async()=>staleReceiver(state);now=600;await store.refresh();
+  assert.deepEqual([1,2,3,4].map(stamp),Array(4).fill(undefined));
+  assert.equal(store.byId(socket(1)).lastKnown.confirmedAt,400);
+  assert.equal(store.byId(socket(2)).lastKnown.confirmedAt,100);
+  now=700;await store.refresh();assert.equal(store.byId(socket(1)).lastKnown.confirmedAt,400);
+  // One bulb changes while disconnected. Both are newly observed when the route returns.
+  lights[0].brightness_pct=64;now=800;client.read=read;await store.refresh();
+  assert.deepEqual([1,2,3,4].map(stamp),[800,800,undefined,undefined]);
+  now=900;client.writable=false;await store.refresh();
+  assert.deepEqual([1,2].map(stamp),[800,800]); // Fresh read-only session still receives approved observations.
+  store.setMode('virtual');store.setMode('installed');await store.refresh();
+  assert.deepEqual([1,2].map(stamp),[800,800]);
+  for(const key of ['epoch','mapping_revision','visit_id']){
+    now+=100;state[key]+='-new';await store.refresh();
+    assert.deepEqual([1,2].map(stamp),[now,now]);
+  }
+  now+=100;state.mapping_revision=null;await store.refresh();
+  assert.deepEqual([1,2,3,4].map(stamp),Array(4).fill(undefined));
+  assert.equal(commands.length,1);
+  store.stop();
+});
+test('stale receiver holds the first outage time and verified display only; recovery is fresh reads with no replay',async()=>{
+  let now=1000;
+  const room={siteId:'victoria',key:'registered-den',lights:[]};
+  const {store,lights,client,state,commands}=await setup({room:()=>room,now:()=>now});
+  Object.assign(lights[0],{verified:true,brightness_pct:35,kelvin:2700});
+  Object.assign(lights[1],{verified:true,on:false,brightness_pct:null,kelvin:null,channels:['power','brightness']});
+  Object.assign(lights[3],{verified:false,available:false,channels:[],on:null,brightness_pct:null,kelvin:null});
+  await store.refresh();
+  const fresh=client.read;
+  const held=store.captureGesture(socket(1)), heldGroup=store.captureGesture('group');
+  client.read=async()=>staleReceiver(state);
+  assert.equal(await store.refresh(),false);
+  function assertOffline() {
+    assert.equal(store.connection,'offline');assert.equal(store.bridgeOfflineSince,1000);
+    assert.ok(store.rows.every(r=>r.reason==='offline' && !r.available && !r.readback && r.on===null &&
+      r.kelvin===null && r.brightness===null && !r.channels.length));
+    const previous=store.byId(socket(1)).lastKnown;
+    assert.equal(previous.on,true);assert.equal(previous.brightness,35);assert.equal(previous.kelvin,2700);
+    assert.equal(previous.model,'Hue bulb');assert.equal(previous.verified,true);
+    assert.equal(previous.minKelvin,2200);assert.equal(previous.maxKelvin,6500);
+    assert.deepEqual(previous.channels,['power','brightness','kelvin']);
+    assert.equal(store.byId(socket(2)).lastKnown.on,false);
+    assert.equal(store.byId(socket(2)).lastKnown.brightness,null);
+    assert.equal(store.byId(socket(2)).lastKnown.kelvin,null);
+    assert.equal(store.byId(socket(4)).lastKnown,null);
+  }
+  assertOffline(); now=6000; await store.refresh();assertOffline();
+  assert.equal(await store.change(socket(1),'brightness',80),false);
+  assert.equal(await store.group(true),false);assert.equal(await store.retry(socket(1)),false);
+  assert.equal(await store.lesson(socket(1)),false);
+  store.setMode('virtual');
+  assert.equal(store.connection,'online');assert.equal(store.bridgeOfflineSince,null);assert.deepEqual(store.rows,[]);
+  store.setMode('installed');assertOffline();await store.refresh();assertOffline();
+  const acquiredOffline=store.captureGesture(socket(1)),groupOffline=store.captureGesture('group');
+  Object.assign(lights[0],{brightness_pct:58,kelvin:4100});Object.assign(lights[1],{on:true,brightness_pct:82,kelvin:3300});
+  client.read=fresh;assert.equal(await store.refresh(),true);
+  assert.equal(store.bridgeOfflineSince,null);assert.equal(store.connection,'online');
+  assert.equal(store.byId(socket(1)).brightness,58);assert.equal(store.byId(socket(1)).kelvin,4100);
+  assert.equal(store.byId(socket(2)).on,true);assert.equal(store.byId(socket(2)).brightness,82);
+  assert.equal(store.byId(socket(1)).lastKnown,undefined);assert.equal(store.byId(socket(4)).available,false);
+  for(const gesture of [held,acquiredOffline]) assert.equal(await store.change(socket(1),'brightness',80,'room',{gesture}),false);
+  for(const gesture of [heldGroup,groupOffline]) assert.equal(await store.group(false,false,null,gesture),false);
+  assert.equal(store.line(socket(1)),null);assert.deepEqual(commands,[]);
+  store.stop();
+});
+test('a later bridge disconnect retires an in-flight reply, old GET, group continuation and receipt actions',async()=>{
+  for(const group of [false,true]) {
+    const {store,lights,client,state,commands}=await setup();
+    lights.forEach(row=>{row.verified=true;});
+    state.targets.at(-1).available=false;await store.refresh();
+    const read=client.read,post=client.post;
+    const lateRead=Promise.withResolvers(),latePost=Promise.withResolvers();
+    client.read=()=>lateRead.promise;
+    const outdated=store.refresh(),oldState=structuredClone(state);
+    let receipt;
+    client.post=async packet=>{
+      receipt=await post(packet);
+      await latePost.promise;
+      return receipt;
+    };
+    const pending=group ? store.group(false) : store.change(socket(1),'brightness',75);
+    await Promise.resolve();assert.equal(commands.length,1);
+    client.read=async()=>{throw Error('Local installed GET unavailable');};
+    assert.equal(await store.refresh(),false);
+    assert.equal(store.byId(socket(1)).lastKnown.brightness,40);
+    assert.equal(await store.undo('group') || false,false);
+    assert.equal(await store.retry(socket(1)),false);
+    lights[0].on=true;lights[0].brightness_pct=29;lights[0].kelvin=3500;
+    state.last_receipt=receipt;client.read=read;
+    assert.equal(await store.refresh(),true);
+    lateRead.resolve(oldState);assert.equal(await outdated,false);
+    latePost.resolve();assert.equal(await pending,false);
+    assert.equal(store.byId(socket(1)).brightness,29);assert.equal(store.line(socket(1)),null);
+    assert.equal(store.ownerChange(socket(1)),null);
+    assert.equal(store.line('group'),null);assert.deepEqual(store.groupFailures,[]);assert.deepEqual(store.groupUndo,[]);
+    assert.equal(await store.undo(socket(1)),false);assert.equal(await store.retry(socket(1)),false);
+    assert.equal(await store.lesson(socket(1)),false);assert.equal(commands.length,1);
+    store.stop();
+  }
+});
+test('last-known light readings cannot cross the room, registered map, visit or receiver epoch',async()=>{
+  for (const key of ['mapping_revision','visit_id','epoch','room']) {
+    const room={siteId:'victoria',key:'den',lights:[]};
+    const {store,lights,client,state}=await setup({room:()=>room});
+    lights.forEach(l=>{l.verified=true;});await store.refresh();
+    const old=structuredClone(state);
+    client.read=async()=>staleReceiver(state);await store.refresh();
+    assert.equal(store.rows.filter(r=>r.lastKnown).length,4);
+    if(key==='room'){
+      store.setMode('virtual');room.key='another-room';store.setMode('installed');
+    } else state[key]=key==='epoch'?null:'replacement';
+    await store.refresh();
+    assert.ok(store.rows.every(r=>r.lastKnown===null));
+    client.read=async()=>staleReceiver(old);await store.refresh();
+    assert.ok(store.rows.every(r=>r.lastKnown===null));
+    store.stop();
+  }
+});
+test('cold, unconfigured, denied and unverified states do not invent last-known values or bridge faults',async()=>{
+  const {store,client,state,lights,commands}=await setup();
+  const raw=structuredClone(state);
+  for(const reason of ['owner_control_unconfigured','verified_mapping_required','receiver_requires_occupied_visit']){
+    client.read=async()=>({...staleReceiver(state),reason});await store.refresh();
+    assert.equal(store.connection,'online');assert.equal(store.bridgeOfflineSince,null);
+    assert.ok(store.rows.every(r=>!r.lastKnown && !r.available));
+    assert.equal(await store.group(false),false);
+  }
+  client.read=async()=>({...raw,targets:lights.map(l=>({...l,available:false,verified:true,reason:'receiver_operator_approval_required'}))});
+  await store.refresh();
+  assert.equal(store.connection,'online');assert.equal(store.bridgeOfflineSince,null);
+  // A permission denial or invalid payload ends access to the previously seen rows.
+  for (const response of [{ok:false,status:403},{ok:false,status:404},{ok:true,json:async()=>({})}]){
+    const route=api.installedClient({installedControls:true,installedControl:api.installedPath},async()=>response);
+    client.read=route.read;await store.refresh();
+    assert.equal(store.connection,'unavailable');assert.equal(store.bridgeOfflineSince,null);assert.deepEqual(store.rows,[]);
+  }
+  client.read=async()=>staleReceiver(state);await store.refresh();
+  assert.equal(store.connection,'offline');assert.ok(store.rows.every(r=>r.lastKnown===null));
+  assert.deepEqual(commands,[]);
+  store.stop();
+});
+test('mixed group restores only confirmed power changes, including a successful one-light retry',async()=>{
+  for (const retry of [false,true]) {
+    const {store,commands,lights,client,failures}=await setup();
+    lights.forEach((light,i)=>Object.assign(light,{on:i%2===0,brightness_pct:[30,35,40,45][i],kelvin:[2700,3000,3300,4000][i]}));
+    await store.refresh();
+    const initial=structuredClone(lights);
+    failures.add(socket(4));
+    assert.equal(await store.group(true),false);
+    assert.match(store.line('group').text,/3 of 4 on/);
+    assert.deepEqual(commands.map(p=>p.target),[socket(2),socket(4)]);
+    assert.deepEqual(store.groupUndo.map(p=>p.id),[socket(2)]);
+    assert.equal(store.ownerChange(socket(2)).value,true);
+    assert.equal(store.ownerChange(socket(1)),null);
+    assert.equal(store.ownerChange(socket(4)),null);
+    assert.equal(store.groupFailures[0].retryable,true);
+    if (retry) {
+      failures.clear();
+      let release;
+      const post=client.post;
+      client.post=async packet=>{await new Promise(resolve=>{release=resolve;});return post(packet);};
+      const pending=store.group(true,false,socket(4));
+      assert.equal(store.entry('group').retryId,socket(4));
+      assert.match(store.line('group').text,/3 of 4 on/);
+      assert.equal(store.line('group').action,'undo');
+      assert.deepEqual(store.groupFailures.map(p=>p.id),[socket(4)]);
+      assert.deepEqual(Array.from(store.entry('group').requestedPower.keys()),[socket(4)]);
+      release();await pending;client.post=post;
+      assert.equal(commands[2].target,socket(4));
+      assert.equal(store.groupFailures.length,0);
+      assert.equal(store.ownerChange(socket(4)).value,true);
+      assert.match(store.line('group').text,/All on/);
+    }
+    const count=commands.length;
+    await store.undo('group');
+    assert.deepEqual(commands.slice(count).map(p=>p.target),retry?[socket(2),socket(4)]:[socket(2)]);
+    assert.ok(commands.slice(count).every(p=>p.channel==='power' && p.value===false));
+    assert.deepEqual(lights,initial);
+    assert.equal(store.ownerChange(socket(2)),null);assert.equal(store.ownerChange(socket(4)),null);
+    assert.match(store.line('group').text,/Restored/);
+    assert.equal(store.line('group').tone,'default');
+    assert.equal(store.groupFailures.length,0);
+    store.stop();
+  }
+});
+test('failed Undo retries only the unresolved restoration and never becomes a new group change',async()=>{
+  const {store,commands,failures,client}=await setup();
+  await store.group(false);
+  failures.add(socket(4)); assert.equal(await store.undo('group'),false);
+  const [failed]=store.groupFailures;
+  assert.equal(failed.restoring,true);assert.equal(failed.value,true);assert.equal(failed.id,socket(4));
+  assert.equal(store.line('group'),null);
+  const before=commands.length;
+  let release;
+  const post=client.post;
+  client.post=async packet=>{await new Promise(resolve=>{release=resolve;});return post(packet);};
+  failures.clear();const pending=store.group(failed.value,false,failed.id);
+  assert.equal(store.entry('group').op,'undo-retry');assert.equal(store.entry('group').value,false);
+  assert.equal(store.entry('group').retryId,socket(4));
+  release();assert.equal(await pending,true);
+  assert.deepEqual(commands.slice(before).map(p=>[p.target,p.value]),[[socket(4),true]]);
+  assert.equal(store.groupUndo.length,0);assert.equal(store.groupFailures.length,0);
+  assert.match(store.line('group').text,/Restored/);
+  store.stop();
+});
+test('a lost area response only reconciles its matching receipt; anonymous matching power grants no Undo or retry',async()=>{
+  const {store,commands,client,state,failures}=await setup();
+  const post=client.post;
+  let original;
+  failures.add(socket(4));
+  client.post=async body=>{
+    original=await post(body);
+    state.last_receipt={...original,event_id:'other-command'};
+    throw Error('Synthetic loss after receiver replies');
+  };
+  assert.equal(await store.group(false),false);
+  assert.equal(commands.length,1);
+  assert.equal(store.groupFailures.length,4);assert.equal(store.groupUndo.length,0);
+  assert.ok(store.groupFailures.every(f=>f.uncertain && !f.retryable));
+  assert.equal(await store.group(false,false,socket(1)),false);
+  assert.equal(commands.length,1);
+  state.last_receipt=original;await store.refresh();
+  assert.deepEqual(store.groupUndo.map(p=>p.id),[socket(1),socket(2),socket(3)]);
+  assert.deepEqual(store.groupFailures.map(p=>[p.id,p.retryable]),[[socket(4),true]]);
+  assert.match(store.line('group')?.text || '',/3 of 4 off/);
+  assert.equal(commands.length,1);
+  store.stop();
+});
+test('superseding, repeated, and stale group actions never reuse an older failure',async()=>{
+  const {store,lights,commands,failures,state}=await setup();
+  failures.add(socket(4)); await store.group(false);
+  const count=commands.length;
+  lights[3].on=false; await store.refresh();
+  assert.equal(store.groupFailures.length,0);
+  assert.equal(await store.group(false,false,socket(4)),false);
+  assert.deepEqual(store.groupUndo.map(i=>i.id),[socket(1),socket(2),socket(3)]);
+  assert.equal(await store.group(false),true); assert.equal(store.line('group').text,'Already off');assert.equal(store.groupUndo.length,0);
+  assert.equal(commands.length,count);
+  failures.clear();await store.group(true);failures.add(socket(4));await store.group(false);
+  state.mapping_revision='replacement';await store.refresh();
+  const after=commands.length;
+  assert.equal(await store.group(false,false,socket(4)),false);assert.equal(commands.length,after);
+  assert.equal(store.groupFailures.length,0);assert.equal(store.groupUndo.length,0);
+  store.stop();
+});
+test('a missing acknowledgement cannot inflate the settled count or create an owner hold from a polled level',async()=>{
+  const {store,lights,commands,failures,client}=await setup();
+  lights[3].on=false;await store.refresh();failures.add(socket(4));
+  const post=client.post;
+  client.post=async packet=>{
+    const response=await post(packet);
+    // The level could have been switched on separately before the next poll.
+    lights[3].on=true;
+    return response;
+  };
+  assert.equal(await store.group(true),false);
+  assert.equal(store.line('group').text,'3 of 4 on');
+  assert.equal(store.line('group').action,'none');
+  assert.equal(store.ownerChange(socket(4)),null);
+  assert.equal(store.groupFailures.length,1);
+  assert.equal(await store.group(true,false,socket(4)),true);
+  assert.equal(commands.length,1);assert.equal(store.groupUndo.length,0);assert.equal(store.groupFailures.length,0);
+  assert.equal(store.line('group').text,'Already on');
+  store.stop();
+});
 test('a lost HTTP response is reconciled against the exact receiver event without a second command',async()=>{
   const {store,client,state,commands}=await setup();
   const post=client.post.bind(client);
@@ -187,6 +614,39 @@ test('an installed gesture cannot move to a newly mapped socket, a new visit, or
   }
   assert.equal(commands.length,0);
   assert.equal(await store.change(id,'brightness',70,'room',{gesture:store.captureGesture(id)}),true);
+  store.stop();
+});
+test('the old fixture is retired before a mapping change and only a new approved read can enable its replacement',async()=>{
+  const {store,client,state,lights,commands}=await setup(),id=socket(4);
+  lights[3].verified=true;await store.refresh();
+  const previous=structuredClone(state),held=store.captureGesture(id),successfulRead=client.read;
+  const oldGet=Promise.withResolvers();client.read=()=>oldGet.promise;
+  const stale=store.refresh();
+  const finish=Promise.withResolvers(),fresh=Promise.withResolvers(),requested=Promise.withResolvers();
+  const edit=store.editMapping(id,()=>finish.promise);
+  assert.equal(store.connection,'loading');assert.equal(store.byId(id).on,null);
+  assert.equal(store.byId(id).available,false);assert.equal(await store.refresh(),false);
+  assert.equal(await store.change(id,'power',false),false);assert.equal(await store.group(false),false);
+  await assert.rejects(store.editMapping(id,()=>assert.fail()),/unavailable/);
+  oldGet.resolve(previous);assert.equal(await stale,false);
+  assert.equal(store.byId(id).readback,false);
+  store.setMode('virtual');store.setMode('installed');
+  assert.equal(store.connection,'loading');assert.equal(await store.refresh(),false);
+  assert.equal(await store.change(id,'power',false),false);
+  state.mapping_revision+='-replaced';
+  lights[3].available=false;lights[3].reason='receiver_operator_approval_required';
+  client.read=()=>{requested.resolve();return fresh.promise;};
+  finish.resolve({ok:true});await requested.promise;
+  assert.equal(await store.change(id,'brightness',70),false);
+  fresh.resolve(structuredClone(state));assert.deepEqual(await edit,{ok:true});
+  assert.equal(store.byId(id).available,false);
+  assert.equal(await store.change(id,'brightness',70),false);
+  lights[3].available=true;lights[3].reason=null;
+  assert.equal(await store.change(id,'brightness',70),false);
+  client.read=successfulRead;await store.refresh();
+  assert.equal(store.byId(id).available,true);
+  assert.equal(await store.change(id,'brightness',70,'room',{gesture:held}),false);
+  assert.deepEqual(commands,[]);
   store.stop();
 });
 test('sequential group control stops when an earlier response reveals a new visit',async()=>{
@@ -248,6 +708,15 @@ test('modeled power changes only the outputs supported on each socket',async()=>
     await store.undo(id);
     assert.deepEqual(states.get(id),previous);
   }
+  const gesture = store.captureGesture('group');
+  assert.equal(await store.group(true,false,null,gesture),true);
+  assert.ok(store.rows.every(row=>row.on));
+  assert.equal(store.modelAnnouncement,'All four on, in the model.');
+  assert.equal(store.entries.has('group'),false);
+  assert.equal(await store.group(false),true);
+  assert.ok(store.rows.every(row=>!row.on));
+  store.setMode('installed');
+  assert.equal(await store.group(false,false,null,gesture),false);
   assert.equal(commands.length,0);
   store.stop();
 });
@@ -290,6 +759,43 @@ test('apartment local bridge passes the hand-change gate and edits only the uncl
   assert.deepEqual(edits,['spot']);
   assert.deepEqual(commands,[]);
   assert.match(source,/applyModeledPatch: \(ref, patch\) => \{[\s\S]*?changeVirtualFixtureByHand\(patch, ref.id\)/);
+});
+test('custom room bridge isolates output and aim edits and validates room, generation, mode, hold and target',()=>{
+  const source=readFileSync(new URL('../../../app/src/home-apartment.jsx',import.meta.url),'utf8');
+  const body=source.slice(source.indexOf('  const readLayoutModeledLight = ref =>'),source.indexOf('  chatRoomActionsRef.current = {'));
+  const room={siteId:'victoria',key:'den',kind:'light',id:'custom'};
+  const fixture={fixture_id:'custom',fixture_kind:'engineered_den_fixture_v1',spot_only:false,
+    radial_zone_count:6,downward_zone_count:1,robotic_spotlight_count:1,color_temp_ranges:{spotlight:[2700,5000]}};
+  const native={physical_commands:false,generation:7,state:{pan_deg:10,tilt_deg:30},target:null};
+  let mode='virtual',held=false,valid=true,preview=true;
+  const writes=[];
+  const ok={ok:true,physical_commands:false};
+  const overlay={virtualFixtureHandHolds:()=>held?[{fixture_id:'custom'}]:[],virtualFixtureInteractionDescriptor:()=>native,
+    virtualFixtureLayoutDescriptor:()=>preview?native:null,virtualFixturesReadback:()=>({fixtures:[fixture]}),
+    setVirtualFixtureLayoutState:(id,patch,opts)=>{writes.push(['level',id,opts.expectedGeneration]);return ok;},
+    aimVirtualFixtureLayoutAtTarget:(id,target,opts)=>{writes.push(['aim',id,opts.expectedGeneration]);return ok;},
+    restoreVirtualFixtureLayoutAim:(id,aim,opts)=>{writes.push(['restore',id,opts.expectedGeneration]);return ok;}};
+  const engine={overlay};
+  const sandbox={window:{HomeDenLayout:{read:()=>true},HomeDS:{DenScanBus:{get:()=>({mode})}}},
+    chatRoomIsCurrent:r=>r.siteId===room.siteId&&r.key===room.key,selectedSiteId:'victoria',scanRoomActive:()=>true,
+    engineRef:{current:engine},getVirtualFixtureSelectionContext:()=>({engine,preview:{fixtures:[fixture]}}),
+    aimPresentationRef:{current:{describeDirectAim:()=>({valid})}},
+    changeVirtualFixture:()=>assert.fail('coordinator fixture writer entered')};
+  const {read,patch,aim}=vm.runInNewContext(body+'\n;({read:readLayoutModeledLight,patch:applyLayoutModeledPatch,aim:applyLayoutModeledAim})',sandbox);
+  const output={spotlight:{brightness:.5}},point={target:{point:[1,2,0]}},prior={target:null,pan_deg:10,tilt_deg:30};
+  assert.equal(read(room).color_temp_ranges.spotlight[0],2700);
+  assert.ok(patch(room,output,7)?.ok);assert.ok(aim(room,point,7)?.ok);assert.ok(aim(room,prior,7)?.ok);
+  for(const wrong of [{...room,key:'stale'},{...room,id:'other'},{...room,siteId:'echo'}]) {
+    assert.equal(patch(wrong,output,7),null);assert.equal(aim(wrong,point,7),null);
+  }
+  for(const generation of [null,8]) {
+    assert.equal(patch(room,output,generation),null);assert.equal(aim(room,point,generation),null);
+  }
+  mode='installed';assert.equal(patch(room,output,7),null);assert.equal(aim(room,point,7),null);
+  mode='virtual';held=true;assert.equal(read(room),null);assert.equal(aim(room,point,7),null);
+  held=false;valid=false;assert.equal(aim(room,point,7),null);
+  preview=false;assert.equal(aim(room,prior,7),null);
+  assert.deepEqual(writes,[['level','custom',7],['aim','custom',7],['restore','custom',7]]);
 });
 test('owner client accepts only the injected same-origin installed route and requires write capability',async()=>{
   for(const url of ['https://elsewhere.invalid/api','/api/den-live/v1/homes/den/coordinator/virtual/installed-control']) {

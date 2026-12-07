@@ -75,7 +75,7 @@
     const timers={set:(fn,ms)=>env.setTimeout(fn,ms),clear:id=>env.clearTimeout(id)},now=()=>env.performance?.now?.()??Date.now();
     let wanted=false,destroyed=false,serial=0,scheduled=null,busy=false,pending=null,abort=null,expiry=null,
       capabilities=null,nextCapabilities=0,nextMedia=0,nextContext=0,nextStructured=0,latest=null,video=null,media=null,videoRetryAt=0,mode='preview',
-      structuredExpiry=null,structuredTiming=null,structuredServerTime=null;
+      structuredExpiry=null,structuredTiming=null,structuredServerTime=null,lastVideoFragment=null,lastPreview=null;
     const structuredOriginals=new Map();
     const subscribers=new Set();
     function blank(status='idle',reason=null){return {schema:'home-apartment-camera-view-1',siteId,cameraId,status,reason,mode,
@@ -91,12 +91,13 @@
     function publish(){const value=snapshot();try{onUpdate?.(value);onStatus?.({status:state.status,reason:state.reason,mode:state.mode});}catch(_){}
       for(const fn of subscribers){try{fn(snapshot());}catch(_){}}}
     function disposeVideo(){
-      if(media){media.queue.length=0;media.buffer?.removeEventListener?.('updateend',media.drain);media.buffer?.removeEventListener?.('error',media.error);
+      if(media){if(media.frameCallback!=null)video?.cancelVideoFrameCallback?.(media.frameCallback);
+        media.queue.length=0;media.buffer?.removeEventListener?.('updateend',media.drain);media.buffer?.removeEventListener?.('error',media.error);
         media.source?.removeEventListener?.('sourceopen',media.open);if(media.url)env.URL?.revokeObjectURL?.(media.url);media=null;}
       if(video){try{video.pause();video.removeAttribute('src');video.load();}catch(_){}}
     }
     function clear(status,reason){timers.clear(expiry);expiry=null;timers.clear(structuredExpiry);structuredExpiry=null;structuredTiming=null;
-      structuredOriginals.clear();structuredServerTime=null;disposeVideo();latest=null;capabilities=null;
+      structuredOriginals.clear();structuredServerTime=null;disposeVideo();latest=null;lastVideoFragment=null;lastPreview=null;capabilities=null;
       nextCapabilities=nextMedia=nextContext=nextStructured=videoRetryAt=0;state=blank(status,reason);publish();}
     function abandon(status,reason){serial++;timers.clear(scheduled);scheduled=null;abort?.abort();clear(status,reason);}
     function stop(reason='camera_view_stopped'){wanted=false;abandon('disconnected',reason);return snapshot();}
@@ -131,12 +132,20 @@
       const receipt=value.timestamp_semantics==='decode_receipt_only',age=receipt?value.decoded_age_seconds:value.source_age_seconds,
         uncertainty=receipt?0:value.uncertainty_seconds;
       if(!finite(age)||age<0||!finite(uncertainty)||uncertainty<0||uncertainty>1)fail('apartment_camera_invalid_preview');
-      const remaining=3000-(age+uncertainty)*1000-(now()-started);
+      const clock=now();
+      let remaining=3000-(age+uncertainty)*1000-(clock-started);
+      const previous=lastPreview?.descriptor;
+      if(previous && previous.sequence===value.sequence && previous.capture_epoch===value.capture_epoch &&
+        previous.observed_at===value.observed_at && previous.jpeg_base64===value.jpeg_base64){
+        remaining=Math.min(remaining,lastPreview.deadline-clock);
+      }
       if(!finite(remaining)||remaining<=0)fail('apartment_camera_preview_stale');
       const bytes=decoded(value.jpeg_base64,LIMITS.jpegBytes);
       if(bytes.length<4||bytes[0]!==255||bytes[1]!==216||bytes.at(-2)!==255||bytes.at(-1)!==217)fail('apartment_camera_invalid_preview');
       disposeVideo();latest={bytes,type:'image/jpeg',descriptor:{...copy(value),timestamp_semantics:receipt?'decode_receipt_only':'source_reported_exposure'}};
+      lastPreview={descriptor:latest.descriptor,deadline:clock+remaining};
       state.preview={...latest.descriptor};state.status='live';state.reason=null;state.mode='preview';
+      state.mediaReadAt=Date.now()-(3000-remaining);
       state.video.status=capabilities?.video?'fallback':'not_advertised';expireAfter(remaining,token);
     }
     function videoFailure(){if(!media)return;media.failed=true;disposeVideo();videoRetryAt=now()+5000;state.video.status='recovering';state.status='unavailable';
@@ -144,6 +153,15 @@
     function startVideo(value,token){
       disposeVideo();const source=new env.MediaSource(),m={generation:value.generation,cursor:undefined,source,buffer:null,queue:[],failed:false,url:null,open:null,error:videoFailure,drain:null};
       media=m;m.url=env.URL.createObjectURL(source);video.src=m.url;
+      m.presentedTime=-1;
+      if(typeof video.requestVideoFrameCallback==='function'){
+        const presented=(_,frame)=>{
+          if(media!==m||!valid(token))return;
+          if(frame.mediaTime>m.presentedTime){m.presentedTime=frame.mediaTime;m.presentedAt=Date.now();}
+          m.frameCallback=video.requestVideoFrameCallback(presented);
+        };
+        m.frameCallback=video.requestVideoFrameCallback(presented);
+      }
       m.drain=()=>{
         if(!valid(token)||media!==m||m.failed||!m.buffer||m.buffer.updating)return;
         try{const ranges=m.buffer.buffered;
@@ -168,13 +186,28 @@
       if(!finite(remaining)||remaining<=0)fail('apartment_camera_video_stale');
       const fresh=!media||media.failed||value.reset===true||media.generation!==value.generation;
       if(fresh&&(!value.init_base64||value.fragments.length===0))fail('apartment_camera_video_initialization_missing');
+      if(fresh&&lastVideoFragment?.generation===value.generation&&value.fragments.at(-1).sequence<=lastVideoFragment.sequence)
+        fail('apartment_camera_video_stale');
       let m=fresh?startVideo(value,token):media;
       for(const fragment of value.fragments){if(!Number.isSafeInteger(fragment.sequence)||fragment.sequence<1||m.cursor!==undefined&&fragment.sequence!==m.cursor+1)fail('apartment_camera_video_gap');
         m.queue.push(decoded(fragment.data_base64,LIMITS.fragmentBytes));m.cursor=fragment.sequence;}
       if(m.queue.length>6)fail('apartment_camera_video_backpressure');
       latest=null;state.preview=null;state.status='live';state.reason=null;state.mode='video';
+      // Remux polling can deliver new sequence numbers for the same media time.
+      // Keep the display clock bounded by both receipt and advancing playback.
+      if(value.fragments.length){lastVideoFragment={generation:m.generation,sequence:m.cursor};
+        m.readAt=Date.now()-(4000-remaining);m.firstReadAt??=m.readAt;}
+      if(m.frameCallback==null&&video.readyState>=2&&!video.seeking&&video.currentTime>m.presentedTime){
+        const quality=video.getVideoPlaybackQuality?.();
+        const shown=quality?quality.totalVideoFrames-quality.droppedVideoFrames:null;
+        if(shown===null||shown>(m.shownFrames??0)){
+          m.shownFrames=shown;m.presentedTime=video.currentTime;m.presentedAt=Date.now();
+        }
+      }
+      state.mediaReadAt=Math.min(m.readAt,m.presentedAt??m.firstReadAt);
       state.video={status:'receiving',generation:m.generation,timestamp_semantics:'remux_receipt_only',exposure_timing:'unverified',receipt_age_seconds:value.receipt_age_seconds};
-      expireAfter(remaining,token);m.drain();
+      if(value.fragments.length)expireAfter(remaining,token);
+      m.drain();
     }
     function adoptContext(value){
       if(!value||typeof value!=='object'||Array.isArray(value)||value.site_id!==siteId||value.camera_id!==cameraId

@@ -104,12 +104,9 @@
   }
   function Reply({row,latest,onStop,onRetry,onNavigate,onWhy,getLinks,receiptFor,size,active,busy}) {
     const e=row.event,phase=phaseOf(e),waiting=phase==='asking',streaming=phase==='streaming';
-    const [wait,setWait]=useState(false);
-    useEffect(()=>{
-      if(!waiting){setWait(false);return;}
-      const timer=setTimeout(()=>setWait(true),200);return ()=>clearTimeout(timer);
-    },[waiting,e.id]);
-    const links=phase==='done'?(getLinks?.(e)||[]):[];
+    const delayedWait=DS.useDelayedBusy(waiting && active,{hold:true});
+    const wait=active && delayedWait && (waiting || streaming || phase==='done');
+    const links=phase==='done' && !wait?(getLinks?.(e)||[]):[];
     const receipt=receiptFor?.(e);
     useEffect(()=>{
       if(!receipt?.onHold)return;
@@ -118,28 +115,38 @@
     const fault=phase==='noReply' || phase==='cutOff';
     const stop=latest && !!onStop && (streaming || waiting && wait);
     const retry=latest && fault && !!onRetry && !busy;
-    const status=phase==='stopped'?'Stopped':phase==='noReply'?'No reply':phase==='cutOff'?'Couldn’t finish':null;
     return <>
-      {e.text && <div className="den-chat-reply-text">{e.text}</div>}
-      {waiting && wait && <div className="den-chat-wait"><DS.Status text="Waiting for a reply…" tone="muted" glyph="busy" size={size}/></div>}
+      {!wait && e.text && <div className="den-chat-reply-text">{e.text}</div>}
+      {wait && <div className="den-chat-wait"><DS.Status text="Waiting for a reply…" tone="muted" glyph="busy" size={size}/></div>}
       {links.length>0 && <div className="den-chat-links">{links.map((link,i)=><button type="button" key={link.label+i} className="den-chat-link"
         onClick={event=>onNavigate?.(link.page,event.currentTarget)}>{link.label} <span aria-hidden="true">›</span></button>)}</div>}
       {e.kind==='external' && <p className="den-chat-caption">{typeof e.providerName==='string'?'From '+e.providerName:'From an external provider'}</p>}
-      {phase==='done' && <Evidence event={e} tools={row.evidence} onWhy={onWhy}/>}
-      {stop && <div className="den-chat-line"><button type="button" className="den-chat-inline" onClick={event=>{
+      {phase==='done' && !wait && <Evidence event={e} tools={row.evidence} onWhy={onWhy}/>}
+      {stop && <div className="den-chat-reply-control"><DS.Button kind="ghost" size="inline" layout={size} label="Stop"
+        shortcut="Meta+Period Control+Period" onPress={event=>{
         const chat=event.currentTarget.closest('.den-chat');onStop(e);
         chat?.querySelector('[data-den-chat-composer] textarea')?.focus({preventScroll:true});
-      }}>Stop</button></div>}
-      {status && <div className="den-chat-line" data-first={!e.text || undefined}><DS.Status text={status} tone={fault?'wrong':'muted'}
-        glyph={fault?'offline':'none'} action={retry?'retry':'none'} onAction={()=>onRetry?.(e)} size={size}/></div>}
+      }}/></div>}
+      {phase==='stopped' && <div className="den-chat-reply-control" data-first={!e.text || undefined}>
+        <span className="den-chat-stopped">Stopped</span></div>}
+      {fault && <div className="den-chat-line" data-first={!e.text || undefined}><DS.Status
+        text={phase==='noReply'?'No reply':'Couldn’t finish'} tone="wrong" glyph="offline"
+        action={retry?'retry':'none'} onAction={()=>onRetry?.(e)} size={size}/></div>}
       {receipt && <div className="den-chat-line"><DS.Status {...receipt} size={size}/></div>}
     </>;
   }
-  function DenChatTranscript({groups=[],active=true,busy=false,sessionKey='den',anchor,setAnchor,onStop,onRetry,onWhy,
+  function DenChatTranscript({groups=[],active=true,busy=false,activeTurnKey,sessionKey='den',anchor,setAnchor,onStop,onRetry,onWhy,
     onNavigate,getLinks,receiptFor,renderRich,historyControl,notice,region,onRetryHistory,onAnnounce,scrollRef,size='desktop'}) {
     const viewport=useRef(null),content=useRef(null),seen=useRef({key:null,final:null});
     const rows=transcriptRows(groups),last=rows.at(-1);
-    const pending=busy && (!last || last.kind==='owner' || last.kind==='tools');
+    const pending=busy && (!last || last.kind==='owner' || last.kind==='tools') &&
+      !rows.some(row=>row.kind==='reply' && row.event.turnKey===activeTurnKey && ['asking','streaming'].includes(phaseOf(row.event)));
+    const pendingId='pending-'+(activeTurnKey || last?.id || '');
+    const visibleRows=pending?rows.concat({id:pendingId,kind:'reply',gap:12,evidence:[],
+      event:{id:pendingId,turnKey:activeTurnKey,replyPhase:'asking'}}):rows;
+    // A tool may split one turn into several replies. Keep each slot's React identity
+    // when its provisional row is filled by the first chunk from that same request.
+    const replyCounts=new Map();
     const keyScroll=useReadingPosition({viewport,content,active,sessionKey,anchor,setAnchor,rows});
     const regionText={loading:'Loading messages…',failed:'Couldn’t load messages',cleared:'Conversation cleared',restored:'Conversation restored'}[region];
     const [spoken,speak]=useState('');
@@ -147,7 +154,7 @@
       if(!active || !busy || !onStop)return;
       const key=e=>{if((e.metaKey || e.ctrlKey) && e.key==='.' && !e.repeat) {
         e.preventDefault();e.stopPropagation();onStop(last?.event);
-        document.querySelector('[data-den-chat-composer] textarea')?.focus({preventScroll:true});
+        viewport.current?.closest('.den-chat')?.querySelector('[data-den-chat-composer] textarea')?.focus({preventScroll:true});
       }};
       window.addEventListener('keydown',key,true);
       return ()=>window.removeEventListener('keydown',key,true);
@@ -168,19 +175,24 @@
         role="log" aria-label="Conversation" aria-live="off" tabIndex={0} onKeyDown={keyScroll}>
         <ScrollArea.Content className="den-chat-content" ref={content}>
           {historyControl}{notice}
-          {rows.map((row,i)=><React.Fragment key={row.id}>
+          {visibleRows.map((row,i)=>{
+            let key=row.id;
+            if(row.kind==='reply' && row.event.turnKey){
+              const turn=row.event.turnKey,index=replyCounts.get(turn)||0;
+              replyCounts.set(turn,index+1);key='reply:'+turn+':'+index;
+            }
+            const working=row.kind==='reply' && ['asking','streaming'].includes(phaseOf(row.event));
+            return <React.Fragment key={sessionKey+'|'+key}>
             {row.stamp && <div aria-hidden="true" className="den-chat-clock" style={{marginTop:i?24:0}}>{row.time.label}</div>}
-            <div data-chat-message={row.id} data-chat-kind={row.kind} className={'den-chat-message den-chat-'+row.kind}
+            <div data-chat-message={row.id} data-chat-kind={row.kind} className={'den-chat-message den-chat-'+row.kind} aria-busy={working || undefined}
               style={{marginTop:row.stamp?12:row.gap}}>
               <span className="ds-den-visually-hidden">{row.kind==='owner'?'You':row.kind==='reply'?row.event.kind==='external'?'External reply':'Qwen':''}{row.time?' '+row.time.label:''}</span>
               {row.kind==='owner'?row.event.text:row.kind==='reply'?
-                <Reply {...{row,latest:i===rows.length-1,onStop,onRetry,onNavigate,onWhy,getLinks,receiptFor,size,active,busy}}/>:
+                <Reply {...{row,latest:i===visibleRows.length-1,onStop,onRetry,onNavigate,onWhy,getLinks,receiptFor,size,active,busy}}/>:
                 row.kind==='tools'?<Evidence event={row.event} tools={row.evidence} onWhy={onWhy} only/>:
                 renderRich?.({...row.group,events:[row.event],time:row.event.time})}
             </div>
-          </React.Fragment>)}
-          {pending && <div className="den-chat-message den-chat-reply den-chat-pending">
-            <Reply row={{event:{id:'pending-'+(last?.id||''),replyPhase:'asking'},evidence:[]}} latest onStop={onStop} size={size}/></div>}
+          </React.Fragment>;})}
           {regionText && <div className="den-chat-region"><DS.Status text={regionText} tone={region==='failed'?'wrong':'muted'}
             glyph={region==='loading'?'busy':'none'} action={region==='failed' && onRetryHistory?'retry':'none'} onAction={onRetryHistory} size={size}/></div>}
         </ScrollArea.Content>

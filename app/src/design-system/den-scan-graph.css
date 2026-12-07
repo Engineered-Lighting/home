@@ -29,6 +29,7 @@
 .ds-scan-card:is([data-tone=waiting],[data-tone=stale]) .ds-scan-value {color:var(--ds-color-text-muted);}
 .ds-scan-wire {display:block;flex:none;width:var(--ds-space-24);height:12px;color:var(--ds-color-line-boundary);}
 .ds-scan-wire[data-lit] {color:var(--ds-color-text-strong);}
+.ds-scan-wire[data-weak]:not([data-lit]) {color:var(--ds-color-line-selected);}
 .ds-scan-gate {position:absolute;bottom:100%;inset-inline-start:0;pointer-events:none;overflow:visible;}
 .ds-scan-rail[data-joined] {height:48px;}
 .ds-scan-rail[data-phone] {top:calc(var(--ds-space-12) + env(safe-area-inset-top,0px));}
@@ -38,6 +39,7 @@
 .ds-scan-rail[data-joined] .ds-scan-role {letter-spacing:0;}
 .ds-scan-rail[data-joined] .ds-scan-card:focus-visible {outline-offset:-3px;box-shadow:none;}
 .ds-scan-view {position:absolute;z-index:30;inset:auto calc(var(--ds-scan-side) + var(--ds-space-16) + env(safe-area-inset-right,0px)) calc(var(--ds-space-16) + env(safe-area-inset-bottom,0px)) auto;}
+.ds-scan-view button,.ds-scan-view-popup button {-webkit-tap-highlight-color:transparent;}
 .apt-home-shell[data-den-design=on] .den-place .ds-den-place-button > span:first-child {font-weight:560;}
 .apt-home-shell[data-den-design=on] .den-place .ds-den-place-button {letter-spacing:var(--ds-type-styles-body-tracking);}
 .ds-scan-view-dismiss {position:fixed;inset:0;z-index:29;background:transparent;touch-action:none;}
@@ -46,25 +48,48 @@
   border:var(--ds-color-surface-glass-border);background:var(--ds-color-surface-glass-background);backdrop-filter:var(--ds-color-surface-glass-backdrop-filter);outline:0;
   transform-origin:var(--transform-origin);transition:opacity var(--ds-motion-fade-quick-duration),transform var(--ds-motion-spring-control-duration) var(--ds-motion-spring-control-easing);}
 .ds-scan-view-popup[data-starting-style],.ds-scan-view-popup[data-ending-style] {opacity:0;transform:scale(.98);}
-.ds-scan-view-scroll {min-height:0;overflow:auto;scrollbar-width:none;overscroll-behavior:contain;scroll-padding:var(--ds-space-24);}
+.ds-scan-view-popup[data-ending-style] {pointer-events:none;}
+.ds-scan-view-pages {position:relative;display:grid;grid-template-rows:minmax(0,1fr);min-height:0;overflow:clip;}
+.ds-scan-view-scroll {min-height:0;overflow:auto;scrollbar-width:none;overscroll-behavior:contain;scroll-padding:var(--ds-space-24);
+  mask-image:linear-gradient(to bottom,transparent,#000 var(--fade-start,0px),#000 calc(100% - var(--fade-end,0px)),transparent);
+  transition:opacity var(--ds-motion-fade-base-duration) 60ms,visibility 0s;}
+.ds-scan-view-scroll[data-off] {position:absolute;inset:0;opacity:0;pointer-events:none;visibility:hidden;
+  transition:opacity var(--ds-motion-fade-quick-duration),visibility 0s var(--ds-motion-fade-quick-duration);}
 .ds-scan-view-scroll::-webkit-scrollbar {display:none;}
 .ds-scan-view-popup hr {height:1px;border:0;margin:4px 8px;background:var(--ds-color-line-subtle);}
 .ds-scan-command,.ds-scan-step {color:var(--ds-color-text-default);font:500 var(--ds-type-styles-body-size)/var(--ds-type-styles-body-line-height) var(--ds-type-family-sans);
   letter-spacing:var(--ds-type-styles-body-tracking);
   box-sizing:border-box;display:flex;align-items:center;border:0;min-height:32px;border-radius:var(--ds-radius-control);width:100%;padding:0 8px;background:transparent;text-align:start;}
 .ds-scan-command:not(:disabled) {cursor:pointer;}
-.ds-scan-command:focus-visible {outline:var(--ds-state-neutral-focus-visible-outline);outline-offset:-2px;}
-.ds-scan-command:not(:disabled):hover {background:var(--ds-color-fill-hover);}
+.ds-scan-command:focus-visible {outline:var(--ds-state-neutral-focus-visible-outline);outline-offset:-2px;background:var(--ds-color-fill-hover);}
+@media(hover:hover) {.ds-scan-command:not(:disabled):hover {background:var(--ds-color-fill-hover);}}
 .ds-scan-command:not(:disabled):active,.ds-scan-command[aria-expanded=true] {background:var(--ds-color-fill-active);}
 .ds-scan-step {padding-inline-end:0;gap:var(--ds-space-2);}
 .ds-scan-step > span:first-child {flex:1;}
+.ds-scan-step .ds-button[aria-disabled=true]:not(:disabled) {cursor:pointer;--ink:var(--ds-color-text-default);--edge:transparent;}
+.ds-scan-step .ds-button[aria-disabled=true]:not(:disabled):active {--fill:var(--down);transform:var(--ds-state-neutral-pressed-transform);}
+.ds-scan-step .ds-button:focus-visible {outline-offset:-2px;box-shadow:none;}
 .ds-scan-view-popup .ds-choice-check {width:100%;}
 .ds-scan-view-popup[data-size=phone] :is(.ds-scan-command,.ds-scan-step) {min-height:44px;padding-inline-start:12px;}
+.ds-scan-view-popup[data-size=phone] .ds-scan-step .ds-button {padding-inline-start:4px;}
 .ds-scan-foot {flex:none;}
-.ds-scan-keys {box-sizing:border-box;margin:0;padding:8px 8px 4px;font:400 var(--ds-type-styles-meta-size)/16px var(--ds-type-family-sans);}
-.ds-scan-keys>div {display:flex;justify-content:space-between;align-items:center;min-height:20px;margin:0 0 4px;gap:12px;}
-.ds-scan-keys dd {margin:0;display:flex;gap:4px;color:var(--ds-color-text-muted);}
+.ds-scan-foot hr {transition:opacity var(--ds-motion-fade-quick-duration);}
+.ds-scan-foot hr[data-faded] {opacity:0;}
+.ds-scan-foot .ds-scan-command[aria-expanded=true] {color:var(--ds-color-text-strong);}
+@media(hover:hover) {.ds-scan-foot .ds-scan-command[aria-expanded=true]:hover {background:var(--ds-color-fill-active-hover);}}
+.ds-scan-foot .ds-scan-command[aria-expanded=true]:active {background:var(--ds-color-fill-active-pressed);}
+.ds-scan-keys {box-sizing:border-box;margin:0;padding:8px 8px 4px;font:400 var(--ds-type-styles-meta-size)/16px var(--ds-type-family-sans);letter-spacing:0;color:var(--ds-color-text-default);}
+.ds-scan-keys>div {display:flex;justify-content:space-between;align-items:center;min-height:20px;gap:12px;}
+.ds-scan-keys>div+div {margin-block-start:4px;}
+.ds-scan-keys>div[data-gap] {margin-block-start:8px;}
+.ds-scan-keys:focus-visible {outline:var(--ds-state-neutral-focus-visible-outline);outline-offset:-2px;border-radius:var(--ds-radius-control);}
+.ds-scan-view-popup[data-size=phone] .ds-scan-keys {padding-inline:12px;}
+.ds-scan-keys dd {margin:0;display:flex;align-items:center;gap:4px;color:var(--ds-color-text-muted);white-space:nowrap;}
 .ds-scan-keys kbd {box-sizing:border-box;font:inherit;display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 4px;border:1px solid var(--ds-color-line-strong);border-radius:4px;}
+.ds-scan-keys kbd.ds-scan-chord {display:inline-flex;gap:4px;align-items:center;border:0;padding:0;}
+.ds-scan-keys kbd {font-variant-numeric:tabular-nums;}
+.ds-scan-keys kbd[data-glyph] {width:20px;padding:0;}
+.ds-scan-keys kbd[data-glyph] svg {width:12px;height:12px;}
 @media(max-width:759px) {.ds-scan-view {right:calc(var(--ds-space-12) + env(safe-area-inset-right,0px));bottom:calc(var(--ds-space-12) + env(safe-area-inset-bottom,0px));}}
 .apt-home-shell[data-den-design=on] .ds-scan-rail[data-phone][hidden] ~ :is(.den-place,.ds-den-controls-corner) {
   inset-block-start:calc(var(--ds-space-12) + env(safe-area-inset-top,0px));

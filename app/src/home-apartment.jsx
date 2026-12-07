@@ -15,6 +15,12 @@ const { useState, useEffect, useRef, useCallback, useMemo } = React;
 
 const APT_FONT_MONO = '"Geist Mono", "JetBrains Mono", monospace';
 const APT_FONT_SANS = '"Geist", "Inter", sans-serif';
+function aptZoomDenScan(rig, direction) {
+  if (!rig || rig.inCameraPose?.() || (direction !== -1 && direction !== 1)) return;
+  const duration = aptPrefersReducedMotion() ? 0 : 260;
+  const step = rig.stepZoom(direction, duration);
+  if (step && !step.accepted && step.reason !== 'locked') rig.bounceZoomLimit(direction);
+}
 const APT_WORLD_ENTRY_READINESS_BUDGET_MS = 500;
 const APT_HANDOFF_ENDPOINT_BUDGET_MS = 4000;
 const APT_WORLD_ENTRY_PROVIDER_ACTIVATION_BUDGET_MS = 120;
@@ -2374,7 +2380,7 @@ function aptLitRefusalWords(reason) {
 
 function AptUnifiedRoomToolbar({ mode, modeLoading, modeError, sourceLabel, sourceDetail, sourceStatus, stats, disabled, pointsOnlyReason, modeLockedReason, view,
   onMode, onOrbit, onFit, onRehearse, nativePacks, packVersion, packBusy, onPackChange, hasVirtualFixtures, virtualVisible, onVirtualVisible,
-  homeId, homeName, hasPerception, fixtureCount, fixtureSelected, about, modeProgress = null, viewLockedReason = null, onDismissNotice,
+  homeId, homeName, hasPerception, fixtureCount, fixtureSelected, about, modeProgress = null, viewLockedReason = null, onDismissNotice, denScan = false,
   lit = null, onLit = null, lighting = false, litRefused = null, lightingPreparing = null, lightingUnavailable = null }) {
   const Guide = window.HomeApartmentRoomGuide;
   const [popover, setPopover] = useState(null);
@@ -2395,7 +2401,7 @@ function AptUnifiedRoomToolbar({ mode, modeLoading, modeError, sourceLabel, sour
   window.HomeOverlay.useOverlayLayer({ key: "apartment-room-toolbar", active: !!popover, rootRef: popoverRef,
     trap: false, initialFocus: "first", onEscape: () => setPopover(null) });
   const openGuide = (dialog) => { setPopover(null); setGuideDialog(dialog); };
-  Guide.useHelpShortcut(!guideDialog, () => openGuide("help"));
+  Guide.useHelpShortcut(!guideDialog && !denScan, () => openGuide("help"));
   Guide.useFitPopover(popoverRef, popover);
   /* Per-mode loading and recovery words. A saved-view failure keeps the room on
    * the mode it already shows; nothing here switches homes. */
@@ -3032,6 +3038,7 @@ function HomeApartmentLiveView({ open, onClose, endpoint, token, sim, connection
   const [fixtureInteractionMode, setFixtureInteractionMode] = useState("spot");
   const scanOrbitRef=useRef(null);
   const scanHeadRef=useRef(null);
+  const [scanPicture,setScanPicture]=useState(null),[scanPictureWanted,setScanPictureWanted]=useState(false);
   const [scanSensorLabels,setScanSensorLabels]=useState([]);
   const setScanHead=useCallback(value=>{scanHeadRef.current=value;},[]);
   const fixtureInteractionModeRef = useRef("spot");
@@ -4805,6 +4812,10 @@ function HomeApartmentLiveView({ open, onClose, endpoint, token, sim, connection
         const detachInput = engine.attachInput(host, {
           onZoomStep: (direction, meta) => {
             if (!apartmentSceneControlsEnabledRef.current) return;
+            if (scanRoomActive()) {
+              if (!window.HomeDS.DenScanBus.get().geometry?.cameraOpen) aptZoomDenScan(engine.rig, direction);
+              return;
+            }
             const boundaryPhase = boundaryMomentumRef.current?.snapshot?.()?.phase;
             /* Once preview starts, BOTH signs stay with the continuous boundary
              * controller. Sending wheel-up back to the detented rig would zoom
@@ -5588,12 +5599,16 @@ function HomeApartmentLiveView({ open, onClose, endpoint, token, sim, connection
     if (publish) { virtualFixturePreviewDirtyRef.current = false; setVirtualFixturePreview(result); }
     else virtualFixturePreviewDirtyRef.current = true;
   };
-  const changeVirtualFixture = (patch, fixtureId = selectedVirtualFixture?.fixture_id, { deferPreview = false } = {}) => {
+  const changeVirtualFixture = (patch, fixtureId = selectedVirtualFixture?.fixture_id, { deferPreview = false, layoutGeneration } = {}) => {
     const engine = engineRef.current, binding = virtualFixtureDocument?.binding, identity = engine?.sceneIdentity;
     if (!virtualFixtureItems.some(fixture => fixture.fixture_id === fixtureId) || !binding || phase !== "ready" || workspaceAuthorityRef.current.key !== apartmentAuthorityKey
       || identity?.siteId !== virtualFixtureDocument.scope.site_id
       || identity.contentRevision !== binding.content_revision || identity.registrationVersion !== binding.registration_version
       || identity.frameDigest !== binding.frame_digest) return;
+    if (layoutGeneration !== undefined) {
+      const result = engine.overlay.setVirtualFixtureLayoutState?.(fixtureId, patch, {expectedGeneration:layoutGeneration});
+      return result?.ok === true && result.physical_commands === false;
+    }
     const result = engine.overlay.setVirtualFixtureState?.(fixtureId, patch);
     if (!result?.ok) return;
     // Targets, remembered state and the selected readout publish synchronously.
@@ -5656,6 +5671,8 @@ function HomeApartmentLiveView({ open, onClose, endpoint, token, sim, connection
     const row=scan.fixtures?.byId(id);
     if (!row?.available || row.mode!=="virtual" ||
         engineRef.current?.overlay.virtualFixtureHandHolds?.().some(hold=>hold.fixture_id===id)) return false;
+    // Full-profile sockets use the scan editor's own pointer and keyboard gestures.
+    if (tool && scan.fixtures.custom?.(id)) return false;
     if (tool==="spot") return row.number==="03" && row.channels.includes("spot");
     if (tool==="zones") return row.number==="02" && row.channels.includes("zone-1");
     return true;
@@ -6583,10 +6600,10 @@ function HomeApartmentLiveView({ open, onClose, endpoint, token, sim, connection
     ? { descriptor: aimSelectedDescriptor, limits: aimOverlayLimits, namedAims: [] } : null,
   [aimSelectedDescriptor, aimOverlayLimits]);
   const aimOverlayElement = useMemo(() => aimPresentation && window.AptRoomOverlay
-    ? <window.AptRoomOverlay presentation={aimPresentation} store={aimProposals} siteId={selectedSiteId} fixtures={aimOverlayFixtures}
+    ? <window.AptRoomOverlay engine={selectionEngine} presentation={aimPresentation} store={aimProposals} siteId={selectedSiteId} fixtures={aimOverlayFixtures}
       selectedId={aimOverlaySelectedId} hoverId={hoverFixtureId} pillFixtureId={aimOverlayPillId} aim={aimOverlayAim} {...aimOverlayCallbacks} />
     : null,
-  [aimPresentation, aimProposals, selectedSiteId, aimOverlayFixtures, aimOverlaySelectedId, hoverFixtureId, aimOverlayPillId, aimOverlayAim, aimOverlayCallbacks]);
+  [selectionEngine, aimPresentation, aimProposals, selectedSiteId, aimOverlayFixtures, aimOverlaySelectedId, hoverFixtureId, aimOverlayPillId, aimOverlayAim, aimOverlayCallbacks]);
 
   // Proposals clear on an authority change and retire with the scope their
   // fence names. They are never persisted.
@@ -7058,6 +7075,25 @@ function HomeApartmentLiveView({ open, onClose, endpoint, token, sim, connection
     if (!open) return undefined;
     const onKey = (e) => {
       if (e.defaultPrevented) return;
+      if (apartmentSceneControlsEnabled && scanRoomActive()) {
+        const rig = engineRef.current?.rig;
+        if (!rig || e.ctrlKey || e.metaKey || e.altKey || window.HomeDS.DenScanBus.get().geometry?.cameraOpen) return;
+        const scan = e.target.matches?.('[data-den-scan-room],[data-home-apartment-view]') ||
+          e.target === engineRef.current?.renderer.domElement;
+        const device = e.target.matches?.('[data-den-scan-device]');
+        if (!scan && !device) return;
+        if (e.key === '+' || e.key === '=' || e.key === '-') {
+          e.preventDefault();
+          aptZoomDenScan(rig, e.key === '-' ? -1 : 1);
+        } else if (scan && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+          e.preventDefault();
+          rig.stepAzimuth(e.key === 'ArrowLeft' ? -1 : 1);
+        } else if (scan && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+          e.preventDefault();
+          rig.stepElevation(e.key === 'ArrowUp' ? 1 : -1);
+        }
+        return;
+      }
       /* Native controls and editors own their arrows/typing. Without SELECT
        * and BUTTON here, moving through the home picker also rotated the 3D
        * scene behind it. N/P is the one deliberate button exception: after a
@@ -7312,7 +7348,7 @@ function HomeApartmentLiveView({ open, onClose, endpoint, token, sim, connection
     engine.refit?.({ dur: wasCameraPose ? 0 : dur });
   }, []);
 
-  const pickMode = useCallback(async (m) => {
+  const pickMode = useCallback(async (m, { keepFraming = false } = {}) => {
     const engine = engineRef.current;
     /* The resident engine still contains Echo Park while Victoria's opaque
      * placeholder is visible. A programmatic or raced click must not mutate
@@ -7377,7 +7413,7 @@ function HomeApartmentLiveView({ open, onClose, endpoint, token, sim, connection
     } finally {
       if (isCurrent()) {
         setModeLoading(null);
-        refitMobileOverview(m === "points" ? 360 : 520);
+        if (!keepFraming) refitMobileOverview(m === "points" ? 360 : 520);
       }
       if (modeRequestRef.current === request) modeRequestRef.current = null;
     }
@@ -9553,18 +9589,58 @@ function HomeApartmentLiveView({ open, onClose, endpoint, token, sim, connection
     const desk = denDeskAimPreviewRef.current?.readback?.();
     if (desk?.active && desk.fixtureId === ref.id) return null;
     const fixture = context.preview.fixtures.find(item => item.fixture_id === ref.id);
-    return fixture ? { state: fixture.state, color_temp_ranges: fixture.color_temp_ranges } : null;
+    if (!fixture) return null;
+    if (!context.engine.overlay.virtualFixtureInteractionDescriptor) {
+      return {state:fixture.state, color_temp_ranges:fixture.color_temp_ranges};
+    }
+    const overlay = context.engine.overlay;
+    const descriptor = overlay.virtualFixtureLayoutDescriptor?.(ref.id) || overlay.virtualFixtureInteractionDescriptor(ref.id);
+    if (!descriptor || descriptor.physical_commands !== false) return null;
+    return {state:descriptor.state, color_temp_ranges:fixture.color_temp_ranges, generation:descriptor.generation,
+      fixture_kind:fixture.fixture_kind, spot_only:fixture.spot_only, radial_zone_count:fixture.radial_zone_count,
+      downward_zone_count:fixture.downward_zone_count, robotic_spotlight_count:fixture.robotic_spotlight_count,
+      aim:{target:descriptor.target, pan_deg:descriptor.state.pan_deg, tilt_deg:descriptor.state.tilt_deg}};
   };
-  const applyLayoutModeledPatch = (ref, patch) => {
-    if (!ref || changeVirtualFixtureByHand(patch, ref.id, { layoutRef: ref }) !== true) return null;
+  const applyLayoutModeledPatch = (ref, patch, expectedGeneration) => {
+    const before = readLayoutModeledLight(ref);
+    if (!before) return null;
+    if (expectedGeneration != null && (before.generation !== expectedGeneration ||
+        window.HomeDS?.DenScanBus?.get().mode !== 'virtual')) return null;
+    const layout = before.fixture_kind === 'engineered_den_fixture_v1' && before.spot_only === false;
+    if (layout && !Number.isInteger(expectedGeneration)) return null;
+    if (changeVirtualFixtureByHand(patch, ref.id, {
+      layoutRef: ref,
+      layoutGeneration: layout ? expectedGeneration : undefined
+    }) !== true) return null;
     const after = readLayoutModeledLight(ref);
-    return after ? { ok: true, state: after.state } : null;
+    return after ? {ok:true, ...after} : null;
+  };
+  const applyLayoutModeledAim = (ref, aim, expectedGeneration) => {
+    if (!aim || !scanRoomActive() || window.HomeDS.DenScanBus.get().mode !== 'virtual') return null;
+    const before = readLayoutModeledLight(ref);
+    if (!before || !Number.isInteger(expectedGeneration) || before.generation !== expectedGeneration) return null;
+    if (!scanHandAllowed(ref.id) || releaseFixtureForHandChange(ref.id, {reason:"aim"}, ref)?.excluded !== false) return null;
+    const engine = engineRef.current, overlay = engine.overlay;
+    const descriptor = overlay.virtualFixtureLayoutDescriptor?.(ref.id);
+    if (!descriptor) return null;
+    let result;
+    if (aim.target) {
+      const limits = overlay.virtualFixturesReadback().fixtures.find(f=>f.fixture_id === ref.id)?.limits;
+      if (!aimPresentationRef.current?.describeDirectAim(descriptor, limits, aim.target)?.valid) return null;
+      result = overlay.aimVirtualFixtureLayoutAtTarget(ref.id, aim.target, {expectedGeneration});
+    } else if (aim.target === null && Number.isFinite(aim.pan_deg) && Number.isFinite(aim.tilt_deg)) {
+      // Restore the un-aimed model without rolling back edits to its other outputs.
+      result = overlay.restoreVirtualFixtureLayoutAim(ref.id, aim, {expectedGeneration});
+    }
+    if (result?.ok !== true || result.physical_commands !== false) return null;
+    const after = readLayoutModeledLight(ref);
+    return after ? {ok:true, ...after} : null;
   };
   chatRoomActionsRef.current = {
     hover: chatRoomHover,
     select: chatRoomSelect,
     readModeledLight: chatRoomModeledLight,
-    readLayoutModeledLight, applyLayoutModeledPatch,
+    readLayoutModeledLight, applyLayoutModeledPatch, applyLayoutModeledAim,
     applyModeledPatch: (ref, patch) => {
       // A Chat-originated write is a hand change too (Den sign-off, 2026-10-19).
       if (!chatRoomModeledLight(ref) || changeVirtualFixtureByHand(patch, ref.id) !== true) return null;
@@ -9581,7 +9657,8 @@ function HomeApartmentLiveView({ open, onClose, endpoint, token, sim, connection
     return Object.freeze({ schema: "home-apartment-chat-room-1", siteId, key, lights, namedAims, selection,
       hover: call("hover", false), select: call("select", false), adjust: call("select", false),
       readModeledLight: call("readModeledLight", null), applyModeledPatch: call("applyModeledPatch", null),
-      readLayoutModeledLight: call("readLayoutModeledLight", null), applyLayoutModeledPatch: call("applyLayoutModeledPatch", null) });
+      readLayoutModeledLight: call("readLayoutModeledLight", null), applyLayoutModeledPatch: call("applyLayoutModeledPatch", null),
+      applyLayoutModeledAim: call("applyLayoutModeledAim", null) });
   }, [chatRoomSignature]);
   useEffect(() => {
     if (!unifiedShell || !onShellState) return;
@@ -9590,7 +9667,14 @@ function HomeApartmentLiveView({ open, onClose, endpoint, token, sim, connection
       physicalControls: apartmentDeviceControlsEnabled && connection === "online",
       ...aptShellLightFacts(model, virtualFixtureItems.length, virtualFixtureDocument?.scope?.room_id, connection),
       hasPerception: perceptionDockAvailable,
+      cameraContentRevision:selectedContentRevision,
+      cameraViewAllowed:selectedSiteId==='victoria' && perceptionDockAvailable && open && apartmentSceneControlsEnabled &&
+        !rehearsalIsolated && spatialScale==='apartment' && !editing && !calibCam && !liveOn && !aimMode,
       scanScene: selectedSiteId === 'victoria' && window.HomeDenLayout?.read() ? {
+        namedAim:(name,id,floor)=>window.HomeDS?.denVirtualAimTools?.(engineRef.current,id,aimPresentationRef.current,floor)?.named(name),
+        nudgeAim:(direction,id,prior,floor)=>window.HomeDS?.denVirtualAimTools?.(engineRef.current,id,aimPresentationRef.current,floor)?.nudge(direction,prior),
+        aimName:(target,id)=>window.HomeDS?.denVirtualAimTools?.(engineRef.current,id,aimPresentationRef.current)?.name(target),
+        aimPlaces:(id,floor)=>window.HomeDS?.denVirtualAimTools?.(engineRef.current,id,aimPresentationRef.current,floor)?.places || [],
         modelTools:id=>{
           const zones=scanHandAllowed(id,"zones"),spot=scanHandAllowed(id,"spot");
           if(!zones && !spot)return null;
@@ -9624,6 +9708,8 @@ function HomeApartmentLiveView({ open, onClose, endpoint, token, sim, connection
           else owner.engine.rig.dragRelease(owner.dx,owner.dy,0);
         },
         cameraAvailable:aptCameraViewAvailability(selectedSiteId,model.devices).available,
+        holdPicturePose:()=>engineRef.current?.holdDenCameraPicture?.(),
+        analyzedPicture:scanPicture?.engine===engineRef.current?scanPicture:null, requestAnalyzedPicture:setScanPictureWanted,
         cameraOpen:inCamPose || !!liveCam,
         cameraReason:APT_DEN_CAMERA_POSE_REASON,
         enterCamera:() => {
@@ -9638,10 +9724,11 @@ function HomeApartmentLiveView({ open, onClose, endpoint, token, sim, connection
       haConnection: connection, haLastReportedAt: selectedSiteId === "echo" ? window.HomeApartmentStates?.latestReport(statesRef.current, window.HomeApartmentQuick?.echoLightEntityIds(model.devices)) ?? null : null,
       scanActions: selectedSiteId === 'victoria' && window.HomeDenLayout?.read() ? {
         brain:lightingBrainRef.current?.client?.readback?.() || null,
-        look:mode, locked:!apartmentSceneControlsEnabled || !!liveCam || !!engineRef.current?.rig?.inCameraPose?.(),
+        look:mode, pendingLook:modeLoading, failedLook:modeError?.mode,
+        locked:!apartmentSceneControlsEnabled || !!liveCam || !!engineRef.current?.rig?.inCameraPose?.(),
         pointsOnly:!!engineRef.current?.scenePlaceholder?.pointsOnly,
         setLook:next => {
-          if (apartmentSceneControlsEnabled && !liveCam && ['points','splat','mesh'].includes(next)) void pickMode(next);
+          if (apartmentSceneControlsEnabled && !liveCam && ['points','splat','mesh'].includes(next)) void pickMode(next,{keepFraming:true});
         },
         turn:dir => {
           if (apartmentSceneControlsEnabled && !engineRef.current?.rig?.inCameraPose?.() && [-1,1].includes(dir)) engineRef.current?.rig?.stepAzimuth(dir);
@@ -9652,22 +9739,17 @@ function HomeApartmentLiveView({ open, onClose, endpoint, token, sim, connection
           return index===0 ? 'min' : index===rig?.detentCount()-1 ? 'max' : null;
         },
         zoom:dir => {
-          const rig=engineRef.current?.rig;
-          if (apartmentSceneControlsEnabled && !liveCam && !rig?.inCameraPose?.() && [-1,1].includes(dir)) {
-            rig?.stepZoom(dir,window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 260);
-          }
+          if (apartmentSceneControlsEnabled && !liveCam) aptZoomDenScan(engineRef.current?.rig, dir);
         },
-        setSpotlights:value => { if (apartmentSceneControlsEnabled && virtualFixtureDocument) setVirtualSpotlightsVisible(value === true); },
-        setLighting:value => { if (apartmentSceneControlsEnabled && lightingCapable) void toggleLit(value === true); },
-        lighting:!!litState?.wanted,spotlights:virtualSpotlightsVisible,
       } : null,
       canSetup: apartmentSetupAvailable, setupUnavailableReason: apartmentSetupUnavailableReason,
       openSetup: openUnifiedSetup, aimBridge: echoNamedAims.chatBridge || null,
       selectHome: id => travelToSite(id, { presentation: "interior" }), chatRoom: chatRoomSnapshot });
-  }, [unifiedShell, onShellState, selectedSiteId, selectedContentRevision, phase, sourceMeta.label,scanSensorLabels,virtualAimHistoryVersion,
+  }, [unifiedShell, onShellState, selectedSiteId, selectedContentRevision, phase, sourceMeta.label,scanSensorLabels,scanPicture,virtualAimHistoryVersion,
+    open,perceptionDockAvailable,rehearsalIsolated,spatialScale,calibCam,liveOn,aimMode,
     saveStatus.state, saveStatus.detail, apartmentDeviceControlsEnabled, connection, travelToSite, model.devices, model.zones, virtualFixtureItems.length, virtualFixtureDocument,
     unifiedSelectionLabel, editing, apartmentSceneControlsEnabled, apartmentPlacementControlsEnabled, openUnifiedSetup,
-    apartmentSetupAvailable, apartmentSetupUnavailableReason, mode, liveCam, inCamPose, litState?.wanted, virtualSpotlightsVisible, lightingCapable, lightingBrain, pickMode, toggleLit, zoomApartment,
+    apartmentSetupAvailable, apartmentSetupUnavailableReason, mode, modeLoading, modeError, liveCam, inCamPose, litState?.wanted, virtualSpotlightsVisible, lightingCapable, lightingBrain, pickMode, toggleLit, zoomApartment,
     unifiedDock, perceptionDockAvailable, chatRoomSnapshot, echoNamedAims.chatBridge]);
   useEffect(() => {
     if (unifiedShell && (cardId || (virtualFixtureControlsOpen && !(selectedSiteId==='victoria' && window.HomeDenLayout?.read())) || aimMode || editing)) onShowShellControls?.();
@@ -9865,7 +9947,9 @@ function HomeApartmentLiveView({ open, onClose, endpoint, token, sim, connection
             || event.target !== engineRef.current?.renderer.domElement) return;
         // End inspector focus before the native canvas gesture starts. Opening
         // Aim can then replace that input without canceling an active drag.
-        event.currentTarget.focus({ preventScroll: true });
+        const focusTarget = scanRoomActive() && event.currentTarget.querySelector('[data-den-scan-room]');
+        if (focusTarget) event.preventDefault();
+        (focusTarget || event.currentTarget).focus({ preventScroll: true });
       }}
       style={{
         position: embedded ? "absolute" : "fixed",
@@ -10117,15 +10201,18 @@ function HomeApartmentLiveView({ open, onClose, endpoint, token, sim, connection
           spotName={window.AptSpotPendingDot && aimSelectedProposal && fixtureInteractionMode !== "spot" ? "Spot (aim pending)" : null} />,
         hostRef.current)}
 
-      {aimOverlayElement && hostRef.current && ReactDOM.createPortal(aimOverlayElement, hostRef.current)}
-      {selectedSiteId==='victoria' && window.HomeDenLayout?.read() && window.HomeDS?.DenScanScene &&
-        apartmentSceneControlsEnabled && !editing && !liveOn && spatialScale==='apartment' && hostRef.current &&
-        ReactDOM.createPortal(<window.HomeDS.DenScanScene engine={selectionEngine} presentation={aimPresentation}
-          headRef={scanHeadRef}
-          onSensorLabels={setScanSensorLabels}
-          onClearModel={clearScanModelSelection}
-          onSelectModel={selectVirtualFixture} setAimMode={changeFixtureInteractionMode}
-          onModelHistory={restoreVirtualAimHistory} onModelChannels={applyScanChannels} onModelAim={applyDirectAim}/>,hostRef.current)}
+      {/* Use one portal so the scan tab stop precedes its sensors even if fixture registration finishes later. */}
+      {hostRef.current && ReactDOM.createPortal(<>
+        {aimOverlayElement}
+        {selectedSiteId==='victoria' && window.HomeDenLayout?.read() && window.HomeDS?.DenScanScene &&
+          apartmentSceneControlsEnabled && !editing && !liveOn && spatialScale==='apartment' &&
+          <window.HomeDS.DenScanScene engine={selectionEngine} presentation={aimPresentation}
+            headRef={scanHeadRef}
+            onSensorLabels={setScanSensorLabels}
+            onClearModel={clearScanModelSelection}
+            onSelectModel={selectVirtualFixture} setAimMode={changeFixtureInteractionMode}
+            onModelHistory={restoreVirtualAimHistory} onModelChannels={applyScanChannels} onModelAim={applyDirectAim}/>}
+      </>,hostRef.current)}
       {echoNamedAims.overlay}
       {tapAim && aimPresentation && hostRef.current && ReactDOM.createPortal(
         <div role="status" data-apt-tap-aim-hint="" style={{ position: "absolute", top: 12, left: "50%", transform: "translateX(-50%)",
@@ -10620,7 +10707,7 @@ function HomeApartmentLiveView({ open, onClose, endpoint, token, sim, connection
       )}
 
       {unifiedShell && !editing && !hideViewHud && spatialScale === "apartment" && (
-        <AptHomePanelSlot enabled={denScan} target={shellControlsHost} className="den-legacy-room-toolbar"><AptUnifiedRoomToolbar mode={mode} modeLoading={modeLoading} modeError={modeError}
+        <AptHomePanelSlot enabled={denScan} target={shellControlsHost} className="den-legacy-room-toolbar"><AptUnifiedRoomToolbar denScan={denScan} mode={mode} modeLoading={modeLoading} modeError={modeError}
           sourceLabel={sourceMeta.label} disabled={!apartmentSceneControlsEnabled} pointsOnlyReason={interiorPointsOnlyReason}
           modeLockedReason={(liveCam || engineRef.current?.rig?.inCameraPose?.()) && !calibCam
             ? "Camera view is locked to mesh. Return to room to change modes." : null}
@@ -11052,6 +11139,7 @@ function HomeApartmentLiveView({ open, onClose, endpoint, token, sim, connection
           detail={unifiedDockDetail} onDetail={setUnifiedDockDetail}
           onOpenLab={onOpenPerceptionLab} Icon={AptUnifiedIcon}
           onScanHead={denScan ? setScanHead : undefined}
+          onScanPicture={denScan ? setScanPicture : undefined} scanPictureWanted={denScan && scanPictureWanted}
           onAimPreviewController={registerDenDeskAimPreview}
           onAimPreviewChange={refreshDenDeskAimPreview}
         /></AptHomePanelSlot>

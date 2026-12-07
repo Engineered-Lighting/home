@@ -30,6 +30,14 @@ const host = {
   getBoundingClientRect() { return { left: 0, top: 0, width: 1000, height: 800 }; },
 };
 const detach = attachInput(host, rig);
+const editorTarget = {closest: selector => selector === '[data-apt-input-owner]'};
+for (const pointerType of ['mouse', 'touch']) {
+  const begin = {button:0, pointerType, pointerId:7, clientX:500, clientY:400, target:editorTarget};
+  listeners.get('pointerdown')(begin);
+  listeners.get('pointermove')({...begin, clientX:440});
+  listeners.get('pointerup')({...begin, clientX:440});
+  check(`${pointerType} edit leaves the room camera in place`, rig.state.az === startingAzimuth);
+}
 listeners.get("pointerdown")({ button: 0, clientX: 500, clientY: 400, pointerId: 1 });
 listeners.get("pointermove")({ clientX: 465, clientY: 400, pointerId: 1 });
 listeners.get("pointerup")({ clientX: 465, clientY: 400, pointerId: 1 });

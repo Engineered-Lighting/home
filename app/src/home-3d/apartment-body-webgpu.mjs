@@ -14,7 +14,7 @@ import {
 
 /* B: the layer's draw buffers (apartment-body-frame.mjs drawBuffers). shared: its shared uniforms; body and held: the
  * Recording and held-object materials' own uniforms (opacity, size, gain, tint). */
-export function createBodySprites({ B, shared, body, held }) {
+export function createBodySprites({ B, shared, body, held, guideDepth = false }) {
     const instanced = (array, size) => new THREE.InstancedBufferAttribute(array, size).setUsage(THREE.DynamicDrawUsage);
     const attrs = { pos: instanced(B.pos, 3), nrm: instanced(B.nrm, 3), kind: instanced(B.kind, 1), alpha: instanced(B.alpha, 1),
         motion: instanced(B.motion, 1), head: instanced(B.head, 1), rand: instanced(B.rand, 1) };
@@ -66,22 +66,33 @@ export function createBodySprites({ B, shared, body, held }) {
                 .mul(band).mul(ref(shared.uFlicker, 'float')).mul(gain).mul(float(1).sub(head.mul(0.3)))
                 .mul(float(1).sub(guess.mul(0.3)).sub(remembered.mul(0.2)).sub(back.mul(0.35)));
             const colour = mix(tint, ref(shared.uCore, 'vec3'), clamp(rim.mul(rim).add(motion.mul(0.8)), 0, 1));
-            return vec4(colour.mul(energy).mul(core).mul(alpha).mul(opacity).mul(float(1).sub(head.mul(0.35))), 1);
+            const classic = colour.mul(energy).mul(core).mul(float(1).sub(head.mul(0.35)));
+            const white = smoothstep(0.55, 0.95, rim).mul(0.14).add(0.86);
+            const scan = white.mul(float(1).sub(guess.mul(0.3)).sub(remembered.mul(0.2)).sub(back.mul(0.35)))
+                .mul(float(1).sub(smoothstep(0.32, 0.5, d))).mul(gain);
+            return vec4(mix(classic, vec3(scan), ref(shared.uScan, 'float')).mul(alpha).mul(opacity), 1);
         })();
         return sprite;
     }
 
     const passes = [[body, false, 'body-recording-webgpu', 20]];
     if (held) passes.push([held, true, 'body-held-object-webgpu', 21]);
+    if (guideDepth) passes.push([body, false, 'body-guide-depth-webgpu', 21.5]);
     const sprites = passes.map(([uniforms, heldObject, name, order]) => {
         const s = new THREE.Sprite(material(uniforms, heldObject));
         s.name = name; s.count = 0; s.frustumCulled = false; s.renderOrder = order;
         s.raycast = () => {};
         s.userData.presentation_only = true;
+        if (name === 'body-guide-depth-webgpu') {
+            s.visible = false;
+            s.material.colorWrite = false;
+            s.material.depthWrite = true;
+        }
         return s;
     });
     return {
         objects: sprites,
+        setGuideDepth(visible) { if (guideDepth) sprites[sprites.length - 1].visible = visible; },
         /* The first n points of B are this frame's. */
         update(n) {
             if (n > 0) for (const a of Object.values(attrs)) { a.needsUpdate = true; a.addUpdateRange?.(0, n * a.itemSize); }

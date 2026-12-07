@@ -1,0 +1,149 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {withDen} from '../tray-proof/app-shell.mjs';
+import {previewFixtureDrag} from '../tray-proof/fixture-gesture.mjs';
+
+test('cancel settles the ring with its surface light and crossfades in reduced motion',async()=>{
+  await withDen('den-scan-return-motion',async({page,tray,replay})=>{
+    const {fixture,slider,ring}=await inspectThirdSocket(page,tray);
+    await slider.focus();
+    const start=await ring.evaluate(el=>el.getBBox().width);
+    for(const reduced of [false,true]){
+      await page.emulateMedia({reducedMotion:reduced?'reduce':'no-preference'});
+      await page.keyboard.down('PageUp');await page.keyboard.down('PageUp');
+      await fixture.getByText('40 → 60%').waitFor();
+      await page.waitForFunction(()=>Math.abs(window.__APT_ENGINE.pointsMaterial.uniforms.uDenBulbs.value[2].w-.60*.85*2.4)<.001);
+      const high=await ring.evaluate(el=>el.getBBox().width);
+      assert.ok(high>start*1.2,JSON.stringify({high,start,reduced}));
+      // Record inside the browser so a slow screenshot/automation round-trip
+      // cannot miss the first painted return frame.
+      await page.evaluate(()=>{
+        window.__scanReturnSamples=[];
+        const el=document.querySelector('[data-scan-id="victoria-den-mount-03"]');
+        window.addEventListener('keydown',()=>{
+          const began=performance.now();
+          const sample=t=>{
+            const ring=el.querySelector('.ds-scan-ring:not(.ds-scan-start) .over'),trail=el.querySelector('.ds-scan-trail');
+            const w=window.__APT_ENGINE.pointsMaterial.uniforms.uDenBulbs.value[2].w;
+            window.__scanReturnSamples.push({width:ring.getBBox().width,level:w*100/(.85*2.4),
+              trail:getComputedStyle(trail).display!=='none',alpha:Number(el.querySelector('.ds-scan-ring:not(.ds-scan-start)').style.opacity)});
+            if(t-began<1300)requestAnimationFrame(sample);else window.__scanReturnDone=true;
+          };
+          window.__scanReturnDone=false;requestAnimationFrame(sample);
+        },{capture:true,once:true});
+      });
+      await page.keyboard.press('Escape');await page.keyboard.up('PageUp');
+      await page.waitForFunction(()=>window.__scanReturnDone);
+      const frames=await page.evaluate(()=>window.__scanReturnSamples);
+      if(reduced){
+        assert.ok(frames.some(f=>f.trail && f.alpha<1));
+      }else{
+        assert.ok(frames.some(f=>f.width>start+1 && f.width<high-1 && f.level>40.1 && f.level<59.9));
+        assert.ok(frames.every(f=>!f.trail));
+      }
+      assert.ok(Math.abs(frames.at(-1).width-start)<1 && Math.abs(frames.at(-1).level-40)<.1);
+      assert.equal(replay.commands.length,0);
+    }
+  },{width:1440,height:900,scene:true});
+});
+
+async function inspectThirdSocket(page,tray) {
+  await tray.getByRole('button',{name:'Close controls'}).click();
+  const fixture=page.locator('.ds-scan-fixture[data-scan-id="victoria-den-mount-03"]');
+  const mark=fixture.locator('.ds-scan-mark');
+  await mark.waitFor();
+  // The drawer reclaims camera space. Wait until the socket's projection is
+  // stationary so the synthetic pointer lands in the same place as the user.
+  await mark.evaluate(async el=>{
+    let previous='',stable=0;
+    while(stable<5) {
+      await new Promise(requestAnimationFrame);
+      const box=el.getBoundingClientRect(),key=box.x+','+box.y;
+      stable=previous===key && box.width>0 ?stable+1:0;previous=key;
+    }
+  });
+  return {fixture,mark,slider:fixture.locator('input'),ring:fixture.locator('.ds-scan-ring:not(.ds-scan-start) .over')};
+}
+
+test('fine pointer hits the round bulb, and a held level excludes wheel zoom until release',async()=>{
+  await withDen('den-scan-round-hit-and-wheel',async({page,tray,replay})=>{
+    const {fixture,mark,slider,ring}=await inspectThirdSocket(page,tray);
+    const box=await mark.boundingBox(),x=box.x+box.width/2,y=box.y+box.height/2;
+    assert.deepEqual(await mark.evaluate(el=>{
+      const b=el.getBoundingClientRect();
+      return [[1,1],[b.width/2,b.height/2],[b.width-2,b.height/2]].map(([dx,dy])=>
+        el.contains(document.elementFromPoint(b.x+dx,b.y+dy)));
+    }),[false,true,true]);
+    await page.mouse.move(x,y);
+    await ring.waitFor();
+    const top=await ring.evaluate(p=>({start:p.getPointAtLength(0).y,bound:p.getBBox().y,dir:
+      p.getPointAtLength(1).x-p.getPointAtLength(0).x}));
+    assert.ok(Math.abs(top.start-top.bound)<.02 && top.dir>0,'An arming sweep starts at the screen top and runs clockwise');
+    const release=await previewFixtureDrag({page,slider,touch:false,level:60});
+    assert.ok(await fixture.locator('.ds-scan-handle[data-caught=true] .over').isVisible());
+    assert.equal(await fixture.locator('.ds-scan-handle .over').getAttribute('r'),'5');
+    const zoom=()=>page.evaluate(()=>window.__APT_ENGINE.rig.zoomIndex());
+    const heldZoom=await zoom();
+    await page.mouse.wheel(0,-160);
+    await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+    assert.equal(await zoom(),heldZoom);
+    assert.equal(replay.commands.length,0);
+    await release();
+    await fixture.getByText('Confirmed 60%').waitFor();
+    assert.equal(replay.commands.length,1);
+    await page.mouse.wheel(0,-160);
+    await page.waitForFunction(last=>window.__APT_ENGINE.rig.zoomIndex()!==last,heldZoom);
+  },{width:1440,height:900,scene:true});
+});
+
+test('phone holds at the finger, waits for travel to show a handle, and releases from its stable touch sample',async()=>{
+  await withDen('den-scan-phone-contact',async({page,tray,replay})=>{
+    const {fixture,mark,slider}=await inspectThirdSocket(page,tray);
+    const box=await mark.boundingBox(),x=box.x+box.width/2+4,y=box.y+box.height/2;
+    const session=await page.context().newCDPSession(page);
+    const touch=(type,points)=>session.send('Input.dispatchTouchEvent',{type,touchPoints:points});
+    try {
+      await session.send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:5});
+      const contact=page.evaluate(()=>new Promise(resolve=>window.addEventListener('pointerdown',
+        e=>resolve({x:e.clientX,y:e.clientY}),{once:true,capture:true})));
+      await touch('touchStart',[{id:1,x,y}]);
+      const finger=await contact;
+      await page.waitForFunction(()=>document.querySelector('[data-scan-id="victoria-den-mount-03"]')?.hasAttribute('data-holding'));
+      await page.waitForFunction(()=>document.querySelector('[data-scan-id="victoria-den-mount-03"]')?.dataset.gesture==='armed');
+      await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+      const afterHold=await fixture.evaluate(el=>{
+        const mark=el.querySelector('.ds-scan-mark').getBoundingClientRect();
+        const glyph=el.querySelector('.ds-scan-glyph').getBoundingClientRect();
+        const engine=window.__APT_ENGINE,canvas=engine.renderer.domElement;
+        const model=engine.overlay.virtualFixturesReadback().fixtures.find(f=>f.mount_id===el.dataset.scanId);
+        const pos=engine.overlay.virtualFixtureInteractionDescriptor(model.fixture_id).display_anchor_m;
+        const socket=engine.apartmentRoot.position.clone().set(pos[0],pos[1],pos[2]-.12);
+        const screen=engine.picking.projectToScreen(engine.apartmentRoot.localToWorld(socket));
+        return {x:mark.x+mark.width/2,unscaledX:screen.x+el.parentElement.getBoundingClientRect().left,
+          zoom:Number(canvas.style.scale),origin:canvas.style.transformOrigin,width:glyph.width,
+          handle:getComputedStyle(el.querySelector('.ds-scan-handle')).display};
+      });
+      assert.ok(afterHold.zoom>=1.5 && afterHold.zoom<=2.6);
+      assert.ok(Math.abs(afterHold.x-(finger.x+(afterHold.unscaledX-finger.x)*afterHold.zoom))<=1.5,JSON.stringify({x,finger,afterHold}));
+      assert.equal(afterHold.width,9);
+      assert.equal(afterHold.handle,'none');
+      await touch('touchMove',[{id:1,x:x+11,y}]);
+      await fixture.locator('.ds-scan-handle[data-caught=false]').waitFor({state:'visible'});
+      const second=page.locator('.ds-scan-fixture[data-scan-id="victoria-den-mount-02"] .ds-scan-mark');
+      const b=await second.boundingBox();
+      if(b && b.x>0 && b.x+b.width<390 && b.y>0 && b.y+b.height<844) {
+        await touch('touchStart',[{id:1,x:x+11,y},{id:2,x:b.x+b.width/2,y:b.y+b.height/2}]);
+        assert.equal(await second.locator('..').getAttribute('data-gesture'),null);
+      }
+      await touch('touchCancel',[]);
+      await page.waitForFunction(()=>window.__APT_ENGINE.renderer.domElement.style.scale==='');
+      assert.equal(await slider.getAttribute('aria-valuenow'),'40');
+      assert.equal(replay.commands.length,0);
+    }finally{await session.detach();}
+    const release=await previewFixtureDrag({page,slider,touch:true,level:60});
+    assert.equal(replay.commands.length,0);
+    await release();await fixture.getByText('Confirmed 60%').waitFor();
+    assert.equal(replay.commands.length,1);
+    assert.equal(replay.commands[0].value,60);
+  },{width:390,height:844,scene:true});
+});

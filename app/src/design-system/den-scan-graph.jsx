@@ -19,12 +19,20 @@
     const timestamp=Number.isFinite(facts?.age_s)?now-facts.age_s*1000:null;
     const bodyTime=body?.frames>0 && Number.isFinite(body.since_s)?now-body.since_s*1000:null;
     const pictureTime=facts?.camera_available ? Number.isFinite(facts.picture_age_s)?now-facts.picture_age_s*1000:timestamp : null;
-    const frameTime=pictureTime===null?bodyTime:bodyTime===null?pictureTime:Math.max(pictureTime,bodyTime);
     return {occupancy:{present:facts?.occupied,at:timestamp,source:'Frigate'},
-      camera:{name:'OAK-D Pro',at:frameTime,tooDark:facts?.too_dark,offline:facts?.camera_failed || status.stream==='closed' && body?.stream!=='open'},
-      perception:{count:facts?.people,at:pictureTime,offline:facts?.age_s>=60 && bodyTime!==null && now-bodyTime<3000},
-      activity:{word:facts?.word,at:Number.isFinite(facts?.word_age_s)?now-facts.word_age_s*1000:null,
+      camera:{name:'OAK-D Pro',at:pictureTime,tooDark:facts?.too_dark,offline:facts?.camera_failed || status.stream==='closed' && body?.stream!=='open'},
+      perception:{count:facts?.people,at:Number.isFinite(facts?.people_age_s)?now-facts.people_age_s*1000:pictureTime,
+        offline:facts?.age_s>=60 && bodyTime!==null && now-bodyTime<3000},
+      activity:{word:facts?.word,basis:facts?.activity_basis,at:Number.isFinite(facts?.word_age_s)?now-facts.word_age_s*1000:null,
         open:facts?.qwen==='off'?false:facts?.qwen==='asking'?true:null,failed:facts?.qwen==='unavailable'}};
+  }
+
+  function denRecording(lab) {
+    if (lab?.mode!=='real' || lab.siteId!=='victoria' || lab.status!=='ready') return false;
+    const isDen=session=>session?.site_id==='victoria' && session.camera_id==='den';
+    const recording=session=>session?.state==='recording' || session?.state==='on';
+    if (isDen(lab.activeSession)) return recording(lab.activeSession);
+    return lab.sessions?.some(session=>isDen(session) && recording(session)) ?? false;
   }
 
   function graphGeometry(width,height,open) {
@@ -47,7 +55,7 @@
 
   // No count, empty room, and an old observation have different meanings.
   // Source times remain attached to the reading; repaints do not refresh them.
-  function graphValues({scene={},brain,coordinator,fixtures,correction,recording,cameraOpen,offline,now=Date.now(),joined=false}) {
+  function graphValues({scene={},brain,coordinator,fixtures,correction,recording,cameraOpen,cameraHealth,pictureStatusVisible,offline,now=Date.now(),joined=false}) {
     const values=Object.fromEntries(stations.map(s=>[s,waiting]));
     if(offline) return values;
     const liveBrain=brain?.online===true && brain.state?.schema==='activity-lighting-state-1' ? brain.state : null;
@@ -59,10 +67,11 @@
     if(occ?.offline) values.occupancy=wrong('Offline');
     else if(freshOccupancy) values.occupancy={text:occ.present?'Occupied':'Empty'};
     else if(typeof liveBrain?.occupancy?.present==='boolean' && brainInputAge<=3) values.occupancy={text:liveBrain.occupancy.present?'Occupied':'Empty'};
-    const cam=scene.camera;
+    const cam=cameraHealth ? {...scene.camera,offline:false,...cameraHealth} : scene.camera;
     const age=Number.isFinite(cam?.at)?Math.max(0,(now-cam.at)/1000):null;
-    if(cameraOpen && cam?.name) values.camera={text:cam.name};
-    else if(cam?.offline || age!==null && age>3) values.camera=wrong('Offline');
+    const cameraOffline=cam?.offline || age!==null && age>=3;
+    if(cameraOpen && cam?.name && (!joined || pictureStatusVisible)) values.camera={text:cam.name};
+    else if(cameraOffline) values.camera=wrong('Offline');
     else if(age!==null) values.camera={text:recording?'Recording':cam.tooDark?'Too dark':'Live'};
     const frame=scene.perception;
     const hasCount=Number.isInteger(frame?.count) && Number.isFinite(frame?.at);
@@ -73,13 +82,13 @@
       const step=pAge>=30?30:pAge>=10?10:pAge>=3?3:0;
       values.perception=step?{text:joined?step+' s ago':label+' · '+step+' s',tone:'stale',spoken:label+', '+step+' seconds ago, out of date'}:{text:label};
     } else if(frame?.offline===true && values.camera.text==='Live') values.perception=wrong('Offline');
-    if(joined && ['Offline','Recording','Too dark'].includes(values.camera.text)) {
+    if(joined && !pictureStatusVisible && ['Offline','Recording','Too dark'].includes(values.camera.text)) {
       values.perception=values.camera.text==='Offline'?wrong('No video'):values.camera;
     }
     const gate=scene.activity;
     const reported=liveBrain?.activity;
     let activitySource=null;
-    if(values.camera!==waiting && values.camera.text!=='Offline' && !frame?.offline) {
+    if(age!==null && !cameraOffline && !frame?.offline) {
       activitySource='Qwen';
       if(gate?.failed) values.activity=wrong('No reply','alert');
       else if(gate?.word && activities[gate.word] && Number.isFinite(gate.at) && now-gate.at<10000) values.activity={text:activities[gate.word]};
@@ -89,22 +98,24 @@
       else if(typeof gate?.open==='boolean') values.activity={text:gate.open?'Asking':'Not asked'};
     }
     if(['reading','working','resting'].includes(correction)) {
-      const saved=fixtures?.mode==='installed' && fixtures.rows?.some(row=>{
+      const saved=fixtures?.mode==='installed' && (fixtures.savedCorrection?.(correction) ?? fixtures.rows?.some(row=>{
         const entry=fixtures.receipt?.(row.id);
         return entry?.op==='save' && entry.task===correction && !!entry.preference && entry.delivery?.getState().phase==='confirmed';
-      });
-      values.activity={text:activities[correction],tone:saved?'you':undefined};activitySource='You';
+      }));
+      values.activity={text:activities[correction],tone:saved?'you':undefined,observer:activitySource};activitySource='You';
     }
     const manual=fixtures?.mode==='installed' && fixtures.rows?.some(row=>{
+      if (fixtures.ownerChange) return !!fixtures.ownerChange(row.id);
       const entry=fixtures.receipt?.(row.id);
       return entry?.op==='send' && entry.actual?.status==='confirmed' && entry.delivery?.getState().phase==='confirmed';
     });
     const state=coordinator?.state ?? coordinator;
     const decision=DS.denCompletedDecision?.(state);
+    const outcome=DS.denDecisionOutcome?.(decision);
     if(manual) values.light={text:'Yours',tone:'you'};
-    else if(decision?.actuation==='failed') values.light=wrong('Failed','alert');
-    else if(decision?.actuation==='shadow' || decision?.decision==='keep') values.light={text:'No change'};
-    else if(decision?.decision==='adjust' && ['confirmed','applied'].includes(decision.actuation)) values.light={text:'Adjusted'};
+    else if(outcome?.state==='failed') values.light=wrong('Failed','alert');
+    else if(outcome?.state==='trial' || outcome?.state==='kept') values.light={text:'No change'};
+    else if(outcome?.state==='adjusted') values.light={text:'Adjusted'};
     const sources={occupancy:freshOccupancy || occ?.offline?occ.source:'Lighting brain',camera:'OAK-D Pro',
       perception:hasCount || frame?.offline?'den-live':'Lighting brain',activity:activitySource,light:manual?'Installed control':'Coordinator'};
     return Object.fromEntries(stations.map(key=>[key,{...values[key],source:values[key]===waiting?null:sources[key]}]));
@@ -115,12 +126,25 @@
     return touch ? [['Orbit','Drag'],['Zoom','Pinch'],[virtual?'Aim or paint it':'Its level',virtual?'Hold a light, drag':'Hold a light, drag out'],
       ['One pulse','Tap a sensor'],['Look through it','Tap the lens']] :
       [['Reset view',['H']],['This list',['?']],['Orbit','Drag'],['Pan',[shift,'drag']],['Zoom','Wheel'],
-        [virtual?'Aim or paint it':'Its level','Drag a light'],['Look through it','Click the lens'],
+        [virtual?'Aim or paint it':'Its level',virtual?'Drag a light':'Drag from a light'],['Look through it','Click the lens'],
         [virtual?'Orbit, or aim a light':'Orbit',['←','→']],['Tilt, or a light’s level',['↑','↓']],['Zoom',['+','−']],
-        ['Step through devices',['N','P']],['Undo',[mod,'Z']],['Redo',[mod,shift,'Z']],['Step back',['Esc']]];
+        ['Step through devices',['N','P']],['Undo',[mod,'Z']],['Redo',mac?[shift,mod,'Z']:[mod,shift,'Z']],['Step back',['Esc']]];
   }
 
-  function FlowArrow({value,lit,empty}) {
+  function KeyLegend({label,value}) {
+    if(!Array.isArray(value))return value;
+    const glyphs={'←':['key-left','Left arrow'],'→':['key-right','Right arrow'],'↑':['key-up','Up arrow'],'↓':['key-down','Down arrow'],
+      '+':['plus','Plus'],'−':['minus','Minus'],'⇧':['key-shift','Shift'],'⌘':['key-command','Command']};
+    const chord=['Pan','Undo','Redo'].includes(label);
+    const contents=value.map((key,i)=><React.Fragment key={key}>
+      {chord && i>0 && <><span aria-hidden="true">+</span><span className="ds-den-sr"> plus </span></>}
+      {key==='drag' ? key : <kbd data-glyph={glyphs[key] ? true : undefined}>{glyphs[key] ?
+        <><DS.ControlIcon name={glyphs[key][0]} small/><span className="ds-den-sr">{glyphs[key][1]}</span></> : key}</kbd>}
+    </React.Fragment>);
+    return chord ? <kbd className="ds-scan-chord">{contents}</kbd> : contents;
+  }
+
+  function FlowArrow({value,lit,empty,upstream}) {
     const arrow=useRef(null), previous=useRef(value);
     useEffect(()=>{
       const last=previous.current;previous.current=value;
@@ -133,8 +157,9 @@
         {duration:rise+fall,easing:'ease-out'});
       return ()=>animation.cancel();
     },[value.text,value.tone,empty]);
-    return <svg ref={arrow} aria-hidden="true" className="ds-scan-wire" data-lit={lit || undefined} viewBox="0 0 24 12">
-      {!empty && <g fill="none" strokeLinecap="round" strokeLinejoin="round"><path d="M6 6h12l-4-3.5M18 6l-4 3.5" stroke="black" strokeOpacity=".65" strokeWidth="3.5"/>
+    const weak=['waiting','wrong','stale'].includes(upstream?.tone);
+    return <svg ref={arrow} aria-hidden="true" className="ds-scan-wire" data-lit={lit || undefined} data-weak={weak || undefined} viewBox="0 0 24 12">
+      {!empty && <g fill="none" strokeLinecap="round" strokeLinejoin="round"><path d="M6 6h12l-4-3.5M18 6l-4 3.5" stroke="black" strokeOpacity=".6" strokeWidth="3.5"/>
         <path d="M6 6h12l-4-3.5M18 6l-4 3.5" stroke="currentColor" strokeWidth="1.5"/></g>}</svg>;
   }
 
@@ -201,80 +226,115 @@
 
   function ScanView({geometry,mode,view,onViewChange,actions,open,hide,cameraOpen,onViewFocus}) {
     const [shown,setShown] = useState(false), [help,setHelp]=useState(false);
-    const [notice,setNotice]=useState('');
+    const [resetCount,setResetCount]=useState(0);
+    const [,refreshZoom]=useState(0);
     const trigger=useRef(null), first=useRef(null), list=useRef(null), foot=useRef(null), popup=useRef(null);
+    const [pages,setPages]=useState(null);
+    const previousHeight=useRef(null);
     const uid=useId(), keyboardOpen=useRef(false), focusAfter=useRef(null);
     const touch=geometry.phone || matchMedia('(pointer:coarse)').matches;
     const size=geometry.sheet || touch?'phone':'desktop';
     const limit=typeof actions.zoomAt==='function'?actions.zoomAt():null;
     useEffect(()=>{setShown(false);setHelp(false);},[open,hide,cameraOpen]);
-    useEffect(()=>{if(shown && help && keyboardOpen.current) list.current?.focus();},[shown,help]);
+    useLayoutEffect(()=>{
+      if(shown && help && keyboardOpen.current)list.current?.focus({preventScroll:true});
+    },[shown,help]);
+    useLayoutEffect(()=>{
+      const body=pages, page=body?.querySelector('.ds-scan-view-scroll:not([data-off])');
+      if(!shown || !page)return;
+      const from=previousHeight.current;
+      previousHeight.current=null;
+      const to=body.getBoundingClientRect().height;
+      const style=getComputedStyle(body);
+      const anim=from!=null && from!==to && !matchMedia('(prefers-reduced-motion:reduce)').matches
+        ? body.animate([{height:from+'px'},{height:to+'px'}],{
+          duration:200,easing:style.getPropertyValue('--ds-motion-spring-control-easing').trim()}) : null;
+      function edges(){
+        const end=page.scrollHeight-page.clientHeight-page.scrollTop;
+        page.style.setProperty('--fade-start',Math.min(24,Math.max(0,page.scrollTop))+'px');
+        page.style.setProperty('--fade-end',Math.min(24,Math.max(0,end))+'px');
+      }
+      edges();
+      const observer=new ResizeObserver(edges);observer.observe(page);
+      page.addEventListener('scroll',edges,{passive:true});
+      return ()=>{anim?.cancel();observer.disconnect();page.removeEventListener('scroll',edges);};
+    },[shown,help,mode,size,pages]);
     function close() {setShown(false);setHelp(false);}
     function reset() {
       if(!actions.reset || actions.locked) return;
-      actions.reset();setNotice('View reset');
-      focusAfter.current=()=>document.querySelector('.apt-home-stage canvas')?.focus({preventScroll:true});
+      actions.reset();setResetCount(n=>n+1);
+      const focusScan=()=>trigger.current?.closest('.apt-home-shell')?.querySelector('[data-den-scan-room]')?.focus({preventScroll:true});
+      if(shown) focusAfter.current=focusScan;else focusScan();
       close();
     }
     function toggleHelp(keyboard) {
       keyboardOpen.current=keyboard;
-      if(help && keyboard) requestAnimationFrame(()=>foot.current?.focus());
+      if(help && keyboard)foot.current?.focus({preventScroll:true});
+      previousHeight.current=shown ? pages?.getBoundingClientRect().height : null;
       setHelp(!help);setShown(true);
     }
     useEffect(()=>{
       function key(e) {
-        if(hide || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.repeat ||
-          e.target.closest?.('input,textarea,[contenteditable=true]')) return;
-        const scope=e.target.closest?.('.apt-home-stage,.ds-scan-view,.ds-scan-view-popup,.ds-scan-rail,[data-den-scan-device]');
-        if(!scope) return;
-        if(e.key==='?') {e.preventDefault();e.stopPropagation();toggleHelp(true);}
-        else if(e.key.toLowerCase()==='h' && actions.reset && !actions.locked) {e.preventDefault();e.stopPropagation();reset();}
+        if(hide || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey ||
+          e.target.closest?.('input:not([data-den-scan-device]),textarea,select,[contenteditable=true]')) return;
+        const stage=e.target.matches?.('[data-den-scan-room],[data-home-apartment-view],canvas');
+        const scope=e.target.closest?.('.ds-scan-view,.ds-scan-view-popup,[data-den-scan-device],[data-scan-mark]');
+        if(!scope && !(stage && e.target.closest('.apt-home-shell[data-den-design=on]'))) return;
+        if(e.key==='Escape' && shown){
+          e.preventDefault();e.stopPropagation();focusAfter.current=()=>trigger.current?.focus({preventScroll:true});close();
+        }else if(e.key==='?') {e.preventDefault();e.stopPropagation();if(!e.repeat)toggleHelp(true);}
+        else if((e.key.toLowerCase()==='h' || e.key==='Home' && stage) &&
+          actions.reset && !actions.locked) {e.preventDefault();e.stopPropagation();if(!e.repeat)reset();}
       }
       document.addEventListener('keydown',key,true);
       return ()=>document.removeEventListener('keydown',key,true);
     });
     function change(key,next) {
       onViewChange?.({...view,[key]:next});
-      if(key==='spotlights') actions.setSpotlights?.(next);
-      if(key==='lighting') actions.setLighting?.(next);
       if(key==='graph' && !next) onViewFocus?.();
     }
     function step(label,callback,minus,plus,low,high) {
-      return <div className="ds-scan-step"><span>{label}</span>
+      return <div className="ds-scan-step" role="group" aria-label={label}><span>{label}</span>
         {[-1,1].map(dir=><DS.Button key={dir} kind="ghost" iconOnly layout={size} label={label+' '+(dir<0?minus[0]:plus[0])}
           icon={dir<0?minus[1]:plus[1]} disabled={!callback || actions.locked} render={<button aria-disabled={(dir<0?low:high) || undefined}/>}
-          onPress={()=>{if(!(dir<0?low:high))callback?.(dir);}}/>)}</div>;
+          onPress={()=>{callback?.(dir);if(label==='Zoom')refreshZoom(n=>n+1);}}/>)}</div>;
     }
     return <div className="ds-scan-view" hidden={hide} style={{'--ds-scan-side':geometry.side+'px'}}>
-      <span className="ds-den-sr" role="status">{notice}</span>
+      <span className="ds-den-sr" role="status" aria-atomic="true">{resetCount>0 && <span key={resetCount}>View reset</span>}</span>
       <Popover.Root open={shown && !hide} onOpenChange={(val,details)=>{
         if(val) keyboardOpen.current=details.event?.type==='keydown'||details.event?.detail===0;
         setShown(val);if(!val)setHelp(false);
       }}>
         <DS.Button kind="secondary" surface="glass" icon="layers" label="View" layout={size} buttonRef={trigger}
-          haspopup="dialog" render={<Popover.Trigger/>}/>
+          haspopup="dialog" expanded={shown && !hide} aria-controls={shown?uid+'-view':undefined} render={<Popover.Trigger/>}/>
         {shown && ReactDOM.createPortal(<div className="ds-scan-view-dismiss" onPointerDown={e=>{e.preventDefault();e.stopPropagation();
           focusAfter.current=()=>trigger.current?.focus({preventScroll:true});close();}}/>,trigger.current?.closest('.apt-home-shell') || document.body)}
         <Popover.Portal><Popover.Positioner className="ds-scan-view-position" side="top" align="end" sideOffset={8}
+          collisionAvoidance={{side:'none',align:'shift'}}
           collisionPadding={{top:geometry.phone?(view.graph?120:64):(view.graph?76:56),bottom:8,left:8,right:8}}>
-          <Popover.Popup ref={popup} className="ds-scan-view-popup" aria-label="View" data-size={size}
+          <Popover.Popup ref={popup} id={uid+'-view'} className="ds-scan-view-popup" aria-label="View" data-size={size}
+            onKeyDownCapture={DS.controlInputs.preventRepeat}
             initialFocus={()=>{(keyboardOpen.current?(help?list.current:first.current):popup.current)?.focus({preventScroll:true});return false;}}
             finalFocus={()=>{if(!focusAfter.current)return true;const fn=focusAfter.current;focusAfter.current=null;fn();return false;}}>
-            <div className="ds-scan-view-scroll" hidden={help}>
+            <div ref={setPages} className="ds-scan-view-pages">
+            <div className="ds-scan-view-scroll" data-off={help || undefined} inert={help ? '' : undefined} aria-hidden={help || undefined}>
               <button type="button" ref={first} className="ds-scan-command" aria-keyshortcuts="H" disabled={actions.locked || !actions.reset} onClick={reset}>Reset view</button>
               {step('Turn',actions.turn,['left','chevron-left'],['right','chevron-right'])}
               {step('Zoom',actions.zoom,['out','minus'],['in','plus'],limit==='min',limit==='max')}
               <hr/><DS.Segmented surface="menu" width="fill" size={size} ariaLabel="Scan look"
                 options={actions.pointsOnly?looks.map(option=>({...option,disabled:option.value!=='points'})):looks}
-                value={actions.look || ''} disabled={!actions.setLook || actions.locked} onValueChange={v=>actions.setLook?.(v)}/>
-              {layers.map(([key,label])=><DS.Choices kind="checkbox" label={label} key={key} size={size}
-                checked={view[key]===true} onCheckedChange={next=>change(key,next)}/>)}
+                value={actions.pendingLook || actions.look || ''} disabled={!actions.setLook || actions.locked} onValueChange={v=>actions.setLook?.(v)}/>
+              <span className="ds-den-sr" role="status">{actions.pendingLook ? 'Loading '+looks.find(option=>option.value===actions.pendingLook)?.label :
+                actions.failedLook ? (looks.find(option=>option.value===actions.failedLook)?.label || 'View')+' unavailable' : ''}</span>
+              <div role="group" aria-label="Layers">{layers.map(([key,label])=><DS.Choices kind="checkbox" label={label} key={key} size={size}
+                checked={view[key]===true} onCheckedChange={next=>change(key,next)}/>)}</div>
             </div>
-            <dl id={uid} ref={list} hidden={!help} tabIndex={-1} aria-label="Gestures and keys" className="ds-scan-keys ds-scan-view-scroll">
-              {keys(touch,mode==='virtual').map(([label,value])=><div key={label+String(value)}><dt>{label}</dt><dd>
-                {Array.isArray(value)?value.map((key,i)=><kbd key={i}>{key}</kbd>):value}</dd></div>)}
-            </dl>
-            <div className="ds-scan-foot"><hr hidden={help}/><button type="button" className="ds-scan-command" ref={foot}
+            <dl id={uid} ref={list} data-off={!help || undefined} inert={!help ? '' : undefined} aria-hidden={!help || undefined} tabIndex={-1}
+              aria-label={touch?'Gestures':'Gestures and keys'} className="ds-scan-keys ds-scan-view-scroll">
+              {keys(touch,mode==='virtual').map(([label,value],i)=><div key={label+String(value)} data-gap={!touch && (i===2 || i===7) || undefined}>
+                <dt>{label}</dt><dd><KeyLegend label={label} value={value}/></dd></div>)}
+            </dl></div>
+            <div className="ds-scan-foot"><hr data-faded={help || undefined}/><button type="button" className="ds-scan-command" ref={foot}
               aria-expanded={help} aria-controls={uid} aria-keyshortcuts="?" onClick={e=>toggleHelp(e.detail===0)}>{touch?'Gestures':'Gestures and keys'}</button></div>
           </Popover.Popup>
         </Popover.Positioner></Popover.Portal>
@@ -283,7 +343,7 @@
   }
 
   function DenScanChrome({room,fixtures,mode,coordinator,correction,open,page,view,onViewChange,onNavigate,onStationToggle,onHideGraphDetail,
-    onEcho,echo,scanActions=room?.scanActions || {},cameraOpen=false,recording=false,scene=room?.scanReadings,offline=false}) {
+    onEcho,echo,scanActions=room?.scanActions || {},cameraOpen=false,cameraHealth,pictureStatusVisible=false,recording=false,scene=room?.scanReadings,offline=false}) {
     const [windowSize,setWindowSize]=useState(()=>[window.innerWidth,window.innerHeight]);
     const [now,setNow]=useState(()=>Date.now());
     const dwell=useRef(null);
@@ -291,8 +351,8 @@
       window.addEventListener('resize',size);return ()=>window.removeEventListener('resize',size);},[]);
     useEffect(()=>{const timer=setInterval(()=>setNow(Date.now()),1000);return ()=>{clearInterval(timer);clearTimeout(dwell.current);};},[]);
     const geometry=graphGeometry(...windowSize,open);
-    const values=graphValues({scene:scene || readScene(now),brain:scanActions.brain,coordinator,fixtures,correction,recording,cameraOpen,now,joined:geometry.folded,
-      offline:offline || coordinator?.offline===true || fixtures?.connection==='offline'});
+    const values=graphValues({scene:scene || readScene(now),brain:scanActions.brain,coordinator,fixtures,correction,recording,cameraOpen,cameraHealth,pictureStatusVisible,now,joined:geometry.folded,
+      offline:offline || coordinator?.offline===true});
     const roles=stations.filter(key=>key!=='camera' || !geometry.folded);
     const touchStation=useRef(null);
     useEffect(()=>{
@@ -300,7 +360,7 @@
         touchStation.current=null;onEcho?.(null);
       }
     },[open,page?.kind]);
-    const hideCorner=geometry.sheet && open || cameraOpen && windowSize[1]<500;
+    const hideCorner=geometry.sheet && open || cameraOpen;
     const stop=()=>{clearTimeout(dwell.current);onEcho?.(null);};
     function station(key) {
       if(onStationToggle) onStationToggle(key);else onNavigate?.({kind:key});
@@ -321,15 +381,16 @@
       </svg>}
       {roles.map((key,i)=>{
         const value=values[key], title=word(key), selected=open && page?.kind===key;
-        return <React.Fragment key={key}>{i>0 && !geometry.joined && <FlowArrow value={value} empty={i===1} lit={echo===key || echo===roles[i-1]}/>}
+        return <React.Fragment key={key}>{i>0 && !geometry.joined && <FlowArrow value={value} upstream={values[roles[i-1]]} empty={i===1} lit={echo===key || echo===roles[i-1]}/>}
           <Toolbar.Button className="ds-scan-card" data-role={key} data-tone={value.tone} data-lit={echo===key || undefined}
             aria-label={title+': '+(value.spoken||value.text)} aria-expanded={!!selected} aria-controls="den-ds-tray"
             aria-current={key==='camera' && cameraOpen?'true':undefined} onClick={e=>{
               if(e.nativeEvent.pointerType==='touch') {touchStation.current=selected?null:key;onEcho?.(touchStation.current);}
               station(key);
             }}
-            onPointerEnter={e=>{if(e.pointerType==='mouse'){clearTimeout(dwell.current);dwell.current=setTimeout(()=>onEcho?.(key),200);}}}
-            onPointerLeave={stop} onFocus={e=>{if(e.currentTarget.matches(':focus-visible'))onEcho?.(key);}} onBlur={stop}>
+            onPointerEnter={e=>{if(e.pointerType==='mouse'||e.pointerType==='pen'){clearTimeout(dwell.current);dwell.current=setTimeout(()=>onEcho?.(key),200);}}}
+            onPointerLeave={e=>{if(e.pointerType!=='touch'&&!e.currentTarget.matches(':focus-visible'))stop();}}
+            onFocus={e=>{if(e.currentTarget.matches(':focus-visible'))onEcho?.(key);}} onBlur={()=>{if(!touchStation.current)stop();}}>
             <span className="ds-scan-role">{title}</span><StationValue value={value}/>
           </Toolbar.Button></React.Fragment>;
       })}
@@ -339,5 +400,5 @@
     </>;
   }
   DS.DenScanChrome=DenScanChrome;
-  DS.denScanGraph={geometry:graphGeometry,values:graphValues,readScene};
+  DS.denScanGraph={geometry:graphGeometry,values:graphValues,readScene,denRecording};
 })();

@@ -117,6 +117,7 @@ test('Lit relights the mesh with assumed output, keeps the orbs legible, disclos
     const context = await browser.newContext({ viewport: { width: 1366, height: 768 }, serviceWorkers: 'block' });
     await context.addCookies([{ name: 'authored_owner_session', value: '1', url: origin }]);
     await context.addInitScript(() => {
+      localStorage.setItem('home.den.scanFirst.v1', '0'); // This proof exercises the previous room's Lighting, Mesh and Cloud buttons.
       localStorage.setItem('apartment3d.site', 'victoria'); localStorage.setItem('home.perf.backgroundWarmup', 'off'); window.HG_DISABLE_SERVICE_WORKER = true;
     });
     await context.route('**/*', route => {

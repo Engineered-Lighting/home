@@ -121,7 +121,10 @@ test('real renderer overlay bridge stays canonical across modes, lifetime races 
     handler=createEquipmentRegistrationGateway({env:{NODE_ENV:'test',HOME_WEB_EQUIPMENT_REGISTRATION_ENABLED:'1',HOME_WEB_EQUIPMENT_REGISTRATION_ROOT:privateRoot,HOME_WEB_EQUIPMENT_REGISTRATION_ORIGIN:origin,HOME_CONTENT_PACKS_DIR:packs},authenticate:req=>req.headers.cookie?.includes('authored_owner_session=1')===true});
     browser=await chromium.launch(receipt.browser);context=await browser.newContext({viewport,deviceScaleFactor,serviceWorkers:'block'});
     await context.addCookies([{name:'authored_owner_session',value:'1',url:origin}]);
-    await context.addInitScript(()=>{localStorage.setItem('apartment3d.site','echo');localStorage.setItem('home.perf.backgroundWarmup','off');window.HG_DISABLE_SERVICE_WORKER=true;});
+    await context.addInitScript(()=>{
+      localStorage.setItem('home.den.scanFirst.v1','0'); // This proof toggles the previous Layers menu's virtual spotlights.
+      localStorage.setItem('apartment3d.site','echo');localStorage.setItem('home.perf.backgroundWarmup','off');window.HG_DISABLE_SERVICE_WORKER=true;
+    });
     let notifyLeafRequest;const firstLeafRequest=new Promise(resolve=>{notifyLeafRequest=resolve});let blockedOnce=false;
     await context.route('**/*',async route=>{
       const request=route.request(),url=new URL(request.url());if(['data:','blob:'].includes(url.protocol))return route.continue();

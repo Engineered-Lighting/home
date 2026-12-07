@@ -2,9 +2,10 @@
 const base = '/api/den-live/v1/homes/den/coordinator';
 const entities = ['light.den_front_left','light.front_right','light.den_rear_right','light.den_rear_left'];
 const names = ['Front left','Front right','Rear right','Rear left'];
-export async function installReplay(page, {stream} = {}) {
+export async function installReplay(page, {stream, coordinatorPlayback = false} = {}) {
   const runtime = {home:'den',site:'victoria',coordinator:base,installedControls:true,installedWrites:true,
-    installedControl:base+'/installed-control',householdFeedback:true,...(stream ? {stream} : {})};
+    installedControl:base+'/installed-control',householdFeedback:true,...(stream ? {stream} : {}),
+    ...(coordinatorPlayback ? {virtual:true} : {})};
   await page.addInitScript(config => { window.HomeDenLive = Object.freeze(config); }, runtime);
   const lights = names.map((name,i) => {
     const id = 'victoria-den-mount-0' + (i+1);
@@ -33,7 +34,9 @@ export async function installReplay(page, {stream} = {}) {
       available:targets.every(x=>x.available),verified:targets.every(x=>x.verified),on:same('on'),
       brightness_pct:same('brightness_pct'),kelvin:same('kelvin'),min_kelvin:2200,max_kelvin:6500};
   }
-  const targets = () => [...lights,aggregate('area:sofa',lights.slice(2)),aggregate('area:desk',lights.slice(0,2)),aggregate('area:all',lights)];
+  const targets = () => [...lights,aggregate('area:sofa',lights.slice(2)),aggregate('area:desk',lights.slice(0,2)),aggregate('area:all',lights)]
+    .map(row=>row.verified?row:{...row,available:false,reason:'verified_readbacks_required',
+      on:null,brightness_pct:null,kelvin:null,min_kelvin:null,max_kelvin:null,channels:[]});
   function apply(body) {
     const previous = receipts.get(body.event_id);
     if (previous) return JSON.stringify(previous.body) === JSON.stringify(body) ? [200,previous.reply] : [409,{error:'event_conflict'}];
@@ -143,8 +146,9 @@ export async function installReplay(page, {stream} = {}) {
       const s=sockets.find(s=>s.id===id);
       if (!s?.entity || replacements.has(id)) throw Error('Fixture is unassigned or replacement is pending');
       const n=++replacementNumber;
+      // HA keeps its allowed entity name. The receiver must approve the replacement's new identity.
       const replacement={previousEntity:s.entity,previousIdentity:discovered.get(s.entity),label:map.entities[s.entity],
-        entity:s.entity+'_replacement_'+n,identity:'synthetic-replacement-hue-'+n};
+        entity:s.entity,identity:'synthetic-replacement-hue-'+n};
       replacements.set(id,replacement);witnessed.delete(id);s.verified=false;
       readBinding(s);tickets.clear();map.revision++;revision++;
       return {...replacement};

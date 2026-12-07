@@ -62,24 +62,25 @@ await withDen('den-stories-'+batch, async ({page,tray,replay,origin}) => {
     await row(2).getByText(/^Confirmed/).first().waitFor(); await snap('s12-retry','Retry received an independent confirmation');
   }
   if (batch==='details') {
-    await detail(4); await button('Device').click(); await page.context().grantPermissions(['clipboard-read','clipboard-write'],{origin});
+    await detail(4); await tray.getByRole('heading',{name:'Device',exact:true}).waitFor(); await page.context().grantPermissions(['clipboard-read','clipboard-write'],{origin});
     await snap('s05-1','Rear-left hardware facts from the mapping');
     await specific('Copy Entity').click(); assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),replay.map.sockets[3].entity);
-    await snap('s05-2','Entity copied from the current map'); await back(); await back();
+    await snap('s05-2','Entity copied from the current map'); await back();
     await snap('s06-1','Four currently supported Hue targets');
-    await detail(3); await button('Device').click();
+    await detail(3); await tray.getByRole('heading',{name:'Device',exact:true}).waitFor();
     assert.equal(replay.lights[2].channels.includes('spot'),false);
-    await snap('s06-4','EL-1 installed head channels unavailable under current installed contract'); await back(); await back();
-    await specific('Light,').click(); await snap('s07-2','Latest lighting decision');
+    await snap('s06-4','EL-1 installed head channels unavailable under current installed contract'); await back();
+    await page.locator('.ds-scan-card[data-role="light"]').click(); await snap('s07-2','Latest lighting decision');
     await button('Why').click(); await snap('s07-3','Why and reported evidence'); await back();
     await button('History').click(); await tray.locator('.ds-den-detail-links button').first().click(); await snap('s07-history','Earlier decision in this visit');
     await back(); await back(); await button('Technical details').click(); await snap('s07-technical','Technical facts behind a separate page');
     await back(); await back();
     await specific('Den camera,').click(); await snap('s10-2','Original camera and analysis panel, with its source availability'); await back();
-    const replacement = replay.simulateReplacement(); await detail(4); await button('Device').click(); await button('Set up socket').click();
-    await button('Replace device').click(); await button('Remove old assignment').click(); await snap('s14-1','Old mapping removed');
-    await button('Identify Rear left').click(); await snap('s14-3','First optical witness required');
-    await button("Yes, it's blinking").click(); await button('Identify socket 04').click(); await button("Yes, it's blinking").click();
+    const replacement = replay.simulateReplacement(); await detail(4);
+    await button('Replace device').click(); await page.getByRole('dialog',{name:'Replace device',exact:true}).getByRole('button',{name:'Replace',exact:true}).click();
+    await button('Identify socket 04').waitFor(); await snap('s14-1','Old mapping removed');
+    await button('Identify socket 04').click(); await snap('s14-3','First optical witness required');
+    await button("Yes, it's blinking").click(); await button('Verify socket 04').click(); await button("Yes, it's blinking").click();
     await tray.getByText(/Waiting for operator approval/).first().waitFor();
     assert.notEqual(replacement.identity,replacement.previousIdentity);
     assert.equal(replay.map.sockets[3].entity,replacement.entity);

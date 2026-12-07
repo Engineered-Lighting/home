@@ -103,6 +103,7 @@ test('Cloud with Lighting on keeps the relit cloud on the Lit frame layer, and t
     const context = await browser.newContext({ viewport: { width: 1366, height: 768 }, deviceScaleFactor: 1, serviceWorkers: 'block' });
     await context.addCookies([{ name: 'authored_owner_session', value: '1', url: origin }]);
     await context.addInitScript(() => {
+      localStorage.setItem('home.den.scanFirst.v1', '0'); // Exercise the previous room's Cloud view and Lighting control.
       localStorage.setItem('apartment3d.site', 'victoria'); localStorage.setItem('home.perf.backgroundWarmup', 'off');
       localStorage.setItem('apartment3d.prewarm', 'off');
       window.HG_DISABLE_SERVICE_WORKER = true;

@@ -442,9 +442,12 @@ export function createAimPresentation({ layer, host, isCurrent, getInsets = () =
             drawProposal(target ? { target } : null, drag.descriptor);
         } else drawProposal(drag ? null : proposal);
         if (!elements?.root?.isConnected || !box) return false;
+        const boundElements = elements;
         for (const listener of projectionListeners) {
             try { listener({ project, bounds: box }); } catch (_) { /* other scene layers keep their frame */ }
         }
+        // A projection subscriber can synchronously change the mounted room surface.
+        if (elements !== boundElements || !boundElements.root.isConnected) return false;
         // Every projection reads layout, so all of them run before any style
         // write; one frame then costs at most one layout, not one per element.
         const placed = placeFixtureLabels(state.fixtures.map(fixture => ({ id: fixture.fixture_id,

@@ -38,6 +38,19 @@ function fakeHost() {
 }
 
 /* ---- fit and owner pose ------------------------------------------------ */
+for (const [zoom, direction] of [[0, -1], [ZOOM_FACTORS.length - 1, 1]]) {
+  const { rig, camera } = fittedRig();
+  rig.goTo({zoom, dur: 0});
+  const radius = rig.currentRadius();
+  const start = camera.position.clone();
+  rig.bounceZoomLimit(direction);
+  rig.update(0.16);
+  check("the Den zoom limit gives four percent feedback at detent " + zoom,
+    near(rig.currentRadius(), radius * (1 - direction * 0.04)) && camera.position.distanceTo(start) > 0);
+  rig.update(0.16);
+  check("limit feedback restores the exact camera and detent " + zoom,
+    rig.zoomIndex() === zoom && near(rig.currentRadius(), radius) && camera.position.distanceTo(start) < 1e-9);
+}
 {
   const { rig, box } = fittedRig();
   check("a fresh fit is not an owner pose", rig.ownerPose() === false);
@@ -179,4 +192,50 @@ function fakeHost() {
   detach();
 }
 
+{
+  const { camera, rig } = fittedRig();
+  const initialAz = rig.azimuthIndex(), target = rig.state.target;
+  const azimuth = () => Math.atan2(camera.position.x - target.x, camera.position.z - target.z);
+  rig.setDenScanGestures(true);
+  const origin = azimuth();
+  for (const dx of [-31.25, -62.5, -93.75, -125]) {
+    rig.dragPreview(dx, 0, 1440); rig.update(1/60);
+    check(`Den held drag follows the room at ${dx} px`, near(azimuth()-origin, -dx/125*Math.PI/4));
+  }
+  const held = camera.position.clone();
+  rig.dragRelease(-125, 0, -2); settle(rig);
+  check("Den release keeps the last held camera pose for a full stop", rig.azimuthIndex() === initialAz+1 && camera.position.distanceTo(held)<1e-6);
+  rig.dragPreview(250, 0, 390); rig.update(1/60); const twoStops = camera.position.clone();
+  rig.dragRelease(250, 0, 0); settle(rig);
+  check("two-stop phone drag lands where the room was held", camera.position.distanceTo(twoStops)<1e-6);
+  const old = camera.position.clone(); rig.dragPreview(78,0,390); rig.dragCancel(); rig.update(1/60);
+  check("interrupting a Den orbit returns to its last committed pose", camera.position.distanceTo(old)<1e-6);
+  rig.setDenScanGestures(false); rig.dragPreview(-125,0,1000);
+  check("the classic room retains its resisted preview", near(rig.state.previewAz,-125/1000*Math.PI*.35));
+}
+{
+  const { camera, rig } = fittedRig();
+  const host = fakeHost(), detach = attachInput(host,rig);
+  rig.setDenScanGestures(true);rig.stepZoom(1,0);
+  const initial = rig.currentRadius(), original = camera.position.clone();
+  const touch = (type,id,x) => host.fire(type,{ type,button:0,pointerType:'touch',pointerId:id,clientX:x,clientY:310 });
+  touch('pointerdown',1,400); touch('pointerdown',2,500);
+  for (const d of [108,116,124]) {
+    touch('pointermove',1,450-d/2);touch('pointermove',2,450+d/2); rig.update(1/60);
+    check(`pinch previews a ${d}% spread before a detent changes`, near(rig.currentRadius(),initial*100/d) && rig.zoomIndex()===1);
+  }
+  touch('pointermove',1,380);touch('pointermove',2,520);rig.update(1/60);
+  const heldRadius = rig.currentRadius(); const held = camera.position.clone();
+  check("spread crosses a native detent without jumping to its radius", near(heldRadius,initial/1.4) && rig.zoomIndex()===2);
+  touch('pointerup',1,380);
+  check("the pinch settle begins from the rendered distance",near(rig.currentRadius(),heldRadius) && camera.position.distanceTo(held)<1e-6);
+  touch('pointerup',2,520); settle(rig);
+  check("the pinch settles to the selected native detent", near(rig.currentRadius(),initial*ZOOM_FACTORS[2]/ZOOM_FACTORS[1]));
+  touch('pointerdown',3,380);touch('pointerdown',4,520);
+  touch('pointermove',3,413);touch('pointermove',4,487);rig.update(1/60);
+  touch('pointercancel',3,413);touch('pointerup',4,487);settle(rig);
+  check("cancelling a pinch restores the pre-gesture zoom", rig.zoomIndex()===2 && near(rig.currentRadius(),initial*ZOOM_FACTORS[2]/ZOOM_FACTORS[1]));
+  check("the completed zoom moved the actual camera", original.distanceTo(camera.position)>.1);
+  detach();
+}
 process.stdout.write(`\n${passed} passed\n`);

@@ -63,6 +63,7 @@ function browserOptions() {
 // Page-side observation only: trusted pointer events, modeled-producer calls
 // and the composer readout. No application callback or event is dispatched.
 function installObservers() {
+  localStorage.setItem('home.den.scanFirst.v1', '0'); // Use the radial composer in the previous inspector.
   localStorage.setItem('apartment3d.site', 'echo'); localStorage.setItem('home.perf.backgroundWarmup', 'off'); window.HG_DISABLE_SERVICE_WORKER = true;
   window.__comfortPointers = [];
   for (const type of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel']) window.addEventListener(type, event => {

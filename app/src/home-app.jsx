@@ -5621,7 +5621,7 @@ function createDenChatSession({home,changed,storage,draftKey,clock=window}) {
     restore(){if(session.cleared){setEvents(session.cleared);session.cleared=null;}},
     setAnchor(anchor){session.anchor=anchor;},
     forgetPrivate(){session.cleared=null;if(session.events.some(e=>e.privateCameraContext))setEvents(prev=>prev.filter(e=>!e.privateCameraContext));},
-    getWorking(){return !!active;},getQueued(){return queue.length;},
+    getWorking(){return !!active;},getActiveTurnKey(){return active?.key;},getQueued(){return queue.length;},
     dispose(purgeDraft=false){retired=true;if(purgeDraft){try {storage?.removeItem(draftKey);} catch {}}
       active?.cancel?.();active?.resolve(false);active=null;for(const job of queue.splice(0))job.resolve(false);
       for(const time of timers)clock.clearTimeout(time);timers.clear();session.events=[];session.cleared=null;session.convId=null;},
@@ -10252,6 +10252,7 @@ function HomeNormalApp({ density = "airy", metricsStyle = "ticker", initialEvent
   const denChatSession={
     ready:!!scopedConversation,key:scopedConversation?.key || '',events:scopedConversation?.events || [],draft:input,setDraft:setInput,
     phase:scopedConversation?.phase || 'idle',failure:scopedConversation?.failure || '',working:!!scopedConversation?.getWorking(),
+    activeTurnKey:scopedConversation?.getActiveTurnKey(),
     reason:scopedConversation?null:'Waiting for an authenticated Home session',
     queued:scopedConversation?.getQueued() || 0,connected:connection==='online' && !!scopedConversation,
     submit:sendInput,stop:()=>scopedConversation?.stop(),retry:event=>scopedConversation?.retry(event),
@@ -12426,12 +12427,12 @@ function HomeNormalApp({ density = "airy", metricsStyle = "ticker", initialEvent
       {/* The column follows the room in the DOM so Tab moves header → room → inspector → dock (SPEC › Keyboard). */}
       {unifiedHome && <>
         {denLayout ? <window.HomeDS.DenWorkspace
-          room={shellState} tab={shellTab} onTabChange={showShellTab}
+          room={shellState} navigationSession={scopedConversation} tab={shellTab} onTabChange={showShellTab}
           open={denDrawerOpen} onOpenChange={setDenDrawerOpen}
           legacyHostRef={setShellControlsHost} cameraHostRef={setShellCameraHost}
           unread={shellChatUnread} simulation={!!sim.active} videoLabelerAvailable={videoLabelerAvailable} benchAvailable={benchConsole!=="down"} theme={theme}
           chat={denChatPanel}
-          recordingBanner={window.HomePerceptionLabRecordingBanner && <window.HomePerceptionLabRecordingBanner inline labOpen={perceptionLabOpen} onOpen={openPerceptionLabFeature} />}
+          recordingBanner={window.HomePerceptionLabRecordingBanner && <window.HomePerceptionLabRecordingBanner den inline labOpen={perceptionLabOpen} onOpen={openPerceptionLabFeature} />}
           onFeature={key => {
             if (key === "bench") { if(benchConsole!=="down") openBenchConsole(); return; }
             if (key === "classic") { chooseHomeLayout("classic"); return; }

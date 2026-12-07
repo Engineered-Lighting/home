@@ -183,7 +183,7 @@ export function createPointSpriteMaterial(glMaterial, { positions, intensity, li
 // ---- onBeforeCompile ports (converted built-in material + nodes) ------------
 
 /* modes.js meshDisplayMaterial + injectMeshCutaway (+ injectPhotoFloorSupport)
- * + the near-camera melt. Discards only; colour is the material's own. */
+ * + the near-camera melt and the Den's untextured Mesh presentation. */
 function scanDisplay(photoFloor) {
     return (nodeMaterial) => {
         const local = varying(harvestedUniform('uDollhouseWorldToLocal', 'mat4').mul(modelWorldMatrix)
@@ -191,7 +191,12 @@ function scanDisplay(photoFloor) {
         nodeMaterial.colorNode = Fn(() => {
             const color = vec4(materialColor).toVar();
             // Derivatives before any discard, for WGSL's uniformity rules.
-            const floorFace = photoFloor ? cross(dFdx(local), dFdy(local)).toVar() : null;
+            const floorFace = cross(dFdx(local), dFdy(local)).toVar();
+            If(harvestedUniform('uDenNeutralMesh', 'float').greaterThan(0.5), () => {
+                const facing = abs(dot(floorFace, vec3(0.28, 0.38, 0.86))).div(max(length(floorFace), 1e-12));
+                const grey = facing.mul(110).add(48).div(255);
+                color.rgb.assign(vec3(pow(grey.add(0.055).div(1.055), 2.4)));
+            });
             If(homeDollhouseKeepNode(harvestedUniform, local).lessThan(0.5), () => { Discard(); });
             if (photoFloor) {
                 If(harvestedUniform('uPhotoFloorOnly', 'float').greaterThan(0.5), () => {

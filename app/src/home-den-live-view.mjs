@@ -80,7 +80,7 @@ function start(attachApartmentPeopleLayer, validPeopleEvent, panelKit, spotKit, 
             pipeline?.setSpot(spots?.current() ?? null, spotReceivedAt(spots?.current())); updateForecast(); } });
     // With the den's live body feature (HomeDenLive.body), the body, its label and the label's ring carry each person, and
     // the people layer draws no floor marker: a gap between body frames can't flash it back. Without it, the marker shows them.
-    const people = { floorMarker: typeof config.body !== 'string' };
+    const people = { floorMarker: typeof config.body !== 'string', showTrail: () => !window.HomeDS?.DenScanBus?.get().active };
     const scene = current => `${current.contentRevision ?? ''}:${current.sceneIdentity?.registrationVersion ?? ''}:${current.sceneIdentity?.frameDigest ?? ''}`;
 
     function observeSpot(phase, snapshot) {
@@ -154,11 +154,20 @@ function start(attachApartmentPeopleLayer, validPeopleEvent, panelKit, spotKit, 
         }
     }
 
+    let lastCount = null;
     function onPeople(message) {
         let event;
         try { event = JSON.parse(message.data); } catch (_) { return; }
         if (!validPeopleEvent(event) || (event.home != null && event.home !== config.home)) return;
+        const scopeChanged = !sameScan(event) || !latest || event.service_run_id !== latest.service_run_id ||
+            event.camera_epoch !== latest.camera_epoch || event.transform_id !== latest.transform_id;
+        if (scopeChanged) lastCount = null;
         latest = event; lastAt = performance.now(); events += 1;
+        if (sameScan(event) && event.camera?.status === 'ok' && !event.camera.why && event.mode !== 'none') {
+            const lag = Number.isFinite(event.emitted_ts) && Number.isFinite(event.capture_ts)
+                ? Math.max(0, event.emitted_ts - event.capture_ts) : 0;
+            lastCount = {people:event.tracks.length, at:lastAt - lag * 1000};
+        }
         const matched = sameScan(event);
         spots?.tracking(matched ? event.transform_id : null, matched ? event.content_revision : null);
         if (matched) { layer?.update(event); caption?.update(event, lastAt); pipeline?.update(event, lastAt); updateForecast(); }
@@ -208,6 +217,8 @@ function start(attachApartmentPeopleLayer, validPeopleEvent, panelKit, spotKit, 
     function clearBody(owned, reason) {
         latency?.invalidate('body', reason === 'stale' || reason === 'scope_changed' ? reason : 'unavailable');
         owned.ready = null;
+        owned.appliedEvent = null;
+        owned.floorReport = null;
         owned.reason = reason;
         owned.lastPaintAge = null;
         owned.layer?.clear();
@@ -270,7 +281,12 @@ function start(attachApartmentPeopleLayer, validPeopleEvent, panelKit, spotKit, 
                 latency.captureAgeTiming(connection, event.capture_ts, receivedAt));
             latency?.mark(trace, 'decoded');
             if (event.content_revision !== owned.engine.contentRevision) { clearBody(owned, 'scope_changed'); return; }
-            if (event.status === 'clear') { clearBody(owned, event.reason); return; }
+            if (event.status === 'clear') {
+                clearBody(owned, event.reason);
+                if (event.reason === 'pose_unavailable' || event.reason === 'insufficient_depth')
+                    owned.floorReport = { event, receivedAt };
+                return;
+            }
             const now = performance.now();
             const producerTime = producerNow(connection, now);
             if (producerTime < event.capture_ts || producerTime >= event.expires_ts) {
@@ -280,6 +296,7 @@ function start(attachApartmentPeopleLayer, validPeopleEvent, panelKit, spotKit, 
                 return;
             }
             owned.ready = { event, decoded, trace };
+            owned.floorReport = null;
             latency?.mark(trace, 'scheduled');
             owned.reason = null;
             bodyFrames += 1; bodyAt = now;
@@ -310,13 +327,20 @@ function start(attachApartmentPeopleLayer, validPeopleEvent, panelKit, spotKit, 
                     } else if (!hideMeasured && owned.hiddenForLayout) {
                         owned.layer.root.visible = owned.priorVisibility; owned.hiddenForLayout = false;
                     }
-                    if (!owned.ready) return;
+                    if (!owned.ready) {
+                        const xy = scanPalette && !layout.cameraOpen && !layout.offline && !hideMeasured && floorPosition(current);
+                        owned.layer?.setScanGuide?.(!!xy, layout?.echo === 'perception' || layout?.page?.kind === 'perception', xy, true);
+                        if (owned.layer && (xy || owned.showedFloor)) owned.layer.tick(deltaSeconds);
+                        owned.showedFloor = !!xy;
+                        return;
+                    }
                     const now = producerNow(owned.connection, performance.now());
                     if (now >= owned.ready.event.expires_ts) { clearBody(owned, 'stale'); return; }
                     if (owned.ready.decoded && (current.rendererBackend === 'webgl' || owned.layer.status().webgpu)) {
                         const ready = owned.ready;
-                        owned.layer.updateMeasured(owned.ready.decoded);
-                        owned.ready.decoded = null;
+                        owned.layer.updateMeasured(ready.decoded);
+                        owned.appliedEvent = ready.event;
+                        ready.decoded = null;
                         owned.lastPaintAge = now - owned.ready.event.capture_ts;
                         latency?.mark(ready.trace, 'applied');
                         latency?.draw(ready.trace, { root: owned.layer.root,
@@ -325,8 +349,15 @@ function start(attachApartmentPeopleLayer, validPeopleEvent, panelKit, spotKit, 
                             isCurrent: () => admitted() && owned.ready === ready && owned.connection !== null
                                 && producerNow(owned.connection, performance.now()) < ready.event.expires_ts });
                     }
+                    if (scanPalette) {
+                        const track = !layout.cameraOpen && !layout.offline && !hideMeasured && currentMeasuredTrack(current);
+                        owned.layer.setScanGuide?.(!!track, layout.echo === 'perception' || layout.page?.kind === 'perception', track?.xy_m);
+                    }
                     owned.layer.tick(deltaSeconds);
-                    if (hideMeasured) owned.labels.clear(); else owned.labels.tick(deltaSeconds);
+                    // In the Den scan the Perception station owns the body details.
+                    if (!scanPalette) owned.labels.tick(deltaSeconds);
+                    else if (!owned.labelsCleared) owned.labels.clear();
+                    owned.labelsCleared = scanPalette;
                 }, onPresentationDispose: () => disposeBody(owned) });
             if (!presentation || !admitted()) { presentation?.dispose(); disposeBody(owned); return; }
             owned.layer = bodyKit.attachLayer(current, { measuredOnly: true, animate: false,
@@ -403,7 +434,7 @@ function start(attachApartmentPeopleLayer, validPeopleEvent, panelKit, spotKit, 
         spots?.disconnect();
         spots?.attach(null);
         disposeBody();
-        latest = null; lastAt = 0;
+        latest = null; lastCount = null; lastAt = 0;
         spotReceipts = new WeakMap();
         closedAt = 0;
         panel?.pause();
@@ -558,6 +589,33 @@ function start(attachApartmentPeopleLayer, validPeopleEvent, panelKit, spotKit, 
     window.addEventListener('pageshow', () => { pageActive = true; sync(); });
     sync();
 
+    function sameFreshPeople(currentEngine, frame, now) {
+        return currentEngine===engine && isCurrent() && frame && sameScan(latest) && sameScan(frame) && body?.connection &&
+            frame.transform_id===latest.transform_id && frame.run_id===latest.service_run_id && frame.track_epoch===latest.camera_epoch &&
+            body.layer?.root.visible && latest.camera?.status==='ok' && !latest.camera.why && latest.mode!=='none' &&
+            Number.isFinite(latest.emitted_ts) && Number.isFinite(latest.capture_ts) &&
+            Math.max(0,latest.emitted_ts-latest.capture_ts)+(now-lastAt)/1000<=3;
+    }
+    function currentMeasuredTrack(currentEngine) {
+        // Use the geometry already on screen while the next frame awaits a paint.
+        const frame=body?.appliedEvent, now=performance.now();
+        if (!sameFreshPeople(currentEngine,frame,now) || producerNow(body.connection,now)>=frame.expires_ts) return null;
+        return latest.tracks.find(t=>t.track_id===frame.track_id && t.state==='confirmed') ?? null;
+    }
+    function floorPosition(currentEngine) {
+        // A body-depth gap alone says nothing about location. A fresh confirmed
+        // registered position can describe one person without assigning them a body.
+        const report=body?.floorReport, now=performance.now();
+        if (!report || now-report.receivedAt>3000 || !sameFreshPeople(currentEngine,report.event,now) ||
+            latest.tracks.length!==1 || latest.tracks[0].state!=='confirmed') return null;
+        return latest.tracks[0].xy_m;
+    }
+    function currentBodyTop(currentEngine) {
+        const track = currentMeasuredTrack(currentEngine);
+        if (!track) return null;
+        const top=body.layer.measuredTop?.();
+        return top?.trackId===track.track_id ? top.point : null;
+    }
     /* Read-only, for Home's browser tests. */
     window.HomeDenLiveView = Object.freeze({
         status: () => ({ stream: source ? ['connecting', 'open', 'closed'][source.readyState] : 'none', mounted: !!layer,
@@ -570,6 +628,20 @@ function start(attachApartmentPeopleLayer, validPeopleEvent, panelKit, spotKit, 
             pipeline: pipeline ? pipeline.status() : null,
             forecast: forecast ? forecast.snapshot() : null }),
         markers: () => layer ? layer.markers() : [],
+        graphFloorPosition(currentEngine) { return floorPosition(currentEngine)?.slice() ?? null; },
+        graphCrown(currentEngine) {
+            const track = currentMeasuredTrack(currentEngine);
+            if (!track) return null;
+            const crown = body.layer.measuredCrown?.();
+            return crown?.trackId === track.track_id ? crown.point : null;
+        },
+        graphBodies(currentEngine) {
+            // Only the mounted body's admitted, still-leased geometry can join the 2D people stream.
+            // A floor track supplies no height and a coasting track supplies no current measurement.
+            if (typeof config.body !== 'string') return null;
+            const point = currentBodyTop(currentEngine);
+            return point ? [point] : [];
+        },
         graphObservations() {
             if (engine?.siteId!=='victoria' || !layer || !isCurrent() || !sameScan(latest)) return null;
             const age=Math.max(0,(performance.now()-lastAt)/1000), camera=latest.camera || {};
@@ -577,10 +649,12 @@ function start(attachApartmentPeopleLayer, validPeopleEvent, panelKit, spotKit, 
             const gate=latest.health?.occupancy?.effective, answer=currentQwenReading(latest,age);
             const captureLag=Number.isFinite(latest.emitted_ts) && Number.isFinite(latest.capture_ts)
                 ? Math.max(0,latest.emitted_ts-latest.capture_ts) : 0;
+            const countAge = lastCount ? Math.max(0, (performance.now() - lastCount.at) / 1000) : null;
+            const hasCount = countAge !== null && countAge < 60;
             return {age_s:age, picture_age_s:age+captureLag, camera_available:validPicture, camera_failed:!!camera.status && !validPicture,
-                too_dark:validPicture && dark, people:validPicture && !dark && !camera.why ? latest.tracks.length : null,
+                too_dark:validPicture && dark, people:hasCount ? lastCount.people : null, people_age_s:hasCount ? countAge : null,
                 occupied:gate==='on'?true:gate==='off'?false:null, qwen:latest.health?.qwen?.state ?? null,
-                word:answer?.word ?? null, word_age_s:answer?.age ?? null};
+                word:answer?.word ?? null, word_age_s:answer?.age ?? null, activity_basis:answer?.basis ?? []};
         },
     });
     return kit => { bodyKit = kit; sync(); };

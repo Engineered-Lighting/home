@@ -5493,11 +5493,12 @@ function ApartmentSheetGrip({ detent, onDetent }) {
 
 // A scoped conversation owns its pending requests. Only an accepted user turn can
 // consume its draft. Recruiting a new home or credential never reuses a turn.
-function createDenChatSession({home,changed,storage,draftKey,clock=window}) {
+function createDenChatSession({home,changed,storage,draftKey,receiptScope=null,clock=window}) {
   let active=null,previous=null,retired=false,dispatch=null,online=false,visible=false,generation=0;
   const queue=[],clientIds=new Map();
   const timers=new Set();
-  const session={key:home,events:[],draft:'',phase:'idle',failure:'',convId:null,anchor:null,cleared:null};
+  const session={key:home,receiptScope,events:[],draft:'',phase:'idle',failure:'',convId:null,anchor:null,cleared:null};
+  const canSendOffline=text=>text.startsWith('/') || window.HomeLightingControl?.canRunWithoutHA?.(text,home)===true;
   try {session.draft=storage?.getItem(draftKey) || '';} catch {}
   function emit() {if(!retired)changed();}
   function setDraft(value) {
@@ -5554,7 +5555,7 @@ function createDenChatSession({home,changed,storage,draftKey,clock=window}) {
     session.phase='idle';session.failure='';job.resolve(true);emit();
   }
   function pump() {
-    if(active || retired || !visible || !queue.length || (!online && !queue[0].text.startsWith('/')))return;
+    if(active || retired || !visible || !queue.length || (!online && !canSendOffline(queue[0].text)))return;
     const job=active=queue.shift();previous=job;
     const valid=()=>!retired && active===job;
     const epoch=generation;
@@ -5587,7 +5588,7 @@ function createDenChatSession({home,changed,storage,draftKey,clock=window}) {
   function submit(raw,clientId) {
     const text=String(raw || '').trim(),local=text.startsWith('/');
     if(clientId && clientIds.has(clientId))return clientIds.get(clientId);
-    if(!text || retired || !visible || !dispatch || (!online && !local) || session.phase==='sending')return Promise.resolve(false);
+    if(!text || retired || !visible || !dispatch || (!online && !canSendOffline(text)) || session.phase==='sending')return Promise.resolve(false);
     const accepted=new Promise(resolve=>{
       // Explicit provider aliases submit the question through the same acknowledged turn as ordinary chat.
       const question=local ? /^\/\s*(?:local|ask)\s+([\s\S]+)$/.exec(text)?.[1] : null;
@@ -5603,10 +5604,10 @@ function createDenChatSession({home,changed,storage,draftKey,clock=window}) {
     }
     return accepted;
   }
-  return Object.assign(session,{setDraft,setEvents,addEvent,submit,
+  return Object.assign(session,{setDraft,setEvents,addEvent,submit,canSendOffline,
     bind(callback,available,onScreen){dispatch=callback;const disconnected=online && !available;
       online=available;visible=onScreen;
-      if(disconnected && active && !active.silent)resetTurn(active,active.landed?(active.partial?'cutOff':'noReply'):null);
+      if(disconnected && active && !active.silent && !window.HomeLightingControl?.canRunWithoutHA?.(active.text,home))resetTurn(active,active.landed?(active.partial?'cutOff':'noReply'):null);
       if(onScreen)pump();},
     retry(event){if(!previous || retired || event?.turnKey && event.turnKey!==previous.key)return Promise.resolve(false);
       if(!previous.landed)return submit(session.draft);
@@ -5986,7 +5987,7 @@ function HomeNormalApp({ density = "airy", metricsStyle = "ticker", initialEvent
       let storage=null;
       try {if(suffix)storage=window.sessionStorage;} catch {}
       for(const home of ['echo','victoria'])registry.homes.set(home,createDenChatSession({home,storage,
-        draftKey:draftPrefix+suffix+'.'+home,changed:()=>refreshDenChat(v=>v+1)}));
+        draftKey:draftPrefix+suffix+'.'+home,receiptScope:suffix&&suffix+'.'+home,changed:()=>refreshDenChat(v=>v+1)}));
       setDenAuthority(registry);
     }
     const authority=window.HomeCameraQuery;
@@ -6728,8 +6729,10 @@ function HomeNormalApp({ density = "airy", metricsStyle = "ticker", initialEvent
   }, []);
 
   useEffect(() => {
-    if (window.HomeServe?.active) window.HomeLightingControl?.restorePending?.(addEvent);
-  }, [addEvent]);
+    if(!window.HomeServe?.active)return;
+    if(!denScopeEnabled)window.HomeLightingControl?.restorePending?.(addEvent);
+    else if(scopedConversation?.receiptScope)window.HomeLightingControl?.restorePending?.(scopedConversation.addEvent,scopedConversation.receiptScope);
+  }, [addEvent,denScopeEnabled,scopedConversation]);
 
   const ensureFeature = useCallback(async (feature, label = feature, reason = "open") => {
     const loader = window.HomeFeatureLoader;
@@ -10190,7 +10193,7 @@ function HomeNormalApp({ density = "airy", metricsStyle = "ticker", initialEvent
     // Cross-home lighting: commands that name a home, or name none while the
     // default home is Victoria, are handled here; the rest continue below.
     if (await window.HomeLightingControl?.run(text, {addEvent, homeChoice: scoped?'auto':homeChoiceRef.current, viewSite: scoped?.home || viewSiteRef.current,
-      isCurrent: current,
+      receiptScope:scoped?.session.receiptScope,isCurrent: current,
     })) {
       window.HomeCameraQuery?.reset();
       return;
@@ -10251,6 +10254,7 @@ function HomeNormalApp({ density = "airy", metricsStyle = "ticker", initialEvent
   },[denScopeEnabled,scopedConversation,dispatchInput,input]);
   const denChatSession={
     ready:!!scopedConversation,key:scopedConversation?.key || '',events:scopedConversation?.events || [],draft:input,setDraft:setInput,
+    canSendOffline:scopedConversation?.canSendOffline,
     phase:scopedConversation?.phase || 'idle',failure:scopedConversation?.failure || '',working:!!scopedConversation?.getWorking(),
     activeTurnKey:scopedConversation?.getActiveTurnKey(),
     reason:scopedConversation?null:'Waiting for an authenticated Home session',

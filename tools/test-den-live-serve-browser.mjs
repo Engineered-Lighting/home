@@ -336,7 +336,7 @@ after(async () => {
   if (folder) fs.rmSync(folder, { recursive: true, force: true });
 });
 
-async function openHome(mobile, { latency = false, deviceScaleFactor = 1 } = {}) {
+async function openHome(mobile, { latency = false, deviceScaleFactor = 1, previousLayout = false } = {}) {
   // The service worker is blocked, as in the other Home browser suites: its one takeover reload per build otherwise lands
   // at an unpredictable point in a case and aborts whatever it was doing.
   const context = await browser.newContext({ ignoreHTTPSErrors: true, hasTouch: mobile, isMobile: mobile, serviceWorkers: 'block',
@@ -346,11 +346,12 @@ async function openHome(mobile, { latency = false, deviceScaleFactor = 1 } = {})
     const url = route.request().url();
     return url.startsWith(origin + '/') || /^(data|blob):/.test(url) ? route.continue() : route.abort();
   });
-  await context.addInitScript(() => {
+  await context.addInitScript(previousLayout => {
     localStorage.setItem('home.perf.backgroundWarmup', 'off');
     localStorage.setItem('apartment3d.prewarm', 'off');
     localStorage.setItem('apartment3d.site', 'victoria');
-  });
+    if(previousLayout)localStorage.setItem('home.den.scanFirst.v1','0');
+  },previousLayout);
   const page = await context.newPage();
   await page.goto(origin + '/?apartmentRedesign=1&worldZoom=off' + (latency ? '&den-latency=1' : ''), { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.HomeServe?.active === true && !!window.HomeLightingControl);
@@ -534,14 +535,24 @@ inPart(2, 'label CAS, exact virtual controls and body rollback gate through the 
   } finally { fake.bodyAvailable = true; fake.control = initial; await context.close(); }
 });
 
-inPart(1, 'cross-home card works during HA outage and recovers a lost reply on reload', { timeout: 90000 }, async () => {
+for(const previousLayout of [true,false])inPart(1, 'cross-home card works during HA outage and recovers a lost reply on reload · '+(previousLayout?'previous layout':'Den phone'), { timeout: 120000 }, async () => {
   fake.haOffline = true;
-  const { page, context } = await openHome(false);
+  const { page, context } = await openHome(!previousLayout,{previousLayout});
   let phase = 'open chat';
   page.setDefaultTimeout(15_000);
   try {
     const command = 'Turn on the reading lamp in both homes';
     async function showChat() {
+      if(!previousLayout){
+        // Wait for the registered Victoria workspace before using its chat.
+        // The previous shell can appear briefly during the room's first load.
+        await page.locator('.apt-home-shell[data-den-design="on"]').waitFor({timeout:45000});
+        const tray=page.getByRole('dialog',{name:'Controls',exact:true});
+        if(!await tray.isVisible())await page.getByRole('button',{name:'Controls',exact:true}).click();
+        await tray.getByRole('tab',{name:/^Chat/}).click();
+        await page.locator('[data-den-chat-composer] textarea').waitFor();
+        return;
+      }
       // The Serve shell can be up before the Apartment UI that holds the Chat tab has rendered (slow runners compile the
       // JSX in the browser), so the tab gets its own wait before the 15 s click.
       await page.locator('#apt-home-tab-chat').waitFor({ timeout: 45000 });
@@ -556,13 +567,23 @@ inPart(1, 'cross-home card works during HA outage and recovers a lost reply on r
     await page.waitForFunction(() => !!window.HomeLightingControl && window.HomeServe?.active);
     await showChat();
     phase = 'wait for HA outage status';
-    await page.locator('[data-home-managed-ha="unavailable"]').waitFor();
+    if(previousLayout)await page.locator('[data-home-managed-ha="unavailable"]').waitFor();
+    else{
+      // A room-wide outage notice replaces the composer's duplicate status in
+      // the Den. Check the effect on a real draft in either presentation.
+      const ordinary='What is happening in the Den?';
+      const field=page.locator('[data-den-chat-composer] textarea');
+      await field.fill(ordinary);
+      await page.waitForFunction(()=>document.querySelector('[data-den-chat-composer] [aria-label="Send message"]')?.matches(':disabled,[aria-disabled=true]'));
+      assert.equal(await field.inputValue(),ordinary);
+    }
     assert.equal(await page.locator('input[placeholder="paste token"]').count(), 0);
     assert.equal(await page.getByText(/use \/token|bad token/i).count(), 0);
     async function send() {
-      const input = page.getByRole('combobox', { name: 'Command input' });
+      const input = previousLayout?page.getByRole('combobox', { name: 'Command input' }):page.locator('[data-den-chat-composer] textarea');
       await input.fill(command);
-      await input.press('Enter');
+      if(previousLayout)await input.press('Enter');
+      else await page.getByRole('button',{name:'Send message'}).click();
     }
     phase = 'send lighting command';
     await send();

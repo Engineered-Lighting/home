@@ -33,7 +33,7 @@
     const slash = draft.trimStart().startsWith('/');
     const inactiveVoice = !voice?.state || ['inactive','no-mic'].includes(voice.state);
     // A disconnected assistant cannot receive a prompt. Local commands retain their usual availability.
-    const status = !session.connected && !slash ? (offlineNotice ? 'away' : 'offline')
+    const status = !session.connected && !slash && !session.canSendOffline?.(draft.trim()) ? (offlineNotice ? 'away' : 'offline')
       : session.phase === 'failed' ? 'failed' : 'none';
     function send(words, clientId) {
       if (words.trim() === '/help' && onCommands) {

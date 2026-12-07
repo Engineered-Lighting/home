@@ -95,7 +95,10 @@
       for (const receipt of Array.isArray(saved) ? saved : []) {
         if (receipt && typeof receipt.id === "string" && OPERATION_ID.test(receipt.id) &&
             Number.isFinite(receipt.at) && Date.now() - receipt.at < RECEIPT_TTL_MS) {
-          serveReceipts.set(receipt.id, { id: receipt.id, at: receipt.at });
+          const scope=receipt.scope??'';
+          if(scope===''||typeof scope==='string'&&/^[a-f0-9]{64}\.(echo|victoria)$/.test(scope)){
+            serveReceipts.set(receipt.id, { id: receipt.id, at: receipt.at, scope });
+          }
         }
       }
     } catch { /* This tab can still look up a live card. */ }
@@ -103,7 +106,7 @@
   }
 
   function saveReceipts() {
-    try { root.sessionStorage.setItem(RECEIPTS_KEY, JSON.stringify([...serveReceipts.values()])); }
+    try { root.sessionStorage.setItem(RECEIPTS_KEY, JSON.stringify([...serveReceipts.values()].filter(r=>r.scope!==null))); }
     catch { /* Storage may be disabled. */ }
   }
 
@@ -198,14 +201,22 @@
     if (parsed) void request("action", { ...parsed.request, ...lookup });
   }
 
-  function restorePending(addEvent) {
+  function restorePending(addEvent,scope='') {
     if (root.HomeServe?.active !== true || typeof addEvent !== "function") return;
     for (const receipt of pendingReceipts().values()) {
-      if (restored.has(receipt.id)) continue;
+      if (receipt.scope!==scope || restored.has(receipt.id)) continue;
       restored.add(receipt.id);
       startServeCard(event => addEvent({ ...event, privateMemoryContext: true, ephemeralLighting: true }),
         null, null, receipt);
     }
+  }
+
+  // A scoped conversation always resolves "auto" to its known view site.
+  // The Serve relay has its own transport when that home's HA socket is down.
+  function canRunWithoutHA(text,viewSite) {
+    if(!root.HG_WEB_MODE || root.HomeServe?.active!==true)return false;
+    const intent=root.HomeLightingIntent?.parse(text,viewSite);
+    return !!intent&&!intent.needsHome;
   }
 
   // Returns false when the command is not for this path, true when handled, or
@@ -233,7 +244,8 @@
       emit({kind:"home",text:"Lighting in both homes currently requires authenticated Home web."});return true;
     }
     if (root.HomeServe?.active === true) {
-      const receipt = { id: root.crypto.randomUUID(), at: Date.now() };
+      const receipt = { id: root.crypto.randomUUID(), at: Date.now(),
+        scope: options.receiptScope===undefined?'':options.receiptScope };
       const pending = pendingReceipts();
       for (const [id, saved] of pending) {
         if (receipt.at - saved.at >= RECEIPT_TTL_MS) pending.delete(id);
@@ -348,5 +360,5 @@
     return true;
   }
   root.addEventListener("pagehide",reset);
-  root.HomeLightingControl=Object.freeze({run,reset,resolveHome,restorePending});
+  root.HomeLightingControl=Object.freeze({run,reset,resolveHome,restorePending,canRunWithoutHA});
 })(window);

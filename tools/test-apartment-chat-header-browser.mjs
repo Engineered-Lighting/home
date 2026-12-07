@@ -136,6 +136,10 @@ test('actual unified header delegates guarded actions and truthfully copies curr
               const useState=initial=>{const [value,setValue]=React.useState(initial);return [value,initial===''?next=>{proof.stateWrites.push(next);setValue(next)}:setValue]};
               const [snapshot,setSnapshot]=useState({events:proof.initialEvents,conversationId:'authored-conversation',endpoint:'authored-local-source',token:'authored-secret',voice:{state:'inactive'},s2sState:{state:'idle'}});
               const [events,setEvents]=useState(snapshot.events),[conversationId,setConversationId]=useState(snapshot.conversationId);
+              // This header belongs to the previous layout. Mount its real event selector and clear scope.
+              const denScopeEnabled=false, scopedConversation=null;
+              ${binding('visibleChatEvents')}
+              ${binding('scopedConversationRef')}
               const endpoint=snapshot.endpoint,token=snapshot.token,voice=snapshot.voice,s2sState=snapshot.s2sState;
               const s2sPlaceholderRef=useRef('voice-pending'),eventsSnapshotRef=useRef(events),clearedEventsRef=useRef(null),timers=useRef([]);
               eventsSnapshotRef.current=events;

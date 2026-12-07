@@ -28,8 +28,19 @@ for (const [width, height, band] of [[1440, 900, 'desktop'], [390, 844, 'phone']
       // Reopen the owner's home on a fresh profile, with no layout preference or query.
       await page.evaluate(() => localStorage.setItem('apartment3d.site', 'victoria'));
       const home = page.getByRole('link', { name: 'Return to Home' });
-      await home.click();
-      await waitSite('victoria');
+      const returnToVictoria = async () => {
+        await home.click();
+        // Just as in openShell(), allow a cold JSX boot before starting the room readiness check.
+        const startupTimeout = process.platform === 'win32' && process.env.M2_SWIFTSHADER === '1' ? 90000 : 45000;
+        await page.locator('.apt-home-shell[data-home-layout="unified"]').waitFor({ timeout: startupTimeout });
+        try { await waitSite('victoria'); } catch (error) {
+          console.error('Den startup at readiness failure', await page.evaluate(() => ({ url: location.href,
+            storedSite: localStorage.getItem('apartment3d.site'), site: window.__HOME_APARTMENT_SITE_API?.readback(),
+            engine: window.__APT_ENGINE?.siteId, shown: document.body.innerText.slice(0,450) })));
+          throw error;
+        }
+      };
+      await returnToVictoria();
       const scan = page.locator('.apt-home-shell[data-den-design="on"]');
       await scan.waitFor();
       assert.equal(page.url(), origin + '/');
@@ -47,8 +58,7 @@ for (const [width, height, band] of [[1440, 900, 'desktop'], [390, 844, 'phone']
       await checkbox.uncheck();
       await page.getByRole('status').filter({ hasText: 'Layout saved.' }).waitFor();
       assert.equal(await stored(), '0');
-      await home.click();
-      await waitSite('victoria');
+      await returnToVictoria();
       assert.equal(page.url(), origin + '/');
       assert.equal(await selectedHome(), 'Victoria');
       await tab('Controls');

@@ -23,7 +23,10 @@ const text = node => SOURCE.slice(node.start, node.end);
 const plain = value => JSON.parse(JSON.stringify(value));
 const HOOK = 'releaseFixtureForHandChange';
 // The producer's fixture writes. Each one changes what a fixture shows.
-const WRITES = new Set(['setVirtualFixtureState', 'aimVirtualFixtureAtTarget', 'restoreVirtualFixtureAim']);
+const WRITES = new Set([
+  'setVirtualFixtureState', 'aimVirtualFixtureAtTarget', 'restoreVirtualFixtureAim',
+  'setVirtualFixtureLayoutState', 'aimVirtualFixtureLayoutAtTarget', 'restoreVirtualFixtureLayoutAim',
+]);
 
 function walk(node, visit, parents = []) {
   if (!node || typeof node !== 'object') return;
@@ -102,7 +105,7 @@ test('every UI-originated fixture write passes the switch point first, in the sa
         || row.owner === 'useEffect' && text(row.effect).includes('virtualFixtureStatesRef.current.targets) overlay.aimVirtualFixtureAtTarget')) {
       allowed.push({ name: row.name, site: 'virtualFixtureStatesRef re-apply effect (Den-reserved replay)' }); continue;
     }
-    if (row.owner === 'changeVirtualFixture' && row.name === 'setVirtualFixtureState') {
+    if (row.owner === 'changeVirtualFixture' && ['setVirtualFixtureState', 'setVirtualFixtureLayoutState'].includes(row.name)) {
       allowed.push({ name: row.name, site: 'inside changeVirtualFixture (Den-reserved)' }); continue;
     }
     const hooks = rows.filter(item => item.name === HOOK && item.fn === row.fn && item.start < row.start);
@@ -118,18 +121,23 @@ test('every UI-originated fixture write passes the switch point first, in the sa
     }
     gated.push({ name: row.name, owner: row.owner, reason: text(hooks[0].reason || hooks[0].node.arguments[1]) });
   }
-  assert.deepEqual([...new Set(allowed.map(item => item.name))].sort(), ['aimVirtualFixtureAtTarget', 'setVirtualFixtureState']);
-  assert.equal(allowed.filter(item => item.site.startsWith('inside changeVirtualFixture')).length, 1);
+  assert.deepEqual([...new Set(allowed.map(item => item.name))].sort(),
+    ['aimVirtualFixtureAtTarget', 'setVirtualFixtureLayoutState', 'setVirtualFixtureState']);
+  assert.deepEqual(allowed.filter(item => item.site.startsWith('inside changeVirtualFixture')).map(item => item.name).sort(),
+    ['setVirtualFixtureLayoutState', 'setVirtualFixtureState']);
   // The complete set of switch-point call sites Den signs off (2026-10-19).
   // TODO(Den): future Chat-originated and perception-Set fixture writes must
   // call the switch point too, and join this list when they land.
   assert.deepEqual(gated.map(({ name, owner, reason }) => [owner, name, reason]).sort(), [
     ['applyAimHistoryState', 'restoreVirtualFixtureAim', 'reason'],
     ['applyDirectAim', 'aimVirtualFixtureAtTarget', '"aim"'],
+    ['applyLayoutModeledAim', 'aimVirtualFixtureLayoutAtTarget', '"aim"'],
+    ['applyLayoutModeledAim', 'restoreVirtualFixtureLayoutAim', '"aim"'],
     ['changeVirtualFixtureByHand', 'changeVirtualFixture', '"change"'],
     ['setAimProposal', 'aimVirtualFixtureAtTarget', '"aim"'],
   ].sort());
-  assert.equal(rows.filter(row => row.name === HOOK).length, 4, 'no other switch-point calls');
+  assert.deepEqual(rows.filter(row => row.name === HOOK).map(row => row.owner).sort(),
+    ['applyAimHistoryState', 'applyDirectAim', 'applyLayoutModeledAim', 'changeVirtualFixtureByHand', 'setAimProposal']);
 });
 
 test('changeVirtualFixture is called only through the wrapped hand change', () => {

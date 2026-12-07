@@ -762,26 +762,32 @@ test('apartment local bridge passes the hand-change gate and edits only the uncl
 });
 test('custom room bridge isolates output and aim edits and validates room, generation, mode, hold and target',()=>{
   const source=readFileSync(new URL('../../../app/src/home-apartment.jsx',import.meta.url),'utf8');
+  const hand=source.slice(source.indexOf('  const changeVirtualFixture ='),source.indexOf('  const changeVirtualChannel ='));
   const body=source.slice(source.indexOf('  const readLayoutModeledLight = ref =>'),source.indexOf('  chatRoomActionsRef.current = {'));
   const room={siteId:'victoria',key:'den',kind:'light',id:'custom'};
   const fixture={fixture_id:'custom',fixture_kind:'engineered_den_fixture_v1',spot_only:false,
     radial_zone_count:6,downward_zone_count:1,robotic_spotlight_count:1,color_temp_ranges:{spotlight:[2700,5000]}};
   const native={physical_commands:false,generation:7,state:{pan_deg:10,tilt_deg:30},target:null};
-  let mode='virtual',held=false,valid=true,preview=true;
+  let mode='virtual',held=false,valid=true,preview=true,deskActive=false;
   const writes=[];
   const ok={ok:true,physical_commands:false};
+  const row={available:true,mode:'virtual'};
   const overlay={virtualFixtureHandHolds:()=>held?[{fixture_id:'custom'}]:[],virtualFixtureInteractionDescriptor:()=>native,
     virtualFixtureLayoutDescriptor:()=>preview?native:null,virtualFixturesReadback:()=>({fixtures:[fixture]}),
     setVirtualFixtureLayoutState:(id,patch,opts)=>{writes.push(['level',id,opts.expectedGeneration]);return ok;},
     aimVirtualFixtureLayoutAtTarget:(id,target,opts)=>{writes.push(['aim',id,opts.expectedGeneration]);return ok;},
-    restoreVirtualFixtureLayoutAim:(id,aim,opts)=>{writes.push(['restore',id,opts.expectedGeneration]);return ok;}};
-  const engine={overlay};
-  const sandbox={window:{HomeDenLayout:{read:()=>true},HomeDS:{DenScanBus:{get:()=>({mode})}}},
-    chatRoomIsCurrent:r=>r.siteId===room.siteId&&r.key===room.key,selectedSiteId:'victoria',scanRoomActive:()=>true,
+    restoreVirtualFixtureLayoutAim:(id,aim,opts)=>{writes.push(['restore',id,opts.expectedGeneration]);return ok;},
+    setVirtualFixtureState:()=>assert.fail('coordinator fixture writer entered'),
+    holdVirtualFixtureForHand:()=>assert.fail('preview cannot acquire a coordinator hold')};
+  const engine={siteId:'victoria',overlay,sceneIdentity:{siteId:'victoria',contentRevision:'local',registrationVersion:1,frameDigest:'test'}};
+  const sandbox={window:{HomeDenLayout:{read:()=>true},HomeDS:{DenScanBus:{get:()=>({active:true,mode,fixtures:{byId:id=>id===room.id&&row}})}}},
+    chatRoomIsCurrent:r=>r.siteId===room.siteId&&r.key===room.key,selectedSiteId:'victoria',
     engineRef:{current:engine},getVirtualFixtureSelectionContext:()=>({engine,preview:{fixtures:[fixture]}}),
     aimPresentationRef:{current:{describeDirectAim:()=>({valid})}},
-    changeVirtualFixture:()=>assert.fail('coordinator fixture writer entered')};
-  const {read,patch,aim}=vm.runInNewContext(body+'\n;({read:readLayoutModeledLight,patch:applyLayoutModeledPatch,aim:applyLayoutModeledAim})',sandbox);
+    denDeskAimPreviewRef:{current:{readback:()=>({active:deskActive,fixtureId:'custom'})}},
+    virtualFixtureItems:[fixture],phase:'ready',apartmentAuthorityKey:'den',workspaceAuthorityRef:{current:{key:'den'}},
+    virtualFixtureDocument:{scope:{site_id:'victoria'},binding:{content_revision:'local',registration_version:1,frame_digest:'test'}}};
+  const {read,patch,aim}=vm.runInNewContext(hand+body+'\n;({read:readLayoutModeledLight,patch:applyLayoutModeledPatch,aim:applyLayoutModeledAim})',sandbox);
   const output={spotlight:{brightness:.5}},point={target:{point:[1,2,0]}},prior={target:null,pan_deg:10,tilt_deg:30};
   assert.equal(read(room).color_temp_ranges.spotlight[0],2700);
   assert.ok(patch(room,output,7)?.ok);assert.ok(aim(room,point,7)?.ok);assert.ok(aim(room,prior,7)?.ok);
@@ -792,10 +798,20 @@ test('custom room bridge isolates output and aim edits and validates room, gener
     assert.equal(patch(room,output,generation),null);assert.equal(aim(room,point,generation),null);
   }
   mode='installed';assert.equal(patch(room,output,7),null);assert.equal(aim(room,point,7),null);
-  mode='virtual';held=true;assert.equal(read(room),null);assert.equal(aim(room,point,7),null);
-  held=false;valid=false;assert.equal(aim(room,point,7),null);
+  const denied=()=>{
+    assert.equal(patch(room,output,7),null);assert.equal(aim(room,point,7),null);assert.equal(aim(room,prior,7),null);
+  };
+  mode='virtual';held=true;assert.equal(read(room),null);denied();
+  held=false;deskActive=true;assert.equal(read(room),null);denied();
+  deskActive=false;row.available=false;denied();
+  row.available=true;native.physical_commands=true;denied();
+  native.physical_commands=false;valid=false;assert.equal(aim(room,point,7),null);
   preview=false;assert.equal(aim(room,prior,7),null);
   assert.deepEqual(writes,[['level','custom',7],['aim','custom',7],['restore','custom',7]]);
+  valid=true;preview=true;ok.physical_commands=true;
+  denied();
+  assert.deepEqual(writes.slice(3),[['level','custom',7],['aim','custom',7],['restore','custom',7]],
+    'a writer must return explicit modeled-only confirmation');
 });
 test('owner client accepts only the injected same-origin installed route and requires write capability',async()=>{
   for(const url of ['https://elsewhere.invalid/api','/api/den-live/v1/homes/den/coordinator/virtual/installed-control']) {

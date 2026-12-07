@@ -103,6 +103,11 @@ test('x-ray copies share the classic per-frame uniforms, add light and never tou
   assert.ok(copies[0].fragmentShader.includes('homeDollhouseKeep()'), 'Home’s cutaway applies');
   assert.ok(copies[0].vertexShader.includes('aInside') && copies[0].vertexShader.includes('uFloorZ'), 'the floor-plan cut applies');
   assert.equal(composite.uniforms.uOpacity, base.uniforms.uOpacity, 'the Cloud/Photo crossfade fades the composite');
+  assert.equal(base.uniforms.uDenScanBase.value.r, -1, 'the shared cloud starts with ordinary scan colours');
+  assert.equal(composite.uniforms.uDenScanBase, base.uniforms.uDenScanBase, 'Virtual switches the native classic and x-ray material together');
+  assert.equal(composite.uniforms.uDenCustom, base.uniforms.uDenCustom, 'the composite can recover ambient separately from modeled light');
+  base.uniforms.uDenScanBase.value.setRGB(...Pointcloud.DEN_VIRTUAL_GRAPHITE);
+  assert.deepEqual(composite.uniforms.uDenScanBase.value.toArray(), [0.48, 0.49, 0.50]);
   assert.equal(composite.blendDst, THREE.OneMinusSrcAlphaFactor, 'premultiplied over the page');
   assert.equal(composite.depthTest, false);
 });
@@ -113,6 +118,7 @@ test('the classic shaders and the lit layer are unchanged by the x-ray look', ()
   assert.ok(Pointcloud.fragmentShader.includes('gl_FragColor = vec4(uGlowColor * brightness, glow * uOpacity * cutawayKeep);'));
   const texture = new THREE.DataTexture(new Uint8Array(4), 1, 1);
   const lit = Pointcloud.createLitPointsMaterial(base, { texture, width: 1 });
+  assert.ok(lit.defines.DEN_RELIT_POINTS, 'the calibrated Lighting view keeps its per-point colours');
   assert.ok(lit.vertexShader.includes('vLitColor = texelFetch'));
   assert.equal(lit.uniforms.uTime, base.uniforms.uTime);
   // The relit cloud holds still: its own jitter of 0, while the classic cloud keeps its shimmer.
@@ -137,6 +143,43 @@ test('x-ray needs WebGL2 with a float colour buffer', () => {
   assert.equal(Pointcloud.xraySupported({ capabilities: { isWebGL2: true }, extensions: ext([]) }), false);
   assert.equal(Pointcloud.xraySupported({ capabilities: { isWebGL2: false }, extensions: ext(['EXT_color_buffer_float']) }), false);
   assert.equal(Pointcloud.xraySupported(null), false);
+});
+
+test('x-ray accumulation depth-tests samples against occupied EL-1s only', async () => {
+  const originalWorker = globalThis.Worker;
+  globalThis.Worker = class {
+    postMessage() { this.onmessage({ data: { ok:true, normal:new Int16Array(3), spacing:new Float32Array(1), inside:new Uint8Array(1), floorZ:0 } }); }
+    terminate() {}
+  };
+  const material = Pointcloud.createPointsMaterial(), geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute([0,0,0], 3));
+  geometry.setAttribute('intensity', new THREE.Uint8BufferAttribute([1], 1));
+  const points = new THREE.Points(geometry, material), scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera();
+  scene.add(points);
+  const passes = [];
+  let occupied = false, target = null, look;
+  const renderer = {
+    capabilities:{ isWebGL2:true }, extensions:{ has:()=>true }, autoClear:true,
+    getDrawingBufferSize:size=>size.set(64,64), getRenderTarget:()=>target, setRenderTarget:next=>{ target=next; },
+    getClearColor:color=>color, getClearAlpha:()=>0, setClearColor() {},
+    render() {
+      const copies = points.getObjectByName('apartment-points-xray').children;
+      passes.push([target.depthBuffer, copies.every(copy=>copy.material.depthTest), copies.some(copy=>copy.material.depthWrite)]);
+    }
+  };
+  try {
+    look = await Pointcloud.attachXrayLook(points,material,{scene,camera,renderer,hasDepthOccluders:()=>occupied});
+    look.prepass();
+    occupied = true; look.prepass();
+    occupied = false; look.prepass();
+    assert.deepEqual(passes, [[false,false,false],[true,true,false],[false,false,false]]);
+    assert.equal(target,null);
+    assert.equal(camera.layers.mask,1);
+  } finally {
+    look?.detach(); material.dispose(); geometry.dispose();
+    if (originalWorker) globalThis.Worker=originalWorker;
+    else delete globalThis.Worker;
+  }
 });
 
 test('opt-out is per browser and tolerant of storage failures', () => {

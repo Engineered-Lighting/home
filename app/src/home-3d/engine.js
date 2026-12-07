@@ -206,12 +206,13 @@ export async function createEngine({ canvas, hostEl, sim = false, siteId = null,
         frameDigest: pinnedPack?.assets?.['frame.json']?.sha256 ?? null,
     });
     const [pointcloudM, rigM, modesM, markersM, pickingM, assetsM, adaptiveM, placeholderM,
-        cutawayM, cutawayMaterialM, lightingEvidenceM] = await Promise.all([
+        cutawayM, cutawayMaterialM, lightingEvidenceM, denHousingM, denGuideM] = await Promise.all([
         sib('pointcloud.js'), sib('rig.js'), sib('modes.js'),
         sib('markers.js'), sib('picking.js'), sib('assets.js'),
         sib('adaptive-performance.mjs'), sib('scene-placeholder.mjs'),
         sib('dollhouse-cutaway.mjs'), sib('dollhouse-cutaway-material.js'),
-        sib('lighting-render-evidence.mjs'),
+        sib('lighting-render-evidence.mjs'), siteId === 'victoria' ? sib('den-el1-housing.mjs') : null,
+        siteId === 'victoria' ? sib('den-spot-guide.mjs') : null,
     ]);
     assertCreationLive();
     const lifetimeController = new AbortController();
@@ -300,6 +301,8 @@ export async function createEngine({ canvas, hostEl, sim = false, siteId = null,
     apartmentRoot.rotation.x = -Math.PI / 2;
     scene.add(apartmentRoot);
     apartmentRoot.updateMatrixWorld(true);
+    const denHousings = denHousingM?.createDenEL1Housings(apartmentRoot, renderer.outputColorSpace, pointcloudM.XRAY_LAYER);
+    const denSpotGuide = denGuideM?.createDenSpotGuide(apartmentRoot);
 
     const pointsMaterial = pointcloudM.createPointsMaterial();
     const rig = rigM.createRig(camera);
@@ -843,7 +846,8 @@ export async function createEngine({ canvas, hostEl, sim = false, siteId = null,
         if (nodeRenderer || pointcloudM.xrayLookOptedOut()) return;
         const tier = adaptiveM.selectClientPerformanceTarget({ navigatorRef, windowRef: window });
         if (tier === 'mobile60' || tier === 'mobile30') return;
-        pointcloudM.attachXrayLook(target, pointsMaterial, { renderer, scene, camera, signal: lifetimeController.signal })
+        pointcloudM.attachXrayLook(target, pointsMaterial, { renderer, scene, camera, signal: lifetimeController.signal,
+            hasDepthOccluders: () => denHousings?.hasHousings() === true })
             .then((look) => { if (disposed) look.detach(); else xrayLook = look; })
             .catch((error) => {
                 if (error?.name !== 'AbortError') console.warn('[home-3d] x-ray cloud unavailable; classic cloud kept', error);
@@ -1004,6 +1008,8 @@ export async function createEngine({ canvas, hostEl, sim = false, siteId = null,
                 catch (_) { retireUiLayer(layer); }
             }
         }
+        denHousings?.frame(camera, viewSize.width, viewSize.height);
+        denSpotGuide?.frame(camera, viewSize.width, viewSize.height);
         xrayLook?.prepass();
         try {
             presenting = true;
@@ -1077,6 +1083,12 @@ export async function createEngine({ canvas, hostEl, sim = false, siteId = null,
             syncViewOffset(true);
             layoutChanged();
         },
+        setDenScanVirtual(active) {
+            if (siteId !== 'victoria' || disposed) return;
+            const base = pointsMaterial.uniforms.uDenScanBase.value;
+            if (active) base.setRGB(...pointcloudM.DEN_VIRTUAL_GRAPHITE);
+            else base.setScalar(-1);
+        },
         setDenScanInstalled(active, dim = 0, bridgeOnline = false) {
             if (siteId !== 'victoria' || disposed) return;
             overlay.setScanInstalled(active);
@@ -1098,11 +1110,23 @@ export async function createEngine({ canvas, hostEl, sim = false, siteId = null,
             if(!frame&&virtualEditorFrame?.id!==id)return;
             virtualEditorFrame=frame?{id,...frame}:null;camera.updateProjectionMatrix();
         },
+        denVirtualHousingCenter: denHousingM?.el1HousingCenter,
+        projectDenVirtualHousing(id) {
+            return denHousings?.projected(id,camera,viewSize.width,viewSize.height) || null;
+        },
+        setDenVirtualSpotGuide(id, guide) {
+            if (!disposed) denSpotGuide?.set(id, guide);
+        },
+        setDenVirtualAimPreview(id,direction) {
+            const housing=customSources.get(id)?.housing;
+            if(!disposed && housing)denHousings.set(id,direction?{...housing,direction}:housing);
+        },
         setDenVirtualSource(id,lighting) {
             if(disposed || siteId!=='victoria')return;
             const uniforms=pointsMaterial.uniforms;
             let slot=customSources.get(id);
             if(!lighting){
+                denHousings.set(id,null);
                 if(!slot)return;
                 slot.body.visible=slot.wasVisible;
                 uniforms.uDenSources.value[slot.index].w=0;
@@ -1116,7 +1140,9 @@ export async function createEngine({ canvas, hostEl, sim = false, siteId = null,
                 const index=[0,1,2,3].find(i=>!indices.has(i));if(index===undefined)return;
                 slot={index,body,wasVisible:body.visible};customSources.set(id,slot);
             }else if(slot.body!==body){slot.body.visible=slot.wasVisible;slot.body=body;slot.wasVisible=body.visible;}
-            body.visible=false; // The projected socket replaces the legacy mesh and beam in this view.
+            body.visible=false; // The dimensioned EL-1 and room pools own this socket in Virtual.
+            slot.housing=lighting.housing;
+            denHousings.set(id,slot.housing);
             uniforms.uDenSources.value[slot.index].set(...lighting.source,lighting.lighting?1:0);
             uniforms.uDenCustom.value=uniforms.uDenSources.value.some(p=>p.w>0)?1:0;
             lighting.apertures.forEach((output,i)=>{
@@ -1652,6 +1678,8 @@ export async function createEngine({ canvas, hostEl, sim = false, siteId = null,
             disposing = true;
             engine.setRunning(false);
             disposed = true;
+            denHousings?.dispose();
+            denSpotGuide?.dispose();
             for (const pulse of scanPulses) pulse.dispose();
             lightingRenderEvidence.dispose();
             // its light target is not in the scene graph the sweep below disposes

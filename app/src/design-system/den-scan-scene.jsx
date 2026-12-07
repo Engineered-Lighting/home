@@ -401,7 +401,7 @@
       }
       for(let i=1;i<arc.length;i++)lines.push([arc[i-1],arc[i]]);
     }
-    for(const node of scope.querySelectorAll('.ds-scan-mark,.ds-virtual-hub,.den-scene-mark,.ds-scan-rail,.ds-den-place-button,.ds-den-controls-corner,.den-mode,.ds-scan-view,.ds-den-tray[data-open=true],.ds-scan-label:not([hidden]) .ds-scan-name-ink')){
+    for(const node of scope.querySelectorAll('.ds-scan-mark,.ds-virtual-hub,[data-virtual-panel],[data-hue-panel],.den-scene-mark,.ds-scan-rail,.ds-den-place-button,.ds-den-controls-corner,.den-mode,.ds-scan-view,.ds-den-tray[data-open=true],.ds-scan-label:not([hidden]) .ds-scan-name-ink')){
       if(node===el || node.closest('[hidden]'))continue;
       const r=localRect(node);if(r.right>r.left && r.bottom>r.top)taken.push(r);
     }
@@ -412,18 +412,45 @@
     }
     const candidates={above:[x,top-gap],rise:[x,top-gap-20],
       right:[right+gap+w/2,y+9],left:[left-gap-w/2,y+9],below:[x,bottom+gap+h]};
+    const clear=(rect,obstacles)=>!obstacles.some(o=>rect.left<o.right+gap && rect.right>o.left-gap && rect.top<o.bottom+gap && rect.bottom>o.top-gap);
+    const crossesLine=rect=>lines.some(([a,b])=>DS.denScanFixtureGeometry.segmentHits(a,b,rect,gap));
+    function place(key,cx,by) {
+      sensorLabels.set(el,key);label.dataset.placement=key;
+      label.style.setProperty('--label-x',(cx-x).toFixed(2)+'px');
+      label.style.setProperty('--label-bottom',(y-by).toFixed(2)+'px');
+    }
     const prior=sensorLabels.get(el);
-    const order=[...new Set([prior,'above','rise','right','left','below'].filter(Boolean))];
+    const order=[...new Set([prior,...Object.keys(candidates)].filter(side=>candidates[side]))];
     for(const key of order){
       if(coarse && key==='below')continue;
       const [cx,by]=candidates[key],rect={left:cx-w/2,right:cx+w/2,top:by-h,bottom:by};
       if(rect.left<limits.left+8 || rect.right>limits.right-8 || rect.top<limits.top+8 || rect.bottom>limits.bottom-8)continue;
-      if(taken.some(o=>rect.left<o.right+gap && rect.right>o.left-gap && rect.top<o.bottom+gap && rect.bottom>o.top-gap))continue;
-      if(lines.some(([a,b])=>DS.denScanFixtureGeometry.segmentHits(a,b,rect,gap)))continue;
-      sensorLabels.set(el,key);label.dataset.placement=key;
-      label.style.setProperty('--label-x',(cx-x).toFixed(2)+'px');
-      label.style.setProperty('--label-bottom',(y-by).toFixed(2)+'px');
-      return;
+      if(clear(rect,taken) && !crossesLine(rect))return place(key,cx,by);
+    }
+    // On a crowded orbit a centered caption can miss by a few pixels on every side.
+    // Slide it to the nearest clear edge, keeping the box and the inspecting finger free.
+    const obstacles=[...taken,{left,right,top,bottom}];
+    const minX=limits.left+gap+w/2,maxX=limits.right-gap-w/2;
+    const minY=limits.top+gap+h,maxY=limits.bottom-gap;
+    if(minX<=maxX && minY<=maxY){
+      const xs=new Set([Math.max(minX,Math.min(x,maxX)),minX,maxX]);
+      const ys=new Set([Math.max(minY,Math.min(top-gap,maxY)),minY,maxY]);
+      for(const o of obstacles){
+        xs.add(o.left-gap-w/2);xs.add(o.right+gap+w/2);
+        ys.add(o.top-gap);ys.add(o.bottom+gap+h);
+      }
+      let best=null;
+      for(const by of ys)for(const cx of xs){
+        if(cx<minX || cx>maxX || by<minY || by>maxY)continue;
+        const rect={left:cx-w/2,right:cx+w/2,top:by-h,bottom:by};
+        if(!clear(rect,obstacles))continue;
+        const distance=Math.hypot(cx-x,by-(top-gap));
+        if(best && distance>=best.distance)continue;
+        // An explicitly inspected name has priority over a decorative pulse line.
+        const score=distance+(crossesLine(rect)?h:0);
+        if(!best || score<best.distance)best={cx,by,distance:score};
+      }
+      if(best)return place('shifted',best.cx,best.by);
     }
     label.dataset.placement='hidden';
   }
@@ -616,16 +643,24 @@
     useEffect(()=>{
       if(!scan.active || scan.cameraOpen || scan.view?.surfaces===false)inspection.clear();
     },[scan.active,scan.cameraOpen,scan.view?.surfaces]);
+    const virtualMarks=scan.mode==='virtual' && !scan.cameraOpen;
+    const showSurfaces=scan.view?.surfaces!==false;
     useEffect(()=>{
       if(!scan.active || !engine || engine.siteId!=='victoria') return;
+      let claimedView=null;
       const update=()=>{
         const next=sceneMarks(engine), key=JSON.stringify(next);
+        const view=window.HomeDenLabelsView;
+        if(virtualMarks && view?.setVirtualScanMarks && (view!==claimedView || key!==saved.current)){
+          // Registration and the native scene layer can finish in either order.
+          claimedView=view.setVirtualScanMarks(engine,next.map(mark=>mark.id),showSurfaces) ? view : null;
+        }
         if(key!==saved.current){saved.current=key;setMarks(next);onSensorLabels(next.filter(mark=>mark.kind!=='lens'));}
       };
       update();
       const timer=setInterval(update,500);
-      return ()=>{clearInterval(timer);saved.current='';setMarks([]);onSensorLabels([]);};
-    },[engine,scan.active,onSensorLabels]);
+      return ()=>{clearInterval(timer);claimedView?.setVirtualScanMarks(engine,null);saved.current='';setMarks([]);onSensorLabels([]);};
+    },[engine,scan.active,virtualMarks,showSurfaces,onSensorLabels]);
     useEffect(()=>{
       return presentation?.subscribeProjection?.(frame=>{
         for (const mark of marks) {
@@ -661,7 +696,7 @@
       if(onSelectModel(row.id,{reveal:false})) setAimMode(tool);
     },[row?.id,row?.available,scan.mode,scan.active,onSelectModel,onClearModel,setAimMode]);
     if(!scan.active) return null;
-    return <div className="den-scene-marks" hidden={scan.cameraOpen || undefined} ref={box} aria-label="Den sensors and camera">
+    return <div className="den-scene-marks" data-mode={scan.mode} hidden={scan.cameraOpen || undefined} ref={box} aria-label="Den sensors and camera">
       <svg ref={stem} className="den-scene-stem" data-lit={scan.echo==='perception' || scan.page?.kind==='perception' || undefined} aria-hidden="true">
         {[0,1,2,3].map(i=><g key={i}><path className="under"/><circle className="under" r="3"/>
           <path/><circle r="3"/></g>)}
@@ -670,7 +705,7 @@
         const lens=mark.kind==='lens',show=inspection.subject===mark.id,playing=inspection.pulse===mark.id;
         const available=scan.view?.surfaces!==false && inspection.unavailable!==mark.id;
         return <button type="button" key={mark.id} hidden ref={el=>el?buttons.current.set(mark.id,el):buttons.current.delete(mark.id)}
-          className="den-scene-mark" data-scan-mark={mark.kind} data-den-scan-device="" data-apt-input-owner=""
+          className="den-scene-mark" data-scan-mark={mark.kind} data-scan-label-id={mark.id} data-den-scan-device="" data-apt-input-owner=""
           data-related={(mark.kind==='pro' && scan.echo==='occupancy' || lens && scan.echo==='camera') || undefined}
           data-inspected={show || undefined} data-touching={inspection.touching===mark.id || undefined}
           aria-label={mark.name} aria-describedby={'den-scene-desc-'+mark.kind} aria-pressed={lens?undefined:playing}

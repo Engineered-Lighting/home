@@ -44,6 +44,8 @@ export const POINT_SIZE_OVERVIEW_MAX_PX = 12;
 export const POINT_SIZE_CLOSE_MAX_CSS_PX = 3.5;
 export const POINT_SIZE_CLOSE_MAX_DEVICE_PX = 6;
 export const POINT_DEPTH_FLOOR_FRACTION = 0.35;
+// Display-space ambient RGB, matched to the approved Graphite scan material.
+export const DEN_VIRTUAL_GRAPHITE = Object.freeze([0.48, 0.49, 0.50]);
 
 // Broad downlights and the display-only modeled spot use the scan baker's
 // room-space cone, surface facing and inverse-square falloff. The uniforms
@@ -256,6 +258,7 @@ varying vec3 vDenLight;
 uniform float uDenDim;
 uniform float uDenCustom;
 uniform vec3 uGlowColor;
+uniform vec3 uDenScanBase;
 uniform float uOpacity;
 
 varying float vDepthFactor;
@@ -276,6 +279,13 @@ void main() {
     brightness *= 0.55 + 0.45 * vIntensity;   // photographic shading (fill now samples the atlas)
 
     gl_FragColor = vec4(uGlowColor * brightness, glow * uOpacity * cutawayKeep);
+    #ifndef DEN_RELIT_POINTS
+    if (uDenScanBase.r >= 0. && uDenDim <= 0.) {
+        vec3 ambient = uDenScanBase * (uDenCustom > .5 ? .68 : 1.);
+        vec3 emission = uDenCustom > .5 ? 2.5 * uGlowColor * vDenLight : vec3(0.);
+        gl_FragColor.rgb = brightness * (ambient + emission);
+    } else
+    #endif
     if(uDenCustom>.5) gl_FragColor.rgb *= .68 + 2.5 * vDenLight;
     if (uDenDim > 0.) {
         float k = max(vDenLight.r, max(vDenLight.g, vDenLight.b));
@@ -307,6 +317,7 @@ export function createLitPointsMaterial(base, { texture, width }) {
         || !fragment.includes('vec4(vLitColor')) throw new Error('lit_points_shader_changed');
     const mat = new THREE.ShaderMaterial({
         name: 'apartment-points-lit',
+        defines: { DEN_RELIT_POINTS: 1 },
         // Every uniform object is shared but the jitter: the relit cloud holds still, as the Lit frame does while the
         // camera rests. The classic cloud's ±1 cm shimmer kept every lit frame changing (2026-11-15: Echo's relit Cloud
         // never settled once #453 let it draw).
@@ -331,6 +342,7 @@ export function createPointsMaterial() {
         uniforms: {
             ...createCutawayUniforms(),
             uDenDim: { value: 0 },
+            uDenScanBase: { value: new THREE.Color(-1, -1, -1) },
             uDenCustom: { value: 0 },
             uDenSources: { value: Array.from({length:4},()=>new THREE.Vector4(0,0,0,0)) },
             uDenAxes: { value: Array.from({length:32},()=>new THREE.Vector4(0,0,0,0)) },
@@ -542,6 +554,8 @@ uniform sampler2D tLight;
 uniform float uExposure;
 uniform float uGamma;
 uniform float uOpacity;
+uniform vec3 uDenScanBase;
+uniform float uDenCustom;
 varying vec2 vUv;
 #ifdef DEN_SCAN_LAYERS
 uniform sampler2D tDenEnergy;
@@ -577,8 +591,15 @@ void main() {
     color = clamp(color,0.,1.) * uOpacity;
     gl_FragColor = vec4(color,max(color.r,max(color.g,color.b)));
     #else
-    vec3 light=texture2D(tLight,vUv).rgb;
-    vec3 t=pow(vec3(1.)-exp(-light*uExposure),vec3(uGamma))*uOpacity;
+    vec4 scan = texture2D(tLight,vUv);
+    vec3 t = pow(vec3(1.) - exp(-scan.rgb * uExposure), vec3(uGamma)) * uOpacity;
+    if (uDenScanBase.r >= 0.) {
+        // The accumulation target's alpha holds the original scan energy.
+        // Only the ambient term changes colour; each modeled output retains its own contribution.
+        float energy = scan.a * (uDenCustom > .5 ? .68 : 1.);
+        float ambient = pow(1. - exp(-energy * uExposure), uGamma) * uOpacity;
+        t = clamp(ambient * uDenScanBase + max(vec3(0.), t - ambient), 0., 1.);
+    }
     gl_FragColor=vec4(t,max(t.r,max(t.g,t.b)));
     #endif
 }
@@ -628,7 +649,8 @@ export function createXrayMaterials(base, { copies = XRAY_COPIES } = {}) {
     }
     const composite = new THREE.ShaderMaterial({
         name: 'apartment-points-xray-composite',
-        uniforms: { tLight: { value: null }, uExposure: { value: XRAY_EXPOSURE }, uGamma: { value: XRAY_GAMMA }, uOpacity: base.uniforms.uOpacity },
+        uniforms: { tLight: { value: null }, uExposure: { value: XRAY_EXPOSURE }, uGamma: { value: XRAY_GAMMA },
+            uOpacity: base.uniforms.uOpacity, uDenScanBase: base.uniforms.uDenScanBase, uDenCustom: base.uniforms.uDenCustom },
         vertexShader: 'varying vec2 vUv;\nvoid main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
         fragmentShader: xrayCompositeFragmentShader,
         transparent: true,
@@ -679,7 +701,7 @@ function computeFeaturesInWorker(geometry, count, signal) {
  *   update({ viewportPx, cssWidth, cssHeight, cameraLocal, targetLocal, cut }) once per frame;
  *   prepass() just before the main render: accumulates the copies into the light target.
  */
-export async function attachXrayLook(points, base, { renderer, scene, camera, signal } = {}) {
+export async function attachXrayLook(points, base, { renderer, scene, camera, signal, hasDepthOccluders } = {}) {
     if (!xraySupported(renderer)) throw new Error('x-ray needs half-float render targets');
     const geometry = points.geometry;
     const count = Math.min(geometry.getAttribute('position').count, geometry.drawRange.count);
@@ -763,6 +785,15 @@ export async function attachXrayLook(points, base, { renderer, scene, camera, si
                 composite.uniforms.tDenTint.value = denTarget?.textures[2] || null;
             }
             const activeTarget = denTarget || target;
+            // The scan's additive samples do not occlude each other. A physical
+            // fixture writes its surface depth into this same camera pass first
+            // so that only samples in front of the housing composite over it.
+            const occlude = hasDepthOccluders?.() === true;
+            if (activeTarget.depthBuffer !== occlude) {
+                activeTarget.depthBuffer = occlude;
+                activeTarget.dispose();
+            }
+            for (const material of copies) material.depthTest = occlude;
             if (buffer.x !== activeTarget.width || buffer.y !== activeTarget.height) activeTarget.setSize(Math.max(1, buffer.x), Math.max(1, buffer.y));
             const previous = renderer.getRenderTarget(), autoClear = renderer.autoClear, mask = camera.layers.mask;
             const clear = renderer.getClearColor(new THREE.Color()), clearAlpha = renderer.getClearAlpha();

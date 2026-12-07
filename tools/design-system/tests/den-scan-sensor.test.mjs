@@ -23,6 +23,23 @@ test('Presence Pro inspection uses the local room, releases cleanly, and stays t
       assert.fail('projected sensor did not settle');
     }
     await settledMark();
+    const brackets=()=>pro.locator('[data-part=brackets]').evaluateAll(async paths=>{
+      await Promise.all(paths.flatMap(path=>path.getAnimations().map(a=>a.finished)));
+      return paths.map(path=>[getComputedStyle(path).stroke,getComputedStyle(path).strokeWidth]);
+    });
+    const layer=page.locator('.den-scene-marks');
+    const installedInk=[['rgba(0, 0, 0, 0.6)','3.5px'],['rgb(161, 161, 161)','1.5px']];
+    assert.deepEqual(await brackets(),installedInk);
+    await page.locator('.den-mode [data-value=virtual]').click();
+    await layer.and(page.locator('[data-mode=virtual]')).waitFor();
+    assert.deepEqual(await brackets(),[['rgba(0, 0, 0, 0.94)','4.5px'],['rgb(222, 222, 222)','1.5px']]);
+    const sensorId=await pro.getAttribute('data-scan-label-id');
+    await page.waitForFunction(id=>window.HomeDenLabelsView.looks()[id]?.ticks===false,sensorId);
+    await page.locator('.den-mode [data-value=installed]').click();
+    await layer.and(page.locator('[data-mode=installed]')).waitFor();
+    assert.deepEqual(await brackets(),installedInk);
+    await page.waitForFunction(id=>window.HomeDenLabelsView.looks()[id]?.ticks===true,sensorId);
+    await settledMark();
     const playing=()=>pro.locator('small').waitFor({state:'visible'});
     const quiet=()=>pro.locator('small').waitFor({state:'hidden'});
     const focus=el=>el.evaluate(node=>node===document.activeElement);

@@ -98,6 +98,13 @@
     }
     return points[0];
   }
+  function receiptKelvin(row,entry,phase) {
+    if(phase==='confirmed' || phase==='restored') {
+      const actual=entry?.actual?.receipts?.find(item=>item.socket===row.id && item.status==='confirmed')?.actual;
+      if(Number.isFinite(actual?.kelvin))return actual.kelvin;
+    }
+    return entry?.value;
+  }
   function scanCopy(row,fx,gesture,roomLine) {
     const virtual=row.mode==='virtual',entry=fx.receipt(row.id),s=entry?.delivery.getState();
     const shown=row.on===false?0:row.brightness;
@@ -107,10 +114,10 @@
         (start && value?String(start):levelText(start))+' → '+levelText(value),tone:detent || !caught?'muted':'neutral'};
     }
     if (roomLine) {
-      const amount=entry?.channel==='power'?(entry.value?'on':'off'):entry?.channel==='kelvin'?entry.value+' K':levelText(entry.value);
+      const amount=entry?.channel==='power'?(entry.value?'on':'off'):entry?.channel==='kelvin'?receiptKelvin(row,entry,s?.phase)+' K':levelText(entry.value);
       if (s?.phase==='sending') return {text:s.busy?(entry?.channel==='power'?'Turning '+amount+'…':'Sending '+amount+'…'):amount,glyph:s.busy?'busy':null};
       if (s?.phase==='confirmed') return {text:'Confirmed '+amount,tone:'you',glyph:'check',action:'undo'};
-      if (s?.phase==='restored') return {text:'Restored '+(Number.isFinite(shown)?levelText(shown):amount)};
+      if (s?.phase==='restored') return {text:'Restored '+(entry.channel==='kelvin'?amount:Number.isFinite(shown)?levelText(shown):amount)};
       return roomLine;
     }
     if (!row.readback || !row.available) {
@@ -198,10 +205,10 @@
     }
     return true;
   }
-  function placeScanLabel({anchor,safe,blocks,targets,lines,finger,priority,prior,measure,coarse}) {
+  function placeScanLabel({anchor,safe,blocks,targets,lines,finger,priority,prior,measure,coarse,statusOnly}) {
     const modes=prior?[...new Set([prior.side,'above','below','right','left'])]:['above','below','right','left'];
     const faultGlyph=['alert','offline'].includes(measure.glyph);
-    const forms=priority<=2 ? (faultGlyph?['pair','status','glyph']:['pair','status']) : ['pair'];
+    const forms=statusOnly ? ['status'] : priority<=2 ? (faultGlyph?['pair','status','glyph']:['pair','status']) : ['pair'];
     for(const form of forms) {
       const hasName=form==='pair',glyphOnly=form==='glyph',height=hasName?38:glyphOnly?12:16;
       const slot=glyphOnly?0:16,actionW=glyphOnly?0:measure.action,wordsW=glyphOnly?12:measure.words;
@@ -273,6 +280,20 @@
           }
         }
       }
+      // In a short room the pinned editor can occupy the upper slot and a
+      // sensor can own the lower one. Slide the receipt past their touch halos
+      // before dropping an actionable Undo or Retry from the scan.
+      if(statusOnly && actionW && !finger){
+        const tops=[anchor.y+8,anchor.bottom+8,...targets.map(t=>t.y+t.radius+8)].sort((a,b)=>a-b);
+        for(const top of tops){
+          if(top<anchor.y || top>anchor.bottom+(coarse?88:48))continue;
+          const slots=[['right','left',anchor.right+8+slot+hitPad],['left','right',anchor.left-8-hitPad]];
+          if(top>=anchor.bottom+8)slots.unshift(['below','center',anchor.x]);
+          for(const [side,align,x] of slots){
+            const p=tryAt(side,align,x,8,true,top);if(p)return p;
+          }
+        }
+      }
     }
     return null;
   }
@@ -323,7 +344,7 @@
       const measure={id:id.getBoundingClientRect().width,name:name.getBoundingClientRect().width,words:words.offsetWidth,
         action:button?.firstElementChild.offsetWidth||0,wordStart:parseFloat(words.style.getPropertyValue('--word-start'))||0,glyph:label.dataset.glyph};
       const found=placeScanLabel({anchor,safe,blocks,targets:targets.filter(t=>t.owner!==el),lines,
-        finger:input.finger,priority,prior:input.prior,measure,coarse});
+        finger:input.finger,priority,prior:input.prior,measure,coarse,statusOnly:input.statusOnly});
       const now=performance.now();
       if(!found){input.blocked=true;input.clearAt=0;
         if(label.dataset.placement!=='hidden')label.dataset.placement='hidden';
@@ -389,6 +410,63 @@
       cancelAnimationFrame(state.frame);state.t=performance.now();state.target=1;spring(state.t);
     };
   }
+  function DenHueScanControls({row,canLevel,canWarmth,level,kelvin,busy,size,onPreview,onCommit,onBegin,onCancel,onDone,announce}) {
+    const [field,setField]=useState(null),host=useRef(null),restoreFocus=useRef(null);
+    const supportedWarmth=row.channels.includes('kelvin') && Number.isFinite(row.minKelvin) && row.minKelvin>0 && row.maxKelvin>row.minKelvin;
+    const enabled=field==='kelvin'?canWarmth:canLevel;
+    const active=enabled?field:null;
+    function open(next) {
+      restoreFocus.current=next?'input[type=range]':'[data-op="'+field+'"]';
+      setField(next);
+    }
+    useLayoutEffect(()=>{
+      if(field && !enabled){onCancel();restoreFocus.current='[data-op=brightness]:enabled';setField(null);}
+    },[field,enabled]);
+    useLayoutEffect(()=>{
+      const box=host.current,selector=restoreFocus.current;if(!box || !selector)return;
+      let frame=0;
+      function transfer(){
+        if(document.activeElement!==document.body && !box.contains(document.activeElement)){restoreFocus.current=null;return;}
+        const el=box.querySelector(selector);
+        if(!el||el.disabled){restoreFocus.current=null;return;}
+        el.focus({preventScroll:true});
+        if(document.activeElement===el)restoreFocus.current=null;
+        else frame=requestAnimationFrame(transfer);
+      }
+      transfer();return ()=>cancelAnimationFrame(frame);
+    },[active]);
+    const warmth=field==='kelvin',name=row.number+' '+row.name;
+    const choices=[...(row.channels.includes('brightness')?['brightness']:[]),...(supportedWarmth?['kelvin']:[])];
+    function keys(e){
+      if(e.key==='Escape' || active && e.key==='Enter' && e.target.matches('input[type=range]')){
+        e.preventDefault();e.stopPropagation();
+        if(active)open(null);else onDone();
+      }
+    }
+    function stop(e){e.stopPropagation();}
+    return <div className="ds-vf-panel ds-hue-panel" ref={host} data-hue-panel="" data-apt-input-owner="fixture-controls"
+      data-aim-ignore="true" data-apt-label-avoid="" role="dialog" aria-modal="false" aria-label={'Socket '+name+', in-room controls'}
+      onPointerDown={stop} onPointerUp={stop} onClick={stop} onDoubleClick={stop} onWheel={stop} onKeyDown={keys}>
+      <div className="ds-vf-family-line"><span className="ds-vf-socket">{row.number}</span><span className="ds-hue-name">{row.name}</span>
+        {active && <button className="ds-vf-done" type="button" onClick={()=>open(null)}>Done</button>}
+      </div>
+      <div className="ds-vf-lower">{active ?
+        <DS.Slider key={field} fill size={size} kind={warmth?'warmth':'level'} role="neutral" label={warmth?'Warmth':'Brightness'}
+          ariaLabel={name+(warmth?' warmth':' brightness')} min={warmth?row.minKelvin:0} max={warmth?row.maxKelvin:100}
+          step={warmth?100:1} value={warmth?kelvin:level} disabled={busy}
+          interaction={{start:()=>onBegin(field),cancel:onCancel,cancelKeysOnBlur:true,onEscape:()=>open(null)}}
+          onValueChange={value=>onPreview(field,value)} onValueCommitted={value=>onCommit(field,value)} onAnnounce={announce}/>
+        : <div className="ds-vf-summary" role="group" aria-label="Bulb controls">
+          {choices.map(key=>{
+            const warm=key==='kelvin',value=warm?(Number.isFinite(kelvin)?kelvin+' K':'Off'):levelText(level);
+            return <button key={key} type="button" data-op={key} disabled={busy || !(warm?canWarmth:canLevel)}
+              aria-label={'Adjust '+name+(warm?' warmth, ':' brightness, ')+value} aria-expanded="false"
+              onClick={()=>open(key)}>{warm?'Warmth':'Brightness'} <strong>{value}</strong></button>;
+          })}</div>}
+      </div>
+    </div>;
+  }
+
   function Fixture({engine,registered,row,scan,presentation,announce}) {
     const fx=scan.fixtures,id=row.id,virtual=row.mode==='virtual',selected=scan.selectedId===id || scan.selectedId===registered.fixture_id;
     const [hover,setHover]=useState(false),[focus,setFocus]=useState(false),[gesture,setGesture]=useState(null);
@@ -398,6 +476,8 @@
     const startedByPointer=useRef(false);
     const zoomRestore=useRef(null);
     const lastPlacement=useRef(null);
+    const editor=useRef(null),editOwner=useRef(null),editorFrameY=useRef(0);
+    const [preview,setPreview]=useState(null);
     const entry=fx.receipt(id),delivery=entry?.delivery.getState();
     const modeledLines=React.useSyncExternalStore(DS.denScanModelFeedback.subscribe,DS.denScanModelFeedback.get);
     const modelLine=virtual && modeledLines.get(id);
@@ -414,7 +494,7 @@
     useEffect(()=>{
       if(!phase || !entry) {announce(id,'');return;}
       const power=entry.channel==='power', warmth=entry.channel==='kelvin';
-      const amount=power?(entry.value?'on':'off'):warmth?entry.value+' K':levelText(entry.value).toLowerCase();
+      const amount=power?(entry.value?'on':'off'):warmth?receiptKelvin(row,entry,phase)+' K':levelText(entry.value).toLowerCase();
       const previous=power?(row.on?'on':'off'):warmth?row.kelvin+' K':levelText(startLevel).toLowerCase();
       if(phase==='sending') announce(id,title+', '+(power?'turning '+amount:'sending '+amount));
       else if(phase==='confirmed') announce(id,title+', confirmed '+amount);
@@ -424,9 +504,33 @@
     useEffect(()=>()=>announce(id,''),[id,announce]);
     const asked=delivery?.phase==='sending' ? (entry.channel==='brightness'?entry.value:
       entry.channel==='power'&&!entry.value?0:null) : null;
-    const level=clamp(gesture?.value ?? asked ?? startLevel ?? 0,0,100);
     const usable=!!(row.available && row.readback && !disconnected),canLevel=usable && !virtual && row.channels.includes('brightness');
     const known=!disconnected && row.readback && (usable || row.reason==='read_only');
+    const canWarmth=usable && !virtual && row.on && row.channels.includes('kelvin') && Number.isFinite(row.kelvin) &&
+      Number.isFinite(row.minKelvin) && row.minKelvin>0 && row.maxKelvin>row.minKelvin;
+    const showEditor=!virtual && selected && !scan.open && row.verified && known && (row.channels.includes('brightness') || canWarmth);
+    const editLive=showEditor && !fx.busy && preview && fx.gestureCurrent(id,editOwner.current);
+    const level=clamp(gesture?.value ?? (editLive && preview.field==='brightness'?preview.value:null) ?? asked ?? startLevel ?? 0,0,100);
+    const kelvin=(editLive && preview.field==='kelvin'?preview.value:null) ??
+      (delivery?.phase==='sending' && entry.channel==='kelvin'?entry.value:null) ?? row.kelvin ?? row.lastKelvin;
+    function cancelExact(){editOwner.current=null;setPreview(null);}
+    function beginExact(field){
+      if(fx.busy || !(field==='kelvin'?canWarmth:canLevel))return false;
+      editOwner.current=fx.captureGesture(id);
+      if(!fx.gestureCurrent(id,editOwner.current)){editOwner.current=null;return false;}
+      fx.preview(id);return true;
+    }
+    function commitExact(field,value){
+      const owner=editOwner.current;
+      cancelExact();
+      if(!owner || !fx.gestureCurrent(id,owner)){announce(id,'Room changed, nothing sent');return;}
+      if(field==='brightness')send(value,owner);
+      else if(canWarmth && !fx.busy && value!==row.kelvin)fx.change(id,'kelvin',value,'room',owner);
+    }
+    useLayoutEffect(()=>{if(!showEditor)cancelExact();},[showEditor]);
+    useLayoutEffect(()=>()=>{
+      if(editorFrameY.current){editorFrameY.current=0;engine?.setDenVirtualFrame?.(id,null);}
+    },[engine,id,showEditor]);
     const witnessing=!virtual && !disconnected && scan.setupWitnessId===id;
     const visible=witnessing || hover || focus || selected || !!gesture || !!line || !!modelLine;
     const showRing=(visible || (!virtual && scan.echo==='light')) && known && (!virtual || ['02','03'].includes(row.number));
@@ -451,10 +555,9 @@
         const progress=initial?1:clamp((now-begin)/duration,0,1);
         let finished=progress===1;
         if(spring) {
-          // Use the elapsed wall time even after a missed frame. Stop substepping
-          // at the existing rest thresholds so a backgrounded tab resumes in bounded work.
-          let elapsed=Math.max(0,(now-previous)/1000);
-          while(elapsed>1e-6 && (Math.abs(v.ring-target)>=.025 || Math.abs(v.velocity)>=.5)) {
+          // Substeps keep the same physical spring across slow render frames.
+          let elapsed=Math.min(.1,Math.max(0,(now-previous)/1000));
+          while(elapsed>1e-6) {
             const dt=Math.min(elapsed,1/120);
             const accel=(held?986.96:322.27)*(target-v.ring)-(held?53.407:35.904)*v.velocity;
             v.velocity+=accel*dt;v.ring+=v.velocity*dt;elapsed-=dt;
@@ -469,7 +572,7 @@
         previous=now;v.alpha=crossfade && !finished?progress:1;
         if(finished)v.trail=null;
         const value=clamp(v.light,0,100);
-        engine.setDenScanBulb(index,anchor,known && lighting?value:0,kelvinColor(row.kelvin));
+        engine.setDenScanBulb(index,anchor,known && lighting?value:0,kelvinColor(kelvin));
         const glow=node.current?.querySelector('.ds-scan-glow');
         if(glow){glow.style.setProperty('--level',value/100);glow.style.setProperty('--glow-size',(16+56*value/100)+'px');glow.hidden=value<.01;}
         presentation?.frame?.();
@@ -477,10 +580,10 @@
       }
       frame(begin);
       return ()=>cancelAnimationFrame(raf);
-    },[engine,index,anchor,virtual,level,row.kelvin,known,lighting,showRing,held,detent,free,presentation]);
+    },[engine,index,anchor,virtual,level,kelvin,known,lighting,showRing,held,detent,free,presentation]);
     useLayoutEffect(()=>()=>{if(!virtual)engine?.setDenScanBulb?.(index,null,0);},[engine,index,virtual]);
     const color=virtual?'var(--ds-color-virtual-9, #b8d8ff)':!known || !level?'var(--ds-color-text-muted,#a1a1a1)':
-      kelvinColor(Math.max(row.kelvin||2700,2700));
+      kelvinColor(Math.max(kelvin||2700,2700));
     const offline=copy.glyph==='offline' && !scan.offline,newDevice=!disconnected && row.reason==='verified_readbacks_required';
     function update(g) {
       if(g && !current.current)announce(id,'');
@@ -575,6 +678,9 @@
       stop(false);startedByPointer.current=false;
     }
     function keys(e) {
+      if(e.key==='Enter' && showEditor){
+        e.preventDefault();e.stopPropagation();editor.current?.querySelector('[data-op]:enabled')?.focus();return;
+      }
       if(e.key==='Escape'){e.preventDefault();e.stopPropagation();if(current.current)stop(true);else{
         scan.selectFixture?.(null);node.current.closest('[data-den-scan-room]')?.focus();}return;}
       if(!e.metaKey && !e.ctrlKey && !e.altKey && (e.key==='Home' || e.key.toLowerCase()==='h')) {
@@ -608,6 +714,38 @@
       el.hidden=false;geo.current={metric,center};
       const x=Math.round(center.x),y=Math.round(center.y);
       setStyle(el,'--x',x+'px');setStyle(el,'--y',y+'px');
+      const box=editor.current;
+      if(box){
+        const root=el.parentElement, pad=8, width=box.offsetWidth, height=box.offsetHeight;
+        const minX=Math.max(pad,bounds.left),maxX=Math.max(minX,Math.min(root.clientWidth-pad,bounds.right)-width);
+        const minY=Math.max(pad,bounds.top),maxY=Math.max(minY,Math.min(root.clientHeight-pad,bounds.bottom)-height);
+        const preferredX=clamp(x-width/2,minX,maxX);
+        const origin=root.getBoundingClientRect(),shell=root.closest('.apt-home-shell');
+        const chrome=Array.from(shell?.querySelectorAll('.den-place,.ds-den-controls-corner,.ds-scan-rail,.den-mode,.ds-scan-view')||[])
+          .map(n=>n.getBoundingClientRect()).filter(r=>r.width&&r.height)
+          .map(r=>({left:r.left-origin.left,right:r.right-origin.left,top:r.top-origin.top,bottom:r.bottom-origin.top}));
+        const gap=fx.size==='phone'||matchMedia('(pointer:coarse)').matches?28:20;
+        const baseY=y-editorFrameY.current,ideal=baseY-gap-height;
+        // Prefer a small horizontal offset around the place picker to moving the
+        // room. Only translate the registered camera if the panel needs headroom.
+        const xs=[preferredX,...chrome.flatMap(r=>[r.right+pad,r.left-pad-width])];
+        const ys=[ideal,minY,...chrome.flatMap(r=>[r.bottom+pad,r.top-pad-height])];
+        let best=null;
+        for(const candidateX of xs)for(const candidateY of ys){
+          const left=clamp(candidateX,minX,maxX),top=clamp(candidateY,minY,maxY);
+          const dy=Math.max(0,Math.round(top-ideal));
+          const rect={left,right:left+width,top,bottom:top+height};
+          const collisions=chrome.filter(r=>overlaps(rect,r,4)).length;
+          const outside=baseY+dy+gap>bounds.bottom || x<left || x>rect.right;
+          const score=collisions*1e5+(outside?1e4:0)+Math.abs(top-ideal)+dy*2+Math.abs(left-preferredX);
+          if(!best||score<best.score)best={left,top,dy,score};
+        }
+        if(engine?.setDenVirtualFrame && Math.abs(editorFrameY.current-best.dy)>1){
+          editorFrameY.current=best.dy;engine.setDenVirtualFrame(id,best.dy?{scale:1,dx:0,dy:best.dy}:null);return;
+        }
+        setStyle(box,'left',Math.round(best.left-x)+'px');setStyle(box,'top',Math.round(best.top-y)+'px');
+        if(!box.hasAttribute('data-placed'))box.dataset.placed='';
+      }
       const v=visual.current;
       const r=virtual ? .30 : radius(clamp(v.ring??level,0,100));
       const ring=showRing?ringShape(metric,r,center,virtual?10:6.5):null;
@@ -638,7 +776,7 @@
         const priority=gesture?.armed?1:copy.tone==='wrong'?2:line||modelLine?3:focus||selected?4:5;
         const data=lastPlacement.current||{};
         if(data.priority!==priority)data.since=performance.now();
-        Object.assign(data,{center,anchor:extent,bounds,coarse,priority,
+        Object.assign(data,{center,anchor:extent,bounds,coarse,priority,statusOnly:showEditor&&!gesture,
           finger:touch?{x:(gesture.fingerX??gesture.x)-rect.left,y:(gesture.fingerY??gesture.y)-rect.top}:null});
         lastPlacement.current=data;labelInputs.set(el,data);queueLabelLayout(root);
       }else if(lastPlacement.current){
@@ -703,7 +841,7 @@
       data-setup-witness={witnessing ? (showRing ? 'ring' : 'glyph') : undefined}
       data-holding={gesture?.touch && !gesture.held && !gesture.orbit || undefined}
       data-gesture={gesture?.key?'key':gesture?.caught?'caught':gesture?.armed || gesture?.held?'armed':gesture?'pressed':undefined}
-      style={{'--lamp':color,'--wash':virtual?color:kelvinColor(row.kelvin),
+      style={{'--lamp':color,'--wash':virtual?color:kelvinColor(kelvin),
         '--level':level/100,'--glow-size':(16+56*level/100)+'px'}}>
       {virtual && <span ref={pool} hidden className="ds-scan-pool" aria-hidden="true"/>}
       {lighting && known && (!virtual || level>0) && <span className="ds-scan-glow" aria-hidden="true"/>}
@@ -730,7 +868,13 @@
       </div>
       <svg className="ds-scan-rings" aria-hidden="true"><g ref={handle} className="ds-scan-handle" data-caught={!!gesture?.caught}>
         <circle className="under" r={gesture?.caught?6:4.75}/><circle className="over" r={gesture?.caught?5:3.25}/></g></svg>
-      <ScanLabel row={row} line={copy} visible={visible} select={choose} hold={(b,reason)=>{
+      {showEditor && !gesture && <div className="ds-vf-float ds-hue-float" data-hue-anchor="" data-size={fx.size} ref={editor}>
+        <DenHueScanControls row={row} level={asked??startLevel??0} kelvin={delivery?.phase==='sending' && entry.channel==='kelvin'?entry.value:row.kelvin??row.lastKelvin}
+          canLevel={canLevel} canWarmth={canWarmth} busy={fx.busy} size={fx.size} announce={text=>announce(id,text)}
+          onBegin={beginExact} onPreview={(field,value)=>setPreview({field,value})} onCommit={commitExact} onCancel={cancelExact}
+          onDone={()=>{focusControl();scan.selectFixture?.(null);}}/>
+      </div>}
+      <ScanLabel row={row} line={copy} visible={visible && (!showEditor || !!gesture || !!line)} select={choose} hold={(b,reason)=>{
         if(virtual)DS.denScanModelFeedback.hold(id,reason,b);else fx.hold(id,b,reason);
       }} action={act=>{
         focusControl();if(virtual)DS.denScanModelFeedback.history(id,'undo');else if(act==='undo')fx.undo(id);else fx.retry(id,'room');}}/>
@@ -745,6 +889,44 @@
       });
     },[]);
     const latest=useRef(scan);latest.current=scan;
+    useEffect(()=>{
+      const canvas=engine?.renderer?.domElement, host=canvas?.parentElement;
+      if(!host || !scan.active || scan.open || !scan.selectedId)return;
+      let press=null;
+      function down(e){
+        if(press || e.target!==canvas || !e.isPrimary || e.button!==0 ||
+            e.shiftKey || e.altKey || e.ctrlKey || e.metaKey){press=null;return;}
+        press={id:e.pointerId,x:e.clientX,y:e.clientY,slop:e.pointerType==='touch'?8:5};
+      }
+      function move(e){
+        if(press?.id===e.pointerId && Math.hypot(e.clientX-press.x,e.clientY-press.y)>press.slop)press=null;
+      }
+      function up(e){
+        move(e);
+        if(press?.id!==e.pointerId)return;
+        press=null;
+        // The camera captures the pointer on its host. Hit-test the release
+        // against the scan itself so a fixture or panel keeps its own input.
+        if(canvas.ownerDocument.elementFromPoint(e.clientX,e.clientY)===canvas)
+          latest.current.selectFixture?.(null);
+      }
+      function cancel(){press=null;}
+      const doc=canvas.ownerDocument;
+      doc.addEventListener('pointerdown',down,true);
+      host.addEventListener('pointermove',move,true);
+      host.addEventListener('pointerup',up,true);
+      host.addEventListener('pointercancel',cancel,true);
+      host.addEventListener('lostpointercapture',cancel,true);
+      window.addEventListener('blur',cancel);
+      return ()=>{
+        doc.removeEventListener('pointerdown',down,true);
+        host.removeEventListener('pointermove',move,true);
+        host.removeEventListener('pointerup',up,true);
+        host.removeEventListener('pointercancel',cancel,true);
+        host.removeEventListener('lostpointercapture',cancel,true);
+        window.removeEventListener('blur',cancel);
+      };
+    },[engine,scan.active,scan.open,scan.selectedId]);
     const phone=scan?.fixtures?.size==='phone';
     useLayoutEffect(()=>{
       if (!engine?.setDenScanLayout || !scan?.active) return;
@@ -766,9 +948,13 @@
       return ()=>canvas?.removeAttribute('data-den-unlit-phone');
     },[engine,scan.active,scan.look,phone,lighting]);
     useLayoutEffect(()=>{
-      if (!virtual || !engine?.overlay?.setVirtualFixtureLayoutPreview) return;
-      engine.overlay.setVirtualFixtureLayoutPreview(true);
-      return ()=>engine.overlay.setVirtualFixtureLayoutPreview(false);
+      if (!virtual || !engine) return;
+      engine.setDenScanVirtual?.(true);
+      engine.overlay?.setVirtualFixtureLayoutPreview?.(true);
+      return ()=>{
+        engine.setDenScanVirtual?.(false);
+        engine.overlay?.setVirtualFixtureLayoutPreview?.(false);
+      };
     },[engine,virtual]);
     // A bridge outage removes each bulb's contribution; the measured scan keeps its lighting-mode exposure.
     const dim=scan.view?.lighting===false || scan.offline ? 0 : scan.fixtures?.size==='phone' ? .45 : .6;
@@ -784,10 +970,11 @@
         const t=e.target,stage=document.querySelector('[data-den-scan-room]');
         if(!stage || !stage.contains(t) && !t.closest?.('[data-scan-mark]'))return;
         const state=latest.current,k=e.key.toLowerCase();
+        if(t.closest?.('[data-hue-panel]'))return;
         if (t.closest?.('[data-virtual-panel],[data-virtual-fixture]') &&
             (k === 'tab' || t.closest('[data-virtual-panel]'))) return;
         if(k==='n' || k==='p' || k==='tab') {
-          const within=k==='tab'?'[data-den-scan-device],[data-scan-receipt-action]':'[data-den-scan-device]';
+          const within=k==='tab'?'[data-den-scan-device],[data-scan-receipt-action],[data-hue-panel] button:enabled,[data-hue-panel] input:enabled':'[data-den-scan-device]';
           const controls=[...stage.querySelectorAll(within),...stage.parentElement.querySelectorAll('[data-scan-mark]')]
             .filter(el=>el.getBoundingClientRect().width>0);
           if(!controls.length)return;
@@ -825,6 +1012,6 @@
       return <Fixture key={id} engine={engine} registered={item} row={row||fallback} scan={scan} presentation={presentation} announce={announce}/>;
     })}</>;
   }
-  Object.assign(DS,{DenScanFixtures,DenScanLabel:ScanLabel,denScanFixtureGeometry:{plane,ringShape,fixtureKey,placeScanLabel,levelZoom,segmentHits,ringPolygons,
+  Object.assign(DS,{DenScanFixtures,DenScanLabel:ScanLabel,DenHueScanControls,denScanFixtureGeometry:{plane,ringShape,fixtureKey,placeScanLabel,levelZoom,segmentHits,ringPolygons,
     zoomFor:presentation=>zooms.get(presentation)}});
 })(window.HomeDS ||= {});

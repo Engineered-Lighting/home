@@ -46,7 +46,7 @@ function start(attachLayer) {
     };
     const ui = {};
     const tagEls = new Map(), handleEls = new Map(), nearEls = new Map();
-    let raf = 0, scan = null, request = null;
+    let raf = 0, scan = null, request = null, virtualScanMarks = null, virtualSurfaces = true;
 
     /* ---------------- Layers: the two rows, kept per browser ---------------- */
     let layers = readLayers(), layersView = null;
@@ -67,7 +67,7 @@ function start(attachLayer) {
         if (next.surfaces === layers.surfaces && next.names === layers.names) return;
         layers = next;
         try { localStorage.setItem(LAYERS_KEY, JSON.stringify(layers)); } catch (_) { /* kept for this page only */ }
-        if (!layers.surfaces) { S.hover = null; S.reveal = null; }
+        if (!showSurfaces()) { S.hover = null; S.reveal = null; }
         publishLayers(); render();
     }
     publishLayers();
@@ -120,7 +120,7 @@ function start(attachLayer) {
         window.removeEventListener('click', onClick, true);
         window.removeEventListener('pointermove', onMove, { capture: true });
         window.removeEventListener('pointerout', onOut, true);
-        S.layer?.dispose(); S.root?.remove();
+        S.layer?.dispose(); S.root?.remove(); virtualScanMarks = null;
         tagEls.clear(); handleEls.clear(); nearEls.clear();
         S.engine = S.layer = S.root = S.host = S.view = null;
         S.open = false; S.pending = null; S.drag = null; S.sel = null; S.undo = [];
@@ -316,7 +316,7 @@ function start(attachLayer) {
      * (a wall in the way) doesn't answer. */
     function pickQuiet(x, y) {
         const e = S.engine;
-        if (!e || !S.layer || !layers.surfaces || !quiet()) return null;
+        if (!e || !S.layer || !showSurfaces() || !quiet()) return null;
         try {
             const lights = [...(e.overlay?.pickObjects?.() || []), ...(e.overlay?.virtualFixturePickObjects?.() || [])];
             if (lights.length && e.picking.pick(lights, x, y).length) return null;
@@ -481,11 +481,12 @@ function start(attachLayer) {
     // Quiet unless the Labels tool is open, or the labels need checking against a new scan (then they stay amber boxes).
     function quiet() { return !!S.engine && !(S.open && signedIn) && !checkThese(); }
     const focusId = () => S.hover || S.reveal;
-    function lookKey() { return `${layers.surfaces}|${focusId()}|${[...S.use].map(([id, u]) => id + (u.lit ? '*' : '')).join(',')}`; }
+    function showSurfaces() { return virtualScanMarks ? virtualSurfaces : layers.surfaces; }
+    function lookKey() { return `${showSurfaces()}|${focusId()}|${[...S.use].map(([id, u]) => id + (u.lit ? '*' : '')).join(',')}`; }
     function applyLook() {
         const states = new Map(), focus = focusId();
-        for (const l of S.labels) states.set(l.id, !layers.surfaces ? 'off' : l.id === focus ? 'focus' : S.use.has(l.id) ? 'use' : 'rest');
-        S.layer?.set(S.labels, { quiet: states });
+        for (const l of S.labels) states.set(l.id, !showSurfaces() ? 'off' : l.id === focus ? 'focus' : S.use.has(l.id) ? 'use' : 'rest');
+        S.layer?.set(S.labels, { quiet: states, scanMarks: virtualScanMarks });
         S.lookKey = lookKey();
     }
     /* The labels in use: named by a person's near line, or under a lit spot of the applied snapshot. */
@@ -751,11 +752,11 @@ function start(attachLayer) {
         const focus = focusId(), live = new Set(), wanted = [];
         for (const l of S.labels) {
             live.add(l.id);
-            const mode = !layers.surfaces ? null : l.id === focus ? 'focus' : S.use.has(l.id) ? 'use' : layers.names ? 'all' : null;
+            const mode = !showSurfaces() ? null : l.id === focus ? 'focus' : S.use.has(l.id) ? 'use' : layers.names ? 'all' : null;
             const el = tagFor(l);
             const html = `<i class="home-den-labels-dot" aria-hidden="true"></i><span>${esc(l.name)}</span>`;
             if (el._html !== html) { el.innerHTML = html; el._html = html; el._w = 0; }
-            const cls = `home-den-labels-name${mode ? ` is-shown is-${mode}` : ''}${S.use.get(l.id)?.lit ? ' is-lit' : ''}`;
+            const cls = `home-den-labels-name${virtualScanMarks ? ' is-virtual' : ''}${mode ? ` is-shown is-${mode}` : ''}${S.use.get(l.id)?.lit ? ' is-lit' : ''}`;
             if (el.className !== cls) { el.className = cls; el._w = 0; }
             if (!el.hasAttribute('aria-hidden')) { el.tabIndex = -1; el.setAttribute('aria-hidden', 'true'); }
             if (mode) wanted.push({ l, el, rank: mode === 'focus' ? 0 : mode === 'use' ? 1 : 2, dist: cameraDistance(l.box.centre_m) });
@@ -858,6 +859,16 @@ function start(attachLayer) {
     /* status/labels/looks are read-only, for Home's browser tests; layers/setLayers are the Layers rows' seam (a stable
      * snapshot that changes only with an event, for React's useSyncExternalStore). */
     window.HomeDenLabelsView = Object.freeze({
+        setVirtualScanMarks(engine, ids, surfaces = true) {
+            if (engine !== S.engine || !S.layer) return false;
+            if (ids == null ? virtualScanMarks === null :
+                virtualSurfaces === surfaces && virtualScanMarks?.size === ids.length && ids.every(id => virtualScanMarks.has(id))) return true;
+            virtualScanMarks = ids == null ? null : new Set(ids);
+            virtualSurfaces = surfaces;
+            if (!showSurfaces()) { S.hover = null; S.reveal = null; }
+            if (quiet()) applyLook();
+            return true;
+        },
         status: () => ({ mounted: !!S.engine, open: S.open, load: S.load, labels: S.labels.length, dirty: S.dirty,
             revision: S.saved?.revision ?? null, selected: S.sel, armed: S.armed, checklist: S.checklist, check: checkThese(),
             save: { ...S.save }, conflict: !!S.conflict, drawn: S.layer ? S.layer.count() : 0,

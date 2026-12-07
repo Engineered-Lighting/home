@@ -158,7 +158,7 @@
       data-fill={Boolean(fill)} data-state={state} data-empty={!name} data-own={own} data-down={f < c}
       data-held={draft?.held || state === 'pressed' || false} data-follow={trackingHand} data-zero={confirmed === 0 && !range.warmth}
       data-read-off={readOff} data-inactive={unavailable} data-reduced={reducedMotion} data-key-focus={keyFocus}
-      min={off ? 0 : range.min} max={range.max} step={range.step} largeStep={range.step * 10}
+      min={off ? 0 : range.min} max={range.max} step={range.warmth && (shown-range.min)%range.step!==0 ? 1 : range.step} largeStep={range.step * 10}
       // Fixture gestures already project onto the padded track, including the
       // reciprocal warmth scale. Avoid a second edge measurement in a hidden drawer.
       value={shown} disabled={unavailable} thumbAlignment={interaction?'center':'edge'}

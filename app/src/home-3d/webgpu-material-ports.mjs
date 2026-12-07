@@ -198,6 +198,14 @@ export function createPointSpriteMaterial(glMaterial, { positions, normal, inten
             .mul(vIntensity.mul(0.45).add(0.55));
         const color = (vLitColor || u('uGlowColor', 'color').mul(brightness)).toVar();
         If(custom.greaterThan(.5), () => { color.mulAssign(denLight.mul(2.5).add(.68)); });
+        if (!vLitColor) {
+            const base = u('uDenScanBase', 'color');
+            If(base.r.greaterThanEqual(0).and(dim.lessThanEqual(0)), () => {
+                const ambient = base.mul(select(custom.greaterThan(.5), .68, 1.));
+                const emission = select(custom.greaterThan(.5), denLight.mul(2.5).mul(u('uGlowColor', 'color')), vec3(0));
+                color.assign(ambient.add(emission).mul(brightness));
+            });
+        }
         If(dim.greaterThan(0), () => {
             color.mulAssign(dim);
             const peak=max(denLight.r,max(denLight.g,denLight.b));

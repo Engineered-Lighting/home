@@ -15,6 +15,23 @@
   visibility:visible !important;
 }
 .ds-scan-fixture[data-lit=false] {--core:var(--ds-color-surface-raised,#191919);--edge:var(--ds-color-text-muted,#a1a1a1)}
+.ds-scan-fixture:has([data-hue-anchor]) {z-index:4}
+.ds-vf-float.ds-hue-float {max-width:calc(100vw - 16px);visibility:hidden}
+.ds-vf-float.ds-hue-float[data-placed] {visibility:visible}
+.ds-vf-panel.ds-hue-panel {height:auto;grid-template-rows:var(--vf-hit) auto}
+.ds-hue-panel .ds-vf-family-line {gap:var(--ds-space-8);padding-inline:var(--ds-layout-tray-gutter)}
+.ds-hue-panel .ds-vf-socket {flex:none;font:inherit;font-variant-numeric:tabular-nums}
+.ds-hue-panel .ds-hue-name {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  font-weight:var(--ds-type-weights-semibold);color:var(--ds-color-text-strong)}
+.ds-hue-panel .ds-vf-family-line .ds-vf-done {flex:none;min-width:var(--vf-hit);padding:0;margin-inline-start:auto}
+.ds-hue-panel .ds-vf-lower {padding:var(--ds-space-4) var(--ds-layout-tray-gutter)}
+.ds-hue-panel .ds-slider {--sl-height:var(--vf-hit)}
+.ds-hue-panel .ds-vf-summary {height:var(--vf-hit);column-gap:var(--ds-space-8);padding:0}
+.ds-hue-panel .ds-vf-summary button {display:flex;align-items:center;gap:var(--ds-space-8);padding:0}
+.ds-hue-panel .ds-vf-summary button + button {justify-content:flex-end}
+.ds-hue-panel .ds-vf-summary strong {margin:0}
+.ds-hue-panel .ds-vf-summary [data-op=brightness] strong {color:var(--ds-color-text-default)}
+.ds-hue-panel .ds-vf-summary button:disabled,.ds-hue-panel .ds-vf-summary button:disabled strong {color:var(--ds-color-text-disabled)}
 .ds-scan-fixture[data-offline=true] {--edge:var(--ds-color-wrong-9,#ff625f)}
 .ds-scan-fixture[data-mode=virtual] {--edge:var(--ds-color-virtual-9,#b8d8ff);--core:#e3efff}
 .ds-scan-fixture[data-mode=virtual][data-lit=false] {--core:rgba(184,216,255,.10)}
@@ -57,6 +74,12 @@
 .ds-scan-fixture[data-detent] .ds-scan-ring .over,.ds-scan-start .over,
 .ds-scan-fixture[data-mode=virtual] .ds-scan-ring .over {stroke-dasharray:6 4}
 .ds-scan-fixture[data-mode=virtual][data-owned=false] .ds-scan-ring .over {stroke:#b8d8ff}
+.ds-scan-fixture[data-mode=virtual] :is(.ds-scan-glyph,.ds-scan-ring,.ds-scan-trail) .under {
+  stroke:var(--ds-color-scan-line-virtual-understroke);stroke-width:var(--ds-color-scan-line-virtual-understroke-width)}
+@media(forced-colors:active){
+  .ds-scan-fixture[data-mode=virtual] :is(.ds-scan-glyph,.ds-scan-ring,.ds-scan-trail) .under {stroke:Canvas}
+  .ds-scan-fixture[data-mode=virtual] .ds-scan-rings .over {stroke:CanvasText}
+}
 /* During an optical witness the white outline locates the socket. The black
    under-stroke, bulb fill and rendered room illumination stay at their readback. */
 .ds-scan-fixture[data-setup-witness=glyph] .ds-witness-outline .over,

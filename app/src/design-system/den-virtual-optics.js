@@ -91,6 +91,63 @@
       return landed;
     });
   }
+  // Trace the cone on the receiving plane in angular order. A support check
+  // may end an arc, but it never moves a vertex in towards the landing point.
+  function spotFootprint(engine,source,center,normal,surface,box) {
+    const bounds=engine.scanBounds?.();
+    if(!valid(center)||!valid(normal)||!bounds||!engine.beamPath)return [];
+    const n=unit(normal),axis=unit(center.map((x,i)=>x-source[i]));
+    const right=Math.hypot(axis[0],axis[1])>.001?unit([-axis[1],axis[0],0]):[1,0,0];
+    const up=[axis[1]*right[2]-axis[2]*right[1],axis[2]*right[0]-axis[0]*right[2],axis[0]*right[1]-axis[1]*right[0]];
+    const numerator=dot(n,center.map((x,i)=>x-source[i])),slope=Math.tan(12*rad);
+    const yaw=(box?.yaw_deg||0)*rad,c=Math.cos(yaw),s=Math.sin(yaw);
+    function point(angle) {
+      const u=slope*Math.cos(angle),v=slope*Math.sin(angle);
+      const direction=axis.map((x,j)=>x+u*right[j]+v*up[j]);
+      const t=numerator/dot(n,direction);
+      return t>0&&t<20?source.map((x,j)=>x+t*direction[j]):null;
+    }
+    function supported(p) {
+      if(!p||p.some((x,j)=>x<bounds.min[j]-.12||x>bounds.max[j]+.12))return false;
+      if(box){
+        const x=p[0]-box.centre_m[0],y=p[1]-box.centre_m[1];
+        if(Math.abs(c*x+s*y)>box.size_m[0]/2||Math.abs(-s*x+c*y)>box.size_m[1]/2)return false;
+      }
+      const h=engine.beamPath(p.map((x,j)=>x+n[j]*.13),p.map((x,j)=>x-n[j]*.13))?.hit;
+      return valid(h?.normal_m)&&Math.abs(dot(n,h.normal_m))>=.65&&
+        (!['floor','wall','ceiling'].includes(surface)||h.surface_class===surface);
+    }
+    const count=96,step=2*Math.PI/count;
+    const samples=Array.from({length:count},(_,i)=>point(i*step));
+    const hits=samples.map(supported);
+    // Bridge only a single sub-6 cm registration pinhole on an otherwise
+    // continuous arc. Larger missing stretches keep their open endpoints.
+    const flags=hits.map((hit,i)=>{
+      if(hit)return true;
+      const prev=(i+count-1)%count,next=(i+1)%count;
+      return hits[prev]&&hits[next]&&samples[i]&&Math.hypot(...samples[prev].map((x,j)=>x-samples[next][j]))<.06;
+    });
+    const gap=flags.findIndex(ok=>!ok);
+    if(gap<0)return [[...samples,samples[0]]];
+    function boundary(inside,outside) {
+      for(let j=0;j<5;j++){
+        const mid=(inside+outside)/2;
+        if(supported(point(mid)))inside=mid;else outside=mid;
+      }
+      return point(inside);
+    }
+    const runs=[];let run=null;
+    for(let i=gap+1;i<=gap+count;i++){
+      const now=i%count,prev=(now+count-1)%count;
+      if(flags[now]){
+        if(!run){run=[boundary(i*step,(i-1)*step)];runs.push(run);}
+        run.push(samples[now]);
+      }else if(run){
+        run.push(boundary((i-1)*step,i*step));run=null;
+      }
+    }
+    return runs.filter(segment=>segment.length>=2);
+  }
   function targetPoint(descriptor,engine){
     if(valid(descriptor.target?.point))return descriptor.target.point;
     const source=descriptor.display_origin_m,state=descriptor.state;
@@ -196,6 +253,6 @@
     }
     return {get places(){return places();},named,name,nudge,admit,onFurniture,floorAt};
   }
-  DS.denVirtualOptics={ids,ice,clamp,unit,reach,tint,bearings,optics,contour,targetPoint,frameForThrows,supportedRim};
+  DS.denVirtualOptics={ids,ice,clamp,unit,reach,tint,bearings,optics,contour,targetPoint,frameForThrows,supportedRim,spotFootprint};
   DS.denVirtualAimTools=aimTools;
 })(window.HomeDS ||= {});

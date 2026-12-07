@@ -18,28 +18,49 @@
   const pastSlop=(delta,slop)=>Math.sign(delta)*Math.max(0,Math.abs(delta)-slop);
   const along=(origin,axis,length)=>({x:origin.x+axis.x*length,y:origin.y+axis.y*length});
 
-  // The registered bearing supplies the direction. The socket footprint and
-  // minimum grab length stay in CSS pixels, even when the zone is off.
-  function radialGeometry(directions,center,angles,levels,width,height,elevation) {
-    const rise=1.55+(7-1.55)*Math.pow(Math.abs(elevation),1.35);
-    const shaft=7-rise;
+  // The projection supplies a counterclockwise convex hull. Intersect its
+  // parallel offset edges to keep the clearance perpendicular to each face,
+  // even when an orbit makes a ray approach the housing at a shallow angle.
+  function offsetHull(hull,gap) {
+    const normals=hull.map((p,i)=>{
+      const next=hull[(i+1)%hull.length],dx=next.x-p.x,dy=next.y-p.y;
+      const length=Math.hypot(dx,dy)||1;
+      return {x:dy/length,y:-dx/length};
+    });
+    return hull.map((p,i)=>{
+      const a=normals[(i+normals.length-1)%normals.length],b=normals[i];
+      const scale=gap/Math.max(.001,1+a.x*b.x+a.y*b.y);
+      return {x:p.x+(a.x+b.x)*scale,y:p.y+(a.y+b.y)*scale};
+    });
+  }
+  const rayClearance=14;
+  function edgeDistance(center,u,hull) {
+    for(let i=0;i<hull.length;i++){
+      const a=hull[i],b=hull[(i+1)%hull.length];
+      const x=a.x-center.x,y=a.y-center.y,dx=b.x-a.x,dy=b.y-a.y;
+      const cross=u.x*dy-u.y*dx;
+      if(Math.abs(cross)<1e-9)continue;
+      const alongSegment=(x*u.y-y*u.x)/cross;
+      const distance=(x*dy-y*dx)/cross;
+      if(alongSegment>=-1e-7&&alongSegment<=1+1e-7&&distance>=0)return distance;
+    }
+    return 0;
+  }
+  function radialGeometry(directions,center,angles,levels,width,height,hull) {
     // A short landscape scan needs space for the two fixed editor rows,
     // the touch halo and both opposing rays. The Off segment stays 17 px.
     const minimumTravel=clamp(48+(height-400)*.25,24,48);
+    const outside=offsetHull(hull,rayClearance);
     return angles.map((bearing,i)=>{
       const direction=directions[i];
       const length=distance(direction,center);
       const u=length>.001?{x:(direction.x-center.x)/length,y:(direction.y-center.y)/length}:{x:0,y:Math.sin(bearing)>=0?1:-1};
-      // Find the point on the elliptical upper/lower cap or the vertical side.
-      const side=Math.abs(u.x)>1e-6?10.5/Math.abs(u.x):Infinity;
-      let edge=side;
-      if(Math.abs(side*u.y)>shaft||!Number.isFinite(side)){
-        const a=(u.x/10.5)**2+(u.y/rise)**2,b=-2*shaft*Math.abs(u.y)/(rise*rise),c=(shaft/rise)**2-1;
-        edge=(-b+Math.sqrt(Math.max(0,b*b-4*a*c)))/(2*a);
-      }
-      const port=along(center,u,edge),start=along(port,u,2);
-      const travel=clamp(length*(width<600?1.55:1.22),minimumTravel,130);
-      return {port,start,u,travel,end:along(start,u,17+levels[i]*travel/100),limit:along(start,u,17+travel)};
+      const edge=edgeDistance(center,u,outside);
+      const start=along(center,u,edge);
+      // Spend the clearance out of the former maximum reach where possible.
+      // A compact scan still reserves its minimum adjustment travel.
+      const travel=clamp(length*(width<600?1.55:1.22)-rayClearance,minimumTravel,130-rayClearance);
+      return {start,u,travel,end:along(start,u,17+levels[i]*travel/100),limit:along(start,u,17+travel)};
     });
   }
   function radialHit(q,center,rays,slop) {
@@ -53,7 +74,7 @@
     });
     if(best!==null)return best;
     rays.forEach((ray,i)=>{
-      const port=distance(q,ray.port);
+      const port=distance(q,ray.start);
       if(port<=3 && port<score){score=port;best=i;}
     });
     if(best!==null)return best;
@@ -83,20 +104,19 @@
       .map(el=>el.getBoundingClientRect()).filter(r=>r.width&&r.height)
       .map(r=>({left:r.left-stage.left,right:r.right-stage.left,top:r.top-stage.top,bottom:r.bottom-stage.top}));
   }
-  function fitEditor(metric,center,angles,width,height,elevation,bounds,chrome,panelWidth,panelHeight,margin,clearance,prior){
+  function fitEditor(metric,center,angles,width,height,hull,bounds,chrome,panelWidth,panelHeight,margin,clearance,prior){
     const base={x:width/2,y:height/2};
     const unfit=(p,axis)=>(p[axis]-base[axis]-(axis==='x'?prior.dx:prior.dy))/prior.scale;
     const raw=angles.map(bearing=>at(metric,.95,bearing));
     const rim=Array.from({length:36},(_,i)=>at(metric,reach(100),i*Math.PI/18));
     const zero=angles.map(()=>0);
-    // A fixed-size Off segment and the housing cannot be scaled with the
-    // room. Solve at each proposed camera scale with their actual CSS sizes.
+    // Fit the scaled room and housing together with the fixed-size Off segments.
     let fallback={scale:1,dx:0,dy:0},leastOverlap=Infinity;
     for(let n=0;n<=10;n++){
       const scale=1-n*.05;
       const place=p=>({x:base.x+unfit(p,'x')*scale,y:base.y+unfit(p,'y')*scale});
       const origin=place(center),samples=raw.map(place),outer=rim.map(place);
-      const rays=radialGeometry(samples,origin,angles,zero,width,height,elevation);
+      const rays=radialGeometry(samples,origin,angles,zero,width,height,hull.map(place));
       const tips=[...outer,...rays.map(r=>r.limit)];
       const x0=bounds.left+margin-Math.min(...tips.map(p=>p.x)),x1=bounds.right-margin-Math.max(...tips.map(p=>p.x));
       if(x0>x1)continue;
@@ -128,81 +148,80 @@
     }
     return fallback;
   }
-  function socket(canvas,light,measure,elevation,ports,grip,held) {
-    const ctx=canvas.getContext('2d');if(!ctx)return;
-    const dpr=clamp(window.devicePixelRatio||1,1,2),side=76;
-    if(canvas.width!==side*dpr||canvas.height!==side*dpr){canvas.width=side*dpr;canvas.height=side*dpr;}
-    ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,side,side);ctx.translate(side/2,side/2);
-    const rise=1.55+(7-1.55)*Math.pow(Math.abs(elevation),1.35),shaft=7-rise;
-    const outline=new Path2D();
-    outline.ellipse(0,-shaft,10.5,rise,0,Math.PI,2*Math.PI);
-    outline.ellipse(0,shaft,10.5,rise,0,0,Math.PI);outline.closePath();
-    let x=0,y=0,total=0;
-    light.apertures.forEach((channel,i)=>{
-      const offset=i<6?ports[i]:measure(channel.offset);if(!allFinite(offset))return;
-      x+=offset.x*channel.power;y+=offset.y*channel.power;total+=channel.power;
-    });
-    if(total){x*=.63/total;y*=.63/total;}
-    function wash(r,strength){
-      const rgb=light.color.join(','),gradient=ctx.createRadialGradient(x,y,0,x,y,r);
-      gradient.addColorStop(0,'rgba('+rgb+','+strength+')');gradient.addColorStop(.44,'rgba('+rgb+','+strength*.42+')');gradient.addColorStop(1,'rgba('+rgb+',0)');
-      ctx.fillStyle=gradient;ctx.fillRect(x-r,y-r,2*r,2*r);
-    }
-    if(total)wash(18.9,.23*light.intensity);
-    ctx.lineJoin='round';ctx.lineCap='round';ctx.strokeStyle='rgba(0,0,0,.6)';ctx.lineWidth=2;ctx.stroke(outline);
-    ctx.fillStyle='#20272e';ctx.fill(outline);ctx.save();ctx.clip(outline);
-    if(total)wash(15.96,.53*light.intensity);
-    if(Math.abs(elevation)>.19&&Math.abs(elevation)<.82){
-      const sign=elevation>0?-1:1;
-      ctx.beginPath();
-      for(let n=0;n<=12;n++){
-        const t=-.75+1.5*n/12,py=sign*shaft-sign*rise*Math.sqrt(1-t*t);
-        if(n)ctx.lineTo(10.5*t,py);else ctx.moveTo(10.5*t,py);
-      }
-      ctx.strokeStyle='rgba(172,194,214,.26)';ctx.lineWidth=.65;ctx.stroke();
-    }
-    ctx.lineWidth=3;ctx.strokeStyle='#b8d8ff';ctx.stroke(outline);
-    if(grip>=0){
-      const p=ports[grip],y=p.y-Math.sign(p.y)*Math.min(Math.abs(p.y),shaft);
-      const nx=p.x/(10.5**2),ny=y/(rise**2),len=Math.hypot(nx,ny)||1,span=held?1.8:1.45;
-      const tx=-ny/len*span,ty=nx/len*span;
-      ctx.beginPath();ctx.moveTo(p.x-tx,p.y-ty);ctx.lineTo(p.x+tx,p.y+ty);
-      ctx.strokeStyle=held?'#fff':'#d0e8ff';ctx.lineWidth=held?3.5:2.9;ctx.stroke();
-    }
-    ctx.restore();
-  }
   function DenVirtualScanFixture({engine,registered,row,scan,presentation}) {
     const id=row.id,model=scan.fixtures.custom(id);
     const inDrawer=scan.open && scan.page?.kind==='fixture' && scan.page.fixtureId===id;
     const active=scan.selectedId===id && (!scan.open || inDrawer),compact=active&&!scan.open;
     const selected=model.selected,ring=selected.startsWith('r'),spot=selected==='spot',touch=scan.fixtures.size==='phone';
-    const root=useRef(null),glyph=useRef(null),hub=useRef(null),path=useRef(null),prior=useRef(null),handles=useRef(null),target=useRef(null),pool=useRef(null),ray=useRef(null),readout=useRef(null);
-    const running=useRef(null),projection=useRef(null),draw=useRef(null),candidate=useRef(null),lastPaint=useRef(''),anchorKey=useRef(''),lastReadout=useRef(null);
+    const root=useRef(null),hub=useRef(null),housingTrace=useRef(null),path=useRef(null),prior=useRef(null),handles=useRef(null),target=useRef(null),pool=useRef(null),ray=useRef(null),readout=useRef(null);
+    const running=useRef(null),projection=useRef(null),draw=useRef(null),candidate=useRef(null),anchorKey=useRef(''),lastReadout=useRef(null);
     const frameFit=useRef(null),poolMemo=useRef(null),sourceName=useRef(null),poolName=useRef(null);
     const rayUnder=useRef(null),footprintUnder=useRef(null);
+    const contourUnder=useRef(null),priorUnder=useRef(null);
     const [anchor,setAnchor]=useState(null),[inspect,setInspect]=useState(null),[announcement,setAnnouncement]=useState('');
     const [invalid,setInvalid]=useState(false);
     const custom=useRef(model);custom.current=model;
     const single=ring&&model.technique!=='sweep';
-    const [peek,setPeek]=useState(false),peekTimer=useRef(0);
-    const showRing=active||(peek&&single&&!scan.open&&!scan.selectedId);
-    useEffect(()=>()=>clearTimeout(peekTimer.current),[]);
-    const descriptor=engine.overlay?.virtualFixtureLayoutDescriptor?.(id)||engine.overlay?.virtualFixtureInteractionDescriptor?.(id);
+    const [reveal,setReveal]=useState(null),leaveTimer=useRef(0);
+    const lastHover=useRef(null),dismissedAt=useRef(null),pointerFocus=useRef(false);
     const [painting,setPainting]=useState(false);
+    const radialVisible=ring && (!scan.open || active) && (!!reveal || painting);
+    const showOverlay=active || radialVisible;
+    const onSpatialTarget=node=>node instanceof Element &&
+      root.current?.contains(node) && (node===hub.current || !!node.closest('.ds-virtual-geometry'));
+    function hideRays(){
+      clearTimeout(leaveTimer.current);setReveal(null);setInspect(null);
+    }
+    function dismissRays(point=lastHover.current){
+      // Removing the ray under a stationary pointer can dispatch pointerenter
+      // on the socket underneath. Wait for real pointer travel before reopening.
+      dismissedAt.current=point;hideRays();
+    }
+    useEffect(()=>()=>clearTimeout(leaveTimer.current),[]);
+    useEffect(()=>{
+      if(!reveal)return;
+      // The sheet, camera and editor own their own pointer captures. Observe the
+      // initial hit without intercepting the event or stealing those controls.
+      const outside=e=>{if(!onSpatialTarget(e.target)&&!running.current)hideRays();};
+      const wheel=()=>{if(!running.current)dismissRays();};
+      const keyDown=e=>{
+        const cameraKey=e.target?.matches?.('[data-den-scan-room],[data-home-apartment-view]') &&
+          (e.key in floorDirections || ['+','=','-','Home','h','H'].includes(e.key));
+        if(!running.current&&(e.key==='Escape'||cameraKey))dismissRays();
+      };
+      document.addEventListener('pointerdown',outside,true);
+      document.addEventListener('wheel',wheel,{capture:true,passive:true});
+      document.addEventListener('keydown',keyDown,true);
+      if(reveal==='keyboard')document.addEventListener('pointermove',outside,true);
+      return ()=>{
+        document.removeEventListener('pointerdown',outside,true);
+        document.removeEventListener('wheel',wheel,true);
+        document.removeEventListener('keydown',keyDown,true);
+        document.removeEventListener('pointermove',outside,true);
+      };
+    },[reveal]);
+    useLayoutEffect(()=>{if(!ring || scan.open&&!active || !active&&reveal==='touch')hideRays();},[ring,scan.open,active]);
+    const descriptor=engine.overlay?.virtualFixtureLayoutDescriptor?.(id)||engine.overlay?.virtualFixtureInteractionDescriptor?.(id);
     const snap=scan.geometry||{};
-    const source=descriptor?.display_origin_m||registered.display_anchor_m;
+    const mount=descriptor?.display_anchor_m||registered.display_anchor_m;
+    const source=engine.denVirtualHousingCenter(mount);
     const angles=bearings(descriptor),committed=descriptor?targetPoint({...descriptor,target:model.aimedTarget||descriptor.target},engine):source.map((n,i)=>i===2?0:n);
     const lighting=scan.view?.lighting!==false,spotlights=scan.view?.spotlights!==false;
     const signature=JSON.stringify([model.outputs,model.white,model.solo,model.solo?selected:null,angles,source,committed,lighting,spotlights]);
-    const powers=(v)=>optics(model.outputs,angles,source,unit(committed.map((n,i)=>n-source[i])),v,model.white,model.solo?selected:null,lighting);
+    const aimDirection=point=>unit(point.map((n,i)=>n-source[i]));
     useLayoutEffect(()=>{
       if(!descriptor)return;
-      const apertures=powers([0,0,1]).apertures.map(output=>
-        output.id==='spot' && !spotlights?{...output,level:0}:output);
-      engine.setDenVirtualSource?.(id,{source,lighting,apertures});
+      const direction=aimDirection(committed);
+      const solo=model.solo?selected:null;
+      const apertures=optics(model.outputs,angles,source,direction,[0,0,1],model.white,solo,lighting).apertures;
+      if(!spotlights)apertures[7].level=0;
+      engine.setDenVirtualSource(id,{source,lighting,apertures,
+        housing:{mount,angles,outputs:model.outputs,white:model.white,solo,lighting,spotlights,direction}});
+      if(candidate.current)engine.setDenVirtualAimPreview(id,aimDirection(candidate.current.point));
     },[engine,id,signature,descriptor?.generation]);
     useLayoutEffect(()=>()=>engine.setDenVirtualSource?.(id,null),[engine,id]);
-    function close(){cancel();scan.selectFixture?.(null);}
+    useLayoutEffect(()=>()=>engine.setDenVirtualSpotGuide?.(id,null),[engine,id,active,spot,lighting,spotlights]);
+    function close(){cancel();dismissRays();scan.selectFixture?.(null);}
     function say(value){setAnnouncement(value);}
     function pickTarget(q,isTouch) {
       const g=projection.current;if(!g)return null;
@@ -213,8 +232,8 @@
       const furnished=g.tools?.onFurniture(h);if(furnished)return furnished;
       return g.tools?.floorAt(h);
     }
-    function showAim(value){candidate.current=value;setInvalid(false);presentation.frame();}
-    function resetAim(){candidate.current=null;setInvalid(false);presentation.frame();}
+    function showAim(value){candidate.current=value;engine.setDenVirtualAimPreview(id,aimDirection(value.point));setInvalid(false);presentation.frame();}
+    function resetAim(){candidate.current=null;engine.setDenVirtualAimPreview(id,null);setInvalid(false);presentation.frame();}
     const scene={...snap,previewAim:(value,key)=>{if(key===id)showAim(value);},clearAim:key=>{if(key===id)resetAim();}};
     const aimInfo=React.useMemo(()=>{
       if(!active||!spot||!descriptor)return {places:[],tools:null};
@@ -222,63 +241,89 @@
       return {places:tools?.places||[],tools};
     },[active,spot,engine,id,presentation,descriptor?.generation,JSON.stringify(model.aimedTarget),JSON.stringify(model.lastFloorTarget)]);
     draw.current=frame=>{
-      const el=root.current,icon=glyph.current;if(!el||!icon)return;
+      const el=root.current;if(!el)return;
       const raw=frame?.project,b=frame?.bounds;
-      if(!raw||!b){el.hidden=true;projection.current=null;return;}
+      if(!raw||!b){el.hidden=true;projection.current=null;engine.setDenVirtualSpotGuide?.(id,null);return;}
       const stageSize=el.clientWidth+'x'+el.clientHeight;
       if(frameFit.current && frameFit.current.size!==stageSize){
-        frameFit.current=null;engine.setDenVirtualFrame?.(id,null);return;
+        frameFit.current=null;engine.setDenVirtualFrame?.(id,null);
       }
       const zoom=DS.denScanFixtureGeometry.zoomFor?.(presentation);
-      const project=point=>{const p=raw(point);return p&&zoom?{x:zoom.x+(p.x-zoom.x)*zoom.k,y:zoom.y+(p.y-zoom.y)*zoom.k}:p;};
+      const zoomPoint=p=>p&&zoom?{x:zoom.x+(p.x-zoom.x)*zoom.k,y:zoom.y+(p.y-zoom.y)*zoom.k}:p;
+      const project=point=>zoomPoint(raw(point));
       // A resize may put yesterday's projection outside today's window.
       // Keep the selected socket projectable until the new camera frame fits.
       const projectSource=compact?point=>project(point)||engine.picking.projectToScreen(
         engine.apartmentRoot.localToWorld(engine.camera.position.clone().fromArray(point))):project;
       const metric=DS.denScanFixtureGeometry.plane(projectSource,source,source[2]);
-      const center=metric?.screen(0,0);
-      if(!allFinite(center)||(!compact&&!visibleBox(center,b))){el.hidden=true;projection.current=null;return;}
+      const housing=engine.projectDenVirtualHousing(id);
+      const center=housing&&zoomPoint(housing.center);
+      if(!metric||!allFinite(center)||(!compact&&!visibleBox(center,b))){el.hidden=true;projection.current=null;engine.setDenVirtualSpotGuide?.(id,null);return;}
       el.hidden=false;
       const pos=(element,p)=>{if(element){element.style.setProperty('--cx',p.x+'px');element.style.setProperty('--cy',p.y+'px');}};
-      pos(icon,center);pos(hub.current,center);
+      pos(hub.current,center);
+      const hull=zoom?housing.hull.map(zoomPoint):housing.hull;
+      const trace=housingTrace.current;
+      const focus=!pointerFocus.current && hub.current===document.activeElement && hub.current.matches(':focus-visible');
+      // A touch capture may focus the hub programmatically. The ordinary
+      // small ring stays with that gesture until the user switches to keys.
+      const smallRing=reveal==='hover'||reveal==='touch';
+      const state=painting||running.current?.tool==='orbit'?'':smallRing?'hover':focus?'focus':'';
+      if(trace.dataset.state!==state)trace.dataset.state=state;
+      if(state){
+        const d=stroke(offsetHull(hull,state==='focus'?3:3.75));
+        if(trace.firstElementChild.getAttribute('d')!==d){
+          trace.firstElementChild.setAttribute('d',d);trace.lastElementChild.setAttribute('d',d);
+        }
+      }
+      const scale=zoom?.k||1,bodyWidth=housing.bounds.width*scale,bodyHeight=housing.bounds.height*scale;
+      hub.current.style.setProperty('--housing-w',bodyWidth+'px');
+      hub.current.style.setProperty('--housing-h',bodyHeight+'px');
       const height=el.clientHeight,width=el.clientWidth;
-      const localView=engine.apartmentRoot.worldToLocal(engine.camera.getWorldPosition(engine.camera.position.clone())).toArray().map((n,i)=>n-source[i]);
-      const elevation=unit(localView)[2],levels=ringIds.map(ch=>model.outputs[ch].brightness);
+      const levels=ringIds.map(ch=>model.outputs[ch].brightness);
       const projected=angles.map(angle=>at(metric,.95,angle));
-      const spokes=radialGeometry(projected,center,angles,levels,width,height,elevation);
-      const ports=spokes.map(({port})=>({x:port.x-center.x,y:port.y-center.y}));
-      const light=powers(localView),measure=offset=>{const p=project(source.map((n,i)=>n+offset[i]));return p?{x:p.x-center.x,y:p.y-center.y}:null;};
-      const stamp=JSON.stringify([signature,inspect,painting,localView.map(x=>Math.round(x*1000)),measure([.066,0,0])]);
-      if(lastPaint.current!==stamp){lastPaint.current=stamp;socket(icon,light,measure,elevation,ports,single?ringIds.indexOf(inspect):-1,painting);icon.dataset.intensity=light.intensity.toFixed(5);}
+      const spokes=radialGeometry(projected,center,angles,levels,width,height,hull);
       const geom={center,metric,project,bounds:b,spokes,places:aimInfo.places,tools:aimInfo.tools};projection.current=geom;
-      if(!showRing)return;
+      if(!showOverlay)return;
       const sweepLimits=angles.map(angle=>at(metric,reach(100),angle));
       const limits=[...sweepLimits,...spokes.map(s=>s.limit)];
       const panelWidth=Math.min(width-16,matchMedia('(max-width:480px)').matches?256:278);
       const coarse=touch||matchMedia('(pointer:coarse)').matches;
       const clearance=coarse?26:8;
       const gap=editorGap(center,limits,width,panelWidth,clearance);
-      if(compact && engine.setDenVirtualFrame && !running.current?.token && !zoom){
+      if(!frameFit.current?.reprojecting && compact && engine.setDenVirtualFrame && !running.current?.token && !zoom){
         const prior=frameFit.current||{scale:1,dx:0,dy:0},chrome=chromeBoxes(el);
         // Insets, mobile chrome and the renderer may finish resizing on
         // different frames, without moving the actual camera pose.
         const basePoint=p=>[(p.x-width/2-prior.dx)/prior.scale,(p.y-height/2-prior.dy)/prior.scale];
         const layout=[width,height,...basePoint(center),...projected.flatMap(basePoint),...Object.values(b),...chrome.flatMap(Object.values)].map(v=>Math.round(v*10)).join();
         if(prior.layout!==layout){
-          const fitted=fitEditor(metric,center,angles,width,height,elevation,{left:0,top:0,right:width,bottom:height},chrome,panelWidth,coarse?91:67,coarse?22:16,clearance,prior);
+          const fitted=fitEditor(metric,center,angles,width,height,hull,{left:0,top:0,right:width,bottom:height},chrome,panelWidth,coarse?91:67,coarse?22:16,clearance,prior);
           const changed=Math.abs(fitted.scale-prior.scale)>.0001||Math.abs(fitted.dx-prior.dx)>.1||Math.abs(fitted.dy-prior.dy)>.1;
           frameFit.current={...(changed?fitted:prior),size:stageSize,layout};
-          if(changed){engine.setDenVirtualFrame(id,fitted);return;}
+          if(changed){
+            // The lens belongs to the whole room. Refresh sockets already drawn
+            // this frame as well as this editor before the renderer presents it.
+            engine.setDenVirtualFrame(id,fitted);
+            const applied=frameFit.current;
+            applied.reprojecting=true;
+            try{presentation.frame();}finally{applied.reprojecting=false;}
+            return;
+          }
         }
       }
       const tips=single?spokes.map(s=>s.end):angles.map((angle,i)=>at(metric,reach(levels[i]),angle));
       geom.tips=tips;
       if(!single&&ring){
         const pts=contour(levels,angles).map(([x,y])=>metric.screen(x,y));geom.contour=pts;
-        if(path.current)path.current.setAttribute('d',stroke(pts));
+        const outline=stroke(pts);
+        path.current?.setAttribute('d',outline);
+        contourUnder.current?.setAttribute('d',outline);
         if(prior.current){
           const before=model.beforeRing;
-          prior.current.setAttribute('d',before?stroke(contour(before,angles).map(([x,y])=>metric.screen(x,y))):'');
+          const saved=before?stroke(contour(before,angles).map(([x,y])=>metric.screen(x,y))):'';
+          prior.current.setAttribute('d',saved);
+          priorUnder.current?.setAttribute('d',saved);
         }
       }
       if(handles.current)Array.from(handles.current.children).forEach((g,i)=>{
@@ -312,7 +357,7 @@
         else {
           const w=label.offsetWidth,h=label.offsetHeight,name=label.lastElementChild;
           const axis=name.offsetLeft+name.offsetWidth/2;
-          const points=[{x:center.x-10.5,y:center.y-7},{x:center.x+10.5,y:center.y+7}];
+          const points=[zoomPoint({x:housing.bounds.left,y:housing.bounds.top}),zoomPoint({x:housing.bounds.right,y:housing.bounds.bottom})];
           if(ring)points.push(...tips);
           if(gesture?.ray)points.push(gesture.ray.limit);
           const xs=points.map(p=>p.x),ys=points.map(p=>p.y);
@@ -333,7 +378,7 @@
             const y=clamp(py,b.top+8,Math.max(b.top+8,b.bottom-h-8));
             const rect={left:x,right:x+w,top:y,bottom:y+h};
             const overlap=blocks.some(r=>rect.left<r.right+6&&rect.right>r.left-6&&rect.top<r.bottom+6&&rect.bottom>r.top-6);
-            const onHousing=x<center.x+16&&x+w>center.x-16&&y<center.y+12&&y+h>center.y-12;
+            const onHousing=x<points[1].x+4&&x+w>points[0].x-4&&y<points[1].y+4&&y+h>points[0].y-4;
             const crosses=lines.some(p=>DS.denScanFixtureGeometry.segmentHits(center,p,rect,3));
             const score=i*2+Math.hypot(px-x,py-y)+(crosses?1000:0)+(overlap?10000:0)+(onHousing?100000:0);
             if(score<cost){cost=score;best={x:Math.round(x),y:Math.round(y)};}
@@ -345,12 +390,21 @@
       if(ring)return;
       const drag=running.current,miss=spot&&drag?.tool==='aim'&&drag.invalid;
       const landing=candidate.current?.point||committed;
-      const poolKey=JSON.stringify([source,spot,spot?landing:null,descriptor?.generation]);
+      const aim=candidate.current||model.aimedTarget||descriptor?.target;
+      const poolKey=JSON.stringify([source,spot,spot?landing:null,spot?aim?.normal:null,descriptor?.generation,spot&&aimInfo.places.map(p=>[p.name,p.box])]);
       if(poolMemo.current?.key!==poolKey){
         const floorZ=engine.scanBounds?.()?.min?.[2]??0;
-        const center=spot?landing:engine.beamPath?.(source,[source[0],source[1],floorZ-.15])?.hit?.point_m;
-        const radius=!center?0:spot?clamp(Math.hypot(...center.map((n,i)=>n-source[i]))*Math.tan(10*Math.PI/180),.05,1.6):clamp(Math.abs(source[2]-center[2])*Math.tan(Math.PI/6),.15,1.6);
-        poolMemo.current={key:poolKey,center,rim:DS.denVirtualOptics.supportedRim(engine,center,radius)};
+        // With no saved target the parked motor still has a direction. Stop
+        // its guide on the registered face the beam actually reaches.
+        const parked=spot&&!aim?.point?engine.beamPath?.(source,landing)?.hit:null;
+        const center=spot?(parked?.point_m||landing):engine.beamPath?.(source,[source[0],source[1],floorZ-.15])?.hit?.point_m;
+        const name=spot&&(aim?.surfaceName||aimInfo.tools?.name(aim)||({wall:'Wall',floor:'Floor',ceiling:'Ceiling'})[parked?.surface_class]);
+        const receiver=spot&&aimInfo.places.find(p=>p.name===name);
+        const normal=name==='Floor'?[0,0,1]:aim?.normal||parked?.normal_m;
+        const runs=spot?DS.denVirtualOptics.spotFootprint(engine,source,center,normal,parked?.surface_class||(name==='Floor'?'floor':null),receiver?.box):[];
+        const rim=spot?runs.flat():
+          DS.denVirtualOptics.supportedRim(engine,center,center?clamp(Math.abs(source[2]-center[2])*Math.tan(Math.PI/6),.15,1.6):0);
+        poolMemo.current={key:poolKey,center,name,rim,runs};
       }
       const point=poolMemo.current.center;
       const cp=miss?drag.last:point&&project(point);
@@ -364,26 +418,29 @@
         if(cp)pos(target.current,cp);
       }
       if(ray.current){
-        let guide='';
-        if(cp && (lit||miss)){
+        let guide='',trim=0;
+        if(cp && showGuide){
           const dx=cp.x-center.x,dy=cp.y-center.y,length=Math.hypot(dx,dy);
           if(length){
-            const ux=dx/length,uy=dy/length,trim=4+Math.min(7/Math.abs(ux),10/Math.abs(uy));
+            const ux=dx/length,uy=dy/length;
+            trim=4+edgeDistance(center,{x:ux,y:uy},hull);
             if(length>trim+6)guide='M'+(center.x+ux*trim)+' '+(center.y+uy*trim)+'L'+(cp.x-ux*6)+' '+(cp.y-uy*6);
           }
         }
         ray.current.setAttribute('d',guide);
         rayUnder.current?.setAttribute('d',guide);
+        const forced=window.matchMedia('(forced-colors: active)').matches;
+        engine.setDenVirtualSpotGuide?.(id,showGuide&&point?{source,target:point,trim,runs:poolMemo.current.runs,invalid:miss?drag.last:null,
+          systemInk:forced?getComputedStyle(pool.current).stroke:undefined,systemBack:forced?getComputedStyle(rayUnder.current).stroke:undefined}:null);
       }
       const rim=poolMemo.current.rim.map(project).filter(allFinite);
       const xs=rim.map(p=>p.x),ys=rim.map(p=>p.y);
       if(poolName.current){
         const label=poolName.current;label.hidden=!allFinite(cp) || !showGuide;
         if(cp){
-          const aim=candidate.current||model.aimedTarget;
-          const name=spot&&(aim?.surfaceName||aimInfo.tools?.name(aim)||'Spot');
+          const name=poolMemo.current.name||'Spot';
           const moved=spot&&drag?.tool==='aim'&&(miss||candidate.current);
-          const text=miss?'Outside the den':spot?(moved?name+' · modeled':level?name+' · Modeled':'Spot off · modeled'):level?'Down · fixed':'Down · off';
+          const text=miss?'Outside the den':spot?(level?(moved?name+' · modeled':name+' · Modeled'):name+' · Off · modeled'):level?'Down · fixed':'Down · off';
           if(label.textContent!==text)label.textContent=text;
           const box=label.getBoundingClientRect(),top=miss?cp.y:Math.min(cp.y,...ys),bottom=miss?cp.y:Math.max(cp.y,...ys);
           const aboveFinger=moved&&drag.isTouch;
@@ -406,9 +463,15 @@
         // The dashed footprint is a positioning guide. The room shader above
         // keeps using the committed direction until the owner releases.
         let outline='';
-        if(showGuide&&!miss&&(!spot||lit)&&rim.length>2){
-          const tiny=spot&&Math.min(Math.max(...xs)-Math.min(...xs),Math.max(...ys)-Math.min(...ys))<22;
-          outline=tiny&&cp?'M'+(cp.x-11)+' '+cp.y+'a11 11 0 1 0 22 0a11 11 0 1 0 -22 0Z':stroke(rim);
+        if(showGuide&&!miss&&rim.length>1){
+          const runs=poolMemo.current.runs;
+          const complete=spot&&runs.length===1&&runs[0][0]===runs[0].at(-1);
+          const tiny=complete&&Math.min(Math.max(...xs)-Math.min(...xs),Math.max(...ys)-Math.min(...ys))<22;
+          outline=tiny&&cp?'M'+(cp.x-11)+' '+cp.y+'a11 11 0 1 0 22 0a11 11 0 1 0 -22 0Z':
+            spot?runs.map(run=>{
+              let d='',pen=false;for(const p of run){const q=project(p);if(allFinite(q)){d+=(pen?'L':'M')+q.x.toFixed(2)+' '+q.y.toFixed(2);pen=true;}else pen=false;}
+              return d;
+            }).join(''):stroke(rim);
         }
         pool.current.setAttribute('d',outline);
         footprintUnder.current?.setAttribute('d',outline);
@@ -478,7 +541,7 @@
     useEffect(()=>{if(running.current?.token)cancel();},[model.technique]);
     useEffect(()=>{if(running.current?.family && running.current.family!==(ring?'ring':selected))cancel();},[selected,ring]);
     useEffect(()=>{
-      const blur=()=>cancel(),hide=()=>{if(document.hidden)cancel();};
+      const blur=()=>{cancel();hideRays();},hide=()=>{if(document.hidden)blur();};
       window.addEventListener('blur',blur);document.addEventListener('visibilitychange',hide);
       return ()=>{window.removeEventListener('blur',blur);document.removeEventListener('visibilitychange',hide);};
     },[]);
@@ -486,8 +549,11 @@
       if(!e.isPrimary||e.button!==0||running.current)return;
       e.stopPropagation();e.preventDefault();
       const q=position(e),g=projection.current,isTouch=e.pointerType==='touch';if(!g)return;
-      const handle=ring&&(showRing||single)&&(tool==='ring'||tool==='hub')?nearest(q,tool==='ring',isTouch):{tool:spot&&tool==='hub'?'spotHub':tool};
-      const held={...handle,family:ring?'ring':selected,pointerId:e.pointerId,capture:e.currentTarget,start:q,last:q,isTouch,time:performance.now(),levels:ringIds.map(key=>model.outputs[key].brightness)};
+      const handle=radialVisible&&(tool==='ring'||tool==='hub')?nearest(q,tool==='ring',isTouch):{tool:spot&&tool==='hub'?'spotHub':tool};
+      // Capture on the persistent socket so removing temporary ray ink during
+      // an orbit cannot cancel the camera gesture or strand a pressed handle.
+      const held={...handle,family:ring?'ring':selected,pointerId:e.pointerId,capture:ring?hub.current:e.currentTarget,start:q,last:q,isTouch,time:performance.now(),levels:ringIds.map(key=>model.outputs[key].brightness)};
+      clearTimeout(leaveTimer.current);
       if(handle.tool==='pull'){
         const ch=ids[handle.index];held.ray=g.spokes[handle.index];held.initial={...model.outputs[ch]};
         setInspect(ch);
@@ -502,7 +568,7 @@
         },420);
       }
       if(handle.tool==='handle')setInspect(ids[handle.index]);
-      if(active)hub.current?.focus({preventScroll:true});
+      if(active){pointerFocus.current=true;hub.current?.focus({preventScroll:true});}
     }
     function move(e){
       const d=running.current,g=projection.current;if(!d||e.pointerId!==d.pointerId||!g)return;
@@ -517,7 +583,7 @@
           model.select(ids[d.index]);d.token=model.begin(ids[d.index],'pull','scan');setPainting(!!d.token);
         }else if(!active||d.tool==='rim'||((!ring||single)&&d.tool==='hub')||(['hub','fill','spotHub'].includes(d.tool)&&!held)){
           d.orbit=snap.beginOrbit?.()===true;
-          d.tool='orbit';
+          d.tool='orbit';dismissRays({x:e.clientX,y:e.clientY});
         }else if(d.tool==='handle'){d.token=model.begin(ids[d.index],'stroke','scan');model.select(ids[d.index]);setPainting(!!d.token);}
         else if(d.tool==='spotHub'){d.tool='aim';setPainting(true);}
         else if(d.tool==='aim'){candidate.current=null;setPainting(true);}
@@ -593,23 +659,32 @@
         }
       }
       if(!d.moved){
-        if(d.tool==='pull'){
+        if(d.tool==='hub'&&ring&&d.isTouch&&!radialVisible){
+          if(!active)scan.selectFixture?.(id);
+          setReveal('touch');
+        }else if(d.tool==='pull'){
           model.select(ids[d.index]);if(!active)scan.selectFixture?.(id);
         }else if(!active)scan.selectFixture?.(id);
         else if(d.tool==='handle')model.select(ids[d.index]);
-        else if(compact&&['hub','spotHub'].includes(d.tool)&&performance.now()-d.time<(d.isTouch?420:150))scan.selectFixture?.(null);
+        else if(compact&&['hub','spotHub'].includes(d.tool)&&performance.now()-d.time<(d.isTouch?420:150))close();
       }
       cancel(false);
+      if(!d.isTouch&&(d.tool==='orbit'||!onSpatialTarget(document.elementFromPoint(e.clientX,e.clientY))))dismissRays({x:e.clientX,y:e.clientY});
     }
     function keys(e){
       if(e.target!==hub.current)return;
+      pointerFocus.current=false;
       const k=e.key,mod=e.metaKey||e.ctrlKey;
       if(mod&&k.toLowerCase()==='z'){e.preventDefault();e.stopPropagation();model[e.shiftKey?'redo':'undo'](origin=>scan.restoreFixtureEdit?.(id,origin));return;}
-      if(k==='Escape'){e.stopPropagation();e.preventDefault();if(running.current)cancel();else close();return;}
-      if(k==='Enter'||k===' '){e.preventDefault();e.stopPropagation();if(!e.repeat&&!running.current)scan.selectFixture?.(compact?null:id);return;}
+      if(k==='Escape'){e.stopPropagation();e.preventDefault();if(running.current){cancel();dismissRays();}else close();return;}
+      if(k==='Enter'||k===' '){e.preventDefault();e.stopPropagation();if(!e.repeat&&!running.current){
+        if(compact)close();
+        else {scan.selectFixture?.(id);if(ring)setReveal('keyboard');}
+      }return;}
       if(!active||!(k in floorDirections||k==='PageUp'||k==='PageDown'||k==='Home'||k==='End'))return;
       e.preventDefault();e.stopPropagation();
       if(running.current&&running.current.key!==k)return;
+      setReveal('keyboard');
       if(selected==='down'&&(k==='ArrowLeft'||k==='ArrowRight'||e.shiftKey&&k in floorDirections))return;
       if(ring && ['ArrowLeft','ArrowRight'].includes(k)){
         const i=(ringIds.indexOf(selected)+(k==='ArrowLeft'?5:1))%6;model.select(ids[i]);setInspect(ids[i]);return;
@@ -628,38 +703,45 @@
       d.value=k==='End'?100:k==='Home'?0:clamp(d.value+(['ArrowDown','PageDown'].includes(k)?-1:1)*(k.startsWith('Page')?10:5),0,100);
       model.preview(d.token,selected,{brightness:d.value});
     }
-    const cancelPointer=e=>{if(running.current?.pointerId===e.pointerId)cancel();};
+    const cancelPointer=e=>{if(running.current?.pointerId===e.pointerId){cancel();dismissRays();}};
     const handlers={onPointerMove:move,onPointerUp:end,onPointerCancel:cancelPointer,onLostPointerCapture:cancelPointer};
     function hover(e){
-      if(!ring||e.pointerType==='touch'||running.current)return;
-      clearTimeout(peekTimer.current);
-      if(!active&&!scan.selectedId&&!scan.open&&single)setPeek(true);
-      if(!active&&!single)return;
-      const result=nearest(position(e),true,false);
-      setInspect(result.tool==='handle'||result.tool==='pull'?ids[result.index]:null);
+      if(e.pointerType==='touch'||e.buttons||running.current)return;
+      const point=dismissedAt.current;
+      if(point&&point.x===e.clientX&&point.y===e.clientY&&!e.movementX&&!e.movementY)return;
+      dismissedAt.current=null;lastHover.current={x:e.clientX,y:e.clientY};
+      clearTimeout(leaveTimer.current);setReveal('hover');
+      if(ring){
+        const result=nearest(position(e),true,false);
+        setInspect(result.tool==='handle'||result.tool==='pull'?ids[result.index]:null);
+      }
     }
-    function leave(){
-      if(running.current)return;
-      setInspect(null);clearTimeout(peekTimer.current);peekTimer.current=setTimeout(()=>setPeek(false),380);
+    function leave(e){
+      if(e.pointerType==='touch'||running.current||onSpatialTarget(e.relatedTarget)||reveal!=='hover')return;
+      setInspect(null);clearTimeout(leaveTimer.current);leaveTimer.current=setTimeout(hideRays,100);
     }
     const inspection=inspect?lastReadout.current||{id:inspect}:null;
     return <div className="ds-virtual-scan" ref={root} data-scan-id={id} data-virtual-fixture={id} data-family={selected} data-technique={model.technique||'single'} data-direction={!!inspect} data-editing={active} data-painting={painting}>
-      <canvas ref={glyph} aria-hidden="true" className="ds-virtual-emitter"/>
-      {showRing && <svg className="ds-virtual-geometry" aria-hidden="true" data-apt-input-owner="fixture-scan" data-aim-ignore="true">
-        {ring?<>{!single&&<><path ref={prior} className="ds-virtual-before"/><path ref={path} className="ds-virtual-contour" onPointerDown={e=>begin(e,'ring')} {...handlers}
+      <svg ref={housingTrace} className="ds-virtual-housing-trace" aria-hidden="true">
+        <path className="ds-virtual-housing-under"/><path className="ds-virtual-housing-outline"/>
+      </svg>
+      {(ring?radialVisible:active) && <svg className="ds-virtual-geometry" data-native-spot={spot&&engine.setDenVirtualSpotGuide?true:undefined} aria-hidden="true" data-apt-input-owner="fixture-scan" data-aim-ignore="true">
+        {ring?<>{!single&&<><path ref={priorUnder} className="ds-virtual-before-under"/><path ref={prior} className="ds-virtual-before"/>
+          <path ref={contourUnder} className="ds-virtual-contour-under"/><path ref={path} className="ds-virtual-contour" onPointerDown={e=>begin(e,'ring')} {...handlers}
           onPointerMove={e=>{move(e);hover(e);}} onPointerLeave={leave}/></>}
           <g ref={handles}>{ringIds.map((ch,i)=><g key={ch} data-zone={ch} data-off={model.outputs[ch].brightness===0} data-selected={selected===ch} data-inspected={inspect===ch}
             onPointerDown={e=>begin(e,'ring')} {...handlers} onPointerMove={e=>{move(e);hover(e);}} onPointerEnter={hover} onPointerLeave={leave}>
             {single?<><line className="ds-vf-spoke-under"/><line className="ds-vf-spoke"/>
               <line className="ds-vf-spoke-hit" data-ray={ch} role="button" aria-label={'Zone '+(i+1)} strokeWidth={touch?44:32}/></>:<circle className="ds-virtual-hit" r={touch?22:16}/>}
             <circle className="ds-virtual-tip" r={single?2.5:inspect===ch?4.75:selected===ch?3.6:model.outputs[ch].brightness?2.65:2.25}/></g>)}</g></>:
-          <>{spot&&<path ref={footprintUnder} className="ds-virtual-aim-under"/>}
+          <><path ref={footprintUnder} className="ds-virtual-aim-under"/>
             <path ref={pool} className="ds-virtual-pool"/>
             {spot&&<><path ref={rayUnder} className="ds-virtual-aim-under"/><path ref={ray} className={'ds-virtual-ray'+(invalid?' invalid':'')}/></>}</>}
       </svg>}
       <button type="button" ref={hub} className="ds-virtual-hub" data-apt-input-owner="fixture-scan" data-aim-ignore="true" data-den-scan-device="" aria-label={row.number+' '+row.name+', modeled fixture'}
         aria-pressed={active} onKeyDown={keys} onKeyUp={e=>{if(running.current?.key===e.key){e.preventDefault();e.stopPropagation();cancel(false);}}}
-        onBlur={()=>{if(running.current?.key)cancel();}}
+        onFocus={e=>{if(!pointerFocus.current&&!running.current&&e.currentTarget.matches(':focus-visible'))setReveal('keyboard');}}
+        onBlur={()=>{pointerFocus.current=false;if(running.current?.key)cancel();if(reveal==='keyboard')hideRays();}}
         onPointerDown={e=>begin(e,'hub')} {...handlers} onPointerMove={e=>{move(e);hover(e);}} onPointerEnter={hover} onPointerLeave={leave}
         onClick={e=>{e.stopPropagation();if(e.detail===0)scan.selectFixture?.(compact?null:id);}}/>
       {active&&spot&&<button type="button" ref={target} className="ds-virtual-target" data-apt-input-owner="fixture-scan" data-aim-ignore="true" data-invalid={invalid} aria-label="Spot aim, drag to move"
@@ -669,9 +751,9 @@
           if(next){running.current={tool:'aim',family:'spot',key:e.key};showAim(next);}}else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();if(running.current)cancel();else close();}}}
         onKeyUp={e=>{if(running.current?.key===e.key)cancel(false);}} onBlur={()=>{if(running.current?.key)cancel();}}
         onPointerDown={e=>begin(e,'aim')} {...handlers}><span/></button>}
-      {showRing&&<span ref={sourceName} aria-hidden="true" className="ds-virtual-reading ds-virtual-source-name"><span>{row.number}</span> <b>{row.name}</b></span>}
+      {showOverlay&&<span ref={sourceName} aria-hidden="true" className="ds-virtual-reading ds-virtual-source-name"><span>{row.number}</span> <b>{row.name}</b></span>}
       {active&&!ring&&<span ref={poolName} aria-hidden="true" data-invalid={invalid} className="ds-virtual-reading ds-virtual-pool-name"/>}
-      {showRing&&ring&&inspect&&(!single||painting)&&<span ref={readout} className="ds-virtual-reading ds-virtual-zone-value">
+      {radialVisible&&inspect&&(!single||painting)&&<span ref={readout} className="ds-virtual-reading ds-virtual-zone-value">
         {single?(running.current?.showLevel||!running.current?.showWarmth?model.outputs[inspect].brightness+'%':''):'Zone '+inspect.slice(1)+' · '+(model.outputs[inspect].brightness?model.outputs[inspect].brightness+'%':'Off')}
         {single&&running.current?.showWarmth&&(running.current.showLevel?' · ':'')+model.outputs[inspect].kelvin+' K'}</span>}
       {compact&&anchor&&DS.DenVirtualScanControls&&<DS.DenVirtualScanControls fixtures={scan.fixtures} id={id} anchor={anchor} inspection={inspection} scene={scene} historyFocus={scan.fixtureFocus} onDone={close}

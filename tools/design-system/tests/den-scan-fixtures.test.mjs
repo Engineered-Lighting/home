@@ -8,7 +8,9 @@ import {withDen} from '../tray-proof/app-shell.mjs';
 test('Installed paints registered lights on the room, restores Virtual picks, and clears stale illumination on disconnect',async()=>{
   await withDen('den-installed-scene-light',async({page,tray,replay})=>{
     const fixtures=page.locator('.ds-scan-fixture[data-mode=installed]');
+    const ambient=()=>page.evaluate(()=>window.__APT_ENGINE.pointsMaterial.uniforms.uDenScanBase.value.toArray());
     await page.waitForFunction(()=>window.__APT_ENGINE?.pointsMaterial.uniforms.uDenBulbs.value.every(p=>p.w>0));
+    assert.deepEqual(await ambient(),[-1,-1,-1],'Installed keeps its own scan exposure');
     assert.deepEqual(await page.evaluate(()=>{const rig=window.__APT_ENGINE.rig;
       return [rig.azimuthIndex(),rig.elevationIndex(),rig.zoomIndex()];}),[1,0,1]);
     const registered=await page.evaluate(()=>{
@@ -46,6 +48,7 @@ test('Installed paints registered lights on the room, restores Virtual picks, an
     await page.waitForFunction(()=>window.__APT_ENGINE.overlay.virtualFixturesGroup.visible &&
       window.__APT_ENGINE.overlay.virtualFixturePickObjects().length>=4);
     const virtualMarks=page.locator('.ds-scan-fixture[data-mode=virtual],.ds-virtual-scan[data-virtual-fixture]');
+    assert.deepEqual(await ambient(),[.48,.49,.50],'entering Virtual selects Graphite');
     assert.equal(registered.fixtureIds.length,4);
     for(const id of registered.fixtureIds) {
       await page.locator('[data-scan-id="'+id+'"] [data-den-scan-device]').waitFor({state:'attached'});
@@ -54,6 +57,7 @@ test('Installed paints registered lights on the room, restores Virtual picks, an
     await page.locator('.den-mode [data-value=installed]').click();
     await page.setViewportSize({width:390,height:844});
     await page.waitForFunction(()=>window.__APT_ENGINE.pointsMaterial.uniforms.uDenDim.value===.45);
+    assert.deepEqual(await ambient(),[-1,-1,-1],'leaving Virtual restores Installed on phone');
     const lightLayer=page.getByRole('checkbox',{name:'Lighting',exact:true});
     await page.getByRole('button',{name:'View',exact:true}).click();
     const modelLayer=page.getByRole('checkbox',{name:'Show virtual spotlights in 3D'});

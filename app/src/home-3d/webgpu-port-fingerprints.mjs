@@ -57,7 +57,7 @@ export function probeOnBeforeCompile(material) {
  * found by the site's customProgramCacheKey(); ShaderMaterial ports by their
  * fingerprint alone. */
 export const PORT_FINGERPRINTS = Object.freeze({
-    'pointcloud': '229d6f1f',
+    'pointcloud': '759cba00',
     'scan-display-floor-0': '19217e2c',
     'scan-display-floor-1': '9490556f',
     'scan-den-display-floor-0': '95178d4d',

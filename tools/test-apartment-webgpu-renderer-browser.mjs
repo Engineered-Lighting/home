@@ -278,9 +278,12 @@ async function proofInPage({modes, phase}) {
         u.uDenSources.value[1].set(2, 2, 2.4, 1);
         u.uDenAxes.value[14].set(0, 0, -1, 0);
         u.uDenTints.value[14].set('#6fb6ff');
+        shots.pale = await capture(false);
+        e.setDenScanVirtual(true);
         shots.dark = await capture(false);
         u.uDenAxes.value[14].w = 1;
         shots.down = await capture(false);
+        e.setDenScanVirtual(false);
         u.uDenCustom.value = 0;
         u.uDenSources.value[1].w = 0;
         u.uDenAxes.value[14].w = 0;
@@ -542,8 +545,8 @@ test(`WebGPU renderer foundation matches the WebGL engine in ${proofModes.map(mo
         for(const [name,shot] of Object.entries(referenceFrames)){
           if (mode === 'points') assertNumericallyEqual(candidateFrames[name].cloudInputs, shot.cloudInputs, 'Cloud ' + name + ' source inputs');
           comparisons.push({mode,pose:'lighting-'+name,...compareFrames(decoded(shot),decoded(candidateFrames[name]))});
-          if(!['bulb','spot','down'].includes(name))continue;
-          const prior=name==='down'?'dark':'base';
+          if(!['bulb','spot','dark','down'].includes(name))continue;
+          const prior=name==='dark'?'pale':name==='down'?'dark':'base';
           for(const [renderer,shots] of [['WebGL',referenceFrames],[backend,candidateFrames]]){
             const difference=compareFrames(decoded(shots[prior]),decoded(shots[name]));
             const changedPixels = Math.round(difference.covered * difference.over16);

@@ -170,11 +170,27 @@ async function proofInPage({modes, phase}) {
     let text = ''; for (let i = 0; i < packed.length; i += 0x8000) text += String.fromCharCode(...packed.subarray(i, i + 0x8000));
     return { width: frame.width, height: frame.height, base64: btoa(text) };
   };
-  const capture = async (resume = true, pose = null) => {
+  const pauseRoom = async () => {
     e.setRunning(false);
-    // Both engines sample the same camera and fixtures after the Den layer has
-    // released its insets and Installed overlay on pause.
-    if (resume) await frames(2);
+    // A completed frame, a settled tween and an unmounted visual layer are different
+    // events. Wait for the real layout cleanup; it switches fitted home detents.
+    const end = performance.now() + 10000;
+    while (e.rig.denScanGesturesEnabled() && performance.now() < end) await frames(1);
+    if (e.rig.denScanGesturesEnabled()) throw new Error('Paused room still owns the Den camera');
+  };
+  const authorPose = (apply) => {
+    // Compute the initial radius from this engine's registered scan and viewport.
+    // fitBounds uses the current azimuth/elevation while fitting, hence home first.
+    e.rig.snapHome(0);
+    e.refit({ dur: 0 });
+    e.rig.snapHome(0);
+    apply?.();
+    e.rig.update(0);
+  };
+  const capture = async (resume = true, pose = null, apply = null) => {
+    if (resume) await pauseRoom();
+    else e.setRunning(false);
+    if (pose) authorPose(apply);
     e.pointsMaterial.uniforms.uTime.value = 0;
     // Photo: Spark sorts and commits the cut asynchronously, so on a slow
     // GPU (SwiftShader in CI) the last update can still belong to an earlier
@@ -183,7 +199,8 @@ async function proofInPage({modes, phase}) {
     if (e.modes.mode === 'splat') {
       for (let i = 0; i < 2; i++) { e.modes.tickSplat(e.camera, performance.now() / 1000); await e.modes.whenSparkIdle(); }
     }
-    if (pose) Object.assign(pose, { mode: e.modes.mode, projection: e.camera.projectionMatrix.toArray(), view: e.camera.matrixWorldInverse.toArray() });
+    if (pose) Object.assign(pose, { mode: e.modes.mode, az: e.rig.azimuthIndex(), zoom: e.rig.zoomIndex(),
+      radius: e.rig.currentRadius(), detentRadius: e.rig.detentRadius(e.rig.zoomIndex()), projection: e.camera.projectionMatrix.toArray(), view: e.camera.matrixWorldInverse.toArray() });
     const frame = await e.captureFrame({ scale: 1 });
     if (resume) e.setRunning(true);
     return frame ? encode(frame) : null;
@@ -191,8 +208,8 @@ async function proofInPage({modes, phase}) {
   const freezeDen = async () => {
     // Pausing the live loop retires the mounted presentation. Let its cleanup finish
     // before enabling the authored lighting on the stationary renderer.
-    e.setRunning(false);
-    await frames(2);
+    await pauseRoom();
+    authorPose();
     await capture(false);
     e.modes.setDenScanPresentation(true);
     await frames(1);
@@ -211,7 +228,7 @@ async function proofInPage({modes, phase}) {
       console.info('renderer-proof:' + mode + ':' + name);
       e.rig.snapHome(0); await settle(); apply(); await settle();
       const camera = {};
-      const frame = await capture(true, camera);
+      const frame = await capture(true, camera, apply);
       result.poses.push({ mode, pose: name, frame, camera });
     }
     if (mode === 'points' || mode === 'splat') {
@@ -297,6 +314,8 @@ async function proofInPage({modes, phase}) {
     await frames(5);
   }
   e.rig.snapHome(0); await settle();
+  await pauseRoom();
+  authorPose();
   const rect = e.renderer.domElement.getBoundingClientRect();
   const cut = e.modes.debugInfo?.().dollhouseCutaway;
   result.contractScene = { rect:{x:rect.x,y:rect.y,width:rect.width,height:rect.height},
@@ -323,8 +342,6 @@ async function proofInPage({modes, phase}) {
   // Installed hides the virtual beam; its previous depth pass may predate the
   // resident mesh. Render the visible authored fixtures against this mesh before
   // comparing readbacks, and require a fresh pass with a real occluder.
-  e.setRunning(false);
-  await frames(2);
   e.setDenScanInstalled(false);
   overlay.setVirtualFixturesVisible(true);
   const oldPasses = overlay.virtualFixturesReadback().depth.passes;
@@ -530,6 +547,12 @@ test(`WebGPU renderer foundation matches the WebGL engine in ${proofModes.map(mo
         const other = candidate.poses[index];
         assert.equal(other.mode + other.pose, shot.mode + shot.pose);
         assert.equal(shot.camera.mode, shot.mode);
+        const az = shot.pose === 'orbit+2' ? 3 : 1, zoom = shot.pose === 'zoom+2' ? 2 : 0;
+        for (const pose of [shot.camera, other.camera]) {
+          assert.equal(pose.az, az, shot.pose + ' authored azimuth');
+          assert.equal(pose.zoom, zoom, shot.pose + ' authored zoom');
+          assertNumericallyEqual(pose.radius, pose.detentRadius, shot.pose + ' authored radius');
+        }
         assertNumericallyEqual(other.camera, shot.camera, shot.mode + ' ' + shot.pose + ' captured camera');
         assert.ok(shot.frame && other.frame, 'both backends captured ' + shot.mode + ' ' + shot.pose);
         const a = decoded(shot.frame), b = decoded(other.frame);

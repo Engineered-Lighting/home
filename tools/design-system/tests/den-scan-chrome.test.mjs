@@ -140,17 +140,23 @@ test('View exposes five actual layers, keyboard help, navigation, and the four p
     const light=graph.getByRole('button',{name:/^Light:/});
     const activity=graph.getByRole('button',{name:/^Activity:/});
     const current=kind=>page.waitForFunction(kind=>(window.HomeDS.DenScanBus.get().page?.kind || null)===kind,kind);
+    async function stationKey(button) {
+      await button.focus();
+      await button.and(page.locator(':focus')).waitFor();
+      await page.keyboard.press('Enter');
+    }
     await page.keyboard.press('Escape');
     await tray.waitFor({state:'hidden'});
     await page.waitForFunction(()=>!window.HomeDS.DenScanBus.get().page &&
       document.activeElement?.getAttribute('aria-label')?.startsWith('Perception:'));
     checks.push({stage:'perception_focus_restored'});
-    await perception.press('Enter');await current('perception');
-    await light.press('Enter');await current('light');
+    await stationKey(perception);await current('perception');
+    await tray.getByRole('region',{name:'Perception',exact:true}).waitFor();
+    await stationKey(light);await current('light');
     await page.keyboard.press('Escape');await tray.waitFor({state:'hidden'});
     await page.waitForFunction(()=>!window.HomeDS.DenScanBus.get().page &&
       document.activeElement?.getAttribute('aria-label')?.startsWith('Light:'));
-    await light.press('Enter');await current('light');
+    await stationKey(light);await current('light');
     for(const label of ['Why','Lights']) {
       await tray.getByRole('button',{name:label,exact:true}).press('Enter');await current(label.toLowerCase());
       await tray.getByRole('button',{name:'Light, back',exact:true}).press('Enter');await current('light');
@@ -159,9 +165,9 @@ test('View exposes five actual layers, keyboard help, navigation, and the four p
     await page.waitForFunction(()=>document.activeElement?.getAttribute('aria-label')?.startsWith('Light:'));
     await page.locator('.ds-den-controls-corner').getByRole('button',{name:'Controls',exact:true}).click();
     await tray.waitFor();await current(null);
-    await activity.press('Enter');await current('activity');
-    await light.press('Enter');await current('light');
-    await light.press('Enter');await current(null);assert.ok(await tray.isVisible());
+    await stationKey(activity);await current('activity');
+    await stationKey(light);await current('light');
+    await stationKey(light);await current(null);assert.ok(await tray.isVisible());
     await tray.getByRole('button',{name:'Close controls'}).click();await tray.waitFor({state:'hidden'});
     const trigger=page.getByRole('button',{name:'View',exact:true});
     await trigger.focus();await trigger.press('Enter');

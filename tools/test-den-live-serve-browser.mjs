@@ -990,16 +990,20 @@ inPart(1, 'the pipeline runs through the room: camera to perception to Qwen to t
         });
         assert.deepEqual(layout, { rightFits: true, bottomFits: true, noHorizontalOverflow: true, scrolls: true });
         await page.keyboard.press('Escape');
-        // After closing details, observe one new, matching source frame with the
-        // adviser unloaded. Keep sending its original evidence to check expiry below.
+        // Freeze only a new frame that the mounted forecast and beam both consumed.
+        // A source frame missed by the browser must not stall this capture.
         const previousFrame = fake.pipelineEvidence.frame.frame_id;
-        fake.freezePipeline = true;
-        fake.pipelineEvidence = null;
-        await page.waitForFunction(previous => {
+        await page.exposeFunction('freezeShownPipelineFrame', frame => {
+          if (frame <= previousFrame || fake.pipelineEvidence?.frame.frame_id !== frame) return false;
+          fake.freezePipeline = true;
+          return true;
+        });
+        await page.waitForFunction(async previous => {
+          if (!document.querySelector('.home-den-pipeline-pop')?.hidden) return false;
           const result = window.HomeDenLiveView?.status()?.forecast;
           if (result?.forecasts.length !== 1 || result.beams.length !== 1) return false;
           const frame = result.forecasts[0].binding.frame_id;
-          return frame > previous && result.beams[0].source_motion.frame_id === frame;
+          return frame > previous && result.beams[0].source_motion.frame_id === frame && window.freezeShownPipelineFrame(frame);
         }, previousFrame, { timeout: 10000 });
         await page.waitForFunction(() => {
           const f = window.HomeDenLiveView?.status()?.forecast;

@@ -124,15 +124,16 @@ test('control discovery follows test additions and removals in stable order', t 
   assert.deepEqual(controlTestFiles(dir), ['design-system/tests/a.test.mjs']);
 });
 
-test('Den Serve selects all three workers together and assigns each to a different shard', () => {
-  const parts = ['test-den-live-serve-browser.mjs', 'test-den-live-serve-browser-part2.mjs', 'test-den-live-serve-browser-part3.mjs'];
+test('Den Serve selects all four workers together and assigns each to a different shard', () => {
+  const parts = ['test-den-live-serve-browser.mjs', 'test-den-live-serve-browser-part2.mjs',
+    'test-den-live-serve-browser-part3.mjs', 'test-den-live-serve-browser-part4.mjs'];
   for (const argv of [['--all'], ...['app/src/home-app.jsx', 'web-gateway/serve-home.mjs', ...parts.map(name => 'tools/' + name)]
     .map(file => ['--files', file])]) {
     const plan = planOf(argv);
     for (const name of parts) assert.equal(plan.filter(item => item === name).length, 1, argv.join(' ') + ' selects ' + name);
   }
   const argv = ['--files', 'tools/test-den-live-serve-browser-part3.mjs'];
-  for (const count of [3, 16, 24]) {
+  for (const count of [4, 16, 24]) {
     const plans = Array.from({length:count}, (_, index) => planOf([...argv, '--shard', (index + 1) + '/' + count]));
     const owners = parts.map(name => plans.flatMap((plan, index) => plan.includes(name) ? [index] : []));
     assert.ok(owners.every(indices => indices.length === 1), 'every Serve part has one worker');
@@ -150,7 +151,7 @@ test('model presentation and shared fixtures select explicit experimental browse
     assert.equal(plan.filter(name => name === 'test-den-model-pipeline-browser.mjs').length, 1, file);
   }
   sources.push('tools/test-den-model-pipeline-browser.mjs', 'tools/test-den-live-serve-browser.mjs',
-    'tools/test-den-live-serve-browser-part2.mjs', 'tools/test-den-live-serve-browser-part3.mjs');
+    'tools/test-den-live-serve-browser-part2.mjs', 'tools/test-den-live-serve-browser-part3.mjs', 'tools/test-den-live-serve-browser-part4.mjs');
   const plan = assertExactCover(['--files', sources.join(',')], [1, 3, 16]);
   assert.equal(plan.filter(name => name === 'test-den-model-pipeline-browser.mjs').length, 1);
 });

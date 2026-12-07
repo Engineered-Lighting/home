@@ -87,6 +87,55 @@ function openEvents(res, clients, write, headers = {}, first = '') {
   const timer = setInterval(() => write(res), fake.eventIntervalMs);
   res.on('close', () => { clearInterval(timer); clients.delete(res); });
 }
+function emitRoomFrame(out) {
+  const now = Date.now() / 1000;
+  const mono = performance.now() / 1000;
+  // The coordinator and people stream can report several heartbeats for one source
+  // capture. Keep that capture's original lease and frame identity on every repeat.
+  if (fake.modelPipeline && (!fake.pipelineEvidence ||
+      (!fake.freezePipeline && mono - fake.pipelineEvidence.path.evaluated_mono >= .6))) {
+    fake.pipelineEvidence = modelPipelineEvidence({ nowMono: mono, scanRevision: den.revision,
+      fixtureId: fixtureIds()[0], frameId: fake.seq + 1 });
+    // Exercise evidence produced immediately before writing, still inside the clock interval at receipt.
+    const forecast = fake.pipelineEvidence.track.motion_forecast;
+    forecast.qualified_at_mono = mono - .001;
+    forecast.remaining_freshness_s = forecast.valid_until_mono - forecast.qualified_at_mono;
+    fake.pipelineEvidence.path.evaluated_mono = mono - .001;
+  }
+  const evidence = fake.modelPipeline ? fake.pipelineEvidence : null;
+  // With fake.inference, the fields the live caption reads (docs/design/den-inference/SPEC.md): Qwen's answer and
+  // its facts, the seated flag and an identity. Without it, exactly what den-live sends today.
+  // ageS keeps the answer that many seconds old in every event; without it, activity.at is fixed and the answer ages.
+  const inference = fake.inference && { ...fake.inference, activity: fake.inference.activity && { ...fake.inference.activity,
+    at: fake.inference.ageS != null ? now - fake.inference.ageS : fake.inference.activity.at } };
+  const people = { schema: 'den-live-people-1', home: 'den', seq: ++fake.seq, transform_id: 'authored-transform',
+    content_revision: den.revision, capture_ts: now, emitted_ts: now, mode: 'rgb', camera: { status: 'ok' },
+    ...(evidence ? { service_run_id: evidence.frame.service_run_id, camera_epoch: evidence.frame.camera_epoch,
+      frame: evidence.frame } : {}),
+    ...(inference ? { health: { qwen: { state: 'asking', why: null, last_reply_at: inference.activity?.at ?? null, reply_s_median: 1.6, asks_per_min: 28 },
+      timings_ms: { fetch: { n: 30, p50: 182, p95: 260 }, detector_model: { n: 30, p50: 41, p95: 63 },
+        detector_turnaround: { n: 30, p50: 57, p95: 82 }, lift: { n: 30, p50: 6, p95: 9 }, track: { n: 30, p50: 2, p95: 4 } },
+      fps_in: 2.9, dropped_per_min: 1, lag_s_median: .42, transit_s_median: .15, occupancy: { effective: 'on', why: 'Frigate sees a person' } } } : {}),
+    tracks: [{ track_id: 'authored-person', state: 'confirmed', xy_m: [1.2, 1.5], sigma_m: .1, age_s: 0,
+      camera_epoch: 1, association_revision: 1, ...(evidence ? evidence.track : {}),
+      ...(inference ? { seated: true, identity: inference.identity, activity: inference.activity } : {}) }] };
+  if (evidence) {
+    const observed = evidence.frame.capture_mono;
+    people.health = { ...(people.health ?? {}), model_stages: { schema: 'den-model-stages-1', clock: 'producer_monotonic',
+      sampled_mono: mono, stages: [
+        { id: 'detector', role: 'detection', model_id: 'Ultralytics/YOLO26s', model_revision: 'authored-revision',
+          state: 'running', configured: true, provisioned: true, loaded: true, device: 'cuda:0',
+          queued: 0, running: 1, reason: 'ready', admission_scope: 'production', observed_mono: observed, valid_until_mono: observed + 1.5 },
+        { id: 'motion-intent', role: 'motion_intent', model_id: 'facebook/V-JEPA-LM-8B', model_revision: 'evaluation-revision',
+          state: 'provisioned', configured: true, provisioned: true, loaded: false, device: null,
+          queued: 0, running: 0, reason: 'evaluating', admission_scope: 'bounded_trial', observed_mono: observed, valid_until_mono: observed + 1.5 },
+      ] } };
+  }
+  const peoplePacket = 'event: people\ndata: ' + JSON.stringify(people) + '\n\n';
+  const spotPacket = fake.spotStreaming === false ? '' : 'event: spot_snapshot\ndata: ' + JSON.stringify(spotEvent()) + '\n\n';
+  out.write(peoplePacket + spotPacket);
+}
+
 async function upstreamRequest(req, res) {
   let text = '';
   for await (const part of req) text += part;
@@ -103,53 +152,7 @@ async function upstreamRequest(req, res) {
     request.end(text);
     return;
   }
-  if (pathname === denBase + '/stream') return openEvents(res, fake.streams, out => {
-    const now = Date.now() / 1000;
-    const mono = performance.now() / 1000;
-    // The coordinator and people stream can report several heartbeats for one source
-    // capture. Keep that capture's original lease and frame identity on every repeat.
-    if (fake.modelPipeline && (!fake.pipelineEvidence ||
-        (!fake.freezePipeline && mono - fake.pipelineEvidence.path.evaluated_mono >= .6))) {
-      fake.pipelineEvidence = modelPipelineEvidence({ nowMono: mono, scanRevision: den.revision,
-        fixtureId: fixtureIds()[0], frameId: fake.seq + 1 });
-      // Exercise evidence produced immediately before writing, still inside the clock interval at receipt.
-      const forecast = fake.pipelineEvidence.track.motion_forecast;
-      forecast.qualified_at_mono = mono - .001;
-      forecast.remaining_freshness_s = forecast.valid_until_mono - forecast.qualified_at_mono;
-      fake.pipelineEvidence.path.evaluated_mono = mono - .001;
-    }
-    const evidence = fake.modelPipeline ? fake.pipelineEvidence : null;
-    // With fake.inference, the fields the live caption reads (docs/design/den-inference/SPEC.md): Qwen's answer and
-    // its facts, the seated flag and an identity. Without it, exactly what den-live sends today.
-    // ageS keeps the answer that many seconds old in every event; without it, activity.at is fixed and the answer ages.
-    const inference = fake.inference && { ...fake.inference, activity: fake.inference.activity && { ...fake.inference.activity,
-      at: fake.inference.ageS != null ? now - fake.inference.ageS : fake.inference.activity.at } };
-    const people = { schema: 'den-live-people-1', home: 'den', seq: ++fake.seq, transform_id: 'authored-transform',
-      content_revision: den.revision, capture_ts: now, emitted_ts: now, mode: 'rgb', camera: { status: 'ok' },
-      ...(evidence ? { service_run_id: evidence.frame.service_run_id, camera_epoch: evidence.frame.camera_epoch,
-        frame: evidence.frame } : {}),
-      ...(inference ? { health: { qwen: { state: 'asking', why: null, last_reply_at: inference.activity?.at ?? null, reply_s_median: 1.6, asks_per_min: 28 },
-        timings_ms: { fetch: { n: 30, p50: 182, p95: 260 }, detector_model: { n: 30, p50: 41, p95: 63 },
-          detector_turnaround: { n: 30, p50: 57, p95: 82 }, lift: { n: 30, p50: 6, p95: 9 }, track: { n: 30, p50: 2, p95: 4 } },
-        fps_in: 2.9, dropped_per_min: 1, lag_s_median: .42, transit_s_median: .15, occupancy: { effective: 'on', why: 'Frigate sees a person' } } } : {}),
-      tracks: [{ track_id: 'authored-person', state: 'confirmed', xy_m: [1.2, 1.5], sigma_m: .1, age_s: 0,
-        camera_epoch: 1, association_revision: 1, ...(evidence ? evidence.track : {}),
-        ...(inference ? { seated: true, identity: inference.identity, activity: inference.activity } : {}) }] };
-    if (evidence) {
-      const observed = evidence.frame.capture_mono;
-      people.health = { ...(people.health ?? {}), model_stages: { schema: 'den-model-stages-1', clock: 'producer_monotonic',
-        sampled_mono: mono, stages: [
-          { id: 'detector', role: 'detection', model_id: 'Ultralytics/YOLO26s', model_revision: 'authored-revision',
-            state: 'running', configured: true, provisioned: true, loaded: true, device: 'cuda:0',
-            queued: 0, running: 1, reason: 'ready', admission_scope: 'production', observed_mono: observed, valid_until_mono: observed + 1.5 },
-          { id: 'motion-intent', role: 'motion_intent', model_id: 'facebook/V-JEPA-LM-8B', model_revision: 'evaluation-revision',
-            state: 'provisioned', configured: true, provisioned: true, loaded: false, device: null,
-            queued: 0, running: 0, reason: 'evaluating', admission_scope: 'bounded_trial', observed_mono: observed, valid_until_mono: observed + 1.5 },
-        ] } };
-    }
-    out.write('event: people\ndata: ' + JSON.stringify(people) + '\n\n');
-    if (fake.spotStreaming !== false) out.write('event: spot_snapshot\ndata: ' + JSON.stringify(spotEvent()) + '\n\n');
-  }, {}, (fake.modelPipeline ? 'event: source_clock\ndata: ' + JSON.stringify({ schema: 'den-source-clock-1',
+  if (pathname === denBase + '/stream') return openEvents(res, fake.streams, emitRoomFrame, {}, (fake.modelPipeline ? 'event: source_clock\ndata: ' + JSON.stringify({ schema: 'den-source-clock-1',
     clock_domain: 'producer_monotonic', server_mono: performance.now() / 1000 }) + '\n\n' : '')
     + 'event: spot_clock\ndata: ' + JSON.stringify({ epoch: fake.epoch, server_mono: performance.now() / 1000 }) + '\n\n');
   if (pathname === denBase + '/body-v2' && fake.bodyAvailable) return openEvents(res, fake.bodies, out => {
@@ -250,8 +253,8 @@ async function unusedPort() {
   return port;
 }
 // Each worker runs its own Serve cases under the touched runner's 180 s limit.
-// Part 1 owns timing and the managed HA WebSocket. Part 2 owns labels and the coordinator.
-// Part 3 exercises cross-home Chat recovery in the previous and scan-first layouts.
+// Part 1 owns timing and the managed HA WebSocket. Part 2 covers mobile Stop and the label editor.
+// Part 3 exercises cross-home Chat recovery. Part 4 covers the gateway contracts and real producer trace.
 const PART = globalThis.HOME_DEN_SERVE_PART ?? 1;
 const inPart = (part, ...args) => { if (part === PART) test(...args); };
 
@@ -524,7 +527,7 @@ inPart(1, 'full Serve shell and managed HA WebSocket on a fresh desktop and phon
   assert.equal((await request('http://127.0.0.1:' + ordinaryPort + '/')).status, 401);
 });
 
-inPart(2, 'label CAS, exact virtual controls and body rollback gate through the browser origin', { timeout: 90000 }, async () => {
+inPart(4, 'label CAS, exact virtual controls and body rollback gate through the browser origin', { timeout: 90000 }, async () => {
   const initial = { ...fake.control };
   const { page, context } = await openHome(false);
   try {
@@ -558,6 +561,7 @@ for(const previousLayout of [true,false])inPart(3, 'cross-home card works during
   fake.haOffline = true;
   const { page, context } = await openHome(!previousLayout,{previousLayout});
   let phase = 'open chat';
+  let blockAuth = false, deniedAuth = 0;
   page.setDefaultTimeout(15_000);
   try {
     const command = 'Turn on the reading lamp in both homes';
@@ -569,6 +573,14 @@ for(const previousLayout of [true,false])inPart(3, 'cross-home card works during
         const tray=page.getByRole('dialog',{name:'Controls',exact:true});
         if(!await tray.isVisible())await page.getByRole('button',{name:'Controls',exact:true}).click();
         await tray.getByRole('tab',{name:/^Chat/}).click();
+        if(blockAuth) {
+          await tray.getByText('Waiting for Home sign-in verification', {exact:true}).waitFor();
+          await page.waitForFunction(() => window.HomeCameraQuery?.readAuthority() === null);
+          assert.ok(deniedAuth > 0, 'the first verification failed through the served browser');
+          assert.equal(await tray.locator('[data-den-chat-composer] textarea').count(), 0);
+          assert.equal(await tray.getByRole('button', {name:'Check outcome'}).count(), 0);
+          blockAuth = false;
+        }
         await page.locator('[data-den-chat-composer] textarea').waitFor();
         return;
       }
@@ -615,8 +627,17 @@ for(const previousLayout of [true,false])inPart(3, 'cross-home card works during
     await send();
     await page.getByRole('button', { name: 'Check outcome' }).waitFor();
     const actions = fake.actions.filter(row => row.path.endsWith('/serve-lighting/action'));
+    const outcomes = fake.actions.filter(row => row.path.endsWith('/serve-lighting/outcome')).length;
     const lost = actions.at(-1).body.operation_id;
     phase = 'reload and look up the lost action';
+    if(!previousLayout) {
+      blockAuth = true;
+      await page.route(origin + '/auth/status', route => {
+        if(!blockAuth)return route.fallback();
+        deniedAuth++;
+        return route.fulfill({status:503,json:{error:'temporary_verification_failure'}});
+      });
+    }
     await page.reload({ waitUntil: 'domcontentloaded' });
     // As after the first reload: the shell must be up before its Chat tab can be clicked.
     await page.waitForFunction(() => !!window.HomeLightingControl && window.HomeServe?.active, null, { timeout: 45000 });
@@ -624,6 +645,7 @@ for(const previousLayout of [true,false])inPart(3, 'cross-home card works during
     await page.getByRole('button', { name: 'Check outcome' }).click();
     await page.getByText(/Done.*Reading lamp.*Los Angeles.*Reading lamp.*Victoria/).waitFor();
     assert.equal(fake.actions.filter(row => row.path.endsWith('/serve-lighting/action')).length, actions.length);
+    assert.equal(fake.actions.filter(row => row.path.endsWith('/serve-lighting/outcome')).length, outcomes + 1);
     assert.equal(fake.actions.at(-1).body.operation_id, lost);
   } catch (error) {
     const chat = await page.locator('[data-home-chat-surface]').innerText({ timeout: 1500 }).catch(() => '');
@@ -790,7 +812,7 @@ inPart(2, 'the normal Den label editor saves a label and keeps a draft across a 
 // The real den-live preview lives in the producer's own lane until it lands on main. Without it this case can't run
 // here; it is qualified against the installed producer instead.
 const producer = fs.existsSync(path.join(root, 'tools/den-live/test_sofa_browser_backend.py'));
-inPart(2, 'the real coordinator trace, virtual spot and Stop agree through Full Home Serve', { timeout: 150000,
+inPart(4, 'the real coordinator trace, virtual spot and Stop agree through Full Home Serve', { timeout: 150000,
   skip: producer ? false : 'needs den-live (tools/den-live), which is not in this checkout' }, async () => {
   const firstAction = fake.actions.length;
   const { page, context } = await openHome(false);
@@ -990,25 +1012,38 @@ inPart(1, 'the pipeline runs through the room: camera to perception to Qwen to t
         });
         assert.deepEqual(layout, { rightFits: true, bottomFits: true, noHorizontalOverflow: true, scrolls: true });
         await page.keyboard.press('Escape');
-        // Freeze only a new frame that the mounted forecast and beam both consumed.
-        // A source frame missed by the browser must not stall this capture.
-        const previousFrame = fake.pipelineEvidence.frame.frame_id;
-        const deadline = performance.now() + 10000;
-        let shownFrame = previousFrame;
-        do {
-          const remaining = Math.ceil(deadline - performance.now());
-          assert.ok(remaining > 0, 'a newly displayed forecast and beam must match the current source frame within 10 seconds');
-          const admission = await page.waitForFunction(previous => {
-            if (!document.querySelector('.home-den-pipeline-pop')?.hidden) return false;
-            const result = window.HomeDenLiveView?.status()?.forecast;
-            if (result?.forecasts.length !== 1 || result.beams.length !== 1) return false;
-            const id = result.forecasts[0].binding.frame_id;
-            return id > previous && result.beams[0].source_motion.frame_id === id && id;
-          }, shownFrame, {timeout:remaining});
-          shownFrame = await admission.jsonValue();
-          await admission.dispose();
-        } while (shownFrame !== fake.pipelineEvidence.frame.frame_id);
+        // The browser requests each new source only when it is ready to inspect the room.
+        // Further heartbeats repeat the same capture/lease until it is observed or expires.
         fake.freezePipeline = true;
+        const previousFrame = fake.pipelineEvidence.frame.frame_id;
+        await page.exposeFunction('requestFrozenRoomFrame', () => {
+          assert.ok(fake.streams.size, 'a connected authored room stream is required');
+          fake.pipelineEvidence = null;
+          for (const stream of fake.streams) emitRoomFrame(stream);
+          const {frame,path} = fake.pipelineEvidence;
+          return {id: frame.frame_id, leaseMs: (path.valid_until_mono - path.evaluated_mono) * 1000};
+        });
+        const admitted = await page.waitForFunction(previous => {
+          if (!document.querySelector('.home-den-pipeline-pop')?.hidden) return false;
+          const capture = window.__pipelineCapture ??= {id:null, seen:null, retryAt:0};
+          if (capture.error) throw Error(capture.error);
+          const result = window.HomeDenLiveView?.status()?.forecast;
+          if (result?.forecasts.length === 1 && result.beams.length === 1) {
+            const id = result.forecasts[0].binding.frame_id;
+            if (id > previous && result.beams[0].source_motion.frame_id === id) capture.seen = id;
+          }
+          if (capture.id !== null && capture.id === capture.seen) return capture.id;
+          if (performance.now() >= capture.retryAt) {
+            capture.id = null;
+            capture.retryAt = Infinity;
+            window.requestFrozenRoomFrame().then(({id,leaseMs}) => {
+              capture.id = id;
+              capture.retryAt = performance.now() + leaseMs;
+            }, error => { capture.error = error.message; });
+          }
+          return false;
+        }, previousFrame, { timeout: 10000 });
+        assert.equal(await admitted.jsonValue(), fake.pipelineEvidence.frame.frame_id);
         await page.waitForFunction(() => {
           const f = window.HomeDenLiveView?.status()?.forecast;
           return f?.forecasts.length === 0 && f.beams.length === 0;

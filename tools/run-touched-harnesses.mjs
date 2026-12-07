@@ -37,7 +37,8 @@ import { buildPrecompiledJsx } from "./lib/precompiled-jsx.mjs";
 
 const TOOLS = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(TOOLS, "..");
-const DEN_SERVE_PARTS = ["test-den-live-serve-browser.mjs", "test-den-live-serve-browser-part2.mjs", "test-den-live-serve-browser-part3.mjs"];
+const DEN_SERVE_PARTS = ["test-den-live-serve-browser.mjs", "test-den-live-serve-browser-part2.mjs",
+  "test-den-live-serve-browser-part3.mjs", "test-den-live-serve-browser-part4.mjs"];
 const SCAN_BROWSER_TESTS = [
   "design-system/tests/den-scan-chrome.test.mjs",
   "design-system/tests/den-scan-fixtures.test.mjs",
@@ -103,10 +104,10 @@ const MAP = [
   [/^(?:app\/src\/home-den-inference-model\.mjs|tools\/test-den-inference-model\.mjs)$/, ["test-den-inference-model.mjs"]],
   [/^(?:app\/src\/home-den-(?:pipeline-layer|inference-model)\.mjs|tools\/test-den-pipeline-cards\.mjs)$/, ["test-den-pipeline-cards.mjs"]],
   [/^(?:app\/src\/home-den-(?:model-runtime|forecast-layer|live-view|pipeline-layer)\.mjs|tools\/(?:test-den-(?:model-runtime|forecast-layer)\.mjs|fixtures\/den-model-pipeline\.mjs))$/, ["test-den-model-runtime.mjs", "test-den-forecast-layer.mjs", "test-den-pipeline-cards.mjs"]],
-  [/^(?:app\/src\/home-den-(?:model-runtime|forecast-layer|live-view|pipeline-layer)\.mjs|tools\/(?:test-den-(?:model-runtime|forecast-layer|model-pipeline-browser|live-serve-browser(?:-part[23])?)\.mjs|fixtures\/den-model-pipeline\.mjs))$/, ["test-den-model-pipeline-browser.mjs"]],
+  [/^(?:app\/src\/home-den-(?:model-runtime|forecast-layer|live-view|pipeline-layer)\.mjs|tools\/(?:test-den-(?:model-runtime|forecast-layer|model-pipeline-browser|live-serve-browser(?:-part[234])?)\.mjs|fixtures\/den-model-pipeline\.mjs))$/, ["test-den-model-pipeline-browser.mjs"]],
   [/^(?:stack\/(?:\.env\.example|docker-compose\.yml|scripts\/stack\.sh|services\/supervisor\/(?:main|retire_voice|test_retire_voice)\.py|services\/video-labeler\/(?:videolabeler\/gpuexclusive|tests\/test_gpuexclusive)\.py)|ha-config\/packages\/homeai_good_morning\.yaml|tools\/(?:test-(?:voice-retirement-contracts|supervisor-service-actions)\.py|test-den-voice-retirement\.mjs))$/, ["test-den-voice-retirement.mjs"]],
   [/^(?:app\/src\/home-den-coordinator-panel\.mjs|tools\/test-den-coordinator-panel\.mjs)$/, ["test-den-coordinator-panel.mjs"]],
-  [/^(?:app\/src\/(?:home-den-(?:live-view|live-qwen|coordinator-panel|labels-view|inference-model|inference-caption|pipeline-layer)\.mjs|home-lighting-control\.js|home-3d\/(?:apartment-people-layer|assets)\.m?js|home-(?:app|apartment)\.jsx|home-tokens\.css|index\.html)|web-gateway\/(?:server|den-live-route|serve-home|look-only|content-pack-route|equipment-registration|lighting-layer|home-location)\.mjs|tools\/test-den-live-serve-browser(?:-part[23])?\.mjs)$/, DEN_SERVE_PARTS],
+  [/^(?:app\/src\/(?:home-den-(?:live-view|live-qwen|coordinator-panel|labels-view|inference-model|inference-caption|pipeline-layer)\.mjs|home-lighting-control\.js|home-3d\/(?:apartment-people-layer|assets)\.m?js|home-(?:app|apartment)\.jsx|home-tokens\.css|index\.html)|web-gateway\/(?:server|den-live-route|serve-home|look-only|content-pack-route|equipment-registration|lighting-layer|home-location)\.mjs|tools\/test-den-live-serve-browser(?:-part[234])?\.mjs)$/, DEN_SERVE_PARTS],
   [/^(?:app\/src\/home-3d\/(?:picking|engine)\.js|tools\/run-apartment-cutaway-pick-tests\.mjs)$/, ["run-apartment-cutaway-pick-tests.mjs"]],
   [/^(?:app\/src\/home-3d\/(?:picking|engine)\.js|tools\/(?:run-apartment-beam-path-tests|test-apartment-beam-path-browser)\.mjs)$/, ["run-apartment-beam-path-tests.mjs", "test-apartment-beam-path-browser.mjs"]],
   [/^app\/src\/home-3d\/(?:engine\.js|picking\.js|apartment-ui-overlay-bridge\.mjs)$/, ["test-apartment-ui-overlay-bridge.mjs", "test-apartment-overlay-bridge-browser.mjs"]],
@@ -324,6 +325,7 @@ const SHARD_WEIGHT_S = {
   "test-den-live-serve-browser.mjs": 120,
   "test-den-live-serve-browser-part2.mjs": 120,
   "test-den-live-serve-browser-part3.mjs": 100,
+  "test-den-live-serve-browser-part4.mjs": 95,
   "test-apartment-overlay-bridge-browser.mjs": 100,
   "test-apartment-beam-path-browser.mjs": 40,
   "test-apartment-room-inspector-browser.mjs": 80,

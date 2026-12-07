@@ -170,8 +170,11 @@ async function proofInPage({modes, phase}) {
     let text = ''; for (let i = 0; i < packed.length; i += 0x8000) text += String.fromCharCode(...packed.subarray(i, i + 0x8000));
     return { width: frame.width, height: frame.height, base64: btoa(text) };
   };
-  const capture = async (resume = true) => {
+  const capture = async (resume = true, pose = null) => {
     e.setRunning(false);
+    // Both engines sample the same camera and fixtures after the Den layer has
+    // released its insets and Installed overlay on pause.
+    if (resume) await frames(2);
     e.pointsMaterial.uniforms.uTime.value = 0;
     // Photo: Spark sorts and commits the cut asynchronously, so on a slow
     // GPU (SwiftShader in CI) the last update can still belong to an earlier
@@ -180,9 +183,19 @@ async function proofInPage({modes, phase}) {
     if (e.modes.mode === 'splat') {
       for (let i = 0; i < 2; i++) { e.modes.tickSplat(e.camera, performance.now() / 1000); await e.modes.whenSparkIdle(); }
     }
+    if (pose) Object.assign(pose, { mode: e.modes.mode, projection: e.camera.projectionMatrix.toArray(), view: e.camera.matrixWorldInverse.toArray() });
     const frame = await e.captureFrame({ scale: 1 });
     if (resume) e.setRunning(true);
     return frame ? encode(frame) : null;
+  };
+  const freezeDen = async () => {
+    // Pausing the live loop retires the mounted presentation. Let its cleanup finish
+    // before enabling the authored lighting on the stationary renderer.
+    e.setRunning(false);
+    await frames(2);
+    await capture(false);
+    e.modes.setDenScanPresentation(true);
+    await frames(1);
   };
   const errors = [];
   await e.pointsPromise;
@@ -197,32 +210,42 @@ async function proofInPage({modes, phase}) {
     for (const [name, apply] of poses) {
       console.info('renderer-proof:' + mode + ':' + name);
       e.rig.snapHome(0); await settle(); apply(); await settle();
-      result.poses.push({ mode, pose: name, frame: await capture() });
+      const camera = {};
+      const frame = await capture(true, camera);
+      result.poses.push({ mode, pose: name, frame, camera });
     }
-    if (mode === 'points') {
+    if (mode === 'points' || mode === 'splat') {
       e.rig.snapHome(0);
       await settle();
-      const u = e.pointsMaterial.uniforms;
-      const shots = {};
-      result.lightFrames = { points: shots };
-      e.modes.setDenScanPresentation(true);
-      u.uDenDim.value = 0.55;
-      await capture(false);
+      await freezeDen();
+      const u = e.pointsMaterial.uniforms, shots = {};
+      result.lightFrames = { ...result.lightFrames, [mode]: shots };
+      // Remove only the backing floor. Photo's splats must show the light themselves.
+      if (mode === 'splat') e.modes.setPhotoFloorSuppressed(true);
+      else u.uDenDim.value = 0.55;
       shots.base = await capture(false);
       e.setDenScanBulb(0, [2, 2, 2.4], 100, '#ffa95e');
       shots.bulb = await capture(false);
       e.setDenScanBulb(0, null, 0);
-      u.uDenDim.value = 0;
-      u.uDenCustom.value = 1;
-      u.uDenSources.value[1].set(2, 2, 2.4, 1);
-      u.uDenAxes.value[14].set(0, 0, -1, 0);
-      u.uDenTints.value[14].set('#6fb6ff');
-      shots.dark = await capture(false);
-      u.uDenAxes.value[14].w = 1;
-      shots.down = await capture(false);
-      u.uDenCustom.value = 0;
-      u.uDenSources.value[1].w = 0;
-      u.uDenAxes.value[14].w = 0;
+      if (mode === 'splat') {
+        u.uDenSpotTarget.value.set(2, 2, 0.15);
+        u.uDenSpot.value.w = 1.6 * 1.92;
+        shots.spot = await capture(false);
+        u.uDenSpot.value.w = 0;
+        e.modes.setPhotoFloorSuppressed(false);
+      } else {
+        u.uDenDim.value = 0;
+        u.uDenCustom.value = 1;
+        u.uDenSources.value[1].set(2, 2, 2.4, 1);
+        u.uDenAxes.value[14].set(0, 0, -1, 0);
+        u.uDenTints.value[14].set('#6fb6ff');
+        shots.dark = await capture(false);
+        u.uDenAxes.value[14].w = 1;
+        shots.down = await capture(false);
+        u.uDenCustom.value = 0;
+        u.uDenSources.value[1].w = 0;
+        u.uDenAxes.value[14].w = 0;
+      }
       e.modes.setDenScanPresentation(false);
       e.setRunning(true);
     }
@@ -231,12 +254,19 @@ async function proofInPage({modes, phase}) {
       // Capture actual pixels so omitting a TSL light term cannot pass by accepting a fresh source hash.
       e.rig.snapHome(0);
       await settle();
-      e.modes.setDenScanPresentation(true);
-      await settle();
+      await freezeDen();
       const u = e.pointsMaterial.uniforms;
-      await capture(false);
       result.meshLighting = { neutral: await capture(false) };
       e.setDenScanBulb(0, [2, 2, 2.4], 100, '#ffc48a');
+      let visibleReceivers=0;
+      e.modes.getMesh()?.traverse(o=>{
+        if(!o.isMesh || !o.visible || !o.parent.visible)return;
+        const probe={vertexShader:'',fragmentShader:'',uniforms:{}};
+        o.material.onBeforeCompile(probe);
+        const v=probe.uniforms;
+        if(v.uDenMeshLighting.value===1 && v.uDenNeutralMesh.value===1 && v.uDenBulbs.value[0].w>0)visibleReceivers++;
+      });
+      if(!visibleReceivers)throw new Error('the authored lamp must reach a visible Den mesh receiver');
       result.meshLighting.pool = await capture(false);
       e.setDenScanBulb(0, null, 0);
       // The authored floor has only two triangles. Light a real vertex for the vertex-interpolated custom receiver.
@@ -290,13 +320,26 @@ async function proofInPage({modes, phase}) {
   }
   result.fit = e.debugFit();
   // Fixtures: readback shape, descriptors, an aim preview and its restore.
+  // Installed hides the virtual beam; its previous depth pass may predate the
+  // resident mesh. Render the visible authored fixtures against this mesh before
+  // comparing readbacks, and require a fresh pass with a real occluder.
+  e.setRunning(false);
+  await frames(2);
+  e.setDenScanInstalled(false);
+  overlay.setVirtualFixturesVisible(true);
+  const oldPasses = overlay.virtualFixturesReadback().depth.passes;
+  await e.captureFrame({ scale: 0.25 });
   const readback = overlay.virtualFixturesReadback();
+  if (!(readback.depth.passes > oldPasses && readback.depth.opaque_mesh_count > 0)) {
+    throw new Error('Fixture depth did not capture the resident mesh: ' + JSON.stringify(readback.depth));
+  }
   const ids = readback.fixtures.map(item => item.fixture_id);
   // depth.passes counts captures since boot, so it follows timing, not the backend.
   result.fixtures = { readback: { ...readback, depth: { ...readback.depth, passes: readback.depth.passes > 0 } },
     descriptors: ids.map(id => overlay.virtualFixtureInteractionDescriptor(id)) };
   const aim = overlay.aimVirtualFixtureAtTarget(ids[0], { point: [2, 2, 0.5], normal: [0, 0, 1], kind: 'authored_floor' });
   result.fixtures.aim = { ok: aim?.ok ?? null, descriptor: overlay.virtualFixtureInteractionDescriptor(ids[0]) };
+  e.setRunning(true);
   // Photo loads on every backend (Spark on WebGL, the splat fork on the node renderer).
   try { await e.modes.setMode('splat', { duration: 0 }); result.photo = { ok: true, mode: e.modes.mode }; }
   catch (error) { result.photo = { ok: false, error: String(error?.message || error) }; }
@@ -464,7 +507,7 @@ test(`WebGPU renderer foundation matches the WebGL engine in ${proofModes.map(mo
           for(const [renderer,shots] of [['WebGL',referenceFrames],[backend,candidateFrames]]){
             const difference=compareFrames(decoded(shots[prior]),decoded(shots[name]));
             const changedPixels = Math.round(difference.covered * difference.over16);
-            console.log(renderer + ' ' + name + ' changes ' + changedPixels + ' Cloud pixels by over 16/255');
+            console.log(renderer + ' ' + name + ' changes ' + changedPixels + ' ' + modeNames[mode] + ' pixels by over 16/255');
             assert.ok(changedPixels >= 100,`${mode} ${renderer} ${name} changes visible receiver pixels: ${JSON.stringify(difference)}`);
           }
         }
@@ -479,13 +522,15 @@ test(`WebGPU renderer foundation matches the WebGL engine in ${proofModes.map(mo
           ]) {
             const change = compareFrames(decoded(neutral), frame);
             console.log(renderer + ' ' + name + ' changes ' + Math.round(change.covered * change.over16) + ' pixels by more than 16/255');
-            assert.ok(change.covered * change.over16 >= 100, renderer + ' visibly renders the ' + name + ' on the Den mesh');
+            assert.ok(change.covered * change.over16 >= 100, renderer + ' visibly renders the ' + name + ' on the Den mesh: ' + JSON.stringify(change));
           }
         }
       }
       for (const [index, shot] of reference.poses.entries()) {
         const other = candidate.poses[index];
         assert.equal(other.mode + other.pose, shot.mode + shot.pose);
+        assert.equal(shot.camera.mode, shot.mode);
+        assertNumericallyEqual(other.camera, shot.camera, shot.mode + ' ' + shot.pose + ' captured camera');
         assert.ok(shot.frame && other.frame, 'both backends captured ' + shot.mode + ' ' + shot.pose);
         const a = decoded(shot.frame), b = decoded(other.frame);
         const diff = compareFrames(a, b);

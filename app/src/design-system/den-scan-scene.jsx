@@ -422,7 +422,7 @@
     const prior=sensorLabels.get(el);
     const order=[...new Set([prior,...Object.keys(candidates)].filter(side=>candidates[side]))];
     for(const key of order){
-      if(coarse && key==='below')continue;
+      if(coarse && el.hasAttribute('data-touching') && key==='below')continue;
       const [cx,by]=candidates[key],rect={left:cx-w/2,right:cx+w/2,top:by-h,bottom:by};
       if(rect.left<limits.left+8 || rect.right>limits.right-8 || rect.top<limits.top+8 || rect.bottom>limits.bottom-8)continue;
       if(clear(rect,taken) && !crossesLine(rect))return place(key,cx,by);
@@ -444,11 +444,15 @@
         if(cx<minX || cx>maxX || by<minY || by>maxY)continue;
         const rect={left:cx-w/2,right:cx+w/2,top:by-h,bottom:by};
         if(!clear(rect,obstacles))continue;
-        const distance=Math.hypot(cx-x,by-(top-gap));
-        if(best && distance>=best.distance)continue;
+        const dx=Math.max(rect.left-x,x-rect.right,0);
+        const dy=Math.max(rect.top-y,y-rect.bottom,0);
+        const distance=Math.hypot(dx,dy);
+        if(best && distance>best.score)continue;
         // An explicitly inspected name has priority over a decorative pulse line.
         const score=distance+(crossesLine(rect)?h:0);
-        if(!best || score<best.distance)best={cx,by,distance:score};
+        const centerDistance=Math.hypot(cx-x,by-h/2-y);
+        if(!best || score<best.score || (score===best.score && centerDistance<best.centerDistance))
+          best={cx,by,score,centerDistance};
       }
       if(best)return place('shifted',best.cx,best.by);
     }

@@ -8,7 +8,7 @@ test('cancel settles the ring with its surface light and crossfades in reduced m
     const {fixture,slider,ring}=await inspectThirdSocket(page,tray);
     await slider.focus();
     const start=await ring.evaluate(el=>el.getBBox().width);
-    for(const reduced of [false,true]){
+    for(const [reduced,slow] of [[false,false],[true,false],[false,true]]){
       await page.emulateMedia({reducedMotion:reduced?'reduce':'no-preference'});
       await page.keyboard.down('PageUp');await page.keyboard.down('PageUp');
       await fixture.getByText('40 → 60%').waitFor();
@@ -17,31 +17,62 @@ test('cancel settles the ring with its surface light and crossfades in reduced m
       assert.ok(high>start*1.2,JSON.stringify({high,start,reduced}));
       // Record inside the browser so a slow screenshot/automation round-trip
       // cannot miss the first painted return frame.
-      await page.evaluate(()=>{
+      await page.evaluate(slow=>{
         window.__scanReturnSamples=[];
         const el=document.querySelector('[data-scan-id="victoria-den-mount-03"]');
         window.addEventListener('keydown',()=>{
           const began=performance.now();
+          if(slow){
+            // Give the release its first painted frames, then deliver animation
+            // callbacks together only every half second, as on a stalled compositor.
+            const nativeFrame=window.requestAnimationFrame.bind(window),nativeCancel=window.cancelAnimationFrame.bind(window);
+            const pending=new Map();
+            let ticket=0,scheduled=false,next=began;
+            const tick=now=>{
+              if(now>=next){
+                const batch=[...pending];pending.clear();
+                next=now+(now-began<45?16:500);
+                for(const [,callback] of batch)callback(now);
+              }
+              if(pending.size)nativeFrame(tick);else scheduled=false;
+            };
+            window.requestAnimationFrame=callback=>{
+              const id=--ticket;pending.set(id,callback);
+              if(!scheduled){scheduled=true;nativeFrame(tick);}
+              return id;
+            };
+            window.cancelAnimationFrame=id=>{if(id<0)pending.delete(id);else nativeCancel(id);};
+          }
           const sample=t=>{
             const ring=el.querySelector('.ds-scan-ring:not(.ds-scan-start) .over'),trail=el.querySelector('.ds-scan-trail');
             const w=window.__APT_ENGINE.pointsMaterial.uniforms.uDenBulbs.value[2].w;
-            window.__scanReturnSamples.push({width:ring.getBBox().width,level:w*100/(.85*2.4),
+            window.__scanReturnSamples.push({ms:t-began,width:ring.getBBox().width,level:w*100/(.85*2.4),
               trail:getComputedStyle(trail).display!=='none',alpha:Number(el.querySelector('.ds-scan-ring:not(.ds-scan-start)').style.opacity)});
             if(t-began<1300)requestAnimationFrame(sample);else window.__scanReturnDone=true;
           };
           window.__scanReturnDone=false;requestAnimationFrame(sample);
         },{capture:true,once:true});
-      });
+      },slow);
       await page.keyboard.press('Escape');await page.keyboard.up('PageUp');
       await page.waitForFunction(()=>window.__scanReturnDone);
       const frames=await page.evaluate(()=>window.__scanReturnSamples);
+      if(slow){
+        assert.ok(frames.some((f,i)=>i>0 && f.ms-frames[i-1].ms>=450),'the browser delivered a long frame');
+        for(const [index,frame] of frames.entries()){
+          assert.ok(frame.level>=40 && frame.level<=60 && frame.width>=start && frame.width<=high);
+          if(index)assert.ok(frame.width<=frames[index-1].width && frame.level<=frames[index-1].level,
+            'the returning ring and receiver progress together on sparse frames');
+        }
+      }
       if(reduced){
         assert.ok(frames.some(f=>f.trail && f.alpha<1));
       }else{
         assert.ok(frames.some(f=>f.width>start+1 && f.width<high-1 && f.level>40.1 && f.level<59.9));
         assert.ok(frames.every(f=>!f.trail));
       }
-      assert.ok(Math.abs(frames.at(-1).width-start)<1 && Math.abs(frames.at(-1).level-40)<.1);
+      assert.ok(Math.abs(frames.at(-1).width-start)<1 && Math.abs(frames.at(-1).level-40)<.1,
+        JSON.stringify({reduced,slow,start,high,first:frames[0],last:frames.at(-1),frameCount:frames.length}));
+      if(slow)console.log('Sparse-frame ring return '+JSON.stringify({start,high,samples:frames}));
       assert.equal(replay.commands.length,0);
     }
   },{width:1440,height:900,scene:true});

@@ -451,9 +451,10 @@
         const progress=initial?1:clamp((now-begin)/duration,0,1);
         let finished=progress===1;
         if(spring) {
-          // Substeps keep the same physical spring across slow render frames.
-          let elapsed=Math.min(.1,Math.max(0,(now-previous)/1000));
-          while(elapsed>1e-6) {
+          // Use the elapsed wall time even after a missed frame. Stop substepping
+          // at the existing rest thresholds so a backgrounded tab resumes in bounded work.
+          let elapsed=Math.max(0,(now-previous)/1000);
+          while(elapsed>1e-6 && (Math.abs(v.ring-target)>=.025 || Math.abs(v.velocity)>=.5)) {
             const dt=Math.min(elapsed,1/120);
             const accel=(held?986.96:322.27)*(target-v.ring)-(held?53.407:35.904)*v.velocity;
             v.velocity+=accel*dt;v.ring+=v.velocity*dt;elapsed-=dt;

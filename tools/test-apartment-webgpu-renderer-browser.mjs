@@ -153,6 +153,15 @@ function png(frame) {
 // contract the WebGPU seam must leave untouched.
 async function proofInPage({modes, phase}) {
   const e = window.__APT_ENGINE, overlay = e.overlay;
+  function comparableProjection() {
+    const matrix = e.camera.projectionMatrix.toArray();
+    // Native WebGPU maps clip depth to [0,w], WebGL to [-w,w]. Compare
+    // the entire camera transform in the same clip space on both backends.
+    if (e.rendererBackend === 'webgpu') {
+      for (let col = 0; col < 16; col += 4) matrix[col+2] = 2*matrix[col+2] - matrix[col+3];
+    }
+    return matrix;
+  }
   const frames = n => new Promise(resolve => { let left = n; const tick = () => (--left <= 0 ? resolve() : requestAnimationFrame(tick)); requestAnimationFrame(tick); });
   // Steady state: the rig's tween, then eased presentation (fixture visuals,
   // cutaway) that runs on frame time and so differs mid-way between backends.
@@ -218,9 +227,9 @@ async function proofInPage({modes, phase}) {
       for (let i = 0; i < 2; i++) { e.modes.tickSplat(e.camera, performance.now() / 1000); await e.modes.whenSparkIdle(); }
     }
     if (pose) Object.assign(pose, { mode: e.modes.mode, az: e.rig.azimuthIndex(), zoom: e.rig.zoomIndex(),
-      radius: e.rig.currentRadius(), detentRadius: e.rig.detentRadius(e.rig.zoomIndex()), projection: e.camera.projectionMatrix.toArray(), view: e.camera.matrixWorldInverse.toArray() });
+      radius: e.rig.currentRadius(), detentRadius: e.rig.detentRadius(e.rig.zoomIndex()), projection: comparableProjection(), view: e.camera.matrixWorldInverse.toArray() });
     const cloudInputs = e.modes.mode === 'points' ? {
-      view: e.camera.matrixWorldInverse.toArray(), projection: e.camera.projectionMatrix.toArray(),
+      view: e.camera.matrixWorldInverse.toArray(), projection: comparableProjection(),
       uniforms: Object.fromEntries(Object.entries(e.pointsMaterial.uniforms).map(([name, u]) => [name, valueOfUniform(u.value)])),
     } : null;
     const frame = await e.captureFrame({ scale: 1 });
@@ -345,7 +354,7 @@ async function proofInPage({modes, phase}) {
   const cut = e.modes.debugInfo?.().dollhouseCutaway;
   result.contractScene = { rect:{x:rect.x,y:rect.y,width:rect.width,height:rect.height},
     cameraPosition:e.camera.position.toArray(),cameraQuaternion:e.camera.quaternion.toArray(),
-    cameraWorld:e.camera.matrixWorld.toArray(),cameraProjection:e.camera.projectionMatrix.toArray(),
+    cameraWorld:e.camera.matrixWorld.toArray(),cameraProjection:comparableProjection(),
     apartmentWorld:e.apartmentRoot.matrixWorld.toArray(),tweening:e.rig.isTweening(),
     collision:!!e.modes.getCollision?.(),
     cutaway:{admitted:!!e.getEquipmentCutawayRegistrationStatus?.()?.admitted,enabled:!!cut?.enabled,metricShell:!!cut?.metricShell} };

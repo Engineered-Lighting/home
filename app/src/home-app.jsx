@@ -10194,7 +10194,7 @@ function HomeNormalApp({ density = "airy", metricsStyle = "ticker", initialEvent
     // Cross-home lighting: commands that name a home, or name none while the
     // default home is Victoria, are handled here; the rest continue below.
     if (await window.HomeLightingControl?.run(text, {addEvent, homeChoice: scoped?'auto':homeChoiceRef.current, viewSite: scoped?.home || viewSiteRef.current,
-      receiptScope:scoped?.session.receiptScope,isCurrent: current,
+      receiptScope:scoped?.session.receiptScope, receiptOwner:scoped?.session.addEvent, isCurrent: current,
     })) {
       window.HomeCameraQuery?.reset();
       return;

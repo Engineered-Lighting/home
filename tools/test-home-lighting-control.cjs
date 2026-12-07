@@ -75,7 +75,7 @@ test("Home passes the chip's home, else the Apartment's, to lighting and the Aut
   assert.match(app, /const viewSite = chatAbout\?\.siteId\s*\|\| \(unifiedHome && \["echo", "victoria"\]\.includes\(shellState\?\.siteId\) \? shellState\.siteId : null\);/);
   const call = app.match(/window\.HomeLightingControl\?\.run\(text, (\{[^{}]+\})\)/);
   assert.ok(call, "the lighting command receives the active conversation's routing options");
-  for (const scoped of [null, ...["echo", "victoria"].map(home => ({ home, session: { receiptScope: home + "-replay" } }))]) {
+  for (const scoped of [null, ...["echo", "victoria"].map(home => ({ home, session: { receiptScope: home + "-replay", addEvent() {} } }))]) {
     const current = () => true, addEvent = () => {};
     const options = vm.runInNewContext("(" + call[1] + ")", {
       scoped, current, addEvent, homeChoiceRef: { current: "both" }, viewSiteRef: { current: "echo" },
@@ -83,6 +83,7 @@ test("Home passes the chip's home, else the Apartment's, to lighting and the Aut
     assert.equal(options.homeChoice, scoped ? "auto" : "both");
     assert.equal(options.viewSite, scoped?.home || "echo");
     assert.equal(options.receiptScope, scoped?.session.receiptScope);
+    assert.equal(options.receiptOwner, scoped?.session.addEvent);
     assert.equal(options.addEvent, addEvent);
     assert.equal(options.isCurrent, current);
   }
@@ -95,7 +96,8 @@ test("Home passes the chip's home, else the Apartment's, to lighting and the Aut
 
 
 const scopedVictoria="a".repeat(64)+".victoria";
-for(const scope of [undefined,scopedVictoria])test("Serve recovers a lost reply by lookup in its originating "+(scope?"Den":"previous")+" conversation", async () => {
+for(const {scope,recreated} of [{},{scope:scopedVictoria},{scope:scopedVictoria,recreated:true}])test(
+  "Serve recovers a lost reply in its originating "+(scope?"Den":"previous")+" conversation after "+(recreated?"session recreation":"reload"), async () => {
   const storage = new Map(), calls = [];
   const id = "11111111-1111-4111-8111-111111111111";
   const statuses = [{site_id:"echo",name:"Kitchen",operation:"off",brightness:null,status:"succeeded"},
@@ -135,20 +137,26 @@ for(const scope of [undefined,scopedVictoria])test("Serve recovers a lost reply 
   }
   const first = browser();
   assert.equal(first.api.run(scope?"Turn off the kitchen in LA":"Turn off the kitchen in both homes",
-    { addEvent:first.addEvent, viewSite:scope?"victoria":null, receiptScope:scope, isCurrent: () => true }), true);
+    { addEvent:scope ? event=>first.addEvent(event) : first.addEvent, receiptOwner:scope ? first.addEvent : undefined,
+      viewSite:scope?"victoria":null, receiptScope:scope, isCurrent: () => true }), true);
   await flush();
+  const initialEvents=first.events.length;
+  first.api.restorePending(first.addEvent,scope);
+  assert.equal(first.events.length,initialEvents,"the sending conversation already has its card");
   // Before home-scoped Chat, receipts written by the previous layout held only an ID and timestamp.
   if(!scope){
     const saved=JSON.parse(storage.get("home.serveLighting.pending.v1"));
     storage.set("home.serveLighting.pending.v1",JSON.stringify(saved.map(({id,at})=>({id,at}))));
   }
-  const second = browser();
+  const replacementEvents=[];
+  const second = recreated ? {...first, events:replacementEvents, addEvent:event=>replacementEvents.push(event)} : browser();
   for(const other of [scope?undefined:scopedVictoria,"a".repeat(64)+".echo","b".repeat(64)+".victoria"])
     second.api.restorePending(second.addEvent,other);
   assert.equal(second.events.length,0,"a different layout, home or principal cannot claim the lost receipt");
   second.api.restorePending(second.addEvent,scope);
   second.api.restorePending(second.addEvent,scope);
   assert.equal(second.events.length, 1);
+  assert.deepEqual(calls.map(call=>call.url),["/api/home/lighting/action"],"restoration itself sends no request");
   const slot = second.element("div");
   second.events[0].mountReview({ appendChild: card => slot.append(card) });
   const [message, check] = slot.children[0].children;

@@ -14,7 +14,7 @@
   // acted on. That choice is a default target, never an authority.
   let active=null,located=null;
   let serveReceipts;
-  const restored = new Set();
+  const presentedByOwner = new WeakMap();
   const RECEIPTS_KEY = "home.serveLighting.pending.v1";
   const RECEIPT_TTL_MS = 24 * 60 * 60 * 1000;
   const OPERATION_ID = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
@@ -115,6 +115,15 @@
     saveReceipts();
   }
 
+  function presentedReceipts(owner) {
+    let receipts = presentedByOwner.get(owner);
+    if (!receipts) {
+      receipts = new WeakSet();
+      presentedByOwner.set(owner, receipts);
+    }
+    return receipts;
+  }
+
   function startServeCard(emit, parsed, home, receipt) {
     const card = root.document.createElement("div");
     const message = root.document.createElement("p");
@@ -203,9 +212,10 @@
 
   function restorePending(addEvent,scope='') {
     if (root.HomeServe?.active !== true || typeof addEvent !== "function") return;
+    const presented = presentedReceipts(addEvent);
     for (const receipt of pendingReceipts().values()) {
-      if (receipt.scope!==scope || restored.has(receipt.id)) continue;
-      restored.add(receipt.id);
+      if (receipt.scope!==scope || presented.has(receipt)) continue;
+      presented.add(receipt);
       startServeCard(event => addEvent({ ...event, privateMemoryContext: true, ephemeralLighting: true }),
         null, null, receipt);
     }
@@ -252,7 +262,7 @@
       }
       if (pending.size >= 32) pending.delete(pending.keys().next().value);
       pending.set(receipt.id, receipt);
-      restored.add(receipt.id);
+      presentedReceipts(options.receiptOwner || options.addEvent).add(receipt);
       saveReceipts();
       startServeCard(event => options.addEvent({ ...event, privateMemoryContext: true, ephemeralLighting: true }),
         parsed, home, receipt);

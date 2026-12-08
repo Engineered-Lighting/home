@@ -178,6 +178,8 @@ test("offline Serve eligibility agrees with typed lighting routing for a known c
   assert.equal(eligible("Turn on the reading lamp in LA","victoria"),true);
   assert.equal(eligible("Turn on the reading lamp","victoria"),true);
   assert.equal(eligible("Turn on the reading lamp","echo"),false);
+  assert.equal(eligible("Dim my lights in my den","victoria"),true);
+  assert.equal(eligible("Dim my lights in my den","echo"),false);
   assert.equal(eligible("What happened in the den?","victoria"),false);
   window.HomeServe.active=false;
   assert.equal(eligible("Turn on the reading lamp in both homes","echo"),false);

@@ -64,6 +64,27 @@ test('transport deadlines separate an unaccepted draft from an acknowledged or s
   nextDeadline(30000)();assert.equal(scope.events.at(-1).replyPhase,'cutOff');assert.equal(scope.events.at(-1).text,'Partial words');
   resolve();scope.dispose();
 });
+test('a request to dim Victoria Den without a percentage stays in its Chat',async()=>{
+  await withDen('den-chat-room-lighting',async ({page,tray,chatReplay,replay,writes,sockets})=>{
+    const question='dim my lights in my den';
+    const wrongReply='The legacy assistant received the Den lighting request.';
+    const guidance='To adjust the Victoria Den lights, open the Den’s Installed view and use the brightness sliders in Controls. To adjust a light in Chat, name it and include a brightness percentage.';
+    chatReplay.respond(question,wrongReply);
+    await tray.getByRole('tab',{name:/^Chat/}).click();
+    const composer=page.locator('[data-den-chat-composer] textarea');
+    await composer.fill(question);
+    await page.getByRole('button',{name:'Send message'}).click();
+    await tray.getByText(question,{exact:true}).waitFor();
+    const expectedReply=tray.getByText(guidance,{exact:true});
+    await expectedReply.or(tray.getByText(wrongReply,{exact:true})).first().waitFor({timeout:10000});
+    assert.deepEqual(chatReplay.runs,[]);
+    assert.deepEqual(sockets.filter(({type})=>type==='assist_pipeline/run' || type==='call_service'),[]);
+    assert.deepEqual(writes,[]);
+    assert.deepEqual(replay.commands,[]);
+    assert.equal(await expectedReply.count(),1);
+    assert.equal(await composer.inputValue(),'');
+  },{width:1440,height:900,chat:true});
+});
 test('Home navigation during a real HA reply isolates transcripts and drafts; gateway account changes discard both',async()=>{
   await withDen('den-chat-scopes',async ({page,tray,chatReplay,homes,waitSite,tab,receipt})=>{
     async function victoriaChat() {

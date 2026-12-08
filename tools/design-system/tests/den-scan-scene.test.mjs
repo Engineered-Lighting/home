@@ -66,6 +66,35 @@ async function installRadarBody({page,replay,scene}) {
   },{stream:replay.runtime.stream,body:radarBodyPath,revision:scene.content_revision,points:radarFrame});
 }
 
+async function hoverProjectedRadar(page,sensor) {
+  const selector=await sensor.getAttribute('data-scan-mark');
+  // A projected glyph can still move by subpixels while a desktop pointer
+  // remains inside it. Use the current screen center and check the real target
+  // throughout the dwell instead of requiring identical frame rectangles.
+  for(let attempt=0;attempt<6;attempt++) {
+    const box=await page.waitForFunction(kind=>{
+      const mark=document.querySelector('[data-scan-mark="'+kind+'"]');
+      if(!mark || mark.hidden)return null;
+      const rect=mark.getBoundingClientRect(), x=rect.x+rect.width/2, y=rect.y+rect.height/2;
+      return mark.contains(document.elementFromPoint(x,y)) ? {x,y} : null;
+    },selector);
+    const point=await box.jsonValue();
+    await box.dispose();
+    await page.mouse.move(point.x,point.y);
+    const held=await sensor.evaluate((mark,point)=>new Promise(resolve=>{
+      const deadline=performance.now()+260;
+      function measure(now) {
+        if(!mark.matches(':hover') || !mark.contains(document.elementFromPoint(point.x,point.y)))return resolve(false);
+        if(now>=deadline)return resolve(true);
+        requestAnimationFrame(measure);
+      }
+      requestAnimationFrame(measure);
+    }),point);
+    if(held)return;
+  }
+  assert.fail('Pointer could not stay on the projected '+selector+' radar for its hover dwell');
+}
+
 function watchPulse(page) {
   return page.waitForFunction(()=>{
     const engine=window.__APT_ENGINE, root=engine.apartmentRoot, u=engine.denSwellUniforms;
@@ -110,7 +139,7 @@ for(const [width,height,mode] of [[1440,900,'installed'],[390,844,'virtual']]) {
           const point={x:box.x+box.width/2,y:box.y+box.height/2};
           await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[point]});
           await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
-        } else await sensor.hover();
+        } else await hoverProjectedRadar(page,sensor);
       };
       const inspect=async sensor=>{
         await engage(sensor);

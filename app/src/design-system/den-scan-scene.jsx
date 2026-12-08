@@ -663,11 +663,15 @@
       const update=()=>{
         const next=sceneMarks(engine), key=JSON.stringify(next);
         const view=window.HomeDenLabelsView;
-        if(view?.setScanMarks && (view!==claimedView || key!==saved.current)){
+        if(virtualMarks || next.some(mark=>mark.kind!=='lens')){
           // Registration and the native scene layer can finish in either order.
-          claimedView=view.setScanMarks(engine,next.map(mark=>mark.id),{
-            virtual:virtualMarks,surfaces:showSurfaces,
-          }) ? view : null;
+          if(view?.setScanMarks && (view!==claimedView || key!==saved.current)){
+            claimedView=view.setScanMarks(engine,next.map(mark=>mark.id),{
+              virtual:virtualMarks,surfaces:showSurfaces,
+            }) ? view : null;
+          }
+        }else if(claimedView){
+          claimedView.setScanMarks(engine,null);claimedView=null;
         }
         if(key!==saved.current){saved.current=key;setMarks(next);onSensorLabels(next.filter(mark=>mark.kind!=='lens'));}
       };

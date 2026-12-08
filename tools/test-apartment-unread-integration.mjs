@@ -109,7 +109,7 @@ test('actual unread hook and shell tabs preserve Chat owners and accessible resp
         const [snapshot,setSnapshot]=useState({events:authoredState.initialEvents,endpoint:'https://authored-a.invalid',
           token:'authored-token-a',conversationId:'authored-conversation-a',connection:'disconnected',unifiedHome:true,
           theme:'dark',shellDetent:'half',viewportWidth:1366,denLayout:false,denDrawerOpen:true});
-        const {events,endpoint,token,conversationId,connection,unifiedHome,theme,shellDetent,denLayout,denDrawerOpen}=snapshot;
+        const {events,endpoint,token,conversationId,connection,unifiedHome,theme,shellDetent,denLayout,denDrawerOpen,inspectingDen=false}=snapshot;
         // The previous-layout shell tabs read this conversation through the shared visibility hook.
         const visibleChatEvents=events, denScopeEnabled=false;
         const {perceptionLabOpen=false,videoLabelerOpen=false,peopleOpen=false,intelligenceOpen=false,

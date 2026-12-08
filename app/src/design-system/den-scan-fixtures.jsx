@@ -557,8 +557,8 @@
         const progress=initial?1:clamp((now-begin)/duration,0,1);
         let finished=progress===1;
         if(spring) {
-          // Substeps keep the same physical spring across slow render frames.
-          let elapsed=Math.min(.1,Math.max(0,(now-previous)/1000));
+          // Catch up after a dropped frame without feeding a long step to the spring.
+          let elapsed=Math.min(.5,Math.max(0,(now-previous)/1000));
           while(elapsed>1e-6) {
             const dt=Math.min(elapsed,1/120);
             const accel=(held?986.96:322.27)*(target-v.ring)-(held?53.407:35.904)*v.velocity;

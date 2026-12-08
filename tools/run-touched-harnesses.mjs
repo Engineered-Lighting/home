@@ -44,7 +44,10 @@ const SCAN_BROWSER_TESTS = [
   "design-system/tests/den-scan-fixtures.test.mjs",
   "design-system/tests/den-scan-scene.test.mjs",
 ];
-const PRECOMPILED_TESTS = new Set([...SCAN_BROWSER_TESTS, "test-apartment-aim-wiring-keys-browser.mjs"]);
+const PRECOMPILED_TESTS = new Set([
+  ...SCAN_BROWSER_TESTS, "design-system/tests/den-layout-startup.test.mjs",
+  "test-apartment-aim-wiring-keys-browser.mjs", "test-apartment-room-selection-browser.mjs",
+]);
 
 /* file-pattern → harnesses that pin or exercise it. Patterns are tested with
  * RegExp.test against repo-relative POSIX paths. Keep this map in sync with

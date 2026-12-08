@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 import Core from '../app/src/home-equipment-registration.js';
 import { createEquipmentRegistrationGateway, initRegistration, readActiveBinding } from '../web-gateway/equipment-registration.mjs';
 import { installPack, authoredDocument } from './fixtures/apartment-home-shell-fixtures.mjs';
+import { authoredPrecompiledJsx } from './fixtures/authored-precompiled-jsx.mjs';
 
 const require = createRequire(import.meta.url), { chromium } = require('playwright');
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), SRC = path.join(ROOT, 'app/src');
@@ -61,8 +62,10 @@ test('real authored room selection keeps native input ownership and never dispat
   const protectedFiles = [echo, victoria].flatMap(item => Object.keys(item.files).map(name => path.join(packs, item.site, item.revision, name)));
   protectedFiles.push(path.join(packs, 'echo/ACTIVE'), path.join(packs, 'victoria/ACTIVE'), path.join(packs, 'index.json'), path.join(privateRoot, 'registration.json'));
   const protectedHashes = Object.fromEntries(protectedFiles.map(file => [file, hash(fs.readFileSync(file))]));
-  const sources = publicSources(SRC), receipt = { schema: 'home-apartment-room-selection-authored-browser-1',
+  const sources = publicSources(SRC), compiled = authoredPrecompiledJsx(SRC);
+  const receipt = { schema: 'home-apartment-room-selection-authored-browser-1',
     authored_room: true, real_renderer: true, complete_home_shell: true, household_data: false, screenshots: false,
+    source_verified_precompiled_jsx: compiled.size > 0,
     source_mode: 'current-worktree-only', source_sha256: Object.fromEntries(['home-apartment.jsx', 'home-3d/engine.js',
       'home-3d/picking.js', 'home-3d/direct-aim-gesture.mjs'].map(name => [name, hash(fs.readFileSync(path.join(SRC, name)))])),
     physical_commands: 0, saves: 0, camera_sessions: 0, model_sessions: 0,
@@ -113,6 +116,11 @@ test('real authored room selection keeps native input ownership and never dispat
           const value = url.pathname.endsWith('/model') || url.pathname.endsWith('/apartment_model') ? echo.seed
             : url.pathname.endsWith('/api/states') ? [] : url.pathname.endsWith('/api/config') ? { unit_system: { length: 'm' } } : {};
           body = Buffer.from(JSON.stringify(value)); type = 'application/json';
+        }
+        const compiledFile = compiled.get(url.pathname);
+        if (!body && compiledFile) {
+          body = fs.readFileSync(compiledFile);
+          type = compiledFile.endsWith('.json') ? 'application/json' : 'text/javascript';
         }
         const entry = sources.get(url.pathname === '/' ? '/index.html' : url.pathname);
         if (!body && entry) {
@@ -356,6 +364,8 @@ test('real authored room selection keeps native input ownership and never dispat
     });
     for (const [file, expected] of Object.entries(protectedHashes)) assert.equal(hash(fs.readFileSync(file)), expected, 'authored pack and registration bytes stay exact');
     for (const [file, expected] of Object.entries(receipt.source_sha256)) assert.equal(receipt.served[file]?.sha256, expected, 'served production source matches the captured candidate');
+    if (compiled.size) assert.ok(receipt.requests.some(request => request.path === '/precompiled/home-apartment.js'),
+      'the mounted room uses the source-verified component build');
     assert.deepEqual(receipt.forbidden, []); assert.deepEqual(receipt.missing_code, []); assert.deepEqual(receipt.errors, []);
     assert.equal(receipt.requests.some(request => !['GET', 'HEAD'].includes(request.method)), false);
     receipt.native_canvas_clicks = await page.evaluate(() => window.__roomSelectionNativeClicks);

@@ -23,15 +23,14 @@ test('cancel settles the ring with its surface light and crossfades in reduced m
         window.addEventListener('keydown',()=>{
           const began=performance.now();
           if(slow){
-            // Give the release its first painted frames, then deliver animation
-            // callbacks together only every half second, as on a stalled compositor.
+            // Reproduce a delayed first return frame and sparse frames thereafter.
             const nativeFrame=window.requestAnimationFrame.bind(window),nativeCancel=window.cancelAnimationFrame.bind(window);
             const pending=new Map();
-            let ticket=0,scheduled=false,next=began;
+            let ticket=0,scheduled=false,next=began+240;
             const tick=now=>{
               if(now>=next){
                 const batch=[...pending];pending.clear();
-                next=now+(now-began<45?16:500);
+                next=now+500;
                 for(const [,callback] of batch)callback(now);
               }
               if(pending.size)nativeFrame(tick);else scheduled=false;

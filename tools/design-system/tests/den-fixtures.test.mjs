@@ -687,6 +687,91 @@ test('a lost HTTP response is reconciled against the exact receiver event withou
   assert.equal(store.lessons.get(socket(2)).event,state.last_receipt.event_id);
   store.stop();
 });
+test('a slow installed write keeps sending and publishes its receipt before the follow-up read',async()=>{
+  const timers = new Map();
+  let elapsed = 0, timerId = 0;
+  const manualClock = {performance:{now:()=>elapsed},
+    setTimeout(fn, ms) { const id = ++timerId; timers.set(id,{fn,due:elapsed + ms}); return id; },
+    clearTimeout(id) { timers.delete(id); }};
+  const tick = ms => {
+    const end = elapsed + ms;
+    for (;;) {
+      const next = [...timers].sort((a,b)=>a[1].due-b[1].due)[0];
+      if (!next || next[1].due > end) break;
+      elapsed = next[1].due;
+      timers.delete(next[0]);
+      next[1].fn();
+    }
+    elapsed = end;
+  };
+  const {store, client, commands} = await setup({clock:manualClock}), id = socket(2);
+  const post = client.post, read = client.read;
+  const receiver = deferred(), outstandingRead = deferred(), readStarted = deferred();
+  let signal;
+  client.post = async (body, abort) => { signal=abort; await receiver.promise; return post(body); };
+  client.read = async () => { readStarted.resolve(); await outstandingRead.promise; return read(); };
+  const result = store.change(id,'brightness',75);
+  tick(5_100);
+  assert.equal(signal.aborted,false);
+  assert.equal(store.line(id).text,'Sending…');
+  assert.equal(store.line(id).glyph,'busy');
+  assert.equal(commands.length,0);
+  receiver.resolve();
+  await readStarted.promise;
+  assert.equal(store.line(id).action,'undo');
+  assert.equal(store.byId(id).brightness,75);
+  outstandingRead.resolve();
+  assert.equal(await result,true);
+  assert.equal(commands.length,1);
+  client.post = (body, abort) => {
+    signal=abort;
+    return new Promise((_,reject)=>abort.addEventListener('abort',()=>reject(Error('Request deadline reached')),{once:true}));
+  };
+  const unanswered = store.change(id,'brightness',80);
+  tick(55_999);
+  assert.equal(signal.aborted,false);
+  assert.equal(store.line(id).text,'Sending…');
+  tick(1);
+  assert.equal(signal.aborted,true);
+  assert.equal(await unanswered,false);
+  assert.equal(store.line(id).action,'retry');
+  assert.equal(store.byId(id).brightness,75);
+  assert.equal(commands.length,1);
+  store.stop();
+});
+test('an ambiguous installed send retains the same packet through retry rejections and ignores another receipt',async()=>{
+  const {store,client,state,lights} = await setup(), id = socket(2);
+  const priorGesture = store.captureGesture(id);
+  const attempts = [];
+  client.post = async packet => {
+    attempts.push(structuredClone(packet));
+    if (attempts.length === 1) return {event_id:'another-write',status:'confirmed',receipts:[]};
+    throw Object.assign(new Error('Receiver is still processing the original request'),{rejected:true});
+  };
+  assert.equal(await store.change(id,'brightness',75),false);
+  assert.equal(store.line(id).action,'retry');
+  assert.equal(store.byId(id).brightness,40);
+  const first = attempts[0];
+  const receipt = {status:'confirmed',control_revision:first.control_revision+1,
+    receipts:[{socket:id,status:'confirmed',actual:{on:true,brightness:191,kelvin:3000}}]};
+  state.control_revision++;
+  state.last_receipt = {...receipt,event_id:'another-write'};
+  await store.refresh();
+  assert.equal(store.line(id).action,'retry');
+  assert.equal(await store.change(id,'brightness',65,'tray',{gesture:priorGesture}),false);
+  assert.equal(attempts.length,1);
+  assert.equal(await store.retry(id),false);
+  assert.equal(await store.retry(id),false);
+  assert.deepEqual(attempts,[first,first,first]);
+  assert.equal(store.line(id).action,'retry');
+  lights[1].brightness_pct=75;
+  state.last_receipt = {...receipt,event_id:first.event_id};
+  await store.refresh();
+  assert.equal(store.line(id).action,'undo');
+  assert.equal(store.byId(id).brightness,75);
+  assert.equal(attempts.length,3);
+  store.stop();
+});
 test('a new visit retires the previous visit’s offers, retry packets, and Undo',async()=>{
   const {store,state,commands} = await setup();
   const id = socket(2);

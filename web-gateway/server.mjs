@@ -25,7 +25,7 @@ import { createLightingLayerHandler } from "./lighting-layer.mjs";
 import { createEquipmentRegistrationGateway } from "./equipment-registration.mjs";
 import { createPerceptionLabReadHandler, PERCEPTION_LAB_PREFIX } from "./perception-lab-route.mjs";
 import { DEN_LIVE_BODY_PATH, DEN_LIVE_BODY_SCHEMA, DEN_LIVE_BODY_SCHEMA_HEADER, DEN_LIVE_PREFIX, DEN_RADAR_RECEIPTS_PATH, DEN_SITE, DEN_SOFA_BRIGHTNESS, DEN_INSTALLED_CONTROL, denLabelsRuntime,
-  denFeedbackPath, denLabelsSaveProblem, denLiveEnabled, denLiveHeaders, denLiveRouteKind, denLiveRuntime, denLiveUpstreamSuffix,
+  denFeedbackPath, denLabelsSaveProblem, denLiveEnabled, denLiveHeaders, denLiveResponseWaitMs, denLiveRouteKind, denLiveRuntime, denLiveUpstreamSuffix,
   denLiveWriteRefusal, installedGatewayAllowed } from "./den-live-route.mjs";
 import { createServeLightingRelay, readServeCredential, SERVE_LIGHTING_PREFIX, serveHomeAdmission, serveHomeOrigin } from "./serve-home.mjs";
 import { readInstalledSystemdKey } from "./den-sofa-credential.mjs";
@@ -1821,7 +1821,7 @@ function proxyHttp(req, res, route) {
   // HTTP/1.1 connection pool indefinitely. Limit the wait for response
   // headers, then clear the timer so healthy SSE/download responses may stay
   // open for as long as they need.
-  const responseWaitMs = sofa && req.method === "POST" ? 55_000 : PROXY_RESPONSE_TIMEOUT_MS;
+  const responseWaitMs = denKind ? denLiveResponseWaitMs(req.method, suffix, PROXY_RESPONSE_TIMEOUT_MS) : PROXY_RESPONSE_TIMEOUT_MS;
   responseTimer = setTimeout(() => {
     if (receivedResponse && !radar || upstream.destroyed) return;
     const err = new Error(`upstream response timeout after ${responseWaitMs} ms`);

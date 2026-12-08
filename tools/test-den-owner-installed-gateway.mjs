@@ -1,13 +1,22 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  DEN_INSTALLED_CONTROL, DEN_LIVE_PREFIX, denLiveHeaders, denLiveRouteKind, denLiveRuntime,
+  DEN_INSTALLED_CONTROL, DEN_LIVE_PREFIX, DEN_SOFA_BRIGHTNESS, denLiveHeaders, denLiveResponseWaitMs, denLiveRouteKind, denLiveRuntime,
   denLiveUpstreamSuffix, denLiveWriteRefusal, installedGatewayAllowed,
 } from "../web-gateway/den-live-route.mjs";
 import { lookOnlyKind } from "../web-gateway/look-only.mjs";
 
 const target = new URL("http://127.0.0.1:8111/api/den-live" + DEN_INSTALLED_CONTROL);
 const admitted = { authenticated: true, sameOrigin: true, key: "fake-boundary", method: "POST", writes: true, target };
+
+test("only the existing measured lighting POSTs get time for a physical receipt", () => {
+  for (const suffix of [DEN_INSTALLED_CONTROL, DEN_SOFA_BRIGHTNESS]) {
+    assert.equal(denLiveResponseWaitMs("POST", suffix, 5_000), 55_000);
+    assert.equal(denLiveResponseWaitMs("GET", suffix, 5_000), 5_000);
+    assert.equal(denLiveResponseWaitMs("POST", suffix + "/", 5_000), 5_000);
+  }
+  assert.equal(denLiveResponseWaitMs("POST", "/v1/homes/den/coordinator/hue-sockets", 5_000), 5_000);
+});
 
 test("installed control stays on the admitted household origin and local producer, with a scoped key for writes", () => {
   assert.equal(installedGatewayAllowed(admitted), true);

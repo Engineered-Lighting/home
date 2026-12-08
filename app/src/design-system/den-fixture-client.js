@@ -5,6 +5,9 @@
   const numberOf = id => /(?:mount-|fixture-)(\d\d)(?:-|$)/.exec(id)?.[1] || '';
   const fenceKeys = ['visit_id', 'mapping_revision', 'epoch', 'control_revision'];
   const installedReadbackWindow = 5000;
+  // Installed changes wait for the receiver's physical readback. The
+  // gateway's 55-second response limit is shorter than this fetch deadline.
+  const installedRequestTimeout = 56_000;
   const sameInstalledScope = (a,b) => !!a && !!b && a.mapping_revision === b.mapping_revision &&
     a.epoch === b.epoch && a.visit_id === b.visit_id;
   const sameReadback = (a,b) => a.on === b.on && a.brightness === b.brightness && a.kelvin === b.kelvin;
@@ -426,9 +429,9 @@
       if (entry && entry.delivery.getState().phase !== 'idle') entry.delivery.reset();
       this.emit();
     }
-    async post(packet) {
+    async post(packet, timeoutMs = this.timing.fail) {
       const controller = new AbortController();
-      const timeout = this.clock.setTimeout(() => controller.abort(), this.timing.fail);
+      const timeout = this.clock.setTimeout(() => controller.abort(), timeoutMs);
       try { return await this.client.post(packet, controller.signal); }
       finally { this.clock.clearTimeout(timeout); }
     }
@@ -436,10 +439,14 @@
       const packet = previousPacket || {action: 'apply', event_id: this.uuid(), target, channel, value,
         ...Object.fromEntries(fenceKeys.map(key => [key, this.state[key]]))};
       try {
-        const receipt = await this.post(packet);
+        const receipt = await this.post(packet, installedRequestTimeout);
         if (receipt?.event_id !== packet.event_id || !Array.isArray(receipt.receipts)) throw new Error('Invalid receipt');
         return {receipt, packet};
-      } catch (error) { return {receipt: null, packet: error.rejected ? null : packet}; }
+      } catch (error) {
+        // An HTTP rejection of a retry does not establish the outcome of its
+        // first attempt. Keep the original ID and its bound receiver context.
+        return {receipt: null, packet: previousPacket || !error.rejected ? packet : null};
+      }
     }
     recordConfirmed(id, entry, receipt) {
       entry.at = this.now(); entry.actual = receipt;
@@ -494,7 +501,7 @@
       Object.assign(entry, {source, channel, value, op, repeatKey:null, packet:null, preference:null,
         pendingOffer:null, lessonPacket:null, retainedLine:null, lessonRetry:false,
         reverse: action.reverse || reverse(row, channel), at: this.now()});
-      const request = entry.delivery.send(value, entry.reverse.value, op);
+      const request = entry.delivery.send(value, entry.reverse.value, op, {waitForResult:true});
       entry.request = request;
       const gen = this.generation; this.busy = true; this.emit();
       try {
@@ -508,7 +515,11 @@
           this.recordConfirmed(id,entry,receipt);
         }
         if (ok || !entry.packet) entry.delivery.resolve(request, !!ok, value);
-        await this.refresh(); return !!ok || (entry.actual?.status === 'confirmed' && !entry.packet);
+        await this.refresh();
+        if (gen === this.generation && this.entries.get(id) === entry && entry.packet) {
+          entry.delivery.uncertain(request);
+        }
+        return !!ok || (!entry.packet && entry.actual?.status === 'confirmed' && confirmed(entry.actual,id,channel,value));
       } finally { if (gen === this.generation) { this.busy = false; this.emit(); } }
     }
     modelChange(id, channel, value) {
@@ -846,7 +857,7 @@
         retryId,retryName:failure?.name,retainedLine:previousLine?.tone === 'you' ? previousLine : null,
         requestedPower: new Map(wanted.filter(item => this.canWrite(this.byId(item.id), 'power', item.value)).map(item => [item.id,item.value])),
         value: restoring ? e.value : on, note: null, at: this.now()});
-      const req = e.delivery.send(on, null, restoring ? 'undo' : 'send');
+      const req = e.delivery.send(on, null, restoring ? 'undo' : 'send', {waitForResult:true});
       try {
         const all = this.state.targets.find(t => t.id === 'area:all');
         const bulk = !undo && !retryId && all?.available && all.sockets?.length === wanted.length &&
@@ -899,7 +910,7 @@
         glyph: state.busy && (group || e.channel !== 'power' || ['save','withdraw'].includes(e.op)) ? 'busy' : 'none'};
       if (state.phase === 'failed') return {text: e.op === 'save' ? 'Couldn’t save for ' + e.task :
         e.op === 'withdraw' ? 'Couldn’t remove preference' : group ? 'Couldn’t confirm group change' :
-        e.channel === 'power' ? 'Couldn’t turn ' + amount : 'Couldn’t confirm ' + amount, tone: 'wrong',
+        e.channel === 'power' && !e.packet ? 'Couldn’t turn ' + amount : 'Couldn’t confirm ' + amount, tone: 'wrong',
         glyph: 'alert', action: group ? 'none' : 'retry'};
       if (state.phase === 'note' || state.phase === 'restored') return {text: e.op === 'withdraw' ? 'Removed' :
         e.note || 'Restored ' + time, tone: group && (state.phase === 'restored' || e.note?.startsWith('Restored ')) ? 'default' : 'muted'};

@@ -25,6 +25,11 @@ const FIXTURE_EFFECTS = COORDINATOR + "/fixture-effects";
 const SCENE_POLICY = COORDINATOR + "/scene-policy";
 export const DEN_INSTALLED_CONTROL = COORDINATOR + "/installed-control";
 export const DEN_SOFA_BRIGHTNESS = COORDINATOR + "/sofa-brightness";
+export function denLiveResponseWaitMs(method, suffix, fallbackMs) {
+  // These owner writes wait for physical readback before returning a receipt.
+  const measuredWrite = method === "POST" && (suffix === DEN_INSTALLED_CONTROL || suffix === DEN_SOFA_BRIGHTNESS);
+  return measuredWrite ? 55_000 : fallbackMs;
+}
 export function denFeedbackPath(suffix) {
   return [FEEDBACK, FEEDBACK + "/undo", FEEDBACK + "/report", FEEDBACK + "/correct", HUE_SOCKETS, DEN_SOFA_BRIGHTNESS, FIXTURE_EFFECTS, SCENE_POLICY, DEN_INSTALLED_CONTROL].includes(suffix);
 }

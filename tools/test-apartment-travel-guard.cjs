@@ -16,7 +16,7 @@ const CACHE = 'home.lights.travelMode.state.v1';
 const copy = value => JSON.parse(JSON.stringify(value));
 const deferred = () => { let resolve, reject; const promise = new Promise((yes, no) => { resolve = yes; reject = no; }); return { promise, resolve, reject }; };
 
-function fixture({ helper = 'off', cached = null, native = false, read, timers } = {}) {
+function fixture({ helper = 'off', cached = null, native = false, read, write, timers } = {}) {
   const listeners = new Map(), storage = new Map(cached ? [[CACHE, cached]] : []);
   const reads = [], dispatches = [], subscriptions = [];
   let selectedSite = 'echo', current = true;
@@ -33,14 +33,14 @@ function fixture({ helper = 'off', cached = null, native = false, read, timers }
         reads.push(copy(payload));
         return read ? read() : helper === null ? [] : [{ entity_id: ENTITY, state: helper, attributes: {} }];
       }
-      dispatches.push(copy(payload)); return { accepted: true };
+      dispatches.push(copy(payload)); return write ? write() : { accepted: true };
     },
     async subscribeEvents(type, callback) {
       const subscription = { type, callback, closed: false }; subscriptions.push(subscription);
       return () => { subscription.closed = true; };
     },
   };
-  if (!native) client.callService = async (domain, service, data) => { dispatches.push(copy({ domain, service, data })); return { accepted: true }; };
+  if (!native) client.callService = async (domain, service, data) => { dispatches.push(copy({ domain, service, data })); return write ? write() : { accepted: true }; };
   window.__hav_haClient = client;
   const localStorage = { getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value), removeItem: key => storage.delete(key) };
   window.localStorage = localStorage;
@@ -89,18 +89,19 @@ function hostHook(name, kind, environment) {
   return kind === 'useMemo' ? value() : value;
 }
 
-function hostFunction(name) {
+function hostFunction(name, bindings = {}) {
   const start = hostSource.indexOf('function ' + name + '('), end = hostSource.indexOf('\n}\n', start) + 2;
   assert.ok(start >= 0 && end > start, name);
-  return new Function(`return (${hostSource.slice(start, end)});`)();
+  return new Function(...Object.keys(bindings), `return (${hostSource.slice(start, end)});`)(...Object.values(bindings));
 }
 
-function hostSender(f, { session = null } = {}) {
+function hostSender(f, { session = null, delay = async () => {} } = {}) {
   const authority = f.D.ensureWorkspaceAuthority({ endpoint: 'https://echo.invalid', token: 'authored-private-token', simulation: false }).key;
   const changes = [], notices = [];
   const engine = { siteId: 'echo', contentRevision: 'echo-r1', overlay: { setDeviceState: (...args) => changes.push(copy(args)) } };
   f.window.HomeApartmentSiteSession = siteSession;
   f.window.HomeSpatialViewport.getSite = () => ({ contentRevision: 'echo-r1' });
+  const aptExpectedServiceState = hostFunction('aptExpectedServiceState');
   const environment = {
     window: f.window, console,
     controlConnectionRef: { current: { connection: 'online', generation: 0 } },
@@ -110,9 +111,9 @@ function hostSender(f, { session = null } = {}) {
     interiorSessionRef: { current: session }, simActive: false, rehearsalIsolated: false,
     statesRef: { current: { 'light.test': { entity_id: 'light.test', state: 'off', attributes: { brightness: 10 } } } },
     model: { devices: [{ id: 'fixture-a', name: 'Fixture A', ha_entity_id: 'light.test' }] },
-    aptOptimisticServiceState: hostFunction('aptOptimisticServiceState'),
-    aptExpectedServiceState: hostFunction('aptExpectedServiceState'),
-    aptStateMatchesExpected: hostFunction('aptStateMatchesExpected'), aptDelay: async () => {},
+    aptOptimisticServiceState: hostFunction('aptOptimisticServiceState', { aptExpectedServiceState }),
+    aptExpectedServiceState,
+    aptStateMatchesExpected: hostFunction('aptStateMatchesExpected'), aptDelay: delay,
     setServicePulse() {}, showToast: message => notices.push(message),
   };
   environment.isControlCurrent = hostHook('isControlCurrent', 'useMemo', environment);
@@ -303,12 +304,60 @@ test('superseded Aim refusals do not write failed status or notices into a newer
 });
 
 test('actual host accepts legacy ready context without an interior-session object', async () => {
-  const f = fixture(), host = hostSender(f);
+  const readback = { entity_id: 'light.test', state: 'on', attributes: { brightness: 10 } };
+  const f = fixture({ read: () => [{ entity_id: ENTITY, state: 'off' }, readback] }), host = hostSender(f);
   assert.equal(host.authority, 'apartment-authority-1', 'real initial authority is established before the host gate');
   assert.equal(host.current(), true);
-  await host.send('light', 'turn_on', { entity_id: 'light.test' });
+  assert.equal(await host.send('light', 'turn_on', { entity_id: 'light.test' }), true);
   assert.equal(f.reads[0].type, 'get_states'); assert.equal(f.dispatches.length, 1);
-  assert.equal(host.changes.length, 1, 'optimistic display occurs after accepted dispatch');
+  assert.equal(host.changes.length, 2, 'the accepted command shows optimistic power before the confirmed readback');
+  assert.deepEqual(host.changes[1], ['fixture-a', readback]);
+  assert.equal(host.notices.length, 0);
+});
+
+test('Echo readback waits for new brightness and warmth even when the light was already on', async () => {
+  const f = fixture();
+  const older = { entity_id: 'light.test', state: 'on', attributes: { brightness: 10, color_temp_kelvin: 2200 } };
+  const confirmed = { entity_id: 'light.test', state: 'on', attributes: { brightness: 128, color_temp_kelvin: 3030 } };
+  let samples = 0;
+  const host = hostSender(f, { delay: async () => {
+    const reading = ++samples === 1 ? older : confirmed;
+    host.environment.statesRef.current['light.test'] = reading;
+  }});
+  assert.equal(await host.send('light', 'turn_on', { entity_id: 'light.test', brightness_pct: 50, color_temp_kelvin: 3000 }), true);
+  assert.equal(samples, 2, 'on alone does not confirm brightness or warmth');
+  assert.equal(f.reads.length, 1, 'the subscribed readback avoids a second full state query');
+  assert.equal(f.dispatches.length, 1);
+  assert.equal(host.notices.length, 0);
+});
+
+test('an ambiguous Echo result reconciles read-only and never repeats the write', async () => {
+  const applied = { entity_id: 'light.test', state: 'on', attributes: { brightness: 128 } };
+  const f = fixture({ read: () => [{ entity_id: ENTITY, state: 'off' }, applied],
+    write: () => { throw Object.assign(new Error('lost result'), { code: 'ha_outcome_unknown' }); } });
+  const host = hostSender(f);
+  assert.equal(await host.send('light', 'turn_on', { entity_id: 'light.test', brightness_pct: 50 }), false);
+  assert.equal(f.dispatches.length, 1);
+  assert.equal(f.reads.length, 2, 'one guard plus one read-only reconciliation');
+  assert.equal(host.environment.statesRef.current['light.test'].state, 'on');
+  assert.match(host.notices[0], /outcome unknown/i);
+  assert.match(host.notices.at(-1), /now reports the requested setting/i);
+});
+
+test('an older snapshot cannot overwrite a newer subscribed Echo readback', async () => {
+  const snapshot = deferred();
+  const f = fixture({ read: () => f.reads.length === 1 ? [{ entity_id: ENTITY, state: 'off' }] : snapshot.promise });
+  const host = hostSender(f);
+  const pending = host.send('light', 'turn_on', { entity_id: 'light.test', brightness_pct: 50 });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(f.reads.length, 2, 'the UI has begun its single fallback read');
+  const confirmed = { entity_id: 'light.test', state: 'on', attributes: { brightness: 128 } };
+  host.environment.statesRef.current['light.test'] = confirmed;
+  snapshot.resolve([{ entity_id: 'light.test', state: 'on', attributes: { brightness: 10 } }]);
+  assert.equal(await pending, true);
+  assert.equal(host.environment.statesRef.current['light.test'], confirmed);
+  assert.equal(f.dispatches.length, 1);
+  assert.equal(host.notices.length, 0);
 });
 
 test('actual host Travel refusal preserves a newer subscribed device state without optimistic rollback', async () => {
@@ -375,6 +424,22 @@ test('actual bound-state owner publishes Travel helper observations even with ze
   assert.equal(f.window.__HOME_TRAVEL_MODE_STATE, null, 'a deleted helper withdraws global off/on authority');
   assert.equal(f.storage.get(CACHE), 'on', 'deletion retains a fail-safe cached on');
   cleanup(); assert.equal(f.subscriptions[0].closed, true);
+});
+
+test('the initial Echo snapshot cannot overwrite Travel Mode observed by its live subscription', async () => {
+  const snapshot = deferred();
+  const f = fixture({ read: () => snapshot.promise });
+  const seen = [];
+  const cleanup = f.D.bindStates(f.client, { devices: [] }, (_id, state) => seen.push(state.state), f.options());
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(f.subscriptions.length, 1);
+  f.emitHelper('on');
+  snapshot.resolve([{ entity_id: ENTITY, state: 'off' }]);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(f.window.__HOME_TRAVEL_MODE_STATE, 'on');
+  assert.equal(f.storage.get(CACHE), 'on');
+  assert.deepEqual(seen, ['on']);
+  cleanup();
 });
 
 test('actual bound helper on from another HA client blocks an already pending lighting check', async () => {

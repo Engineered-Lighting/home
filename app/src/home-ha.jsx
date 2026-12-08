@@ -148,12 +148,14 @@ class HAClient {
         }
       };
       ws.onerror = (e) => {
+        if (this.ws !== ws) return;
         if (!resolved) {
           this._connectionEmitter.emit({ state: "offline", error: "network error" });
           reject(new Error("ws error"));
         }
       };
       ws.onmessage = (e) => {
+        if (this.ws !== ws) return;
         let msg;
         try { msg = JSON.parse(e.data); } catch { return; }
         if (msg.type === "auth_required") {
@@ -224,6 +226,11 @@ class HAClient {
     this._manualDisconnect = true;
     this._clearReconnect();
     this._stopKeepalive();
+    for (const [id, run] of this._runs) {
+      if (!run.boundedCall) continue;
+      this._runs.delete(id);
+      run.onResult({ success: false, error: { code: "ws_closed", message: "WS disconnected" } });
+    }
     try { this.ws?.close(); } catch {}
     this.ws = null;
     this._authPromise = null;
@@ -452,32 +459,46 @@ class HAClient {
   }
 
   /* Generic WS call → result promise (no event subscription). */
-  call(payload) {
-    if (!this.ws || this.ws.readyState !== 1) {
-      return Promise.reject(new Error("not connected"));
-    }
+  call(payload, { timeoutMs = 0 } = {}) {
+    const socket = this.ws;
+    if (socket?.readyState !== 1) return Promise.reject(new Error("not connected"));
     const id = this._msgId++;
-    payload.id = id;
+    const boundedCall = Number.isFinite(timeoutMs) && timeoutMs > 0;
+    const write = payload.type === "call_service";
     return new Promise((resolve, reject) => {
-      // Use the _runs map but only listen for result.
-      this._runs.set(id, {
+      let timer;
+      const run = {
         t0: performance.now(),
+        _terminalOnResult: true,
+        boundedCall,
         onEvent: () => {},
         onResult: (res) => {
-          if (res.success) resolve(res.result);
-          else             reject(new Error(res.error?.message || "ws call failed"));
+          clearTimeout(timer);
+          if (res.success) {
+            resolve(res.result);
+            return;
+          }
+          const lost = res.error?.code === "ws_closed" || res.error?.code === "ws_result_timeout";
+          const unknown = boundedCall && write && lost;
+          const error = new Error(unknown ? "Outcome unknown. Home Assistant did not acknowledge the request."
+            : res.error?.message || "ws call failed");
+          if (unknown) error.code = "ha_outcome_unknown";
+          reject(error);
         },
-      });
-      // Re-tweak: WS messages of type=result for non-run calls also need
-      // tear-down, so flag this run as terminal-on-result.
-      this._runs.get(id)._terminalOnResult = true;
-      try { this.ws.send(JSON.stringify(payload)); }
-      catch (e) { this._runs.delete(id); reject(e); }
+      };
+      this._runs.set(id, run);
+      if (boundedCall) timer = setTimeout(() => {
+        if (this._runs.get(id) !== run) return;
+        this._runs.delete(id);
+        run.onResult({ success: false, error: { code: "ws_result_timeout", message: "Home Assistant did not acknowledge the request" } });
+      }, timeoutMs);
+      try { socket.send(JSON.stringify({ ...payload, id })); }
+      catch (error) { this._runs.delete(id); clearTimeout(timer); reject(error); }
     });
   }
 
-  callService(domain, service, data = {}) {
-    return this.call(buildCallServicePayload(domain, service, data));
+  callService(domain, service, data = {}, options) {
+    return this.call(buildCallServicePayload(domain, service, data), options);
   }
 }
 

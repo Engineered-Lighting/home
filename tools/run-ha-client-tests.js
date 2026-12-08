@@ -275,6 +275,56 @@ function driveAuthOk(socket, version = "2026.6.0") {
     assert("manual disconnect does not schedule reconnect", timers.timeouts.length === 0, timers.timeouts);
   }
 
+  process.stdout.write("\nclient_echo_rpc_deadline_test\n");
+  {
+    const timers = makeFakeTimers();
+    const fake = makeFakeWebSocket();
+    const api5 = loadModule({
+      WebSocket: fake.FakeWebSocket,
+      setTimeout: timers.setTimeout,
+      clearTimeout: timers.clearTimeout,
+      setInterval: timers.setInterval,
+      clearInterval: timers.clearInterval,
+    });
+    const echo = new api5.HAClient();
+    const connected = echo.connect("http://ha.local:8123", "tok");
+    const socket = fake.sockets[0];
+    driveAuthOk(socket);
+    await connected;
+    const write = echo.callService("light", "turn_on", { entity_id: "light.test" }, { timeoutMs: 8000 });
+    const requests = () => socket.sent.map(JSON.parse).filter(message => message.type === "call_service");
+    const firstId = requests()[0].id;
+    assert("bounded Echo write sends only once", requests().length === 1);
+    const writeDeadline = timers.timeouts.find(timer => timer.delay === 8000);
+    writeDeadline.fn();
+    const result = await write.catch(error => error);
+    assert("missing write result is explicitly ambiguous", result.code === "ha_outcome_unknown");
+    assert("timed-out write releases its listener", !echo._runs.has(firstId) && writeDeadline.cleared);
+    socket.receive({ type: "result", id: firstId, success: true, result: {} });
+    assert("late acknowledgment does not resend or reopen the operation", requests().length === 1 && !echo._runs.has(firstId));
+
+    const read = echo.call({ type: "get_states" }, { timeoutMs: 4000 });
+    const readId = socket.sent.map(JSON.parse).find(message => message.type === "get_states").id;
+    timers.timeouts.find(timer => timer.delay === 4000).fn();
+    await expectReject("a missing read result is a read failure", read, /did not acknowledge/i);
+    assert("timed-out read releases its listener", !echo._runs.has(readId));
+
+    const after = echo.callService("light", "turn_off", { entity_id: "light.test" }, { timeoutMs: 8000 });
+    socket.close = function () { this.readyState = fake.FakeWebSocket.CLOSING; };
+    echo.disconnect();
+    const interrupted = await after.catch(error => error);
+    assert("disconnect settles a bounded pending write immediately as ambiguous", interrupted.code === "ha_outcome_unknown");
+    socket.onclose({ code: 1006, reason: "late socket close" });
+    const retry = echo.connect("http://ha.local:8123", "tok");
+    const fresh = fake.sockets[1];
+    driveAuthOk(fresh);
+    await retry;
+    assert("a fresh connection does not replay ambiguous writes",
+      fresh.sent.map(JSON.parse).every(message => message.type !== "call_service"));
+    socket.receive({ type: "auth_ok", ha_version: "old" });
+    assert("late messages cannot replace the current connection", echo.ws === fresh && echo.haVersion !== "old");
+  }
+
   if (fails) {
     console.log("\nFailures:");
     for (const f of failures) console.log("- " + f.name + (f.detail ? ": " + JSON.stringify(f.detail) : ""));

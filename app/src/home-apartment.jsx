@@ -735,27 +735,32 @@ function aptLiveFeedSettled(status) {
   return ["idle", "raw", "frame", "warped"].includes(status);
 }
 
-function aptOptimisticServiceState(prev, domain, service) {
-  if (!prev || !["light", "switch", "media_player"].includes(domain)) return null;
-  let nextState = prev.state;
-  if (service === "turn_on") nextState = domain === "media_player" ? "playing" : "on";
-  else if (service === "turn_off") nextState = "off";
-  else if (service === "toggle") nextState = prev.state === "on" ? "off" : "on";
-  else if (service === "media_play_pause") nextState = prev.state === "playing" ? "paused" : "playing";
-  else return null;
-  return { ...prev, state: nextState };
+function aptOptimisticServiceState(previous, domain, service) {
+  const expected = aptExpectedServiceState(domain, service, previous);
+  return previous && expected ? { ...previous, state: expected.state } : null;
 }
 
-function aptExpectedServiceState(domain, service, optimistic) {
-  if (optimistic?.state) return optimistic.state;
-  if (service === "turn_on") return domain === "media_player" ? "playing" : "on";
-  if (service === "turn_off") return "off";
+function aptExpectedServiceState(domain, service, previous, data) {
+  if (!["light", "switch", "media_player"].includes(domain)) return null;
+  if (service === "turn_on") {
+    const brightness = Number.isFinite(data?.brightness_pct)
+      ? Math.round(data.brightness_pct * 255 / 100) : data?.brightness;
+    return { state: domain === "media_player" ? "playing" : "on",
+      brightness, kelvin: data?.color_temp_kelvin };
+  }
+  if (service === "turn_off") return { state: "off" };
+  if (service === "toggle" && previous) return { state: previous.state === "on" ? "off" : "on" };
+  if (service === "media_play_pause" && previous) return { state: previous.state === "playing" ? "paused" : "playing" };
   return null;
 }
 
 function aptStateMatchesExpected(state, expected) {
-  if (!expected) return true;
-  return state?.state === expected;
+  if (state?.state !== expected.state) return false;
+  const actual = state.attributes || {};
+  return (!Number.isFinite(expected.brightness)
+      || Number.isFinite(actual.brightness) && Math.abs(actual.brightness - expected.brightness) <= 1)
+    && (!Number.isFinite(expected.kelvin)
+      || Number.isFinite(actual.color_temp_kelvin) && Math.abs(actual.color_temp_kelvin - expected.kelvin) <= 50);
 }
 
 function aptDelay(ms) {
@@ -8908,49 +8913,72 @@ function HomeApartmentLiveView({ open, onClose, endpoint, token, sim, connection
     const current = () => engineRef.current === engine && spatialTravelIntentRef.current === operation
       && workspaceAuthorityRef.current.key === authority
       && window.HomeSpatialViewport?.getSelectedSiteId?.() === "echo" && isControlCurrent();
-    const entityId = data?.entity_id;
-    const prev = entityId ? statesRef.current[entityId] : null;
-    const optimistic = aptOptimisticServiceState(prev, domain, service);
-    const expected = aptExpectedServiceState(domain, service, optimistic);
-    const dev = entityId ? (model.devices || []).find((d) => d.ha_entity_id === entityId) : null;
+    const entityId = typeof data?.entity_id === "string" ? data.entity_id : null;
+    const before = entityId ? statesRef.current[entityId] : null;
+    const expected = aptExpectedServiceState(domain, service, before, data);
+    const dev = entityId ? (model.devices || []).find((device) => device.ha_entity_id === entityId) : null;
+    const name = dev?.name || entityId || domain;
+    let accepted = false;
     try {
       await window.HomeApartmentData.callService(client, domain, service, data, { siteId: "echo", isCurrent: () => current() && isControlCurrent() });
-      if (!current()) return true;
-    if (entityId && optimistic) {
+      accepted = true;
+    } catch (error) {
+      if (!current()) return false;
+      if (error?.code !== "ha_outcome_unknown") {
+        showToast(error?.message?.includes("Travel Mode") ? error.message : `${name} didn't respond`, { tone: "error" });
+        return false;
+      }
+      showToast(`Outcome unknown for ${name}. Check its current setting before trying again.`, { tone: "error" });
+    }
+    if (!entityId || !expected || !current()) return accepted;
+
+    // Let the existing state_changed feed confirm the edit. A stale state
+    // that was already present at dispatch cannot confirm an acknowledged edit.
+    const latest = () => statesRef.current[entityId];
+    const optimistic = accepted && latest() === before ? aptOptimisticServiceState(before, domain, service) : null;
+    if (optimistic) {
       statesRef.current[entityId] = optimistic;
-      if (dev) engineRef.current?.overlay.setDeviceState(dev.id, optimistic);
+      if (dev) engine.overlay.setDeviceState(dev.id, optimistic);
       setServicePulse((n) => n + 1);
     }
-
-      if (entityId && typeof window.HomeApartmentData.readStates === "function") {
-        try {
-          let verified = null;
-          for (const delayMs of [350, 900, 1600]) {
-            await aptDelay(delayMs);
-            if (!current()) return true;
-            const states = await window.HomeApartmentData.readStates(client, [entityId], { siteId: "echo" });
-            if (!current()) return true;
-            verified = states[entityId] || null;
-            if (verified) {
-              statesRef.current[entityId] = verified;
-              if (dev) engine.overlay.setDeviceState(dev.id, verified);
-              setServicePulse((n) => n + 1);
-            }
-            if (verified && aptStateMatchesExpected(verified, expected)) break;
-          }
-          if (verified && expected && !aptStateMatchesExpected(verified, expected)) {
-            showToast(`${dev?.name || entityId} is still ${verified.state} in Home Assistant`, { tone: "error" });
-          }
-        } catch (e) {
-          console.warn("[apartment] service state readback failed", e);
-        }
-      }
-      return true;
-    } catch (e) {
-      if (!current()) return false;
-      showToast(e?.message?.includes("Travel Mode") ? e.message : `${entityId || domain} didn't respond`, { tone: "error" });
-      return false;
+    const confirmed = state => state !== before && state !== optimistic && aptStateMatchesExpected(state, expected);
+    if (accepted) for (let sample = 0; sample < 5; sample++) {
+      if (confirmed(latest())) return true;
+      await aptDelay(90);
+      if (!current()) return true;
     }
+    const atRead = latest();
+    // A snapshot reconciles the display if the event was lost. Both a lost
+    // acknowledgment and a stale readback leave dispatch strictly single-shot.
+    if (!confirmed(atRead) && typeof window.HomeApartmentData.readStates === "function") {
+      try {
+        const states = await window.HomeApartmentData.readStates(client, [entityId], { siteId: "echo" });
+        if (!current()) return accepted;
+        const observed = states[entityId];
+        if (observed && latest() === atRead) {
+          statesRef.current[entityId] = observed;
+          if (dev) engine.overlay.setDeviceState(dev.id, observed);
+          setServicePulse((count) => count + 1);
+        }
+      } catch (error) {
+        console.warn("[apartment] service state readback failed", error);
+      }
+    }
+    if (!accepted && current() && confirmed(latest())) {
+      showToast(`${name} now reports the requested setting in Home Assistant.`);
+    }
+    if (accepted && current() && !confirmed(latest())) {
+      if (optimistic && latest() === optimistic) {
+        statesRef.current[entityId] = before;
+        if (dev) engine.overlay.setDeviceState(dev.id, before);
+        setServicePulse((n) => n + 1);
+      }
+      const verified = latest();
+      showToast(verified?.state && verified.state !== expected.state
+        ? `${name} is still ${verified.state} in Home Assistant`
+        : `Request accepted. ${name} has yet to confirm the setting.`, { tone: "error" });
+    }
+    return accepted;
   }, [simActive, showToast, model.devices, isControlCurrent]);
 
   const compareLiveModel = useCallback(async () => {

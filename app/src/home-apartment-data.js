@@ -1158,7 +1158,7 @@
     if (rehearsalIsolated()) return {};
     if (!client || typeof client.call !== "function") return {};
     const wanted = new Set((ids || []).filter(Boolean));
-    const states = await client.call({ type: "get_states" });
+    const states = await client.call({ type: "get_states" }, { timeoutMs: ECHO_HA_READ_DEADLINE_MS });
     const out = {};
     for (const s of states || []) {
       if (!s?.entity_id) continue;
@@ -1192,24 +1192,34 @@
     };
     signal?.addEventListener?.("abort", close, { once: true });
     (async () => {
+      let eventIds = new Set();
       try {
-        const states = await readStates(client, [...ids], { siteId });
+        await Promise.resolve();
         if (!current()) return;
-        publishTravelModeState(states[TRAVEL_MODE_ENTITY]?.state);
-        for (const [entityId, state] of Object.entries(states)) {
-          if (!current()) return;
-          onState(entityId, state);
-        }
-        if (!current()) return;
+        // Attach before taking the snapshot. If an event arrives while the
+        // read is pending, that entity already has a newer observed value.
         const nextUnsub = await client.subscribeEvents("state_changed", (ev) => {
           if (!current()) return;
           const d = ev?.data;
-          if (d?.entity_id === TRAVEL_MODE_ENTITY) publishTravelModeState(d.new_state?.state);
-          if (current() && d && ids.has(d.entity_id) && d.new_state) onState(d.entity_id, d.new_state);
+          if (!d || !ids.has(d.entity_id)) return;
+          eventIds?.add(d.entity_id);
+          if (d.entity_id === TRAVEL_MODE_ENTITY) publishTravelModeState(d.new_state?.state);
+          if (current() && d.new_state) onState(d.entity_id, d.new_state);
         });
-        if (!current()) nextUnsub?.(); else unsub = nextUnsub;
+        if (!current()) { nextUnsub?.(); return; }
+        unsub = nextUnsub;
+        const states = await readStates(client, [...ids], { siteId });
+        if (!current()) { close(); return; }
+        if (!eventIds.has(TRAVEL_MODE_ENTITY)) publishTravelModeState(states[TRAVEL_MODE_ENTITY]?.state);
+        for (const [entityId, state] of Object.entries(states)) {
+          if (!current()) return;
+          if (!eventIds.has(entityId)) onState(entityId, state);
+        }
       } catch (e) {
-        console.warn("[apartment] state binding failed", e);
+        if (!current()) close();
+        else console.warn("[apartment] state binding failed", e);
+      } finally {
+        eventIds = null;
       }
     })();
     return () => { signal?.removeEventListener?.("abort", close); close(); };
@@ -1231,6 +1241,8 @@
 
   const TRAVEL_MODE_ENTITY = "input_boolean.living_lights_travel_mode";
   const TRAVEL_MODE_CACHE_KEY = "home.lights.travelMode.state.v1";
+  const ECHO_HA_READ_DEADLINE_MS = 4000;
+  const ECHO_HA_WRITE_DEADLINE_MS = 8000;
 
   function publishTravelModeState(state) {
     const normalized = state === "on" || state === "off" ? state : null;
@@ -1295,8 +1307,8 @@
       let states;
       try {
         states = await Promise.race([
-          client.call({ type: "get_states" }),
-          new Promise((_, reject) => { timeout = setTimeout(() => reject(new Error("Travel Mode read timed out")), 4000); }),
+          client.call({ type: "get_states" }, { timeoutMs: ECHO_HA_READ_DEADLINE_MS }),
+          new Promise((_, reject) => { timeout = setTimeout(() => reject(new Error("Travel Mode read timed out")), ECHO_HA_READ_DEADLINE_MS); }),
         ]);
       } catch (_) { throw new Error("Travel Mode is unavailable; lighting output is blocked"); }
       requireDispatch();
@@ -1330,9 +1342,10 @@
     }
     try {
       gate?.requireDispatch();
-      if (typeof client.callService === "function") return client.callService(domain, service, submitted);
+      const transport = { timeoutMs: ECHO_HA_WRITE_DEADLINE_MS };
+      if (typeof client.callService === "function") return client.callService(domain, service, submitted, transport);
       if (typeof client.call !== "function") throw new Error("Home Assistant client cannot call services");
-      return client.call(buildServicePayload(domain, service, submitted));
+      return client.call(buildServicePayload(domain, service, submitted), transport);
     } finally { gate?.dispose(); }
   }
 

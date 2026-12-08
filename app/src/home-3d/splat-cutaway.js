@@ -4,6 +4,9 @@ const { normalizeExteriorBounds, SPLAT_EXTERIOR_CLEANUP_GLSL } =
     await import(`./splat-exterior-cleanup.mjs${new URL(import.meta.url).search}`);
 const { DEN_DISPLAY_POOLS_GLSL } = await import(`./den-display-pools.mjs${new URL(import.meta.url).search}`);
 
+const { swellNames, swellFieldGLSL, swellRoomGLSL } =
+    await import(`./den-swell-material.mjs${new URL(import.meta.url).search}`);
+
 let sparkModule;
 const loadSpark = () => (sparkModule ??= import('@sparkjsdev/spark'));
 const finite = (value) => typeof value === 'number' && Number.isFinite(value);
@@ -45,7 +48,7 @@ export function validatedSnapshot(policy, matrix) {
  * update() accepts THREE column-major apartmentRoot.matrixWorld inverse elements.
  * Both update() and dispose() must run outside an in-flight Spark update.
  */
-export async function createSplatCutawayModifier(splat, denUniforms = null) {
+export async function createSplatCutawayModifier(splat, denUniforms = null, swellUniforms = null) {
     if (!splat || typeof splat.updateGenerator !== 'function' || splat.covSplats) {
         throw new Error('splat_cutaway_mesh_unsupported');
     }
@@ -68,27 +71,31 @@ export async function createSplatCutawayModifier(splat, denUniforms = null) {
     const lamps = Array.from({ length: 4 }, (_, index) => dyno.dynoVec4([0, 0, 0, 0], 'denPhotoLamp' + index));
     const colors = lamps.map((_, index) => dyno.dynoVec3([0, 0, 0], 'denPhotoColor' + index));
     const spot = dyno.dynoVec4([0, 0, 0, 0], 'denPhotoSpot');
+    const swellInputs = Object.fromEntries(swellNames.map(name => [name,dyno.dynoVec4([0,0,0,0],name)]));
+    const swellTypes = Object.fromEntries(swellNames.map(name => [name,'vec4']));
+    const surfaceFunction = swellRoomGLSL.replace('vec3 base, vec3 p)', 'vec3 base, vec3 p, '
+        + swellNames.map(name => 'vec4 '+name).join(', ')+')');
     const graph = dyno.dynoBlock({ gsplat: dyno.Gsplat }, { gsplat: dyno.Gsplat }, ({ gsplat }) => {
-        const { center: position, scales, quaternion, opacity } = dyno.splitGsplat(gsplat).outputs;
-        const keep = new dyno.Dyno({
-            inTypes: { position: 'vec3', enabled: 'bool', center: 'vec3', halfXY: 'vec2',
+        const { center: position, scales, quaternion, opacity, rgb } = dyno.splitGsplat(gsplat).outputs;
+        const field = new dyno.Dyno({
+            inTypes: { ...swellTypes, rgb: 'vec3', position: 'vec3', enabled: 'bool', center: 'vec3', halfXY: 'vec2',
                 direction: 'vec2', threshold: 'float', feather: 'float', floorZ: 'float', metricShell: 'vec4',
                 rowX: 'vec4', rowY: 'vec4', rowZ: 'vec4', scales: 'vec3', quaternion: 'vec4',
                 exteriorEnabled: 'bool', exteriorMinXY: 'vec2', exteriorMaxXY: 'vec2' },
-            outTypes: { keep: 'float' },
-            inputs: { position, enabled, center, halfXY, direction, threshold, feather, floorZ, metricShell, rowX, rowY, rowZ,
+            outTypes: { keep: 'float', colour: 'vec3' },
+            inputs: { ...swellInputs, rgb, position, enabled, center, halfXY, direction, threshold, feather, floorZ, metricShell, rowX, rowY, rowZ,
                 scales, quaternion, exteriorEnabled, exteriorMinXY, exteriorMaxXY },
-            globals: () => [DOLLHOUSE_CUTAWAY_GLSL, SPLAT_EXTERIOR_CLEANUP_GLSL],
+            globals: () => [DOLLHOUSE_CUTAWAY_GLSL, SPLAT_EXTERIOR_CLEANUP_GLSL, swellFieldGLSL, surfaceFunction],
             statements: ({ inputs: i, outputs: o }) => [
                 `vec4 worldPosition = vec4(${i.position}, 1.0);`,
                 `vec3 localPosition = vec3(dot(${i.rowX}, worldPosition), dot(${i.rowY}, worldPosition), dot(${i.rowZ}, worldPosition));`,
+                `${o.colour} = homeSwellSurface(${i.rgb},localPosition,${swellNames.map(name => i[name]).join(',')});`,
                 `${o.keep} = ${i.enabled} ? dollhouseMetricKeep(localPosition, ${i.center}, vec3(${i.halfXY}, 1.0), ${i.direction}, ${i.threshold}, ${i.feather}, ${i.floorZ}, ${i.metricShell}) : 1.0;`,
                 `${o.keep} *= ${i.exteriorEnabled} ? homeSplatExteriorKeep(${i.position}, ${i.scales}, ${i.quaternion}, ${i.rowX}, ${i.rowY}, ${i.exteriorMinXY}, ${i.exteriorMaxXY}) : 1.0;`,
             ],
-        }).outputs.keep;
-        const clipped = dyno.combineGsplat({ gsplat, opacity: dyno.mul(opacity, keep) });
+        }).outputs;
+        const clipped = dyno.combineGsplat({ gsplat, rgb: field.colour, opacity: dyno.mul(opacity, field.keep) });
         if (!denUniforms?.uDenBulbs) return { gsplat: clipped };
-        const { rgb } = dyno.splitGsplat(gsplat).outputs;
         const lampTypes = {}, lampInputs = {};
         lamps.forEach((lamp, index) => {
             lampTypes['lamp'+index] = 'vec4';
@@ -98,7 +105,7 @@ export async function createSplatCutawayModifier(splat, denUniforms = null) {
         });
         const lit = new dyno.Dyno({
             inTypes: { ...lampTypes, rgb:'vec3', position:'vec3', rowX:'vec4', rowY:'vec4', rowZ:'vec4', photoLight:'bool', spot:'vec4' },
-            inputs: { ...lampInputs, rgb, position, rowX, rowY, rowZ, photoLight, spot },
+            inputs: { ...lampInputs, rgb: field.colour, position, rowX, rowY, rowZ, photoLight, spot },
             outTypes: { lit:'vec3' },
             globals: () => [DEN_DISPLAY_POOLS_GLSL],
             statements: ({inputs:i, outputs:o}) => [
@@ -130,7 +137,9 @@ export async function createSplatCutawayModifier(splat, denUniforms = null) {
             const maxXY = exterior?.maxXY ?? [1, 1];
             const lit = denScan && !!denUniforms?.uDenBulbs &&
                 (denUniforms.uDenBulbs.value.some(bulb => bulb.w > 0) || denUniforms.uDenSpot.value.w > 0);
-            const next = [...validatedSnapshot(policy, matrix), !!exterior, ...minXY, ...maxXY, lit];
+            // The leased Spark generation uses a copy that later receipts cannot change.
+            const swell = swellUniforms?.uSwellOrigin?.value.w > .5;
+            const next = [...validatedSnapshot(policy, matrix), !!exterior, ...minXY, ...maxXY, lit, swell];
             if (lit) {
                 for (let i = 0; i < lamps.length; ++i) {
                     const bulb = denUniforms.uDenBulbs.value[i], color = denUniforms.uDenColors.value[i];
@@ -139,8 +148,12 @@ export async function createSplatCutawayModifier(splat, denUniforms = null) {
                 const target = denUniforms.uDenSpotTarget.value;
                 next.push(target.x, target.y, target.z, denUniforms.uDenSpot.value.w);
             }
+            if (swell) for (const name of swellNames) next.push(...swellUniforms[name].value.toArray());
             if (previous && next.every((value, index) => Object.is(value, previous[index]))) return false;
             // Copy caller arrays so later input mutation cannot alter a running job.
+            if (swell) {
+                for (const name of swellNames) swellInputs[name].value = swellUniforms[name].value.toArray();
+            } else swellInputs.uSwellOrigin.value = [0,0,0,0];
             enabled.value = policy.enabled;
             center.value = policy.center.slice();
             halfXY.value = policy.halfExtent.slice(0, 2);

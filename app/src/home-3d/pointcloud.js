@@ -15,6 +15,7 @@
 import * as THREE from 'three';
 const { DEN_DISPLAY_POOLS_GLSL } = await import(`./den-display-pools.mjs${new URL(import.meta.url).search}`);
 
+const { createSwellUniforms, swellUniformGLSL, swellFieldGLSL, swellRoomGLSL } = await import(`./den-swell-material.mjs${new URL(import.meta.url).search}`);
 const { createCutawayUniforms, cutawayVertexDeclarations, cutawayFragmentDeclarations } =
     await import(`./dollhouse-cutaway-material.js${new URL(import.meta.url).search}`);
 
@@ -257,6 +258,9 @@ ${cutawayFragmentDeclarations}
 varying vec3 vDenLight;
 uniform float uDenDim;
 uniform float uDenCustom;
+${swellUniformGLSL}
+${swellFieldGLSL}
+${swellRoomGLSL}
 uniform vec3 uGlowColor;
 uniform vec3 uDenScanBase;
 uniform float uOpacity;
@@ -293,6 +297,7 @@ void main() {
         if (k > .0005) base *= mix(vec3(1.), 1.2 * vDenLight / k, clamp(k * 1.6, 0., 1.)) * (1. + 3. * k);
         gl_FragColor.rgb = base;
     }
+    gl_FragColor.rgb = homeSwellSurface(gl_FragColor.rgb,vDollhouseLocal);
 }
 `;
 
@@ -335,12 +340,13 @@ export function createLitPointsMaterial(base, { texture, width }) {
 
 const TUNABLES_KEY = 'apartment3d.shader';
 
-export function createPointsMaterial() {
+export function createPointsMaterial(swell = createSwellUniforms(THREE)) {
     let saved = {};
     try { saved = JSON.parse(localStorage.getItem(TUNABLES_KEY) || '{}'); } catch (e) { /* */ }
     const mat = new THREE.ShaderMaterial({
         uniforms: {
             ...createCutawayUniforms(),
+            ...swell,
             uDenDim: { value: 0 },
             uDenScanBase: { value: new THREE.Color(-1, -1, -1) },
             uDenCustom: { value: 0 },
@@ -460,6 +466,11 @@ varying vec3 vDenCustomGain;
 varying vec4 vDenEnergy;
 varying vec4 vDenTint;
 varying vec2 vDenSpotEnergy;
+#else
+${swellUniformGLSL}
+${swellFieldGLSL}
+${swellRoomGLSL}
+varying vec4 vSwellLight;
 #endif
 uniform float uPixelRatio;
 uniform float uFadeNear;
@@ -514,6 +525,21 @@ void main() {
     float k = uDenSpot.w > 0. ? 1.6 * denFalloff(p,nO,uDenSpot.xyz,uDenSpotDir,.987688,.956305) : 0.;
     vDenSpotEnergy.x = vLight * (1. + 4. * k);
     vDenSpotEnergy.y = vDenSpotEnergy.x * min(k * 1.6, 1.);
+    #else
+    vSwellLight = vec4(1.);
+    if (uSwellOrigin.w > .5) {
+        // A copy can reach across an opening. Sample its own rendered surface position.
+        vec3 local = (uDollhouseWorldToLocal * modelMatrix * vec4(p, 1.)).xyz;
+        vec3 wash = homeSwellSurface(vec3(0.), local);
+        float strength = max(wash.r,max(wash.g,wash.b));
+        if (strength > .0001) {
+            // Exposure depends on total energy, while RGB retains the pearl-to-ice crest
+            // after additive overlap with other (possibly unlit) samples on the view ray.
+            vec3 chroma = pow(clamp(wash / strength,0.,1.),vec3(2.2));
+            const float crestGain = 2.8;
+            vSwellLight = mix(vec4(1.),vec4(chroma,1.) * crestGain,strength);
+        }
+    }
     #endif
     gl_PointSize = size;
     gl_Position = projectionMatrix * mvPosition;
@@ -531,6 +557,8 @@ varying vec2 vDenSpotEnergy;
 layout(location = 0) out vec4 denBaseAndSpot;
 layout(location = 1) out vec4 denLampEnergy;
 layout(location = 2) out vec4 denLampTint;
+#else
+varying vec4 vSwellLight;
 #endif
 
 void main() {
@@ -544,7 +572,7 @@ void main() {
     denLampEnergy = vDenEnergy * k;
     denLampTint = vDenTint * k;
     #else
-    gl_FragColor = vec4(vDenCustomGain*vLight*k,vLight*k);
+    gl_FragColor = vec4(vDenCustomGain,1.) * vSwellLight * vLight * k;
     #endif
 }
 `;
@@ -592,6 +620,12 @@ void main() {
     gl_FragColor = vec4(color,max(color.r,max(color.g,color.b)));
     #else
     vec4 scan = texture2D(tLight,vUv);
+    if (uDenScanBase.r < 0. && uDenCustom <= .5) {
+        float light = pow(1.0 - exp(-scan.a * uExposure), uGamma) * uOpacity;
+        vec3 chroma = scan.a > 0. ? scan.rgb / scan.a : vec3(1.);
+        gl_FragColor = vec4(chroma * light, light);
+        return;
+    }
     vec3 t = pow(vec3(1.) - exp(-scan.rgb * uExposure), vec3(uGamma)) * uOpacity;
     if (uDenScanBase.r >= 0.) {
         // The accumulation target's alpha holds the original scan energy.
@@ -621,7 +655,7 @@ export function xrayLookOptedOut(storage = globalThis.localStorage) {
 export function createXrayMaterials(base, { copies = XRAY_COPIES } = {}) {
     const shared = {};
     for (const [name, uniform] of Object.entries(base.uniforms)) {
-        if (name.startsWith('uDollhouse') || name.startsWith('uDen') || ['uPixelRatio', 'uFadeNear', 'uFadeFar', 'uWallNear', 'uOpacity'].includes(name)) shared[name] = uniform;
+        if (/^u(?:Dollhouse|Den|Swell)/.test(name) || ['uPixelRatio', 'uFadeNear', 'uFadeFar', 'uWallNear', 'uOpacity'].includes(name)) shared[name] = uniform;
     }
     const own = {
         uViewportPx: { value: 1080 }, uXrayGain: { value: XRAY_GAIN }, uPlanCut: { value: 0 }, uFloorZ: { value: 0 },

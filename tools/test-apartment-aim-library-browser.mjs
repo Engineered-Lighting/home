@@ -44,6 +44,7 @@ const FILES = new Map([
 const HARNESS_JSX = String.raw`
 function AptEchoHarness({ api }) {
   const [state, setState] = React.useState(api.initial);
+  const [inspectId, setInspectId] = React.useState(null);
   const latest = React.useRef(state); latest.current = state;
   const update = patch => setState(previous => ({ ...previous, ...(typeof patch === "function" ? patch(previous) : patch) }));
   React.useLayoutEffect(() => { api.set = patch => ReactDOM.flushSync(() => update(patch)); api.state = () => latest.current; api.ready = true; }, []);
@@ -57,6 +58,7 @@ function AptEchoHarness({ api }) {
     return { ok: outcome === "saved" };
   };
   const echo = useAptEchoNamedAims({ open: true, siteId: "echo", engine: api.engine, host: api.host, model: state.model, setModel, saveModel,
+    inspectId, setInspectId,
     saveStatus: state.saveStatus, markModelDirty: () => update({ saveStatus: { state: state.sim ? "simulation" : "unsaved" } }), sim: state.sim,
     store: api.store, aimMode: state.aimMode, aimFixtureId: state.aimFixtureId,
     setAimMode: value => update({ aimMode: value }), setAimFixtureId: value => update({ aimFixtureId: value }), editing: false,
@@ -392,10 +394,9 @@ step('R04 inspector from the list and the room: users, reach, Aim a light here p
   await until(() => document.getElementById('panel').dataset.panel === 'aim');
   assert.equal((await proposal()).target.surface, 'Painting', 'Aim a light here creates a proposal');
   assert.equal(await run(() => window.__echo.sim.calls.length), 0, 'nothing changes until Set');
-  // From the room: the painting's marker selects it when no light is being aimed.
+  // The shell test covers the canvas hit; here check the named-aim handler it calls.
   await run(() => window.__echo.reset());
-  const painting = await at(PAINTING);
-  await tab.mouse.click(painting.x, painting.y);
+  await run(() => window.__echo.echo.pickRoomTarget(window.__echo.state().model.targets.find(target => target.id === 'authored-painting')));
   await tab.locator('[data-apt-named-aim-inspector="authored-painting"]').waitFor();
   assert.equal(await run(() => window.__echo.echo.escape('selection')), true, 'Escape clears the named-aim selection');
   await tab.locator('[data-apt-named-aim-list]').waitFor();

@@ -547,6 +547,63 @@ button.hg-no-press:active {
 .apt-home-shell .apt-home-tabs #apt-home-tab-camera, .apt-home-shell .apt-home-sheet-grip, .apt-home-shell .apt-home-sheet-toggle { display: none; }
 .apt-home-shell .apt-home-controls { position: relative; flex: 1 1 0; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; padding: 0; }
 .apt-home-shell .apt-home-controls[hidden], .apt-home-shell .apt-home-chat[hidden] { display: none!important; }
+.apt-home-shell[data-den-inspecting="1"] .apt-home-camera { display: none; }
+.apt-den-node-inspector {
+  flex: 1 1 0; min-height: 0; min-width: 0; overflow: auto; overscroll-behavior: contain;
+  color: var(--hg-fg-1); background: var(--apt-surface); padding: 0 16px 24px;
+}
+.apt-den-node-inspector > header, .apt-den-latest { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.apt-den-node-inspector > header { padding: 12px 0; border-bottom: 1px solid var(--apt-border); }
+.apt-home-panel > .apt-den-node-inspector { grid-column: 1 / -1; }
+.apt-den-node-inspector small, .apt-den-latest small { color: var(--hg-fg-3); font-size: 12px; }
+.apt-den-node-inspector > article { padding: 20px 0; }
+.apt-den-node-inspector > article h2 { font-size: 20px; line-height: 1.25; margin: 4px 0; }
+.apt-den-node-inspector > article p { color: var(--hg-fg-2); margin: 6px 0 14px; }
+.apt-den-node-inspector > article nav { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 16px; }
+.apt-den-node-inspector > article details { border-top: 1px solid var(--apt-border); padding-block: 12px; }
+.apt-den-node-inspector > article dl { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,2fr); gap: 6px 10px; font-size: 13px; }
+.apt-den-node-inspector > article dd { margin: 0; overflow-wrap: anywhere; }
+.apt-den-node-inspector > article dt { color: var(--hg-fg-3); }
+.apt-den-latest { padding: 12px 16px; border-bottom: 1px solid var(--apt-border); }
+.apt-den-latest > div { display: grid; gap: 3px; min-width: 0; }
+.apt-den-latest strong { font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+.apt-den-sofa { padding: 12px 16px; border-bottom: 1px solid var(--apt-border); }
+.apt-den-sofa [aria-pressed="true"] { border-color: var(--hg-fg-2); color: var(--hg-fg-1); }
+.apt-den-sofa > section { margin-top: 12px; }
+.apt-den-sofa label { display: grid; grid-template-columns: 1fr auto; align-items: center; }
+.apt-den-sofa input { grid-column: 1 / -1; }
+.apt-den-sofa [role="status"]:empty, .apt-den-sofa ul:empty { display: none; }
+.apt-den-sofa-saved > div { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+.den-installed { padding: 12px 16px; border-bottom: 1px solid var(--apt-border); }
+.den-installed > div[role="group"] { display: flex; gap: 4px; }
+.den-installed > div[role="group"] button { flex: 1; }
+.den-installed [aria-pressed="true"] { color: var(--hg-fg-1); border-color: var(--hg-fg-2); }
+.den-installed h2 { margin: 14px 0 6px; }
+.den-installed-row { padding: 10px 0; border-bottom: 1px solid var(--apt-border-soft); }
+.den-installed-title { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.den-installed-title strong { flex: 1 1 auto; }
+.den-installed-title button { min-height: 28px; }
+.den-installed-slider { display: grid; grid-template-columns: 65px minmax(0,1fr) 48px; align-items: center; gap: 8px; font-size: 12px; min-height: 30px; }
+.den-installed-slider input { width: 100%; margin: 0; }
+.den-installed-slider > :last-child { text-align: right; font-variant-numeric: tabular-nums; }
+.den-installed details { padding: 8px 0; }
+.den-installed details > summary { cursor: pointer; }
+.den-installed-result > small, [data-den-scene-policy] small { display: block; }
+.den-installed-result { margin-top: 6px; }
+.den-installed-result:empty, .den-installed [hidden], .apt-home-controls:has(.den-installed[data-den-fixture-view="installed"]) .apt-controls-content [data-victoria-virtual-fixtures] { display: none; }
+.apt-home-controls:has(.apt-den-sofa[data-sofa-mode="installed"]:not([hidden])) .apt-controls-content [data-victoria-virtual-fixtures],
+.apt-home-controls:has(.apt-den-sofa[data-sofa-mode="virtual"]:not([hidden])) .home-den-live-coordinator-wrap,
+.apt-home-shell .apt-den-sofa [hidden] { display: none; }
+.apt-den-latest + div:not(:empty) { padding: 0 16px 8px; border-bottom: 1px solid var(--apt-border-soft); }
+.home-den-walkthrough-link { display: inline-block; color: var(--hg-fg-2); font-size: 12px; padding: 3px 0; pointer-events: auto; }
+.home-den-walkthrough-link[hidden] { display: none; }
+.apt-den-room-layers { display: grid; gap: 2px; }
+.apt-den-room-layers > label { display: flex; align-items: center; gap: 8px; min-height: 32px; cursor: pointer; font-size: 13px; }
+.apt-den-layer-options { font-size: 12px; margin-block: 8px; }
+.apt-den-layer-options > summary { cursor: pointer; color: var(--hg-fg-2); padding-block: 4px; }
+.apt-home-stage[data-den-room-labels] .home-den-labels-toggle { display: none; }
+.apt-home-stage[data-den-room-labels="off"] .home-den-labels:not(.is-open) :is(.home-den-labels-name:not(.home-den-person-echo), .home-den-labels-tag),
+.apt-home-stage[data-den-room-labels="off"] .apt-ui-overlay-label { visibility: hidden; }
 .apt-home-shell .apt-home-camera { position: relative; flex: 0 1 auto; min-height: 0; max-height: 58%; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; pointer-events: none; }
 .apt-home-shell .apt-home-camera > * { pointer-events: auto; }
 .apt-home-shell[data-has-perception="1"] .apt-home-camera { border-top: 1px solid var(--apt-border); }
@@ -1038,6 +1095,51 @@ button.hg-no-press:active {
   }
 }
 
+.apt-den-live-size { position:absolute; right:8px; top:8px; opacity:0; }
+.apt-den-live-picture:hover .apt-den-live-size, .apt-den-live-picture:focus-within .apt-den-live-size { opacity:1; }
+.apt-den-live-picture:fullscreen { margin:0 !important; width:100%; height:100%; background:#000; }
+@media (hover:none) { .apt-den-live-size { opacity:1; } }
+.home-den-labels-name[data-act="oak-camera"].is-shown { pointer-events:auto; cursor:pointer; text-decoration:underline; text-underline-offset:3px; }
+.home-den-labels-name[data-act="oak-camera"]:focus-visible { outline:2px solid currentColor; outline-offset:3px; }
+.home-den-pipeline-card[data-oak-camera="1"] .home-den-pipeline-system { text-decoration:underline; text-underline-offset:3px; }
+
+/* The Den shares controls with other homes. Apply its four colour roles only inside the owner workspace. */
+.apt-home-shell[data-den-workspace="1"] :is(.apt-home-site-dot, .apt-home-status-dot):is([data-state="ready"], [data-state="available"]) { background: var(--hg-fg-2); }
+.apt-home-shell[data-den-workspace="1"] .apt-home-status-dot[data-state="error"] { background: var(--apt-blocked); }
+.apt-home-shell[data-den-workspace="1"] .apt-ui-badge:is([data-tone="ok"], [data-tone="proposed"], [data-state="current"], [data-state="saved"], [data-state="proposed"], [data-state="stale"], [data-state="unsaved"]) {
+  color: var(--hg-fg-2); border-color: var(--apt-border); }
+.apt-home-shell[data-den-workspace="1"] .apt-ui-badge:is([data-state="held"], [data-state="holding"]) { color: var(--apt-attn); border-color: currentColor; }
+.apt-home-shell[data-den-workspace="1"] .apt-ui-badge:is([data-state="modeled"], [data-state="simulated"]) { color: var(--hg-ice); border-color: currentColor; border-style: dashed; }
+.apt-home-shell[data-den-workspace="1"] .apt-ui-badge-marker[data-shape="live"] { background: currentColor; box-shadow: none; }
+.apt-home-shell[data-den-workspace="1"] .apt-ui-button.is-proposed { color: var(--apt-text); border-color: var(--hg-fg-3); }
+.apt-home-shell[data-den-workspace="1"] :where(button, input, select, textarea, summary, [tabindex]):focus-visible { outline-color: var(--hg-fg-1); }
+.apt-home-shell[data-den-workspace="1"] .apt-dock-seg[aria-checked="true"] { border-color: var(--hg-fg-2)!important; color: var(--hg-fg-1)!important; }
+.apt-home-shell[data-den-workspace="1"] .apt-dock-frame.is-stale { border-color: var(--hg-fg-3); }
+.apt-home-shell[data-den-workspace="1"] .apt-dock-attn:is([data-frame-not-used], [data-frame-replay]) { color: var(--hg-fg-2)!important; border-color: var(--hg-fg-3); }
+.apt-home-shell[data-den-workspace="1"] .apt-dock-step[aria-pressed="true"] { border-color: var(--hg-fg-2); }
+.apt-home-shell[data-den-workspace="1"] .apt-dock-dist-row.top .bar > i { background: var(--hg-fg-2); }
+.apt-home-shell[data-den-workspace="1"] [data-victoria-virtual-fixtures] {
+  --apt-aim-current: var(--hg-ice); --apt-aim-proposal: var(--hg-ice); --apt-aim-invalid: var(--apt-blocked); --apt-aim-button-text: var(--hg-bg-0); }
+.apt-home-shell[data-den-workspace="1"] [data-victoria-virtual-fixtures] .apt-ui-lamp.is-on { background: var(--hg-ice); box-shadow: 0 0 8px var(--hg-ice-glow); }
+.apt-home-shell[data-den-workspace="1"] [data-victoria-virtual-fixtures] .apt-ui-switch:is([aria-checked="true"], :has(> input:checked)) {
+  border-color: var(--hg-ice); background: color-mix(in srgb,var(--hg-ice) 18%,transparent); }
+.apt-home-shell[data-den-workspace="1"] [data-victoria-virtual-fixtures] .apt-ui-switch:is([aria-checked="true"], :has(> input:checked))::after { background: var(--hg-ice); }
+.apt-home-shell[data-den-workspace="1"] .apt-room-overlay .apt-room-label[data-on="true"] .dot {
+  background: var(--hg-ice); box-shadow: 0 0 6px var(--hg-ice-glow); }
+.apt-home-shell[data-den-workspace="1"] .apt-room-overlay :is(.apt-room-reticle:not([data-state="invalid"]) .ring, .apt-room-mark:not([data-state="invalid"])) {
+  border-color: var(--hg-ice); border-style: dashed; box-shadow: 0 0 0 2px var(--hg-bg-0), 0 0 12px var(--hg-ice-glow); }
+.apt-home-shell[data-den-workspace="1"] .apt-room-overlay :is(.apt-room-bar:not([data-state="blocked"]), .apt-room-chip:not([data-state="invalid"])) {
+  border-color: var(--hg-ice); }
+.apt-home-shell[data-den-workspace="1"] .apt-room-overlay button[data-apt-aim-action="set"] {
+  background: var(--hg-ice); border-color: var(--hg-ice); color: var(--hg-bg-0); }
+.apt-home-shell[data-den-workspace="1"] .apt-room-overlay .apt-room-chip .note { color: var(--hg-fg-2); }
+.apt-home-shell[data-den-workspace="1"] .apt-aim-pending, .apt-home-shell[data-den-workspace="1"] .apt-ui-progress > i { background: var(--hg-fg-2); }
+.apt-home-shell[data-den-workspace="1"] .apt-ui-chat-chip:is(:hover, :focus-visible) { border-color: var(--hg-fg-3); }
+.apt-home-shell[data-den-workspace="1"] .home-den-caption-layer { --den-cap-ice: var(--hg-fg-1); --den-cap-ice-glow: var(--apt-fill-2);
+  --den-cap-accent: var(--hg-fg-2); --den-cap-warm: var(--hg-ice); }
+.apt-home-shell[data-den-workspace="1"] .home-den-caption-house-level { color: var(--hg-ice); }
+.apt-home-shell[data-den-workspace="1"] .home-den-person-echo .home-den-labels-dot { background: var(--hg-fg-1); box-shadow: none; }
+
 /* ── The live den view (home-den-live-view.mjs) and look-only (HomeLookOnlyApp) ──
  * The chip sits in the room view's top left, a glass card like the room toolbar's, and stays out of the pointer's
  * way. Look-only has no Home column, so the room takes the whole stage. */
@@ -1049,8 +1151,8 @@ button.hg-no-press:active {
 [data-apt-legacy-toolbar] > .home-den-live-chip { position: static; order: 99; flex: 0 0 auto; }
 .home-den-live-chip-title { display: flex; align-items: center; gap: 7px; color: var(--hg-fg-0, #fff); font-weight: 560; }
 .home-den-live-chip-dot { width: 7px; height: 7px; flex: 0 0 auto; border-radius: 50%; background: var(--hg-fg-4, #767676); }
-.home-den-live-chip[data-state="live"] .home-den-live-chip-dot { background: var(--apt-ok, #91e6bd); }
-.home-den-live-chip[data-state="attention"] .home-den-live-chip-dot { background: var(--hg-warn, #ffb224); }
+.home-den-live-chip[data-state="live"] .home-den-live-chip-dot { background: var(--hg-fg-1); }
+.home-den-live-chip[data-state="attention"] .home-den-live-chip-dot { background: var(--hg-fg-3); }
 .home-den-live-chip-facts { color: var(--hg-fg-2, #a1a1a1); font-variant-numeric: tabular-nums; }
 .home-den-live-chip-qwen { color: var(--hg-fg-1, #d4d4d4); overflow-wrap: anywhere; }
 .home-den-live-chip-facts:empty, .home-den-live-chip-qwen:empty, .home-den-live-chip-banner:empty { display: none; }
@@ -1120,94 +1222,64 @@ button.hg-no-press:active {
 /* The coordinator's drawer keeps its own row under the capsule's status row. */
 .home-den-live-chip--capsule .home-den-live-coordinator { flex: 1 0 100%; margin: 1px 0 5px; padding-top: 6px; }
 .apt-home-stage:has(.home-den-live-chip--capsule) .home-den-labels-toggle { display: none; }
-/* The den's pipeline through the room (home-den-pipeline-layer.mjs). Stations on one hairline along the canvas's top:
- * a lit dot per system with its words below, no boxes, so the room stays the picture. Wires are light, a record runs
- * them as a short comet, and the light's path back into the room is warm. On the always-dark canvas it uses the
- * canvas's own colours (Home's dark text, the apartment's state shapes), like the caption. */
+/* The graph sits on the room canvas. Its width follows the room when the side panel changes. */
 .home-den-pipeline { position: absolute; inset: 0; z-index: 13; pointer-events: none; overflow: hidden;
-  --den-pl-fg: #ffffff; --den-pl-fg-1: #ededed; --den-pl-fg-2: #a1a1a1; --den-pl-fg-3: #8f8f8f;
-  --den-pl-ok: #91e6bd; --den-pl-attn: #ffb45f; --den-pl-warm: #ffddb0; --den-pl-glass: rgba(8,9,11,.78); }
+  --den-pl-fg: #fff; --den-pl-fg-1: #ededed; --den-pl-fg-2: #a1a1a1; --den-pl-fg-3: #a1a1a1;
+  --den-pl-glass: rgba(10,10,10,.96); }
 .home-den-pipeline-wires { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; transition: opacity .35s cubic-bezier(.2,.7,.2,1); }
 .home-den-pipeline-wire { fill: none; stroke: rgba(237,237,237, calc(.34 + var(--heat, 0) * .5)); stroke-width: calc(1px + var(--heat, 0) * 1px); stroke-linecap: round; }
-.home-den-pipeline-wire.is-gate { stroke: rgba(237,237,237,.3); stroke-dasharray: 2 4; }
+.home-den-pipeline-wire.is-gate { stroke: rgba(237,237,237,.3); }
 .home-den-pipeline-wire.is-room { stroke: rgba(237,237,237, calc(.2 + var(--heat, 0) * .25)); }
-.home-den-pipeline-wire.is-light { stroke: rgba(255,221,176, calc(.42 + var(--heat, 0) * .3)); stroke-width: 1.2px; }
+.home-den-pipeline-wire.is-light, .home-den-pipeline-comet.is-light { stroke: var(--hg-ice); }
 .home-den-pipeline-comet { fill: none; stroke: rgba(255,255,255, calc(.35 + var(--heat, 0) * .65)); stroke-width: 2px; stroke-linecap: round; }
-.home-den-pipeline-comet.is-light { stroke: rgba(255,226,190, calc(.4 + var(--heat, 0) * .6)); stroke-width: 2.4px; }
 .home-den-pipeline-anchor { fill: none; stroke: rgba(237,237,237,.6); stroke-width: 1.2; }
-.home-den-pipeline-anchor.is-light { fill: #ffddb0; stroke: none; }
+.home-den-pipeline-anchor.is-light { fill: var(--hg-ice); stroke: none; }
 .home-den-pipeline-halo { fill: url(#home-den-pipeline-bloom); opacity: calc(.75 + var(--heat, 0) * .25); }
-.home-den-pipeline-rail { position: absolute; display: flex; justify-content: flex-start; gap: 30px; pointer-events: none;
+.home-den-pipeline-rail { position: absolute; left: 16px; right: 16px; top: 14px; display: grid; align-items: start;
+  grid-template-columns: repeat(5,minmax(0,1fr)); gap: 16px 28px; pointer-events: none;
   transition: opacity .35s cubic-bezier(.2,.7,.2,1), transform .35s cubic-bezier(.2,.7,.2,1); }
-.home-den-pipeline[data-on="0"] .home-den-pipeline-rail { opacity: 0; transform: translateY(-8px); visibility: hidden; transition: opacity .2s, transform .2s, visibility 0s .2s; }
-.home-den-pipeline[data-on="0"] .home-den-pipeline-wires { opacity: 0; }
-.home-den-pipeline-card { pointer-events: auto; position: relative; flex: 1 1 0; max-width: 214px; min-width: 0; display: grid; gap: 3px; padding: 8px 10px 8px;
-  text-align: left; border: 1px solid rgba(255,255,255,.14); border-radius: 4px; background: rgba(10,10,10,.94); color: var(--den-pl-fg-1); cursor: pointer;
-  font: 400 12px/1.25 'Geist', ui-sans-serif, system-ui, sans-serif; }
-.home-den-pipeline-card:hover, .home-den-pipeline-card[aria-expanded="true"] { border-color: rgba(255,255,255,.34); }
-.home-den-pipeline-card:focus-visible { outline: 1px solid #0072f5; outline-offset: 2px; }
-.home-den-pipeline-role { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
-.home-den-pipeline-system { font: 500 11.5px/1.2 'Geist', ui-sans-serif, system-ui, sans-serif; color: var(--den-pl-fg-1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.home-den-pipeline-badge { flex: 0 0 auto; font: 500 9.5px/1 'Geist Mono', ui-monospace, monospace; letter-spacing: .07em; text-transform: uppercase; color: var(--den-pl-fg-3);
-  padding: 2px 5px; border: 1px solid rgba(255,255,255,.2); border-radius: 3px; }
-.home-den-pipeline-value { font: 600 14.5px/1.3 'Geist', ui-sans-serif, system-ui, sans-serif; color: var(--den-pl-fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  margin: 0 -4px; padding: 0 4px; border-radius: 2px; transition: background .6s; font-variant-numeric: tabular-nums; }
-.home-den-pipeline-card[data-changed="true"] .home-den-pipeline-value { background: rgba(255,255,255,.1); transition: none; }
-.home-den-pipeline-card[data-node="coordinator"][data-state="live"] .home-den-pipeline-value { color: var(--den-pl-warm); }
-.home-den-pipeline-card[data-state="attention"] .home-den-pipeline-value { color: var(--den-pl-attn); }
-.home-den-pipeline-card[data-state="idle"] .home-den-pipeline-value, .home-den-pipeline-card[data-state="off"] .home-den-pipeline-value { color: var(--den-pl-fg-2); }
-.home-den-pipeline-sub { display: flex; align-items: center; gap: 5px; min-width: 0; font: 500 10.5px/1.3 'Geist Mono', ui-monospace, monospace; color: var(--den-pl-fg-3);
-  white-space: nowrap; overflow: hidden; }
-.home-den-pipeline-sub > span { overflow: hidden; text-overflow: ellipsis; }
-.home-den-pipeline-sub > span:not(:empty)::before { content: "· "; }
-.home-den-pipeline-state { font-weight: 500; color: var(--den-pl-fg-1); }
-.home-den-pipeline-dot { flex: 0 0 auto; width: 6px; height: 6px; border-radius: 50%; background: transparent; box-shadow: inset 0 0 0 1.2px var(--den-pl-fg-2); }
-.home-den-pipeline-card[data-state="live"][data-changed="true"] .home-den-pipeline-dot { background: var(--den-pl-fg-1); box-shadow: none; }
-.home-den-pipeline-card[data-state="attention"] .home-den-pipeline-dot { background: var(--den-pl-attn); box-shadow: none; border-radius: 1px; transform: rotate(45deg); }
-.home-den-pipeline-card[data-state="off"] .home-den-pipeline-dot { background: #404040; box-shadow: none; }
-.home-den-pipeline-legend { position: absolute; margin: 0; pointer-events: none; font: 500 10px/1 'Geist Mono', ui-monospace, monospace; letter-spacing: .07em; text-transform: uppercase;
-  color: var(--den-pl-fg-3); transition: opacity .3s; }
-.home-den-pipeline[data-on="0"] .home-den-pipeline-legend { opacity: 0; }
-.home-den-pipeline-anchor.is-port { fill: #0a0a0a; stroke: rgba(237,237,237,.55); stroke-width: 1; }
-/* Qwen's answer life: a hairline along the card's foot that drains to nothing as the answer expires. */
+.home-den-pipeline[data-on="0"] .home-den-pipeline-rail { opacity: 0; transform: translateY(-8px); visibility: hidden; }
+.home-den-pipeline[data-on="0"] .home-den-pipeline-wires, .home-den-pipeline[data-on="0"] .home-den-pipeline-legend { opacity: 0; }
+.home-den-pipeline-station { display: grid; min-width: 0; }
+.home-den-pipeline-card { pointer-events: auto; position: relative; width: 100%; min-width: 0; display: grid; gap: 3px; padding: 8px 10px 9px;
+  text-align: left; border: 1px solid rgba(255,255,255,.14); border-radius: 4px; background: var(--den-pl-glass); color: var(--den-pl-fg-1);
+  cursor: pointer; font: 400 12px/1.25 'Geist', ui-sans-serif, system-ui, sans-serif; }
+.home-den-pipeline-card:hover, .home-den-pipeline-card[aria-expanded="true"] { border-color: rgba(255,255,255,.42); }
+.home-den-pipeline-card:focus-visible, .home-den-pipeline-toggle:focus-visible { outline: 2px solid var(--den-pl-fg); outline-offset: 2px; }
+.home-den-pipeline-role { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
+.home-den-pipeline-system { font-size: 11.5px; color: var(--den-pl-fg-2); }
+.home-den-pipeline-badge, .home-den-pipeline-simulation span, .home-den-pipeline-legend { font: 500 10px/1.3 'Geist Mono', ui-monospace, monospace;
+  letter-spacing: .08em; text-transform: uppercase; color: var(--den-pl-fg-2); }
+.home-den-pipeline-value { font: 600 14.5px/1.3 'Geist', ui-sans-serif, system-ui, sans-serif; color: var(--den-pl-fg); white-space: normal;
+  overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.home-den-pipeline-card[data-node="coordinator"][data-state="live"] .home-den-pipeline-value { color: var(--apt-warm); }
+.home-den-pipeline[data-geometry="1"] .home-den-pipeline-card[data-node="coordinator"] .home-den-pipeline-value { color: var(--hg-ice); }
+.home-den-pipeline-card[data-node="coordinator"][data-state="attention"] .home-den-pipeline-value { color: var(--apt-blocked); }
+.home-den-pipeline-card[data-node="coordinator"][data-state="manual"] .home-den-pipeline-value { color: var(--apt-attn); }
+.home-den-pipeline-sub, .home-den-pipeline-input { font: 500 10.5px/1.35 'Geist Mono', ui-monospace, monospace; color: var(--den-pl-fg-2); overflow-wrap: anywhere; }
+.home-den-pipeline-sub { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 4px; }
+.home-den-pipeline-state { font-weight: 500; }
+.home-den-pipeline-state:not(:empty) + span:not(:empty)::before { content: '· '; }
+.home-den-pipeline-state:empty, .home-den-pipeline-input { display: none; }
+.home-den-pipeline-why { font-size: 11.5px; text-decoration: underline; text-underline-offset: 2px; margin-top: 2px; }
+.home-den-pipeline-simulation { position: relative; display: grid; gap: 1px; margin-top: 10px; border: 1px dashed color-mix(in srgb,var(--hg-ice) 55%,transparent);
+  border-radius: 4px; padding: 5px 9px 6px; background: var(--den-pl-glass); color: var(--den-pl-fg-1); }
+.home-den-pipeline-simulation::before { content: ''; position: absolute; left: 50%; bottom: 100%; height: 10px; border-left: 1px dashed var(--hg-ice); }
+.home-den-pipeline-simulation span { color: var(--hg-ice); }
+.home-den-pipeline-simulation strong { font: 560 12.5px/1.3 'Geist', ui-sans-serif, system-ui, sans-serif; overflow-wrap: anywhere; }
+.home-den-pipeline-legend { position: absolute; transform: translate(-50%, -50%); margin: 0; padding: 0 6px; background: #080808; pointer-events: none; }
 .home-den-pipeline-life { position: absolute; left: 0; bottom: -1px; height: 2px; width: 0; border-radius: 0 1px 1px 0; background: var(--den-pl-fg-1); opacity: .7;
   transition: width .5s linear; pointer-events: none; }
-/* A phone: four stations across (camera → den-live → Qwen → light) with only their ports between, the name, one value
- * (two lines when a fault needs the words) and the short status. Frigate hangs under Qwen as a gate; a card's values
- * dock along the room's foot, over the room's toolbar, until closed. */
-.home-den-pipeline[data-compact="1"] .home-den-pipeline-rail { gap: 8px; }
-.home-den-pipeline[data-compact="1"] .home-den-pipeline-card { gap: 2px; padding: 7px 7px 8px; }
-.home-den-pipeline[data-compact="1"] .home-den-pipeline-system { padding-right: 10px; }
-/* the state dot sits in the station's top corner, like a lamp, so the status line has the card's width */
-.home-den-pipeline[data-compact="1"] .home-den-pipeline-card:not([data-node="occupancy"]) .home-den-pipeline-dot { position: absolute; top: 9px; right: 7px; }
-.home-den-pipeline[data-compact="1"] .home-den-pipeline-badge,
-.home-den-pipeline[data-compact="1"] .home-den-pipeline-state { display: none; }
-.home-den-pipeline[data-compact="1"] .home-den-pipeline-system { font-size: 10.5px; color: var(--den-pl-fg-2); }
-.home-den-pipeline[data-compact="1"] .home-den-pipeline-value { font-size: 13px; line-height: 1.25; white-space: normal; overflow-wrap: anywhere;
-  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
-.home-den-pipeline[data-compact="1"] .home-den-pipeline-sub { gap: 4px; font-size: 9.5px; }
-.home-den-pipeline[data-compact="1"] .home-den-pipeline-sub > span:not(:empty)::before { content: none; }
-.home-den-pipeline[data-compact="1"] .home-den-pipeline-card[data-node="occupancy"] { position: absolute; top: calc(100% + 12px); max-width: none; width: max-content;
-  display: flex; align-items: center; gap: 6px; padding: 4px 9px; }
-.home-den-pipeline[data-compact="1"] .home-den-pipeline-card[data-node="occupancy"] .home-den-pipeline-sub { order: -1; }
-.home-den-pipeline[data-compact="1"] .home-den-pipeline-card[data-node="occupancy"] .home-den-pipeline-sub > span { display: none; }
-.home-den-pipeline[data-compact="1"] .home-den-pipeline-card[data-node="occupancy"] .home-den-pipeline-value { font-size: 11.5px; font-weight: 560; -webkit-line-clamp: 1; }
-.home-den-pipeline[data-compact="1"] .home-den-pipeline-pop { top: auto; bottom: 10px; left: 10px; right: 10px; width: auto; background: #0a0a0a; }
+.home-den-pipeline[data-compact="1"] .home-den-pipeline-rail { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; }
+.home-den-pipeline[data-compact="1"] .home-den-pipeline-input { display: block; }
+.home-den-pipeline-rail[data-scrollable="1"] { overflow-y: auto; overscroll-behavior-y: contain;
+  pointer-events: auto; touch-action: pan-y; }
+.home-den-pipeline[data-compact="1"] .home-den-pipeline-pop { top: auto; bottom: 10px; left: 10px; right: 10px; width: auto; }
 .home-den-pipeline[data-compact="1"] .home-den-pipeline-pop dl { grid-template-columns: 96px minmax(0, 1fr); }
-/* With the pipeline on, Qwen's word is its card's: the capsule drops its own line. */
-.apt-home-stage:has(.home-den-pipeline[data-on="1"]) .home-den-live-chip--capsule .home-den-live-chip-qwen { display: none; }
-.home-den-pipeline-toggle { position: absolute; pointer-events: auto; display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 10px;
-  border: 1px solid rgba(255,255,255,.14); border-radius: 8px; background: var(--den-pl-glass); color: var(--den-pl-fg-2); cursor: pointer;
-  font: 500 12px/1 'Geist', ui-sans-serif, system-ui, sans-serif; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
-.home-den-pipeline-toggle::before { content: ""; width: 14px; height: 6px; background: radial-gradient(circle, currentColor 2.2px, transparent 2.6px) 0 50% / 7px 6px repeat-x;
-  border-top: 1px solid transparent; box-shadow: inset 0 -2.5px 0 -2px currentColor; }
-.home-den-pipeline-toggle:hover { color: var(--den-pl-fg); border-color: rgba(255,255,255,.3); }
-.home-den-pipeline-toggle[aria-pressed="true"] { color: var(--den-pl-fg); border-color: rgba(184,216,255,.55); background: rgba(184,216,255,.12); }
-.home-den-pipeline-toggle:focus-visible { outline: 2px solid #b8d8ff; outline-offset: 2px; }
+.home-den-pipeline-toggle { position: absolute; top: 10px; left: 16px; pointer-events: auto; height: 30px; padding: 0 10px; border: 1px solid rgba(255,255,255,.14);
+  border-radius: 8px; background: var(--den-pl-glass); color: var(--den-pl-fg-2); cursor: pointer; font: 500 12px/1 'Geist', system-ui, sans-serif; }
+.home-den-pipeline-toggle[aria-pressed="true"] { color: var(--den-pl-fg); border-color: var(--den-pl-fg-2); }
 .home-den-pipeline-toggle[hidden] { display: none; }
-/* While the pipeline is on, the coordinator card names the lit fixture, so the room's fixture pills step back. */
-.apt-home-stage .apt-room-label { transition: opacity .3s cubic-bezier(.2,.7,.2,1), visibility 0s; }
-.apt-home-stage:has(.home-den-pipeline[data-on="1"]) .apt-room-label { opacity: 0; visibility: hidden; transition: opacity .3s cubic-bezier(.2,.7,.2,1), visibility 0s .3s; }
 .home-den-pipeline-pop { position: absolute; left: 0; top: 0; width: 264px; pointer-events: auto; padding: 10px 12px; border: 1px solid rgba(255,255,255,.18);
   box-sizing: border-box; max-width: calc(100% - 20px); max-height: min(50vh, 420px); overflow-y: auto; overscroll-behavior: contain;
   border-radius: 4px; background: rgba(10,10,10,.96); color: var(--den-pl-fg-1); font: 400 12px/1.4 'Geist', ui-sans-serif, system-ui, sans-serif; }
@@ -1223,10 +1295,10 @@ button.hg-no-press:active {
 .home-den-live-coordinator[hidden] { display: none; }
 /* A person holding a fixture: one plain line with its Resume chip, shown even with the drawer closed. */
 .home-den-live-coordinator-wrap { display: contents; }
-.home-den-live-coordinator-manual { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 6px 0 0; color: var(--hg-fg-0, #fff);
+.home-den-live-coordinator-manual { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 6px 0 0; color: var(--apt-attn);
   overflow-wrap: anywhere; pointer-events: auto; }
 .home-den-live-coordinator-manual[hidden] { display: none; }
-.home-den-live-coordinator-manual-warning { color: var(--hg-warn, #ffb224); }
+.home-den-live-coordinator-manual-warning { color: var(--apt-blocked); }
 .home-den-live-coordinator-manual-warning:empty { display: none; }
 .home-den-live-chip--capsule .home-den-live-coordinator-manual { flex: 1 0 100%; }
 .home-den-live-coordinator-summary { cursor: pointer; color: var(--hg-fg-1, #ededed); font-weight: 520; overflow-wrap: anywhere; }
@@ -1238,12 +1310,27 @@ button.hg-no-press:active {
   background: rgba(255,255,255,.06); color: var(--hg-fg-0, #fff); font: inherit; cursor: pointer; }
 .home-den-live-coordinator-button:hover:not(:disabled), .home-den-live-coordinator-button:focus-visible { border-color: var(--hg-fg-3, #8f8f8f); }
 .home-den-live-coordinator-button:disabled { opacity: .55; cursor: default; }
-.home-den-live-coordinator-button[aria-pressed="true"] { background: rgba(145,230,189,.16); border-color: rgba(145,230,189,.5); }
-.home-den-live-coordinator-button[data-armed="1"] { border-color: var(--hg-warn, #ffb224); color: var(--hg-warn, #ffb224); }
+.home-den-live-coordinator-button[aria-pressed="true"] { background: var(--apt-fill-2); border-color: var(--hg-fg-3); }
+.home-den-live-coordinator-feedback .home-den-live-coordinator-button[aria-pressed="true"] { color: var(--apt-attn); border-color: currentColor; }
+.home-den-live-coordinator-button[data-den-coordinator-stop] { color: var(--apt-blocked); }
+.home-den-live-coordinator-button[data-armed="1"] { border-color: var(--apt-blocked); color: var(--apt-blocked); }
 .home-den-live-coordinator-inline { min-height: 24px; margin-left: 8px; padding: 1px 8px; font-size: 11.5px; }
 .home-den-live-coordinator-head { display: flex; align-items: center; margin-top: 6px!important; color: var(--hg-fg-0, #fff); font-weight: 560; }
 .home-den-live-coordinator-list { margin: 2px 0 0; padding-left: 16px; color: var(--hg-fg-2, #a1a1a1); overflow-wrap: anywhere; }
-.home-den-live-coordinator-facts, .home-den-live-coordinator-error { color: var(--hg-warn, #ffb224); overflow-wrap: anywhere; }
+.home-den-reading-map { margin: 7px 0; }
+.home-den-reading-map summary { cursor: pointer; color: var(--hg-fg-1, #ededed); }
+.home-den-reading-map summary:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.home-den-reading-map > div { padding: 8px; border: 1px solid var(--hg-border, #394142); border-radius: 8px; margin-top: 5px; }
+.home-den-reading-map p, .home-den-reading-map figcaption { color: var(--hg-fg-2, #b6bdbc); white-space: normal; line-height: 1.45; }
+.home-den-reading-map figure { margin: 5px 0; }
+.home-den-reading-map svg { display: block; width: 100%; height: auto; max-height: 216px; background: var(--apt-surface-raised); border-radius: 6px; }
+.home-den-reading-map figcaption { margin-top: 4px; }
+.home-den-reading-map ul { display: grid; gap: 4px; margin: 6px 0 0; padding: 0; list-style: none; }
+.home-den-reading-map li { display: flex; flex-wrap: wrap; gap: 0 8px; align-items: baseline; overflow-wrap: anywhere; }
+.home-den-reading-map strong { font-weight: 560; color: var(--hg-fg-1, #ededed); }
+.home-den-reading-map li span { color: var(--hg-fg-2, #b6bdbc); }
+.home-den-live-coordinator-facts { color: var(--hg-fg-2); overflow-wrap: anywhere; }
+.home-den-live-coordinator-error { color: var(--apt-blocked); overflow-wrap: anywhere; }
 .home-den-live-coordinator-facts:empty, .home-den-live-coordinator-error:empty { display: none; }
 .home-den-live-coordinator-settings { display: grid; gap: 5px; margin-top: 3px; }
 .home-den-live-coordinator-setting { display: grid; grid-template-columns: 1fr 84px; align-items: center; gap: 8px; color: var(--hg-fg-2, #a1a1a1); }
@@ -1274,8 +1361,8 @@ button.hg-no-press:active {
   color: var(--hg-fg-0, #fff); font: inherit; font-size: 12px; white-space: nowrap; pointer-events: auto; cursor: pointer; }
 div.home-den-labels-tag, .home-den-labels-tag.is-quiet { pointer-events: none; cursor: default; color: var(--hg-fg-1, #ededed);
   border-color: var(--hg-border, rgba(255,255,255,.1)); }
-.home-den-labels-tag.is-selected { border-color: var(--apt-proposed, #45dfff); box-shadow: 0 0 0 3px rgba(69,223,255,.16); }
-.home-den-labels-tag.is-check { border-color: color-mix(in srgb, var(--hg-warn, #ffb224) 70%, transparent); }
+.home-den-labels-tag.is-selected { border-color: var(--hg-fg-1); box-shadow: 0 0 0 3px var(--apt-fill-2); }
+.home-den-labels-tag.is-check { border-color: color-mix(in srgb, var(--hg-fg-2) 70%, transparent); }
 /* The quiet look's names (outside the tool): plain words with a soft shade and a short tick down to the label, no pill.
  * Only the label under the pointer, the ones in use, or all when Layers asks; a warm dot marks where a lit spot lands.
  * The canvas is dark in both themes, so these use the dark values. */
@@ -1283,28 +1370,29 @@ div.home-den-labels-tag, .home-den-labels-tag.is-quiet { pointer-events: none; c
   border: 0; background: none; font: 500 12px/1 'Geist', ui-sans-serif, system-ui, sans-serif; letter-spacing: .01em; white-space: nowrap;
   color: #ededed; opacity: 0; pointer-events: none; cursor: default; transition: opacity .24s cubic-bezier(.2, .7, .2, 1);
   text-shadow: 0 0 2px rgba(0,0,0,.9), 0 0 7px rgba(0,0,0,.85), 0 0 14px rgba(0,0,0,.8); }
-.home-den-labels-name::after { content: ""; position: absolute; left: 50%; bottom: 0; width: 1px; height: 6px; background: #b8d8ff; opacity: .55; }
+.home-den-labels-name::after { content: ""; position: absolute; left: 50%; bottom: 0; width: 1px; height: 6px; background: currentColor; opacity: .55; }
 .home-den-labels-name.is-all { opacity: .78; }
 .home-den-labels-name.is-use { opacity: .95; }
 .home-den-labels-name.is-focus { opacity: 1; color: #fff; transition-duration: .14s; }
-.home-den-labels-dot { display: none; width: 6px; height: 6px; border-radius: 50%; background: #ffddb0; box-shadow: 0 0 7px #ffddb0; }
+.home-den-swell-source { display: block; margin-top: 4px; color: var(--hg-fg-2); font-size: 11px; line-height: 1.2; }
+.home-den-labels-dot { display: none; width: 6px; height: 6px; border-radius: 50%; background: var(--hg-ice); box-shadow: 0 0 7px var(--hg-ice); }
 .home-den-labels-name.is-lit .home-den-labels-dot { display: inline-block; }
 @media (prefers-reduced-motion: reduce) { .home-den-labels-name { transition: none; } }
 .home-den-labels-near { position: absolute; inset: 0; }
 .home-den-labels-person { position: absolute; left: 0; top: 0; max-width: 280px; padding: 4px 9px; border: 1px solid var(--hg-border, rgba(255,255,255,.1));
-  border-radius: 8px; background: var(--apt-glass, rgba(8,9,11,.78)); color: var(--hg-ice, #b8d8ff); font-size: 12px; line-height: 1.35;
+  border-radius: 8px; background: var(--apt-glass, rgba(8,9,11,.78)); color: var(--hg-fg-1); font-size: 12px; line-height: 1.35;
   text-align: center; text-wrap: pretty; pointer-events: none; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
 .home-den-labels-person.is-coasting { opacity: .55; }
 .home-den-labels-k { font: 500 9.5px/1 'Geist Mono', ui-monospace, monospace; letter-spacing: .05em; text-transform: uppercase; color: var(--hg-fg-3, #8f8f8f); }
 .home-den-labels-handle { position: absolute; left: 0; top: 0; pointer-events: auto; touch-action: none; box-sizing: border-box; }
 .home-den-labels-handle::after { content: ""; position: absolute; inset: -10px; }
-.home-den-labels-handle.is-corner { width: 12px; height: 12px; border-radius: 3px; background: #0b0d10; border: 2px solid var(--apt-proposed, #45dfff);
-  box-shadow: 0 0 0 3px rgba(69,223,255,.16); cursor: nwse-resize; }
-.home-den-labels-handle.is-move { width: 18px; height: 18px; border-radius: 50%; background: rgba(69,223,255,.22); border: 2px solid var(--apt-proposed, #45dfff); cursor: move; }
-.home-den-labels-handle.is-lift, .home-den-labels-handle.is-turn { width: 22px; height: 22px; border-radius: 50%; background: #0b0d10; color: var(--apt-proposed, #45dfff);
-  border: 1.5px solid var(--apt-proposed, #45dfff); display: grid; place-items: center; font: 600 12px/1 'Geist Mono', ui-monospace, monospace; cursor: ns-resize; }
+.home-den-labels-handle.is-corner { width: 12px; height: 12px; border-radius: 3px; background: #0b0d10; border: 2px solid var(--hg-fg-1);
+  box-shadow: 0 0 0 3px var(--apt-fill-2); cursor: nwse-resize; }
+.home-den-labels-handle.is-move { width: 18px; height: 18px; border-radius: 50%; background: var(--apt-fill-2); border: 2px solid var(--hg-fg-1); cursor: move; }
+.home-den-labels-handle.is-lift, .home-den-labels-handle.is-turn { width: 22px; height: 22px; border-radius: 50%; background: #0b0d10; color: var(--hg-fg-1);
+  border: 1.5px solid var(--hg-fg-1); display: grid; place-items: center; font: 600 12px/1 'Geist Mono', ui-monospace, monospace; cursor: ns-resize; }
 .home-den-labels-handle.is-turn { border-style: dashed; cursor: grab; }
-.home-den-labels-handle:hover { box-shadow: 0 0 0 4px rgba(69,223,255,.3); }
+.home-den-labels-handle:hover { box-shadow: 0 0 0 4px var(--apt-fill-2); }
 .home-den-labels-toggle { position: absolute; top: 12px; right: 12px; pointer-events: auto; padding: 7px 12px; border: 1px solid var(--hg-border, rgba(255,255,255,.1));
   border-radius: 10px; background: var(--apt-glass, rgba(8,9,11,.78)); color: var(--hg-fg-0, #fff); font: 500 12.5px/1.2 'Geist', sans-serif; cursor: pointer;
   -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
@@ -1322,14 +1410,14 @@ div.home-den-labels-tag, .home-den-labels-tag.is-quiet { pointer-events: none; c
   min-height: 32px; padding: 0 8px; border: 1px solid transparent; border-radius: 7px; background: transparent; color: var(--hg-fg-1, #ededed); font: inherit; text-align: left; cursor: pointer; }
 .home-den-labels-check button { grid-template-columns: 14px minmax(0, 1fr) auto; }
 .home-den-labels-list button:hover, .home-den-labels-check button:hover { background: var(--hg-bg-3, #161616); }
-.home-den-labels-list button.is-selected { background: var(--hg-bg-3, #161616); border-color: rgba(69,223,255,.4); }
+.home-den-labels-list button.is-selected { background: var(--hg-bg-3, #161616); border-color: var(--hg-fg-4); }
 .home-den-labels-nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .home-den-labels-check { padding: 4px 2px 8px; border-bottom: 1px solid var(--hg-border-soft, rgba(255,255,255,.06)); margin-bottom: 6px; }
 .home-den-labels-sub { display: flex; justify-content: space-between; padding: 4px 8px 6px; color: var(--hg-fg-2, #a1a1a1); font-size: 12px; }
 .home-den-labels-box { width: 12px; height: 12px; border-radius: 3px; border: 1.5px solid var(--hg-fg-4, #767676); box-sizing: border-box; }
-.home-den-labels-check button.is-done .home-den-labels-box { background: var(--hg-ice, #b8d8ff); border-color: var(--hg-ice, #b8d8ff); }
+.home-den-labels-check button.is-done .home-den-labels-box { background: var(--hg-fg-1); border-color: var(--hg-fg-1); }
 .home-den-labels-check button.is-done { color: var(--hg-fg-3, #8f8f8f); }
-.home-den-labels-check button.is-armed { border-color: var(--apt-proposed, #45dfff); background: rgba(69,223,255,.06); }
+.home-den-labels-check button.is-armed { border-color: var(--hg-fg-1); background: var(--apt-fill); }
 .home-den-labels-edit { display: grid; gap: 9px; padding: 12px 14px; border-top: 1px solid var(--hg-border-soft, rgba(255,255,255,.06)); }
 .home-den-labels-edit label, .home-den-labels-edit > div { display: grid; gap: 4px; color: var(--hg-fg-3, #8f8f8f); font-size: 12px; }
 .home-den-labels-edit .home-den-labels-acts { display: flex; }
@@ -1341,16 +1429,16 @@ div.home-den-labels-tag, .home-den-labels-tag.is-quiet { pointer-events: none; c
 .home-den-labels-grow { flex: 1 1 auto; }
 .home-den-labels-panel footer { display: flex; align-items: center; gap: 6px; padding: 10px 12px; border-top: 1px solid var(--hg-border-soft, rgba(255,255,255,.06)); }
 .home-den-labels-state { flex: 1 1 auto; min-width: 0; color: var(--hg-fg-3, #8f8f8f); font-size: 11.5px; }
-.home-den-labels-state.is-warn, .home-den-labels-note.is-warn { color: var(--apt-attn, #ffb45f); }
+.home-den-labels-state.is-warn, .home-den-labels-note.is-warn { color: var(--apt-blocked); }
 .home-den-labels-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 28px; padding: 0 11px; border: 1px solid var(--hg-border-strong, rgba(255,255,255,.18));
   border-radius: 7px; background: var(--hg-bg-2, #111); color: var(--hg-fg-1, #ededed); font: inherit; font-size: 12.5px; white-space: nowrap; cursor: pointer; }
 .home-den-labels-btn:hover { border-color: rgba(255,255,255,.3); }
 .home-den-labels-btn:disabled { opacity: .45; cursor: default; }
-.home-den-labels-btn.is-primary { background: var(--hg-ice, #b8d8ff); border-color: var(--hg-ice, #b8d8ff); color: #06121f; font-weight: 600; }
+.home-den-labels-btn.is-primary { background: var(--hg-fg-1); border-color: var(--hg-fg-1); color: var(--hg-bg-0); font-weight: 600; }
 .home-den-labels-btn.is-primary:disabled { background: transparent; color: var(--hg-fg-4, #767676); border-color: var(--hg-border, rgba(255,255,255,.1)); }
 .home-den-labels-btn.is-small { min-height: 24px; padding: 0 8px; font-size: 12px; }
-.home-den-labels-btn.is-danger { color: #ff9b99; border-color: rgba(225,85,83,.5); }
-.home-den-labels-link { white-space: nowrap; padding: 0; border: 0; background: none; color: var(--hg-ice, #b8d8ff); font: inherit; font-size: 12px; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+.home-den-labels-btn.is-danger { color: var(--apt-blocked); border-color: var(--apt-blocked); }
+.home-den-labels-link { white-space: nowrap; padding: 0; border: 0; background: none; color: var(--hg-fg-1); font: inherit; font-size: 12px; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
 .home-den-labels-note { margin: 8px; color: var(--hg-fg-3, #8f8f8f); font-size: 12.5px; text-wrap: pretty; }
 .home-den-labels-hint { position: absolute; left: 50%; bottom: 72px; transform: translateX(-50%); max-width: calc(100% - 360px); padding: 8px 14px;
   border: 1px solid var(--hg-border, rgba(255,255,255,.1)); border-radius: 9px; background: var(--apt-glass, rgba(8,9,11,.78)); color: var(--hg-fg-1, #ededed);
@@ -1359,13 +1447,13 @@ div.home-den-labels-tag, .home-den-labels-tag.is-quiet { pointer-events: none; c
 .home-den-labels-hint kbd { padding: 1px 5px; border: 1px solid var(--hg-border-strong, rgba(255,255,255,.18)); border-radius: 4px; font: 500 11px 'Geist Mono', ui-monospace, monospace; color: var(--hg-fg-2, #a1a1a1); }
 .home-den-labels-banner { position: absolute; top: 12px; left: 12px; right: 324px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 9px 12px;
   border: 1px solid rgba(255,178,36,.45); border-radius: 10px; background: rgba(40,28,6,.92); color: #ffd99a; pointer-events: auto; }
-.home-den-labels-banner strong { color: var(--hg-warn, #ffb224); }
+.home-den-labels-banner strong { color: var(--hg-fg-2); }
 .home-den-labels-banner span { flex: 1 1 260px; }
 .home-den-labels-pop { position: absolute; left: 0; top: 0; width: 280px; display: grid; gap: 8px; padding: 10px; pointer-events: auto; box-sizing: border-box;
   border: 1px solid var(--hg-border-strong, rgba(255,255,255,.18)); border-radius: 10px; background: var(--hg-bg-2, #111); box-shadow: 0 18px 50px rgba(0,0,0,.7); }
 .home-den-labels-input { width: 100%; height: 34px; padding: 0 10px; box-sizing: border-box; border: 1px solid var(--hg-border-strong, rgba(255,255,255,.18)); border-radius: 7px;
   background: var(--hg-input-bg, rgba(255,255,255,.025)); color: var(--hg-fg-0, #fff); font: inherit; font-size: 13px; outline: none; }
-.home-den-labels-input:focus { border-color: var(--apt-proposed, #45dfff); box-shadow: 0 0 0 3px rgba(69,223,255,.14); }
+.home-den-labels-input:focus { border-color: var(--hg-fg-1); box-shadow: 0 0 0 3px var(--apt-fill-2); }
 .home-den-labels-sugg { display: grid; gap: 1px; }
 .home-den-labels-sugg button { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 30px; padding: 0 8px; border: 0; border-radius: 6px;
   background: transparent; color: var(--hg-fg-1, #ededed); font: inherit; text-align: left; cursor: pointer; }
@@ -1374,7 +1462,7 @@ div.home-den-labels-tag, .home-den-labels-tag.is-quiet { pointer-events: none; c
 .home-den-labels-kinds { display: flex; flex-wrap: wrap; gap: 4px; }
 .home-den-labels-chip { height: 24px; padding: 0 9px; border: 1px solid var(--hg-border-strong, rgba(255,255,255,.18)); border-radius: 12px; background: transparent;
   color: var(--hg-fg-1, #ededed); font: 500 11px/1 'Geist', sans-serif; cursor: pointer; }
-.home-den-labels-chip:hover, .home-den-labels-chip[aria-pressed="true"] { border-color: var(--apt-proposed, #45dfff); color: var(--apt-proposed, #45dfff); }
+.home-den-labels-chip:hover, .home-den-labels-chip[aria-pressed="true"] { border-color: var(--hg-fg-1); color: var(--hg-fg-1); }
 .home-den-labels-pop .home-den-labels-note { margin: 0; font-size: 11.5px; }
 .home-den-labels-modal { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(0,0,0,.55); pointer-events: auto; }
 .home-den-labels-card { width: min(380px, calc(100% - 32px)); display: grid; gap: 12px; padding: 18px; border: 1px solid var(--hg-border-strong, rgba(255,255,255,.18));
@@ -1382,3 +1470,132 @@ div.home-den-labels-tag, .home-den-labels-tag.is-quiet { pointer-events: none; c
 .home-den-labels-card h3 { margin: 0; font-size: 15px; color: var(--hg-fg-0, #fff); }
 .home-den-labels-card p { margin: 0; color: var(--hg-fg-2, #a1a1a1); text-wrap: pretty; }
 @container apartment-home (width < 700px) { .home-den-labels-hint { max-width: calc(100% - 24px); bottom: 64px; } .home-den-labels-banner { right: 12px; } }
+
+/* Labels temporarily owns the room. Keep Home's mounted panels and layer settings intact
+ * so closing the editor returns to the same view. Resize the actual renderer host:
+ * orbit, raycasts and projected handles then share the same unobstructed scan. */
+.apt-home-shell:has(.home-den-labels.is-open) .apt-home-stage { inset: 0 !important; }
+.apt-home-shell:has(.home-den-labels.is-open) :is(.apt-home-topbar, .apt-home-panel, .apt-home-chat, .home-den-pipeline, .home-den-live-chip, .home-den-caption-layer),
+[data-home-apartment-view]:has(> .home-den-labels.is-open) > :not(style, canvas, :has(> canvas), [data-apt-spatial-owner="apartment"], .home-den-labels, [aria-label="apartment zoom controls"]),
+[data-home-apartment-view]:has(> .home-den-labels.is-open) > [data-apt-spatial-owner="apartment"] > :not(canvas) { display: none !important; }
+
+[data-home-apartment-view]:has(> .home-den-labels.is-open) {
+  --den-editor-rail: clamp(300px, 32%, 400px);
+  --den-editor-sheet: 0px;
+  --den-editor-panel-width: var(--den-editor-rail);
+  --den-editor-panel-height: 100%;
+}
+[data-home-apartment-view]:has(> .home-den-labels.is-open) > [data-apt-spatial-owner="apartment"] {
+  inset: 0 var(--den-editor-rail) var(--den-editor-sheet) 0 !important;
+}
+[data-home-apartment-view]:has(> .home-den-labels.is-open) > [aria-label="apartment zoom controls"] {
+  top: 12px !important; right: calc(var(--den-editor-rail) + 12px) !important; transform: none !important;
+}
+.home-den-labels.is-open {
+  --den-editor-header: 52px; --den-editor-footer: calc(44px + max(8px, env(safe-area-inset-bottom)));
+  font-size: 14px;
+}
+.home-den-labels.is-open :is(.home-den-labels-tags, .home-den-labels-handles) {
+  inset: 0 var(--den-editor-rail) var(--den-editor-sheet) 0; overflow: hidden;
+}
+.den-lbl-pro-guides {
+  position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: hidden;
+  fill: none; stroke-linecap: round; stroke-linejoin: round;
+}
+.den-lbl-pro-guides :is(path, line, circle, polyline) { vector-effect: non-scaling-stroke; }
+.den-lbl-pro-leader { stroke: #e8edef; stroke-width: 1.25; stroke-dasharray: 3 4; filter: drop-shadow(0 1px 1px #12181c); }
+.den-lbl-pro-facing, .den-lbl-pro-origin { stroke: #62edf9; stroke-width: 2.5; filter: drop-shadow(0 1px 1px #071e21); }
+.den-lbl-pro-origin { stroke-width: 2; }
+.home-den-labels.is-open .home-den-labels-handle.is-sensor {
+  width: 40px; height: 40px; display: grid; place-items: center; isolation: isolate; z-index: 1; border: 0;
+  color: var(--hg-fg-0); background: transparent; box-shadow: none; font: 600 17px/1 system-ui, sans-serif;
+}
+/* The full button remains a generous hit target. Its smaller visible disc leaves room for
+ * the sensor and its facing arrow at distant camera angles. */
+.home-den-labels.is-open .home-den-labels-handle.is-sensor::after {
+  inset: 6px; z-index: -1; pointer-events: none; border-radius: 50%;
+  border: 1px solid var(--hg-fg-1); background: #101316; box-shadow: 0 1px 4px #0009;
+}
+.home-den-labels.is-open .home-den-labels-handle.is-sensor.is-turn::after { border-style: dashed; }
+.home-den-labels.is-open .home-den-labels-handle.is-sensor:is(:hover, :focus-visible)::after { box-shadow: 0 0 0 2px #64ddea; }
+.home-den-labels.is-open .home-den-labels-near,
+.home-den-labels.is-open .home-den-labels-tags[inert],
+.home-den-labels.is-open .home-den-labels-tags:has(.is-selected) .home-den-labels-tag:not(.is-selected) { display: none; }
+.home-den-labels.is-open .home-den-labels-panel {
+  inset: auto 0 0 auto; width: var(--den-editor-panel-width); height: var(--den-editor-panel-height);
+  box-sizing: border-box; border-width: 0 0 0 1px; border-radius: 0; background: var(--hg-bg-1);
+}
+.home-den-labels.is-open .home-den-labels-panel :is(header, footer) { flex: none; padding: 8px 14px; min-height: 52px; box-sizing: border-box; }
+.home-den-labels.is-open .home-den-labels-panel h2 { font-size: 18px; }
+.home-den-labels-panel:has(.den-lbl-pro-pose) h2 { flex: 1; font-size: 17px; line-height: 1.2; }
+.home-den-labels-panel:has(.den-lbl-pro-pose) :is(.home-den-labels-count, [data-act="checklist"], .home-den-labels-check, .home-den-labels-list) { display: none; }
+.home-den-labels-panel:has(.den-lbl-pro-pose) .home-den-labels-edit { border-top: 0; padding: 8px 4px; gap: 12px; }
+.home-den-labels.is-open .home-den-labels-panel footer { padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+.home-den-labels.is-open .home-den-labels-scroll { padding: 8px 12px; overscroll-behavior: contain; scrollbar-gutter: stable; }
+.home-den-labels.is-open .home-den-labels-panel :is(button, select, input) { min-height: 36px; }
+.home-den-labels.is-open .home-den-labels-x { width: 36px; }
+.home-den-labels.is-open .den-lbl-pro-pose {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px;
+}
+.home-den-labels.is-open .den-lbl-pro-pose label { display: grid; gap: 4px; align-items: start; color: var(--hg-fg-2); font-size: 13px; }
+.home-den-labels.is-open .den-lbl-pro-pose input { width: 100%; box-sizing: border-box; }
+.home-den-labels.is-open .home-den-labels-hint {
+  left: calc((100% - var(--den-editor-rail)) / 2); bottom: calc(var(--den-editor-sheet) + 12px);
+  width: max-content; max-width: calc(100% - var(--den-editor-rail) - 36px); box-sizing: border-box;
+}
+.home-den-labels.is-open .home-den-labels-banner { right: calc(var(--den-editor-rail) + 64px); }
+/* The generic object-name chooser uses the same inspector as placement. Header/close and
+ * footer stay outside its scroll region, including when the on-screen keyboard is open. */
+.home-den-labels.is-open .home-den-labels-pop:not([hidden]) {
+  z-index: 1; inset: auto 0 var(--den-editor-footer) auto; width: var(--den-editor-panel-width);
+  height: calc(var(--den-editor-panel-height) - var(--den-editor-header) - var(--den-editor-footer)); overflow: auto;
+  align-content: start; transform: none !important;
+  border: 0; border-radius: 0; padding: 12px 16px; box-shadow: none; background: var(--hg-bg-1);
+}
+.home-den-labels.is-open:has(.home-den-labels-pop:not([hidden])) .home-den-labels-scroll { visibility: hidden; }
+.home-den-labels.is-open .home-den-labels-modal { z-index: 2; }
+@media (width < 700px) {
+  [data-home-apartment-view]:has(> .home-den-labels.is-open) {
+    --den-editor-rail: 0px; --den-editor-sheet: min(45%, 360px);
+    --den-editor-panel-width: 100%; --den-editor-panel-height: var(--den-editor-sheet);
+  }
+  .home-den-labels.is-open .home-den-labels-panel { border-width: 1px 0 0; }
+}
+/* A landscape phone can fit two columns; a shallow drawer would leave little
+ * scrollable space between its header and Save. */
+@media (530px <= width < 700px) and (height < 470px) {
+  [data-home-apartment-view]:has(> .home-den-labels.is-open) {
+    --den-editor-rail: 44%; --den-editor-sheet: 0px;
+    --den-editor-panel-width: var(--den-editor-rail); --den-editor-panel-height: 100%;
+  }
+  .home-den-labels.is-open .home-den-labels-panel { border-width: 0 0 0 1px; }
+}
+@media (pointer: coarse) {
+  .home-den-labels.is-open { --den-editor-header: 60px; --den-editor-footer: calc(52px + max(8px, env(safe-area-inset-bottom))); }
+  .home-den-labels.is-open .home-den-labels-panel :is(button, input, select) { min-height: 44px; }
+  .home-den-labels.is-open .home-den-labels-x { width: 44px; }
+  .home-den-labels.is-open .home-den-labels-handle.is-sensor { width: 44px; height: 44px; }
+}
+
+/* The Light node's first answer fits above its four optional disclosures. */
+[data-den-decision] { display: grid; align-content: start; gap: 10px; min-width: 0; padding: 12px 0; color: var(--hg-fg-0); }
+[data-den-decision] [hidden] { display: none; }
+[data-den-decision] h2 { margin: 0; font-size: 20px; line-height: 1.25; letter-spacing: -.025em; }
+[data-den-decision] p { margin: 0; line-height: 1.45; overflow-wrap: anywhere; }
+[data-den-decision] .den-decision-kicker { font: 10.5px/1.35 var(--hg-mono, monospace); text-transform: uppercase; letter-spacing: .07em; color: var(--hg-fg-2); }
+[data-den-decision] .den-decision-receipt { padding: 8px 10px; border: 1px solid var(--hg-border); border-radius: 5px; }
+[data-den-decision] .den-decision-owner, [data-den-decision] [data-role="owner"] { color: var(--apt-attn); }
+[data-den-decision] [data-role="error"] { color: var(--apt-blocked); }
+[data-den-decision] .den-decision-actions, [data-den-decision] .den-decision-feedback { display: flex; flex-wrap: wrap; gap: 5px 8px; align-items: center; }
+[data-den-decision] .den-decision-actions { padding: 4px 0; }
+[data-den-decision] .den-decision-actions > span { color: var(--hg-fg-2); }
+[data-den-decision] > details { border-top: 1px solid var(--hg-border); }
+[data-den-decision] > details > summary { padding: 10px 0; font-weight: 550; cursor: pointer; }
+[data-den-decision] > details > ul { padding-left: 18px; margin: 0 0 8px; color: var(--hg-fg-2); }
+[data-den-decision] > .den-decision-simulated > summary { color: var(--hg-ice); }
+[data-den-decision] input, [data-den-decision] select { max-width: 100%; }
+[data-den-fixture-effects] > label:not([hidden]) { display: grid; gap: 4px; margin-block: 10px; }
+[data-den-fixture-effects] > div > div { padding-block: 8px; border-top: 1px solid var(--hg-border); }
+[data-den-fixture-effects] > div details { color: var(--hg-fg-2); font-size: 12px; margin-top: 4px; }
+[data-den-fixture-effects] summary { cursor: pointer; }
+[data-den-decision] > form label { display: grid; gap: 2px; margin: 5px 0; }

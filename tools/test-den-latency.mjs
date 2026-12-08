@@ -7,6 +7,42 @@ import { createLightingRenderEvidence } from '../app/src/home-3d/lighting-render
 
 const settle = () => new Promise(resolve => setImmediate(resolve));
 
+test('timing exports sample current body delivery metadata, including an unmounted or uncalibrated connection', () => {
+    const traceWithoutProvider = createDenLatencyTrace();
+    assert.ok(!Object.hasOwn(traceWithoutProvider.snapshot(), 'body_delivery'));
+    let reads = 0, status = { mounted: false, stream: 'none', clock_received: false, presentation: 'empty', last_event: 'none' };
+    const trace = createDenLatencyTrace({ readBodyDelivery: () => { reads++; return status; } });
+    trace.receive('body', { run_id: 'authored', seq: 1 });
+    assert.equal(reads, 0, 'processing camera frames never polls the provider');
+    assert.deepEqual(trace.snapshot().body_delivery, status);
+    status = { mounted: true, stream: 'open', clock_received: false, before_clock_events: 3, last_event: 'before_clock' };
+    assert.deepEqual(JSON.parse(trace.exportJson()).body_delivery, status);
+    status = { ...status, clock_received: true, clock_setup_ms: 740.5, last_event: 'ignored', ready_events: 6,
+        clear_events: 1, invalid_events: 2, stale_events: 3, ignored_events: 4, presentation: 'last_measured' };
+    const copy = trace.snapshot().body_delivery;
+    assert.deepEqual(copy, status);
+    copy.ready_events = 100;
+    assert.equal(status.ready_events, 6);
+    assert.equal(reads, 3);
+});
+
+test('delivery status omits private or malformed fields and an unavailable provider cannot break timing export', () => {
+    let status = { mounted: true, stream: 'private-url', clock_received: 1, clock_setup_ms: Infinity,
+        ready_events: -1, clear_events: 'private-caption', invalid_events: 1.5, stale_events: Number.MAX_SAFE_INTEGER + 1,
+        presentation: {}, last_event: 'private-error', track_id: 'private-person', points: { position_mm: 'private-depth' } };
+    const trace = createDenLatencyTrace({ readBodyDelivery: () => {
+        if (status === undefined) throw Error('private-provider-error');
+        return status;
+    } });
+    assert.deepEqual(JSON.parse(trace.exportJson()).body_delivery, { mounted: true });
+    for (const unavailable of [null, {}, undefined]) {
+        status = unavailable;
+        const snapshot = JSON.parse(trace.exportJson());
+        assert.equal(snapshot.body_delivery, null);
+        assert.equal(snapshot.schema, 'home-den-latency-1');
+    }
+});
+
 test('request setup uncertainty includes either asymmetric transit and grows with the setup window', () => {
     const connection = { started: 100, clockReceivedAt: 500, serverTs: 10 };
     const timing = producerCaptureAgeTiming(connection, 10.4, 1000);
@@ -27,7 +63,8 @@ test('request setup uncertainty includes either asymmetric transit and grows wit
 
 test('the actual authority clock and all expiry checks retain their conservative upper bound', () => {
     const source = readFileSync(new URL('../app/src/home-den-live-view.mjs', import.meta.url), 'utf8');
-    const clockSource = source.slice(source.indexOf('function producerNow('), source.indexOf('function openBody('));
+    const clockSource = source.match(/function producerNow\(.*?\n    }/s)?.[0];
+    assert.ok(clockSource, 'the production authority clock is present');
     const authorityClock = runInNewContext('(' + clockSource + ')');
     for (const clockReceivedAt of [200, 500, 900]) {
         const connection = { started: 100, clockReceivedAt, serverTs: 10 };
@@ -37,11 +74,12 @@ test('the actual authority clock and all expiry checks retain their conservative
         assert.ok(authorityClock(connection, now) >= expiry, 'the upper clock expires the frame');
         assert.ok(capture + timing.producer_age_at_receive_midpoint_ms / 1000 < expiry, 'using the midpoint for authority would extend this lease');
     }
-    assert.match(source, /const producerTime = producerNow\(connection, now\);\s*if \(producerTime < event.capture_ts \|\| producerTime >= event.expires_ts\)/);
-    assert.match(source, /const now = producerNow\(owned.connection, performance.now\(\)\);\s*if \(now >= owned.ready.event.expires_ts\)/);
-    assert.match(source, /producerNow\(owned.connection, performance.now\(\)\) < ready.event.expires_ts/);
+    assert.match(source, /const producerTime = producerNow\(connection, now\);\s*if \(!clearReason && \(producerTime < event.capture_ts \|\| producerTime >= event.expires_ts\)\)/);
+    assert.match(source, /const now = ready \|\| owned.displayed \? producerNow\(owned.connection, performance.now\(\)\) : null;\s*if \(ready && now >= ready.event.expires_ts\)/);
+    assert.match(source, /if \(owned.displayed && now >= owned.displayed.expires_ts\) clearDisplayedBody\(owned, 'stale', true\)/);
+    assert.match(source, /producerNow\(owned.connection, performance.now\(\)\) < event.expires_ts/);
     const clockCallback = source.slice(source.indexOf("source.addEventListener('body_clock'"), source.indexOf("source.addEventListener('body',"));
-    assert.ok(clockCallback.indexOf('const receivedAt = performance.now();') < clockCallback.indexOf('if (!current()'));
+    assert.match(clockCallback, /const receivedAt = performance\.now\(\);\s*(?:\/\/[^\n]*\s*)*if \(!ownsConnection\(\)/);
 });
 
 test('diagnostic clock intervals remain copied numeric metadata including uncertain negative lower bounds', () => {

@@ -38,7 +38,9 @@ import { buildPrecompiledJsx } from "./lib/precompiled-jsx.mjs";
 const TOOLS = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(TOOLS, "..");
 const DEN_SERVE_PARTS = ["test-den-live-serve-browser.mjs", "test-den-live-serve-browser-part2.mjs",
-  "test-den-live-serve-browser-part3.mjs", "test-den-live-serve-browser-part4.mjs", "test-den-live-serve-browser-part5.mjs"];
+  "test-den-live-serve-browser-part3.mjs", "test-den-live-serve-browser-part4.mjs", "test-den-live-serve-browser-part5.mjs",
+  "test-den-live-serve-browser-part6.mjs", "test-den-live-serve-browser-part7.mjs", "test-den-live-serve-browser-part8.mjs",
+  "test-den-live-serve-browser-part9.mjs", "test-den-live-serve-browser-part10.mjs"];
 const SCAN_BROWSER_TESTS = [
   "design-system/tests/den-scan-chrome.test.mjs",
   "design-system/tests/den-scan-fixtures.test.mjs",
@@ -92,10 +94,14 @@ const MAP = [
   // The live body: its frame contract, the Recording layer and its label rules.
   [/^(?:app\/src\/home-3d\/apartment-body-frame\.mjs|tools\/test-apartment-body-frame\.mjs)$/, ["test-apartment-body-frame.mjs", "test-apartment-body-layer.mjs"]],
   [/^(?:app\/src\/home-3d\/apartment-body-layer\.mjs|tools\/test-apartment-body-layer\.mjs)$/, ["test-apartment-body-layer.mjs"]],
+  [/^(?:app\/src\/(?:home-den-live-view|home-3d\/apartment-body-(?:layer|frame|webgpu))\.mjs|tools\/(?:test-den-body-continuity-browser\.mjs|fixtures\/den-(?:caption-cross-clock|walk-delivery-timing)\.json|fixtures\/den-stereo-body-(?:pair|trio)\.json\.gz))$/, ["test-den-body-continuity-browser.mjs"]],
+  [/^(?:app\/src\/home-den-(?:body-site|live-view)\.mjs|tools\/(?:fixtures\/den-caption-cross-clock\.json|test-den-caption-clock-match\.mjs))$/, ["test-den-caption-clock-match.mjs"]],
+  [/^(?:app\/src\/home-den-(?:coordinator-panel|light-decision)\.mjs|tools\/(?:fixtures\/den-mixed-room-decisions\.json|test-den-calm-panel-browser\.mjs))$/, ["test-den-calm-panel-browser.mjs"]],
   [/^(?:app\/src\/home-3d\/apartment-body-(?:annotation-model|labels)\.mjs|tools\/test-apartment-body-annotation-model\.mjs)$/, ["test-apartment-body-annotation-model.mjs"]],
   // Any body module: the ports rule (no GLSL without a WebGPU twin) and the twin itself.
   [/^(?:app\/src\/home-3d\/apartment-body-[\w-]+\.mjs|tools\/test-apartment-body-webgpu\.mjs)$/, ["test-apartment-webgpu-ports.mjs", "test-apartment-body-webgpu.mjs"]],
   [/^(?:app\/src\/home-den-spot-playback\.mjs|tools\/test-den-spot-playback\.mjs)$/, ["test-den-spot-playback.mjs"]],
+  [/^(?:app\/src\/(?:home-den-(?:live-view|spot-playback|latency)\.mjs|home-3d\/(?:equipment-virtual-fixtures|equipment-spotlight-visual)\.mjs)|tools\/test-den-geometry-home-browser\.mjs)$/, ["test-den-geometry-home-browser.mjs"]],
   [/^(?:app\/src\/home-den-spot-playback\.mjs|tools\/den-live\/(?:manual|preview|test_manual_authority)\.py|tools\/test-den-manual-authority\.mjs)$/, ["test-den-manual-authority.mjs"]],
   [/^tools\/(?:den-live\/(?:test_)?(?:walking(?:_intent(?:_receipts)?)?|intent|motion(?:_native_clock)?|preview(?:_[a-z_]+)?|contracts|direction|model_projection|perceive|person_state|stream)\.py|test-den-walking-lighting\.mjs)$/, ["test-den-walking-lighting.mjs"]],
   [/^tools\/den-models\//, ["test-den-model-topology.mjs"]],
@@ -107,10 +113,10 @@ const MAP = [
   [/^(?:app\/src\/home-den-inference-model\.mjs|tools\/test-den-inference-model\.mjs)$/, ["test-den-inference-model.mjs"]],
   [/^(?:app\/src\/home-den-(?:pipeline-layer|inference-model)\.mjs|tools\/test-den-pipeline-cards\.mjs)$/, ["test-den-pipeline-cards.mjs"]],
   [/^(?:app\/src\/home-den-(?:model-runtime|forecast-layer|live-view|pipeline-layer)\.mjs|tools\/(?:test-den-(?:model-runtime|forecast-layer)\.mjs|fixtures\/den-model-pipeline\.mjs))$/, ["test-den-model-runtime.mjs", "test-den-forecast-layer.mjs", "test-den-pipeline-cards.mjs"]],
-  [/^(?:app\/src\/home-den-(?:model-runtime|forecast-layer|live-view|pipeline-layer)\.mjs|tools\/(?:test-den-(?:model-runtime|forecast-layer|model-pipeline-browser|live-serve-browser(?:-part[2345])?)\.mjs|fixtures\/den-model-pipeline\.mjs))$/, ["test-den-model-pipeline-browser.mjs"]],
+  [/^(?:app\/src\/home-den-(?:model-runtime|forecast-layer|live-view|pipeline-layer)\.mjs|tools\/(?:test-den-(?:model-runtime|forecast-layer|model-pipeline-browser|live-serve-browser(?:-part(?:[2-9]|10))?)\.mjs|fixtures\/den-model-pipeline\.mjs))$/, ["test-den-model-pipeline-browser.mjs"]],
   [/^(?:stack\/(?:\.env\.example|docker-compose\.yml|scripts\/stack\.sh|services\/supervisor\/(?:main|retire_voice|test_retire_voice)\.py|services\/video-labeler\/(?:videolabeler\/gpuexclusive|tests\/test_gpuexclusive)\.py)|ha-config\/packages\/homeai_good_morning\.yaml|tools\/(?:test-(?:voice-retirement-contracts|supervisor-service-actions)\.py|test-den-voice-retirement\.mjs))$/, ["test-den-voice-retirement.mjs"]],
-  [/^(?:app\/src\/home-den-coordinator-panel\.mjs|tools\/test-den-coordinator-panel\.mjs)$/, ["test-den-coordinator-panel.mjs"]],
-  [/^(?:app\/src\/(?:home-den-(?:live-view|live-qwen|coordinator-panel|labels-view|inference-model|inference-caption|pipeline-layer)\.mjs|home-lighting-control\.js|home-3d\/(?:apartment-people-layer|assets)\.m?js|home-(?:app|apartment)\.jsx|home-tokens\.css|index\.html)|web-gateway\/(?:server|den-live-route|serve-home|look-only|content-pack-route|equipment-registration|lighting-layer|home-location)\.mjs|tools\/test-den-live-serve-browser(?:-part[2345])?\.mjs)$/, DEN_SERVE_PARTS],
+  [/^(?:app\/src\/home-den-coordinator-panel\.mjs|tools\/test-den-coordinator-(?:panel|poll-browser)\.mjs)$/, ["test-den-coordinator-panel.mjs", "test-den-coordinator-poll-browser.mjs"]],
+  [/^(?:app\/src\/(?:home-den-(?:live-view|live-qwen|coordinator-panel|labels-view|inference-model|inference-caption|pipeline-layer)\.mjs|home-lighting-control\.js|home-3d\/(?:apartment-people-layer|assets)\.m?js|home-(?:app|apartment)\.jsx|home-tokens\.css|index\.html)|web-gateway\/(?:server|den-live-route|serve-home|look-only|content-pack-route|equipment-registration|lighting-layer|home-location)\.mjs|tools\/test-den-live-serve-browser(?:-part(?:[2-9]|10))?\.mjs|tools\/fixtures\/den-controls-recorded\.json)$/, DEN_SERVE_PARTS],
   [/^(?:app\/src\/home-3d\/(?:picking|engine)\.js|tools\/run-apartment-cutaway-pick-tests\.mjs)$/, ["run-apartment-cutaway-pick-tests.mjs"]],
   [/^(?:app\/src\/home-3d\/(?:picking|engine)\.js|tools\/(?:run-apartment-beam-path-tests|test-apartment-beam-path-browser)\.mjs)$/, ["run-apartment-beam-path-tests.mjs", "test-apartment-beam-path-browser.mjs"]],
   [/^app\/src\/home-3d\/(?:engine\.js|picking\.js|apartment-ui-overlay-bridge\.mjs)$/, ["test-apartment-ui-overlay-bridge.mjs", "test-apartment-overlay-bridge-browser.mjs"]],
@@ -330,6 +336,12 @@ const SHARD_WEIGHT_S = {
   "test-den-live-serve-browser-part3.mjs": 100,
   "test-den-live-serve-browser-part4.mjs": 95,
   "test-den-live-serve-browser-part5.mjs": 65,
+  "test-den-live-serve-browser-part6.mjs": 65,
+  "test-den-live-serve-browser-part7.mjs": 125,
+  "test-den-live-serve-browser-part8.mjs": 75,
+  "test-den-live-serve-browser-part9.mjs": 115,
+  "test-den-live-serve-browser-part10.mjs": 60,
+  "test-den-calm-panel-browser.mjs": 30,
   "test-apartment-overlay-bridge-browser.mjs": 100,
   "test-apartment-beam-path-browser.mjs": 40,
   "test-apartment-room-inspector-browser.mjs": 80,

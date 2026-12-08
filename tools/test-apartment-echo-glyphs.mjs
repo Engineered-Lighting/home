@@ -5,6 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { createOverlay } from '../app/src/home-3d/markers.js';
+import { createPicking } from '../app/src/home-3d/picking.js';
 import { createEchoGlyph, echoGlyphKind, echoGlyphTint, ECHO_GLYPH_NAMES } from '../app/src/home-3d/apartment-echo-glyphs.mjs';
 import { kelvinColor } from '../app/src/home-3d/apartment-light-pools.mjs';
 
@@ -25,6 +26,31 @@ const DEVICES = [
   { id: 'syn-speaker', type: 'speaker', name: 'Synthetic speaker', pos: [2, 2, .5] },
 ];
 const glyphOf = overlay => id => overlay.markersById.get(id).group.getObjectByName(ECHO_GLYPH_NAMES.root) || null;
+
+test('an Echo camera can be picked across its displayed frustum without masking a device or named aim', () => {
+  const root = new THREE.Group(), overlay = createOverlay(root, { siteId: 'echo' });
+  const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, .01, 20);
+  camera.position.z = 4;
+  camera.updateMatrixWorld(true);
+  const host = { getBoundingClientRect: () => ({ left: 10, top: 20, width: 800, height: 600 }) };
+  const picking = createPicking(camera, host);
+  const pick = (x, y) => {
+    root.updateMatrixWorld(true);
+    return overlay.pickRoomDevice(picking, 10 + (1 + x) * 400, 20 + (1 - y) * 300);
+  };
+  const device = { id: 'cam', type: 'camera', pos: [0, 0, 0], yaw_rad: Math.PI / 2 };
+  try {
+    overlay.setDevices([device]);
+    assert.equal(pick(0, 0), 'cam', 'origin dot');
+    assert.equal(pick(.16, .5), 'cam', 'inside the rotated outline and outside the dot');
+    assert.equal(pick(.4, .5), null, 'outside the outline');
+    assert.equal(pick(.5, 0), null, 'the unrotated footprint is empty');
+    overlay.setTargets([{ id: 'aim', shape: 'point', pos: [0, .5, -.5] }]);
+    assert.equal(pick(0, .5), null, 'the named aim under the frustum keeps the click');
+    overlay.setDevices([device, { id: 'speaker', type: 'speaker', pos: [0, .5, -1] }]);
+    assert.equal(pick(0, .5), 'speaker', 'a direct device marker keeps priority');
+  } finally { overlay.dispose(); }
+});
 
 test('each Echo light kind draws its DIRECTION glyph; other devices keep their marker', { timeout: DEADLINE_MS }, () => {
   assert.deepEqual(DEVICES.map(echoGlyphKind), ['ceiling', 'ceiling', 'plug', 'ceiling', null, null]);

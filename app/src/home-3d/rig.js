@@ -794,7 +794,18 @@ export function createRig(camera) {
             editReturn = null;
         },
         inCameraPose() { return !!(heldPose || (poseTween && poseTween.hold)); },
+        updatePoseProjection(projection, fov) {
+            if (poseTween?.hold) {
+                poseTween.projection = projection;
+                poseTween.toFov = fov;
+            } else if (heldPose) {
+                heldPose.projection = projection;
+                heldPose.fov = camera.fov = fov;
+                applyCustomProjection(projection);
+            }
+        },
         cameraPoseFlying() { return !!(poseTween && poseTween.hold); },
+        cameraPoseReturning() { return poseTween?.hold === false; },
         cameraPoseSettled() { return !!heldPose; },
 
         /* Instant hard reset (view unmount / recovery): drop any held or

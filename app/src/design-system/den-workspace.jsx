@@ -147,7 +147,7 @@
   }
 
   DS.DenWorkspace = function DenWorkspace({room, navigationSession, tab, onTabChange, open, onOpenChange, legacyHostRef, cameraHostRef, chatHostRef,
-      unread, onFeature, theme, recordingBanner, simulation, videoLabelerAvailable, benchAvailable, chat}) {
+      unread, onFeature, theme, recordingBanner, simulation, videoLabelerAvailable, benchAvailable, chat, liveWorkspace, renderLiveEvidence}) {
     const [stack, setStack] = useState([]);
     const [mode, setMode] = useState('installed');
     const [selectedId,setSelectedId] = useState(null);
@@ -279,6 +279,23 @@
       if (page?.from === 'station' && page.fromClosed) onOpenChange(false);
       requestAnimationFrame(() => { if (prev?.isConnected && prev.getClientRects().length) prev.focus({preventScroll:true}); });
     }
+    const liveNodeAction=useRef(null);
+    liveNodeAction.current=(id,fromGraph=false)=>{
+      if (id==='coordinator' || liveWorkspace?.nodeDetails?.(id))
+        navigate({kind:'live-evidence',id,...(fromGraph?{from:'station',fromClosed:!open}:{})});
+    };
+    useEffect(()=>{
+      if (!liveWorkspace)return;
+      const receive=event=>liveNodeAction.current(event.detail?.id,true);
+      window.addEventListener('home-den-open-node',receive);
+      return ()=>window.removeEventListener('home-den-open-node',receive);
+    },[liveWorkspace]);
+    useEffect(()=>{
+      if (!liveWorkspace || !open || page?.kind!=='live-evidence' ||
+          (page.id!=='coordinator' && !liveWorkspace.nodeDetails?.(page.id)))return;
+      liveWorkspace.select(page.id);
+      return ()=>liveWorkspace.select(null);
+    },[liveWorkspace,open,page?.kind,page?.id]);
     function switchMode(next, fromChat = false) {
       if (next === mode || !['installed','virtual'].includes(next)) return;
       modeHistory.current[mode] = {stack,selectedId};
@@ -414,7 +431,7 @@
       if(next.mode==='virtual' || next.mode==='installed') switchMode(next.mode,true);
       navigate({...next,from:'chat'});
     };
-    const titles = {'room-tools':'Room tools',fixture:'Fixture',activity:'Activity',occupancy:'Occupancy',perception:'Perception',sensors:'Sensors',light:'Light',why:'Why',history:'History',technical:'Technical details',device:'Device',setup:'Setup',camera:'Den camera',aim:'Aim'};
+    const titles = {'room-tools':'Room tools','live-evidence':'Room evidence',fixture:'Fixture',activity:'Activity',occupancy:'Occupancy',perception:'Perception',sensors:'Sensors',light:'Light',why:'Why',history:'History',technical:'Technical details',device:'Device',setup:'Setup',camera:'Den camera',aim:'Aim'};
     const pages = [
       ['room-tools','Room tools'],['activity','Activity'],['setup','Setup'],['perceptionLab','Perception Lab'],['metrics','Metrics'],['people','People'],
       ['intel','Intelligence'],...(videoLabelerAvailable ? [['labeler','Video labeler']] : []),...(benchAvailable?[['bench','Bench']]:[]),['lights','Lights / Travel Mode'],
@@ -531,7 +548,12 @@
             chat.session.setDraft(DS.withDenCommand(cmd,chat.session.draft)); back(); focusComposer();
           }}/> : fixtureHeader ?
           <DS.DenVirtualFixtureDetail fixtures={fixtures} id={page.fixtureId} scene={room.scanScene} active={open} historyFocus={fixtureFocus} headerInTray/> :
+          page.kind === 'live-evidence' ? renderLiveEvidence?.(page.id,back,liveNodeAction.current) :
           page.kind === 'room-tools' ? <><h2 className="den-room-tools-title">Room tools</h2>
+          {liveWorkspace?.hasGraph() && <DS.DenLinkRow label="Pipeline" onPress={()=>liveWorkspace.setGraph(!liveWorkspace.graphOn())}/>}
+          {liveWorkspace?.decisionElement && <DS.DenLinkRow label="Lighting evidence" onPress={()=>liveNodeAction.current('coordinator')}/>}
+          {liveWorkspace?.controlsElement && <DS.DenLinkRow label="Lighting coordinator" onPress={()=>navigate({kind:'live-evidence',id:'lighting-coordinator'})}/>}
+          {!simulation && liveWorkspace?.sofaElement && <DS.DenLinkRow label="Sofa lighting" onPress={()=>navigate({kind:'live-evidence',id:'sofa-lighting'})}/>}
           {document.querySelector('.home-den-labels-toggle') && <DS.DenLinkRow label="Label objects in the den" onPress={() => {
             onOpenChange(false); document.querySelector('.home-den-labels-toggle')?.click();
           }}/>}</> : <DS.DenDetail key={[page.kind,page.fixtureId].join('/')}

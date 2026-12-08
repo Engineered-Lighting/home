@@ -354,19 +354,31 @@
   }
 
   function CameraFrame({media={},analyzed,analysis,expanded,pictureOnly,size,roomCamera,lastPictureAt,recording,restoring,onRestored,onExpand,onRetry,onHealth}) {
-    const {state,picture,videoVisible,videoRef,mediaError}=media;
+    const {state,picture,videoVisible,videoRef,sharedVideo,mediaError}=media;
     const desc=React.useId(),spoken=React.useRef(''),frameElement=React.useRef(null),lookButton=React.useRef(null),
       [decodedVideo,setDecodedVideo]=React.useState(false);
     const [announcement,say]=React.useState('');
     const [now,setNow]=React.useState(Date.now);
     React.useEffect(()=>{const tick=setInterval(()=>setNow(Date.now()),250);return()=>clearInterval(tick);},[]);
+    React.useLayoutEffect(()=>{
+      const host=sharedVideo&&videoRef?.current;
+      if(!host)return;
+      const sync=()=>{
+        const video=host.querySelector('video');
+        setDecodedVideo(!!video&&video.videoWidth>0&&video.videoHeight>0);
+      };
+      host.addEventListener('loadeddata',sync,true);
+      host.addEventListener('emptied',sync,true);
+      sync();
+      return ()=>{host.removeEventListener('loadeddata',sync,true);host.removeEventListener('emptied',sync,true);};
+    },[sharedVideo,videoRef,videoVisible]);
     const camera=roomCamera || DS.denScanGraph?.readScene(now)?.camera;
     const lastRead=state?.mediaReadAt;
     const age=Number.isFinite(lastRead)?Math.max(0,(now-lastRead)/1000):null;
-    const lostFeed=Number.isFinite(lastRead) && (state?.status==='unavailable' || age>=3);
+    const lostFeed=Number.isFinite(lastRead) && (age>=3 || state?.status==='unavailable' && !state.displayBufferedVideo);
     const offline=!!camera?.offline || lostFeed;
     const raw=!analysis && !offline && (picture || videoVisible && decodedVideo);
-    const buffering=!!raw && age>=1.5;
+    const buffering=!!raw && (age>=1.5 || state?.displayBufferedVideo===true);
     const exact=analysis && analyzed?.url && analyzed;
     const hasImage=!!(raw || exact);
     const waitingAccess=state?.status==='verifying',blocked=state?.status==='ineligible';
@@ -407,7 +419,7 @@
     const words=waitingAccess?'Verifying access…':blocked?'Camera unavailable':analysis ? (hasImage?'':'No analysis yet') : offline ?
       (expanded?'Video unavailable':time?'No picture since '+time:'No picture') : failed ?
       (expanded?'Video unavailable':'Couldn’t load the picture') : cold && showBusy ? (expanded?'Connecting to live video…':'Connecting…') : '';
-    const held=buffering?'Buffering · '+Math.round(age)+' s ago':'';
+    const held=buffering?(age===null?'Buffering':'Buffering · '+Math.round(age)+' s ago'):'';
     const viewStatus=hasImage && expanded ? held || (recording?'Recording':camera?.tooDark?'Too dark':'Live') : words;
     const lastSpoken=expanded?viewStatus:failed||cold?words:'';
     React.useEffect(()=>{
@@ -422,13 +434,15 @@
       return ()=>onHealth(null);
     },[analysis,lostFeed,Boolean(raw),lastRead,onHealth]);
     const name=exact?'Analyzed picture from the OAK-D Pro, '+exact.description:buffering?
-      'Last picture from the OAK-D Pro, '+Math.round(age)+' seconds old':'Live picture from the OAK-D Pro';
+      'Last picture from the OAK-D Pro'+(age===null?'':', '+Math.round(age)+' seconds old'):'Live picture from the OAK-D Pro';
     const line=exact ? [exact.description,exact.phase==='replay'?'Recorded frame':exact.timing].filter(Boolean).join(' · ') :
       raw ? held || (videoVisible?'Video · capture timing unavailable':state.preview?.timestamp_semantics==='decode_receipt_only'?
         'JPEG preview · capture timing unavailable':'JPEG preview') : '';
     return <><div ref={frameElement} className="ds-den-camera-frame" data-stale={buffering || exact?.phase==='stale' || undefined} data-empty={!hasImage || undefined}>
-      {!analysis && videoRef && <video ref={videoRef} muted autoPlay playsInline aria-hidden="true" hidden={!raw || !videoVisible}
-        onLoadedData={e=>setDecodedVideo(e.currentTarget.videoWidth>0 && e.currentTarget.videoHeight>0)} onEmptied={()=>setDecodedVideo(false)}/>}
+      {!analysis && videoRef && (sharedVideo?
+        <div ref={videoRef} aria-hidden="true" hidden={offline || !videoVisible} style={{position:'absolute',inset:0}}/>:
+        <video ref={videoRef} muted autoPlay playsInline aria-hidden="true" hidden={!raw || !videoVisible}
+          onLoadedData={e=>setDecodedVideo(e.currentTarget.videoWidth>0 && e.currentTarget.videoHeight>0)} onEmptied={()=>setDecodedVideo(false)}/>)}
       {hasImage && !videoVisible && <img src={exact?exact.url:picture.url} alt={expanded || pictureOnly?name:''}/>}
       {hasImage && videoVisible && (expanded || pictureOnly) && <span className="ds-visually-hidden" role="img" aria-label={name}/>}
       {exact?.pose?.renderable && exact.width>0 && exact.height>0 && <svg aria-hidden="true" viewBox={'0 0 '+exact.width+' '+exact.height}>{(exact.pose.boxes || []).map((box,i)=>

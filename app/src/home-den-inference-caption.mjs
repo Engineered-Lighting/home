@@ -12,13 +12,22 @@
  * - Presentation only: no network; whoever holds the streams calls update() and setSpot(). Text goes in with
  *   textContent. */
 import * as THREE from 'three';
-import { captionFor, detailFor } from './home-den-inference-model.mjs';
+import { answerEvidence, captionFor, detailFor } from './home-den-inference-model.mjs';
 import { zoomRatio } from './home-3d/apartment-body-frame.mjs';
 
 const SVG = 'http://www.w3.org/2000/svg';
+
+export function captionAnchor(track, marker, bodySnap) {
+    const c = bodySnap?.centroid;
+    if (c && bodySnap.presence > 0.05 && bodySnap.trackId === track.track_id) {
+        const s = bodySnap.torso?.shoulder;
+        return { point: s ? [s[0], s[1], s[2] + 0.22] : [c[0], c[1], c[2] + 0.75], body: true };
+    }
+    return marker ? { point: [marker.xy_m[0], marker.xy_m[1], 0.02], body: false } : null;
+}
 const STALE_S = 3, SIDE = [0.42, 0.66], TAU_S = 0.24, PULSE_S = 0.7, MEASURE_MS = 250;
 
-export function attachDenCaption({ engine, host, markers, body = () => null, names = () => ({}),
+export function attachDenCaption({ engine, host, markers, body = () => null, names = () => ({}), getRoomAnswer = () => undefined,
     reducedMotion = () => false, clock = () => performance.now() } = {}) {
     const camera = engine?.camera, parent = engine?.apartmentRoot, canvas = engine?.renderer?.domElement, doc = host?.ownerDocument;
     if (!camera || !parent || !canvas || !doc || typeof markers !== 'function') throw Error('den_caption_dependencies_required');
@@ -84,16 +93,6 @@ export function attachDenCaption({ engine, host, markers, body = () => null, nam
     const setData = (node, key, value) => { if (node.dataset[key] === value) return false; node.dataset[key] = value; return true; };   // no style churn when unchanged
     const show = (node, on) => { if (node.hidden !== on) return false; node.hidden = !on; return true; };
 
-    function anchorFor(track, marker, bodySnap) {
-        const [mx, my] = marker.xy_m;
-        const c = bodySnap?.centroid;
-        if (c && bodySnap.presence > 0.05 && (bodySnap.trackId === track.track_id || Math.hypot(c[0] - mx, c[1] - my) < 0.6)) {
-            const s = bodySnap.torso?.shoulder;
-            return { point: s ? [s[0], s[1], s[2] + 0.22] : [c[0], c[1], c[2] + 0.75], body: true };
-        }
-        return { point: [mx, my, 0.02], body: false };
-    }
-
     function frame(dt, elapsed = dt) {
         const { w, h, chip: chipBox } = measure(), dpr = Math.min(2, doc.defaultView?.devicePixelRatio || 1);
         if (leaders.width !== Math.round(w * dpr) || leaders.height !== Math.round(h * dpr)) { leaders.width = Math.round(w * dpr); leaders.height = Math.round(h * dpr); }
@@ -105,16 +104,24 @@ export function attachDenCaption({ engine, host, markers, body = () => null, nam
         if (latest && since <= STALE_S + 2 && w > 0 && h > 0) {
             parent.updateWorldMatrix(true, false); camera.updateMatrixWorld();
             const byId = new Map(markers().map(m => [m.track_id, m]));
-            const bodySnap = body(), current = spot, fixtureNames = names() || {}, reduce = reducedMotion();
+            const current = spot, fixtureNames = names() || {}, reduce = reducedMotion();
             for (const track of latest.tracks) {
                 const marker = byId.get(track.track_id);
-                if (!marker) continue;
-                const { point, body: onBody } = anchorFor(track, marker, bodySnap);
+                const anchor = captionAnchor(track, marker, body(track, latest));
+                if (!anchor) continue;
+                const { point, body: onBody } = anchor;
                 const at = project(point);
                 if (!at.visible) continue;
                 seen.add(track.track_id);
-                const c = captions.get(track.track_id) || make(track.track_id);
-                const model = captionFor({ event: latest, track, sinceEventS: since, spot: current, names: fixtureNames });
+                let c = captions.get(track.track_id);
+                if (c && (c.revision !== track.association_revision || c.segment !== marker?.segment)) {
+                    c.el.remove(); captions.delete(track.track_id); c = null;
+                }
+                c = c || make(track.track_id);
+                c.revision = track.association_revision;
+                c.segment = marker?.segment;
+                const model = captionFor({ event: latest, track, sinceEventS: since, spot: current,
+                    names: fixtureNames, roomAnswer: getRoomAnswer(track) });
                 const detail = detailFor(zoomRatio(at.distance));
                 const compact = w < 520;
                 if (render(c, model, detail, compact, since > STALE_S) || !c.size) c.size = [c.el.offsetWidth, c.el.offsetHeight];
@@ -134,7 +141,7 @@ export function attachDenCaption({ engine, host, markers, body = () => null, nam
                     top = Math.min(h - eh - 8, chipBox.bottom + 8);
                 c.el.style.transform = `translate(${Math.round(left)}px, ${Math.round(top)}px)`;
                 c.opacity = Math.min(1, c.opacity + Math.max(0, elapsed) * 3);   // real time: a slow frame still finishes the fade
-                c.el.style.opacity = String(c.opacity * (marker.coasting ? 0.6 : 1));
+                c.el.style.opacity = String(c.opacity * (!onBody && marker?.coasting ? 0.6 : 1));
                 // the leader, and the pulse when a new answer lands
                 const lx = c.side === 'right' ? left - 4 : left + ew + 4, ly = top + Math.min(eh / 2, 30);
                 lctx.globalAlpha = c.opacity * (since > STALE_S ? 0.4 : 1);
@@ -181,7 +188,7 @@ export function attachDenCaption({ engine, host, markers, body = () => null, nam
         d |= show(c.object, !!answer?.object && (detail >= 1 || compact));
         d |= setText(c.object, answer?.object ? answer.object : '');
         d |= show(c.basis, !!answer?.basis.length && detail >= 2);
-        d |= setText(c.basis, answer?.basis.length ? `Qwen saw ${answer.basis.join(' · ')}` : '');
+        d |= setText(c.basis, answerEvidence(answer));
         const house = model.house;
         d |= show(c.house, !!house && (detail >= 1 || compact));
         d |= setText(c.houseWords, house ? house.words : '');
@@ -202,8 +209,17 @@ export function attachDenCaption({ engine, host, markers, body = () => null, nam
     raf = requestAnimationFrame(loop);
 
     return {
+        setVisible(visible) { layer.hidden = !visible; },
         /* One people event this page accepted (same scan), and when it arrived on clock(). */
-        update(event, receivedAt = clock()) { if (!disposed && event && Array.isArray(event.tracks)) { latest = event; latestAt = receivedAt; } },
+        update(event, receivedAt = clock()) {
+            if (disposed || !event || !Array.isArray(event.tracks)) return;
+            if (latest && ['service_run_id', 'camera_epoch', 'content_revision', 'transform_id', 'mode']
+                .some(key => latest[key] !== event[key])) {
+                for (const c of captions.values()) c.el.remove();
+                captions.clear();
+            }
+            latest = event; latestAt = receivedAt;
+        },
         /* The applied spot snapshot (home-den-spot-playback's current()), or null. */
         setSpot(value) { spot = value || null; },
         clear() { latest = null; spot = null; },

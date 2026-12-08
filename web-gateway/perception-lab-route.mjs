@@ -4,6 +4,8 @@ import https from 'node:https';
 
 export const PERCEPTION_LAB_PREFIX = '/api/perception-lab/v1';
 const MAX_JSON = 4 * 1024 * 1024, MAX_GRAPH = 1024 * 1024, MAX_MEDIA = 4 * 1024 * 1024;
+const MAX_LIVE_RESPONSES = 8;
+const LIVE_CAMERA_READ = /^\/api\/perception-lab\/v1\/cameras\/den\/(?:video(?:\?.*)?|context|structured-context)$/;
 const ID = '[A-Za-z0-9][A-Za-z0-9_-]{0,127}', SESSION = '/sessions/' + ID;
 const PRIVATE = { 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff',
   'Cross-Origin-Resource-Policy': 'same-origin', 'Referrer-Policy': 'no-referrer',
@@ -81,7 +83,8 @@ export function createPerceptionLabReadHandler({ origin, ca, credential, authent
   const configured = upstream && (typeof ca === 'string' || Buffer.isBuffer(ca)) && ca.length > 0 && ca.length <= 65536
     && typeof credential === 'function';
   const authorized = req => typeof authenticate === 'function' && authenticate(req) === true;
-  let active = 0;
+  const liveReads = new Map();
+  let active = 0, liveResponses = 0;
   return function handlePerceptionLabRead(req, res) {
     const url = String(req.url || '');
     if (url !== PERCEPTION_LAB_PREFIX && !url.startsWith(PERCEPTION_LAB_PREFIX + '/')) return false;
@@ -94,27 +97,61 @@ export function createPerceptionLabReadHandler({ origin, ca, credential, authent
     const route = describeLabRead(url, req.headers?.range);
     if (!route) { json(res, 404, 'lab_read_route_denied'); return true; }
     if (!configured) { json(res, 503, 'lab_read_unconfigured'); return true; }
-    if (active >= maxConcurrent) { json(res, 429, 'lab_read_busy'); return true; }
+    const key = LIVE_CAMERA_READ.test(route.path) ? route.path : null;
+    const existing = key && liveReads.get(key);
+    if ((key && liveResponses >= MAX_LIVE_RESPONSES) || (!existing && active >= maxConcurrent)) {
+      json(res, 429, 'lab_read_busy'); return true;
+    }
     let token;
     try { token = credential(); } catch { json(res, 503, 'lab_credential_unavailable'); return true; }
     if (typeof token !== 'string' || !/^[A-Za-z0-9._~+/=-]{32,512}$/.test(token)) {
       json(res, 503, 'lab_credential_unavailable'); return true;
     }
-    active++;
+    // This handler has one site, origin and server-side read grant. Caller credentials
+    // never reach the Lab. Only the identical live URI under the same current grant
+    // can join; all session and range-based reads retain their own upstream request.
+    if (existing && existing.token === token) { existing.subscribe(req, res); return true; }
+    if (active >= maxConcurrent) { json(res, 429, 'lab_read_busy'); return true; }
+    const subscribers = new Set();
     let upstreamRequest = null, incoming = null, done = false;
+    function subscribe(client, reply) {
+      if (key) {
+        liveResponses++;
+        const released = () => {
+          reply.off('finish', released); reply.off('close', released); liveResponses--;
+        };
+        // Account for slow downstream sockets until the body is flushed or dropped.
+        reply.once('finish', released); reply.once('close', released);
+      }
+      const detach = () => {
+        subscribers.delete(deliver); client.off('aborted', abandon); reply.off('close', abandon);
+      };
+      const abandon = () => {
+        detach();
+        if (!subscribers.size) finish(499, 'lab_read_cancelled');
+      };
+      const deliver = (status, code, body, headers) => {
+        detach();
+        if (client.aborted || reply.destroyed || reply.writableEnded) return;
+        if (!authorized(client)) { json(reply, 401, 'lab_session_required'); return; }
+        if (!body) { json(reply, status, code); return; }
+        reply.writeHead(status, { ...PRIVATE, ...headers, 'Content-Length': body.length });
+        reply.end(body);
+      };
+      subscribers.add(deliver); client.once('aborted', abandon); reply.once('close', abandon);
+    }
+    const flight = { token, subscribe };
     const finish = (status, code, body, headers) => {
       if (done) return;
       done = true; active--; clearTimeout(timer);
-      req.off?.('aborted', abort); res.off?.('close', abort);
+      if (key && liveReads.get(key) === flight) liveReads.delete(key);
       upstreamRequest?.destroy(); incoming?.destroy();
-      if (req.aborted || res.destroyed || res.writableEnded) return;
-      if (!authorized(req)) { json(res, 401, 'lab_session_required'); return; }
-      if (!body) { json(res, status, code); return; }
-      res.writeHead(status, { ...PRIVATE, ...headers, 'Content-Length': body.length }); res.end(body);
+      for (const deliver of subscribers) deliver(status, code, body, headers);
     };
-    const abort = () => finish(499, 'lab_read_cancelled');
+    active++;
     const timer = setTimeout(() => finish(504, 'lab_read_timeout'), timeoutMs); timer.unref?.();
-    req.once?.('aborted', abort); res.once?.('close', abort);
+    subscribe(req, res);
+    if (key) liveReads.set(key, flight);
     try {
       upstreamRequest = request({ protocol: 'https:', hostname: upstream.hostname, port: upstream.port || 443,
         method: 'GET', path: route.path, ca, rejectUnauthorized: true, agent: false,

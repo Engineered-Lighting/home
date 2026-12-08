@@ -124,16 +124,16 @@ test('control discovery follows test additions and removals in stable order', t 
   assert.deepEqual(controlTestFiles(dir), ['design-system/tests/a.test.mjs']);
 });
 
-test('Den Serve selects all five workers together and assigns each to a different shard', () => {
+test('Den Serve selects every part and assigns each to a different hosted shard', () => {
   const parts = ['test-den-live-serve-browser.mjs', 'test-den-live-serve-browser-part2.mjs',
-    'test-den-live-serve-browser-part3.mjs', 'test-den-live-serve-browser-part4.mjs', 'test-den-live-serve-browser-part5.mjs'];
+    ...Array.from({length:8}, (_, index) => `test-den-live-serve-browser-part${index + 3}.mjs`)];
   for (const argv of [['--all'], ...['app/src/home-app.jsx', 'web-gateway/serve-home.mjs', ...parts.map(name => 'tools/' + name)]
     .map(file => ['--files', file])]) {
     const plan = planOf(argv);
     for (const name of parts) assert.equal(plan.filter(item => item === name).length, 1, argv.join(' ') + ' selects ' + name);
   }
   const argv = ['--files', 'tools/test-den-live-serve-browser-part3.mjs'];
-  for (const count of [5, 16, 24]) {
+  for (const count of [10, 16, 24]) {
     const plans = Array.from({length:count}, (_, index) => planOf([...argv, '--shard', (index + 1) + '/' + count]));
     const owners = parts.map(name => plans.flatMap((plan, index) => plan.includes(name) ? [index] : []));
     assert.ok(owners.every(indices => indices.length === 1), 'every Serve part has one worker');

@@ -243,6 +243,7 @@ export function createOverlay(apartmentRoot, { siteId } = {}) {
 
         // camera devices: a small always-on frustum cone along yaw (40%),
         // landmark + click affordance for the fly-to
+        let frustumPick = null;
         if (device.type === 'camera' && !equipment) {
             const L = 0.7, tan = 0.45, tanV = 0.3;
             const corners = [
@@ -261,8 +262,17 @@ export function createOverlay(apartmentRoot, { siteId } = {}) {
             cone.rotation.z = device.yaw_rad || 0;
             cone.name = 'legacy-camera-frustum';
             group.add(cone);
+            if (siteId === 'echo') {
+                // Match the displayed pyramid, including its far rectangle.
+                // Parenting the proxy to the wireframe keeps its yaw in sync.
+                const faces = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), ...corners]);
+                faces.setIndex([0, 1, 2, 0, 2, 3, 0, 3, 4, 0, 4, 1, 1, 2, 3, 1, 3, 4]);
+                frustumPick = new THREE.Mesh(faces, new THREE.MeshBasicMaterial({ visible: false, side: THREE.DoubleSide }));
+                frustumPick.userData.deviceId = device.id;
+                cone.add(frustumPick);
+            }
         }
-        return { group, body, core, ghost, glow, pick, device, state: null, glyph, tag };
+        return { group, body, core, ghost, glow, pick, frustumPick, device, state: null, glyph, tag };
     }
 
     /* One glyph per fixture (the owner, 2026-11-14). Where a virtual fixture is drawn, the registration markers it
@@ -1198,6 +1208,7 @@ export function createOverlay(apartmentRoot, { siteId } = {}) {
         coordinatorSpotScope: virtualFixtures.coordinatorSpotScope,
         get denSpotSnapshotOwned() { return virtualFixtures.coordinatorSpotScope() !== null; },
         applyCoordinatorSpots: virtualFixtures.applyCoordinatorSpots,
+        walkingFloorReceiver: virtualFixtures.walkingFloorReceiver,
         holdVirtualFixtureForHand: virtualFixtures.holdForHand,
         restoreVirtualFixtureHand: virtualFixtures.restoreHand,
         cancelVirtualFixtureHandReport: virtualFixtures.cancelHandReport,
@@ -1243,6 +1254,20 @@ export function createOverlay(apartmentRoot, { siteId } = {}) {
         previewZone, setZoneDraft, setPerson,
         pickObjects() { return [...markersById.values()].map((m) => m.pick); },
         targetPickObjects() { return [...targetsById.values()].map((m) => m.pick); },
+        pickRoomDevice(picking, x, y) {
+            const direct = picking.pick(this.pickObjects(), x, y)[0];
+            if (direct) return direct.object.userData.deviceId;
+            const frustums = [];
+            for (const marker of markersById.values()) {
+                if (marker.frustumPick && marker.group.visible && marker.frustumPick.parent.visible) frustums.push(marker.frustumPick);
+            }
+            if (!frustums.length || !devicesGroup.visible || !overlayRoot.visible) return null;
+            const camera = picking.pick(frustums, x, y)[0];
+            // The wireframe encloses empty space. Let the room picker select
+            // a named aim at that point before using the frustum as a fallback.
+            if (!camera || picking.pick(this.targetPickObjects(), x, y).length) return null;
+            return camera.object.userData.deviceId;
+        },
         aimRadialPickObjects() { return aimRadialPickObjects; },
         zonePickObjects() {
             return [...zonesById.values()].flatMap((z) =>

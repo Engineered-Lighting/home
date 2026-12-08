@@ -1,0 +1,344 @@
+{
+  "source": "Authored decision, desk evidence, hold and readback examples. All observations are synthetic. The bulb names are the four fixed aliases recognized by the UI.",
+  "coordinator": {
+    "lighting_judgment": {
+      "mode": "live",
+      "last_completed": {
+        "decision_id": "calm-00000000000000000000000000000003",
+        "decision": "keep",
+        "completed_at": 1700001090,
+        "activity": "reading",
+        "reason": "The test room already has enough warm light for reading.",
+        "evidence": [
+          "vision",
+          "pc_context"
+        ],
+        "targets": [],
+        "transition_s": 0,
+        "receipt": {
+          "decision_id": "calm-00000000000000000000000000000003",
+          "status": "proposed",
+          "confirmed_count": 0
+        },
+        "latency_ms": 400,
+        "local_reading": {
+          "location": "ambiguous",
+          "status": "location_uncertain",
+          "activity_source": "vision",
+          "mounts": [],
+          "sockets": {},
+          "areas": {},
+          "timing": {
+            "judgment_ms": 400,
+            "seated_to_judgment_ms": 12000,
+            "visual_capture_to_judgment_ms": 8000
+          },
+          "before": null
+        }
+      }
+    }
+  },
+  "deskKeep": {
+    "lighting_judgment": {
+      "mode": "live",
+      "status": "waiting",
+      "decision": "keep",
+      "reason": "The sample desk lamp stays steady above the wall light threshold.",
+      "last_completed": {
+        "decision_id": "calm-00000000000000000000000000000005",
+        "decision": "keep",
+        "completed_at": 1700001150,
+        "activity": "Computer work",
+        "reason": "The sample desk lamp stays steady above the wall light threshold.",
+        "evidence": [
+          "vision",
+          "pc_context"
+        ],
+        "targets": [],
+        "transition_s": 0,
+        "receipt": {
+          "decision_id": "calm-00000000000000000000000000000005",
+          "status": "kept",
+          "confirmed_count": 0
+        },
+        "latency_ms": 400,
+        "mode": "live",
+        "desk_work": {
+          "activity": "computer_work",
+          "area": "desk",
+          "basis": [
+            "pc_context"
+          ],
+          "status": "working",
+          "wall_light": "above_dark_threshold",
+          "dark_max_lux": 20,
+          "owner_target": {
+            "area": "desk",
+            "on": true,
+            "brightness": 254,
+            "kelvin": 4100
+          },
+          "work_schedule": {
+            "time_zone": "Etc/UTC",
+            "weekday": "Wednesday",
+            "start": "09:00",
+            "end": "17:00",
+            "in_work_hours": true
+          },
+          "local_time": "11:30",
+          "room_illuminance": {
+            "entity_id": "sensor.synthetic_wall_illuminance",
+            "location": "authored test switch",
+            "lux": 35,
+            "age_s": 2,
+            "reported_at": 1700001148
+          }
+        }
+      }
+    }
+  },
+  "deskAdjustment": {
+    "lighting_judgment": {
+      "mode": "live",
+      "status": "judged",
+      "decision": "adjust",
+      "reason": "The sample desk lamp needs more light during the authored work period.",
+      "last_completed": {
+        "decision_id": "calm-00000000000000000000000000000006",
+        "decision": "adjust",
+        "completed_at": 1700001180,
+        "activity": "Computer work",
+        "reason": "The sample desk lamp needs more light during the authored work period.",
+        "evidence": [
+          "vision",
+          "pc_context"
+        ],
+        "targets": [
+          {
+            "area": "desk",
+            "on": true,
+            "brightness": 254,
+            "kelvin": 4100
+          }
+        ],
+        "transition_s": 1,
+        "receipt": {
+          "decision_id": "calm-00000000000000000000000000000006",
+          "status": "accepted",
+          "confirmed_count": 0
+        },
+        "latency_ms": 400,
+        "mode": "live",
+        "desk_work": {
+          "activity": "computer_work",
+          "area": "desk",
+          "basis": [
+            "pc_context"
+          ],
+          "status": "working",
+          "wall_light": "dark",
+          "dark_max_lux": 20,
+          "owner_target": {
+            "area": "desk",
+            "on": true,
+            "brightness": 254,
+            "kelvin": 4100
+          },
+          "work_schedule": {
+            "time_zone": "Etc/UTC",
+            "weekday": "Wednesday",
+            "start": "09:00",
+            "end": "17:00",
+            "in_work_hours": true
+          },
+          "local_time": "11:30",
+          "room_illuminance": {
+            "entity_id": "sensor.synthetic_wall_illuminance",
+            "location": "authored test switch",
+            "lux": 7,
+            "age_s": 2,
+            "reported_at": 1700001178
+          }
+        }
+      }
+    }
+  },
+  "readingHistory": [
+    {
+      "decision_id": "calm-00000000000000000000000000000001",
+      "decision": "keep",
+      "completed_at": 1700001030,
+      "activity": "present",
+      "reason": "The sample occupant is present, and the current light remains suitable.",
+      "evidence": [
+        "vision",
+        "pc_context"
+      ],
+      "targets": [],
+      "transition_s": 0,
+      "receipt": {
+        "decision_id": "calm-00000000000000000000000000000001",
+        "status": "proposed",
+        "confirmed_count": 0
+      },
+      "latency_ms": 400,
+      "local_reading": {
+        "location": "unavailable",
+        "status": "location_uncertain",
+        "activity_source": null,
+        "mounts": [],
+        "sockets": {},
+        "areas": {},
+        "timing": {
+          "judgment_ms": 400,
+          "seated_to_judgment_ms": 12000,
+          "visual_capture_to_judgment_ms": 8000
+        },
+        "before": null
+      }
+    },
+    {
+      "decision_id": "calm-00000000000000000000000000000003",
+      "decision": "keep",
+      "completed_at": 1700001090,
+      "activity": "reading",
+      "reason": "The test room already has enough warm light for reading.",
+      "evidence": [
+        "vision",
+        "pc_context"
+      ],
+      "targets": [],
+      "transition_s": 0,
+      "receipt": {
+        "decision_id": "calm-00000000000000000000000000000003",
+        "status": "proposed",
+        "confirmed_count": 0
+      },
+      "latency_ms": 400,
+      "local_reading": {
+        "location": "ambiguous",
+        "status": "location_uncertain",
+        "activity_source": "vision",
+        "mounts": [],
+        "sockets": {},
+        "areas": {},
+        "timing": {
+          "judgment_ms": 400,
+          "seated_to_judgment_ms": 12000,
+          "visual_capture_to_judgment_ms": 8000
+        },
+        "before": null
+      }
+    },
+    {
+      "decision_id": "calm-00000000000000000000000000000004",
+      "decision": "keep",
+      "completed_at": 1700001120,
+      "activity": "reading",
+      "reason": "The sample reading continues without needing a lighting change.",
+      "evidence": [
+        "vision",
+        "pc_context"
+      ],
+      "targets": [],
+      "transition_s": 0,
+      "receipt": {
+        "decision_id": "calm-00000000000000000000000000000004",
+        "status": "proposed",
+        "confirmed_count": 0
+      },
+      "latency_ms": 400,
+      "local_reading": {
+        "location": "ambiguous",
+        "status": "location_uncertain",
+        "activity_source": "vision",
+        "mounts": [],
+        "sockets": {},
+        "areas": {},
+        "timing": {
+          "judgment_ms": 400,
+          "seated_to_judgment_ms": 12000,
+          "visual_capture_to_judgment_ms": 8000
+        },
+        "before": null
+      }
+    }
+  ],
+  "holdObservedAt": 1700001062,
+  "holdCoordinator": {
+    "lighting_judgment": {
+      "mode": "live",
+      "last_completed": {
+        "decision_id": "calm-00000000000000000000000000000002",
+        "decision": "keep",
+        "completed_at": 1700001060,
+        "activity": "phone_use",
+        "reason": "The sample occupant is using a phone, so the test lights stay steady.",
+        "evidence": [
+          "vision",
+          "pc_context"
+        ],
+        "targets": [],
+        "transition_s": 0,
+        "latency_ms": 400,
+        "local_reading": null
+      }
+    },
+    "physical_lighting": {
+      "fresh": true,
+      "age_s": 0,
+      "hold_count": 2,
+      "held_lights": [
+        "light.front_right",
+        "light.den_rear_right"
+      ]
+    }
+  },
+  "receiverProjection": {
+    "source": "Authored mock receiver confirmations for the four canonical socket roles.",
+    "lighting_judgment": {
+      "mode": "live",
+      "last_completed": {
+        "decision_id": "calm-00000000000000000000000000000007",
+        "decision": "adjust",
+        "completed_at": 1700001210,
+        "activity": "present",
+        "reason": "Four mock bulb reports confirmed the requested level.",
+        "evidence": [
+          "vision",
+          "pc_context"
+        ],
+        "targets": [],
+        "transition_s": 0,
+        "receipt": {
+          "decision_id": "calm-00000000000000000000000000000007",
+          "status": "accepted",
+          "confirmed_count": 4,
+          "confirmed_entities": {
+            "light.den_front_left": {
+              "on": true,
+              "brightness": 254,
+              "kelvin": 3900
+            },
+            "light.front_right": {
+              "on": true,
+              "brightness": 254,
+              "kelvin": 3900
+            },
+            "light.den_rear_left": {
+              "on": true,
+              "brightness": 254,
+              "kelvin": 3900
+            },
+            "light.den_rear_right": {
+              "on": true,
+              "brightness": 254,
+              "kelvin": 3900
+            }
+          }
+        },
+        "latency_ms": 400
+      }
+    }
+  }
+}

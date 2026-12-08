@@ -151,8 +151,15 @@
     window.addEventListener("load", () => {
       const build = window.__HOME_ASSET_VERSION || window.__HOME_BUILD_COMMIT || "dev";
       const swUrl = `./home-service-worker.js?v=${encodeURIComponent(build)}`;
+      const expectedWorker = new URL(swUrl, document.baseURI).href;
+      let previousController = navigator.serviceWorker.controller;
       let refreshing = false;
       navigator.serviceWorker.addEventListener("controllerchange", () => {
+        const controller = navigator.serviceWorker.controller;
+        const firstClaim = !previousController && controller?.scriptURL === expectedWorker;
+        previousController = controller;
+        // The gateway just served this build on an uncontrolled first load.
+        if (firstClaim) return;
         if (refreshing) return;
         refreshing = true;
         try {

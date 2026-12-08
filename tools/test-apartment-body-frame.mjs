@@ -10,6 +10,43 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const F = await import(pathToFileURL(path.join(ROOT, 'app/src/home-3d/apartment-body-frame.mjs')).href);
 const { BODY_SCHEMA, KIND, validBodyFrame, decodeBodyFrame, encodeBodyFrame, mergeFrames, mergeJoints, drawBuffers, zoomRatio, MAX_POINTS } = F;
 
+test('rosters require unique associations, exclusive measured pixels and matching capture scopes', () => {
+    const ready = (track_id, keyOffset) => {
+        const frame = { ...measuredBodyEvent({ keyOffset }), track_id, expires_ts: 102 };
+        return { track_id, association_revision: 1, status: 'ready', xy_m: [1, 2], frame };
+    };
+    const a = ready('a', 0), b = ready('b', 45);
+    const { home, run_id, track_epoch, content_revision, transform_id, mode, seq, capture_ts, expires_ts } = a.frame;
+    const roster = { schema: 'den-live-body-roster-1', home, run_id, track_epoch, content_revision, transform_id,
+        mode, seq, capture_ts, expires_ts, people: [a, b] };
+    assert.equal(F.decodeLiveBodyRoster(roster).people.length, 2);
+    const small = Array.from({length:9}, (_, i) => {
+        const id = 'person-' + i;
+        // Small disjoint measured rows so the maximum roster fits the shared room point budget.
+        const {count,key,position_mm,normal,kind} = encodeBodyFrame({points:[
+            {key:i,xyz_m:[i,2,1],normal:[0,0,1],kind:KIND.measured},
+        ]}).points;
+        return {...a, track_id:id, frame:{...a.frame,track_id:id,points:{count,key,position_mm,normal,kind}}};
+    });
+    assert.equal(F.decodeLiveBodyRoster({...roster,people:small.slice(0,8)}).people.length, 8);
+    assert.equal(F.decodeLiveBodyRoster({...roster,people:small}), null);
+    const crowded = Array.from({length:7}, (_, i) => ready('person-' + i, i * 40));
+    assert.ok(crowded.reduce((sum,row) => sum + row.frame.points.count, 0) > MAX_POINTS);
+    assert.equal(F.decodeLiveBodyRoster({...roster,people:crowded}), null);
+    assert.equal(F.decodeLiveBodyRoster({ ...roster, people: [a, ready('b', 0)] }), null);
+    assert.equal(F.decodeLiveBodyRoster({ ...roster, people: [a, { ...b, track_id: 'a' }] }), null);
+    assert.equal(F.decodeLiveBodyRoster({ ...roster, people: [a, { ...b, frame: { ...b.frame, transform_id: 'old' } }] }), null);
+    assert.equal(F.decodeLiveBodyRoster({ ...roster, people: [a, { ...b, association_revision: -1 }] }), null);
+    assert.equal(F.decodeLiveBodyRoster({ ...roster, people: [{ ...a, status: 'unknown', xy_m: null }] }), null);
+    assert.equal(F.decodeLiveBodyRoster({ ...roster, people: [{ ...a, xy_m: null }] }), null);
+    const location = { track_id: 'b', association_revision: 1, status: 'location', xy_m: [1, 2], reason: 'pose_unavailable' };
+    assert.equal(F.decodeLiveBodyRoster({ ...roster, people: [location] }).people[0].status, 'location');
+    for (const extra of [{ reason: 'owner_report' }, { source: 'radar' }, { reason: null }])
+        assert.equal(F.decodeLiveBodyRoster({ ...roster, people: [{ ...location, ...extra }] }), null);
+    assert.equal(F.decodeLiveBodyRoster({ ...roster, mode: 'none', people: [location] }), null);
+    assert.equal(F.decodeLiveBodyRoster({ ...roster, people: [], expires_ts: capture_ts }).people.length, 0);
+});
+
 const pts = (list) => list.map(([key, x, y, z, kind = KIND.measured]) => ({ key, xyz_m: [x, y, z], kind, normal: [0, 0, 1] }));
 const frame = (list, extra = {}) => encodeBodyFrame({ trackId: 'trk-1', captureTs: 10, seq: 1, points: pts(list), ...extra });
 

@@ -7,6 +7,7 @@
   var descriptors = [];
   var listeners = [];
   var refreshGeneration = 0;
+  var initialWebRead = null;
   var mutation = Promise.resolve();
   var native = !!(window.__TAURI_INTERNALS__ || window.IS_TAURI || window.__TAURI__);
   var idPattern = /^[a-z0-9][a-z0-9-]{0,63}$/;
@@ -113,24 +114,33 @@
     if (['localhost', '127.0.0.1', '::1'].indexOf(window.location.hostname) >= 0) bases.push('http://127.0.0.1:5190');
     return bases;
   }
-  async function refresh() {
+  async function refresh(coldWebStart) {
     var generation = ++refreshGeneration;
     if (native) {
       var items = await invoke('content_pack_list');
       return generation === refreshGeneration ? install(items) : descriptors.slice();
     }
-    for (var base of serviceBases()) {
-      var controller = new AbortController();
-      var timeout = setTimeout(function () { controller.abort(); }, 2000);
-      try {
-        var response = await fetch(base + '/content-packs/index.json', { cache: 'no-store', credentials: 'same-origin', signal: controller.signal });
-        if (!response.ok) continue;
-        var index = await response.json();
-        if (index.schemaVersion !== 1) continue;
-        if (generation === refreshGeneration) return install(index.packs, base);
-        return descriptors.slice();
-      } catch (_) { /* Try the local companion without dropping a valid pack. */ }
-      finally { clearTimeout(timeout); }
+    var bases = serviceBases();
+    // An occupied browser socket pool can delay even a small index. Keep startup pending for one more
+    // same-origin read so the room can pin the verified revision before constructing its engine.
+    var deadlines = coldWebStart && bases.length === 1 ? [2000, 8000] : [2000];
+    for (var base of bases) {
+      for (var deadline of deadlines) {
+        var controller = new AbortController();
+        var timeout = setTimeout(function () { controller.abort(); }, deadline);
+        var index;
+        try {
+          var response = await fetch(base + '/content-packs/index.json', { cache: 'no-store', credentials: 'same-origin', signal: controller.signal });
+          if (!response.ok) break;
+          index = await response.json();
+        } catch (error) {
+          if (controller.signal.aborted || (error && error.name === 'TypeError')) continue;
+          break;
+        } finally { clearTimeout(timeout); }
+        if (!index || index.schemaVersion !== 1) break;
+        if (generation !== refreshGeneration) return descriptors.slice();
+        try { return install(index.packs, base); } catch (_) { break; }
+      }
     }
     return descriptors.slice();
   }
@@ -171,7 +181,7 @@
     return next;
   }
   window.HomeContentPacks = {
-    isNative: native, refresh: refresh, get: get, resolve: resolve, heroStills: heroStills,
+    isNative: native, refresh: function () { return initialWebRead || refresh(false); }, get: get, resolve: resolve, heroStills: heroStills,
     list: function () { return descriptors.slice(); },
     pickAndImport: function () { return mutate('content_pack_import'); },
     activate: async function (siteId, revision) {
@@ -180,5 +190,9 @@
     },
     subscribe: function (fn) { listeners.push(fn); return function () { listeners = listeners.filter(function (item) { return item !== fn; }); }; },
   };
-  window.HomeContentPacks.ready = refresh().catch(function () { return []; });
+  window.HomeContentPacks.ready = refresh(!native).catch(function () { return []; });
+  if (!native && serviceBases().length === 1) {
+    initialWebRead = window.HomeContentPacks.ready;
+    initialWebRead.then(function () { initialWebRead = null; });
+  }
 }());

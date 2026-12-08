@@ -8,6 +8,7 @@
  * tick() eases between them. The fills are what a click or a hover hits to pick a label (meshes()), in both looks. */
 import * as THREE from 'three';
 import { labelEdges, edgeSegments } from '../home-den-labels-core.mjs';
+const { DEN_SWELL_PRO_ID, isConfirmedDenSwellPro } = await import(`../home-den-long-swell-clock.mjs${new URL(import.meta.url).search}`);
 
 const COLORS = Object.freeze({ label: 0xb8d8ff, focus: 0xddeaff, selected: 0x45dfff, check: 0xffb224 });
 /* The quiet look: k is how far the ticks are drawn in (0 corners, 1 whole edges), a their opacity, f the fill's. */
@@ -54,6 +55,67 @@ function labelStroke(segments, map) {
     return mesh;
 }
 
+// The plate's local +Y axis points into the room. The rounded rim follows the
+// saved face, with a soft falloff just outside its edge.
+function createReceiverFace(pointMarker) {
+    const size = 96, extent = 1.36, rgba = new Uint8Array(size * size * 4);
+    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+        const px = ((x + .5) / size - .5) * extent, pz = ((y + .5) / size - .5) * extent;
+        const dx = Math.abs(px) - .448, dz = Math.abs(pz) - .448;
+        const edge = pointMarker ? Math.hypot(px, pz) - .44
+            : Math.hypot(Math.max(0, dx), Math.max(0, dz)) + Math.min(0, Math.max(dx, dz)) - .052;
+        const rim = Math.exp(-Math.pow((edge + .031) / .058, 2));
+        const center = Math.exp(-3 * (px * px + pz * pz));
+        const light = edge <= 0 ? Math.max(rim, .66 * center) : 0;
+        const i = (y * size + x) * 4;
+        rgba[i] = 255;
+        rgba[i + 1] = 150 + 101 * light;
+        rgba[i + 2] = 39 + 177 * light;
+        rgba[i + 3] = edge <= 0 ? 255 : 178 * Math.exp(-edge / .048);
+    }
+    const map = new THREE.DataTexture(rgba, size, size);
+    map.colorSpace = THREE.SRGBColorSpace;
+    map.minFilter = THREE.LinearFilter; map.magFilter = THREE.LinearFilter; map.needsUpdate = true;
+    const options = { map, transparent: true, depthTest: true, depthWrite: false, toneMapped: false };
+    let face;
+    if (pointMarker) {
+        // The radial pulse returns to the picked point. Its glow stays legible from any view.
+        face = new THREE.Sprite(new THREE.SpriteMaterial(options));
+        face.scale.set(extent, extent, 1);
+    } else {
+        const material = new THREE.MeshBasicMaterial({ ...options, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+        face = new THREE.Mesh(new THREE.PlaneGeometry(extent, extent), material);
+        face.rotation.x = -Math.PI / 2;
+        face.position.y = .502;
+    }
+    face.name = 'den-swell-receiver-face';
+    face.raycast = () => {};
+    face.renderOrder = 4; face.visible = false;
+    return face;
+}
+
+function createProFacingArrow() {
+    // Real apartment metres. The handle's pick-box size is unrelated to its saved yaw or to radar range.
+    // Three's lathe axis is +Y, the same local forward axis as the saved label box.
+    const profile = [[0, 0], [.014, 0], [.014, .29], [.056, .29], [0, .44]];
+    const geometry = new THREE.LatheGeometry(profile.map(([r, y]) => new THREE.Vector2(r, y)), 12);
+    const material = new THREE.MeshBasicMaterial({ color: COLORS.selected, toneMapped: false, depthWrite: false });
+    const arrow = new THREE.Mesh(geometry, material);
+    arrow.name = 'den-pro-facing';
+    arrow.raycast = () => {};
+    arrow.renderOrder = 5;
+    // While editing a wall mount, the tip can turn inside the wall. Keep just that
+    // occluded part faintly visible until the owner turns it back into the room.
+    const ghost = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({
+        color: COLORS.selected, toneMapped: false, transparent: true, opacity: .26,
+        depthWrite: false, depthFunc: THREE.GreaterDepth,
+    }));
+    ghost.name = 'den-pro-facing-occluded';
+    ghost.raycast = () => {};
+    ghost.renderOrder = 5;
+    arrow.add(ghost);
+    return { arrow, ghost };
+}
 export function attachApartmentLabelsLayer(engine) {
     const parent = engine?.apartmentRoot;
     if (!parent || typeof parent.add !== 'function') throw Error('apartment_labels_root_missing');
@@ -133,6 +195,17 @@ export function attachApartmentLabelsLayer(engine) {
     function drop(id) {
         const entry = boxes.get(id);
         if (!entry) return;
+        if (entry.receiver) {
+            if (entry.receiver.isMesh) entry.receiver.geometry.dispose();
+            entry.receiver.material.map.dispose(); entry.receiver.material.dispose();
+        }
+        if (entry.facing) {
+            const { arrow, ghost } = entry.facing;
+            arrow.geometry.dispose();
+            arrow.material.dispose();
+            ghost.material.dispose();
+            root.remove(arrow);
+        }
         entry.fill.material.dispose(); entry.edges.material.dispose();
         entry.ticks.material.dispose(); entry.ticks.geometry.dispose();
         dropStroke(entry);
@@ -176,7 +249,8 @@ export function attachApartmentLabelsLayer(engine) {
      *   faint is the quieter drawing.
      *   quiet: a Map of label id → 'rest' | 'use' | 'focus' | 'off' (a label missing from it is 'rest'). The quiet look
      *   eases there in tick(); a label's first look, and every change between the two looks, is drawn at once. */
-    function set(labels, { selectedId = null, check = false, faint = false, quiet: states = null, scanMarks = null } = {}) {
+    function set(labels, { selectedId = null, check = false, faint = false, quiet: states = null, scanMarks = null,
+        proFacingConfirmed = false, isolatePro = false } = {}) {
         if (disposed) return;
         const live = new Set(), wasQuiet = quiet, wasVirtual = !!virtualMarks;
         quiet = states instanceof Map;
@@ -187,9 +261,29 @@ export function attachApartmentLabelsLayer(engine) {
             const fresh = !boxes.has(label.id);
             const entry = boxes.get(label.id) || make(label.id);
             boxes.set(label.id, entry);
+            entry.receivesPulse = label.id === DEN_SWELL_PRO_ID
+                ? isConfirmedDenSwellPro(label)
+                : label.on_wall === true;
+            if (entry.receiver && (!entry.receivesPulse || !quiet || states.get(label.id) !== 'focus')) entry.receiver.visible = false;
             entry.group.position.set(c[0], c[1], c[2]);
             entry.group.rotation.set(0, 0, yaw * Math.PI / 180);
             entry.group.scale.set(s[0], s[1], Math.max(s[2], .01));
+            // Preserve the registered pick surfaces while the owner works on the Pro alone.
+            entry.group.visible = quiet || !isolatePro || (label.id === DEN_SWELL_PRO_ID && selectedId === label.id);
+            if (label.id === DEN_SWELL_PRO_ID) {
+                const show = entry.receivesPulse && (quiet ? proFacingConfirmed && states.get(label.id) === 'focus' : label.id === selectedId);
+                if (show && !entry.facing) {
+                    entry.facing = createProFacingArrow();
+                    root.add(entry.facing.arrow);
+                }
+                if (entry.facing) {
+                    const { arrow, ghost } = entry.facing;
+                    arrow.visible = show;
+                    ghost.visible = !quiet;
+                    arrow.position.copy(entry.group.position);
+                    arrow.quaternion.copy(entry.group.quaternion);
+                }
+            }
             if (!quiet) {
                 if (entry.stroke) entry.stroke.visible = false;
                 const selected = label.id === selectedId, color = check ? COLORS.check : selected ? COLORS.selected : COLORS.label;
@@ -240,12 +334,25 @@ export function attachApartmentLabelsLayer(engine) {
     return {
         set,
         tick,
+        setPlateArrival(id, gain) {
+            const entry = boxes.get(id);
+            if (!entry || disposed) return;
+            const active = quiet && entry.focus && entry.receivesPulse && Number.isFinite(gain) && gain > .002;
+            if (!active) { if (entry.receiver) entry.receiver.visible = false; return; }
+            if (!entry.receiver) {
+                entry.receiver = createReceiverFace(id === DEN_SWELL_PRO_ID);
+                entry.group.add(entry.receiver);
+            }
+            entry.receiver.material.opacity = Math.min(1, gain);
+            entry.receiver.visible = true;
+        },
         meshes: () => [...boxes.values()].map(entry => entry.fill),
         count: () => boxes.size,
         /* For Home's tests: how each label is drawn now. */
         looks: () => Object.fromEntries([...boxes].map(([id, entry]) => [id, quiet
             ? { quiet: true, k: entry.k, opacity: entry.a, fill: entry.f, ticks: entry.ticks.visible || !!entry.stroke?.visible, edges: entry.edges.visible }
-            : { quiet: false, opacity: entry.edges.material.opacity, fill: entry.fill.material.opacity, ticks: entry.ticks.visible, edges: entry.edges.visible }])),
+            : { quiet: false, opacity: entry.edges.material.opacity, fill: entry.group.visible ? entry.fill.material.opacity : 0,
+                ticks: entry.ticks.visible, edges: entry.group.visible && entry.edges.visible }])),
         dispose() {
             if (disposed) return;
             disposed = true;

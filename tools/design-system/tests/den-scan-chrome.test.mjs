@@ -12,6 +12,23 @@ for(const name of ['den-tray','den-detail','den-scan-fixtures','den-scan-scene',
   vm.runInNewContext(compileJsx(babel,runtime,src,await readFile(new URL('../../../app/src/'+src,import.meta.url),'utf8')).code,globals);
 }
 const {geometry,values,readScene}=globals.window.HomeDS.denScanGraph;
+for (const [width,height] of [[1440,900],[390,844]]) {
+  test('the scan-first Controls keep the live lighting evidence reachable at '+width,async()=>{
+    await withDen('den-live-evidence-'+width,async({page,tray,replay})=>{
+      await page.waitForFunction(()=>!!window.HomeDenLiveView?.workspace()?.decisionElement);
+      await tray.getByRole('button',{name:'Close controls',exact:true}).click();
+      await tray.waitFor({state:'hidden'});
+      await page.getByRole('button',{name:'Victoria Den',exact:true}).click();
+      await page.getByRole('menuitem',{name:'Room tools',exact:true}).click();
+      const evidence=tray.getByRole('button',{name:'Lighting evidence',exact:true});
+      await evidence.click();
+      await tray.getByRole('region',{name:'Lighting decision'}).locator('[data-den-decision]').waitFor();
+      await tray.getByRole('button',{name:'Room tools, back',exact:true}).click();
+      await evidence.waitFor();
+      assert.deepEqual(replay.commands,[]);
+    },{width,height,scene:true});
+  });
+}
 test('graph spans keep five spaced cards, then a joined four station strip',()=>{
   for(const [w,h,open,left,width,folded] of [[1440,900,false,282,876,false],[1440,900,true,160,876,false],
     [1180,820,false,222,736,false],[1180,820,true,160,656,false],[390,844,true,12,366,true]]) {

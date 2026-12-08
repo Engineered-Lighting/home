@@ -238,4 +238,28 @@ for (const [zoom, direction] of [[0, -1], [ZOOM_FACTORS.length - 1, 1]]) {
   check("the completed zoom moved the actual camera", original.distanceTo(camera.position)>.1);
   detach();
 }
+{
+  const { camera, rig } = fittedRig();
+  const position = new THREE.Vector3(1, 2, 3), quaternion = new THREE.Quaternion();
+  const projection = new THREE.Matrix4().makePerspective(-.08, .07, .05, -.06, .05, 200);
+  const resized = new THREE.Matrix4().makePerspective(-.1, .09, .04, -.07, .05, 200);
+  rig.flyToPose({ position, quaternion, fov: 50, dur: 400, projection });
+  rig.updatePoseProjection(resized, 65);
+  settle(rig);
+  check("a resize during a camera flight lands with the updated projection", camera.projectionMatrix.equals(resized));
+  rig.updatePoseProjection(projection, 50);
+  rig.update(.016);
+  check("a resized held camera keeps its pose", rig.cameraPoseSettled() && camera.position.equals(position) && camera.quaternion.equals(quaternion));
+  check("a resized held camera applies the updated projection and inverse", camera.projectionMatrix.equals(projection)
+    && camera.projectionMatrixInverse.equals(projection.clone().invert()) && camera.fov === 50);
+  check("a held camera is not returning to the room", !rig.cameraPoseReturning());
+  rig.returnToOverview(400);
+  rig.update(.05);
+  check("room picks can distinguish an active return from a held camera", rig.cameraPoseReturning() && !rig.inCameraPose());
+  rig.updatePoseProjection(resized, 65);
+  settle(rig);
+  check("the room is selectable after the return finishes", !rig.cameraPoseReturning());
+  check("a late frame resize leaves the return flight alone", !rig.inCameraPose() && camera.fov === 35);
+}
+
 process.stdout.write(`\n${passed} passed\n`);

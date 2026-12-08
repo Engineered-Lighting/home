@@ -103,6 +103,23 @@ const r3 = v => Math.round(v * 1000) / 1000;
 export const normYaw = y => { const v = ((Math.round(Number(y) * 10) / 10) % 360 + 360) % 360; return v >= 360 ? 0 : v; };
 export const front = yaw => [-Math.sin(rad(yaw)), Math.cos(rad(yaw))];
 export const yawFromFront = (fx, fy) => normYaw(deg(Math.atan2(-fx, fy)));
+
+/** Edit a sensor's pose in room coordinates without resizing its pick volume. */
+export function sensorPose(box, centre, facing) {
+    if (centre.length !== 3 || !centre.every(v => Number.isFinite(v) && Math.abs(v) <= 100)
+        || !Number.isFinite(facing)) return null;
+    return { ...box, centre_m: centre.map(r3), yaw_deg: Math.round(normYaw(facing % 360) * 10) / 10 };
+}
+
+/** Start and hit are intersections with the same drag plane in room coordinates. */
+export function dragSensorPose(box, key, start, hit) {
+    const [x, y, z] = box.centre_m;
+    if (key === 'move') return sensorPose(box, [x + hit[0] - start[0], y + hit[1] - start[1], z], box.yaw_deg);
+    if (key === 'lift') return sensorPose(box, [x, y, z + hit[2] - start[2]], box.yaw_deg);
+    if (key !== 'turn' || Math.hypot(start[0] - x, start[1] - y) < 0.01 || Math.hypot(hit[0] - x, hit[1] - y) < 0.01) return null;
+    const startYaw = yawFromFront(start[0] - x, start[1] - y), endYaw = yawFromFront(hit[0] - x, hit[1] - y);
+    return sensorPose(box, box.centre_m, box.yaw_deg + endYaw - startYaw);
+}
 export function toLocal(box, x, y) {
     const a = rad(box.yaw_deg), dx = x - box.centre_m[0], dy = y - box.centre_m[1];
     return [dx * Math.cos(a) + dy * Math.sin(a), -dx * Math.sin(a) + dy * Math.cos(a)];

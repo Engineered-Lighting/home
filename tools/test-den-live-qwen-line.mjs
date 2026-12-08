@@ -70,3 +70,10 @@ test('a long or odd why is shortened to one line', () => {
     assert.ok(line.length <= 'Qwen: off ()'.length + 80);
     assert.ok(!line.includes('\n'));
 });
+
+test('fallback chip uses the coordinator activity and never revives its superseded camera word', () => {
+    const e = event({state: 'asking'}, {word: 'resting', at: 1000});
+    e.tracks[0].effective_activity = {word: 'computer_work', source: 'desk_evidence', at: 980, valid_for_s: 2, basis: []};
+    assert.equal(qwenLine(e), 'At a computer · Desk evidence');
+    assert.equal(qwenLine(e, 2), 'Qwen: asking…');
+});

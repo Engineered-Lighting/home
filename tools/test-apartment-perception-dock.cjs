@@ -277,6 +277,25 @@ test('HANDOFF "No session": an empty state, no body layer and no start button', 
   } finally { await m.unmount(); }
 });
 
+test('the owner room opens live without starting perception and respects closing or hiding the drawer', async () => {
+  w.HomeApartmentOwnerCamera = () => React.createElement('video', { 'aria-label': 'Live Den camera' });
+  const m = await mount({ extra: { autoLiveCamera: true } });
+  try {
+    assert.ok(m.container.querySelector('[data-dock-live] video'));
+    assert.equal(m.appSource.listCalls.length, 0); assert.equal(m.layers.length, 0);
+    const video = m.container.querySelector('video');
+    await m.render({ mobile: true });
+    assert.equal(m.container.querySelector('video'), video);
+    await m.render({ dockState: 'hidden' }); assert.equal(m.container.querySelector('video'), null);
+    await m.render({ dockState: 'default' }); assert.ok(m.container.querySelector('video'));
+    await click(m.container, 'Close'); assert.equal(m.container.querySelector('video'), null);
+    await m.render({ mobile: false }); assert.equal(m.container.querySelector('video'), null);
+    await click(m.container, 'Open live camera'); assert.ok(m.container.querySelector('video'));
+    await m.render({ active: false }); assert.equal(m.container.querySelector('video'), null);
+    assert.deepEqual(m.appSource.forbidden, []);
+  } finally { await m.unmount(); delete w.HomeApartmentOwnerCamera; }
+});
+
 test('HANDOFF "Frame honesty": a stale frame is greyed, its overlay dashed and dimmed, and Live never shows the skeleton', async () => {
   const m = await mount({ extra: { HomeApartmentOwnerCamera: undefined } });
   w.HomeApartmentOwnerCamera = function LiveStub() { return React.createElement('section', { 'aria-label': 'Live Den camera' }, 'live video'); };
@@ -462,7 +481,7 @@ test('Open in Lab is a working control that carries the session and frame time; 
   } finally { await m.unmount(); }
 });
 
-test('the Apartment mounts the dock from the capability and keeps Den\'s props and the column live feed', () => {
+test('the Apartment mounts the capability dock and displays Echo camera media in its own room', () => {
   const apartment = fs.readFileSync(path.join(src, 'home-apartment.jsx'), 'utf8');
   assert.match(apartment, /const perceptionDockAvailable = perceptionCapability\.variant === "exact-frame" && !!window\.HomeApartmentDenPerception;/);
   assert.match(apartment, /\{perceptionDockAvailable && !rehearsalIsolated && \(/);
@@ -470,7 +489,10 @@ test('the Apartment mounts the dock from the capability and keeps Den\'s props a
   assert.match(apartment, /onAimPreviewController=\{registerDenDeskAimPreview\}\s*onAimPreviewChange=\{refreshDenDeskAimPreview\}/, 'Den\'s mount props are unchanged');
   assert.doesNotMatch(apartment, /onReturnToHome=\{onClose\}/, 'the dead Lab control is no longer wired');
   assert.match(apartment, /data-apartment-live-feed="column"/);
-  assert.match(apartment, /\{!unifiedShell && apartmentSceneControlsEnabled && liveCam && liveOn && !calibCam && \(/, 'the over-the-room feed is classic only');
+  assert.match(apartment, /const echoCameraOnStage = unifiedShell && selectedSiteId === "echo";/);
+  assert.match(apartment, /\{unifiedShell && !echoCameraOnStage && apartmentSceneControlsEnabled && liveCam && liveOn && !calibCam && \(/);
+  assert.match(apartment, /\{\(!unifiedShell \|\| echoCameraOnStage && echoCameraFrame\) && apartmentSceneControlsEnabled && liveCam && liveOn && !calibCam && \(/);
+  assert.match(apartment, /data-apartment-live-feed="stage"/);
   const loader = fs.readFileSync(path.join(src, 'home-feature-loader.js'), 'utf8'), at = name => loader.indexOf(`"${name}"`);
   assert.ok(at('home-den-reason-vocabulary.js') > 0 && at('home-den-reason-vocabulary.js') < at('home-apartment-perception-dock-model.js'));
   assert.ok(at('home-apartment-perception-dock-model.js') < at('home-apartment-den-perception.jsx'));

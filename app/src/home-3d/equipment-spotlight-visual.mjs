@@ -62,22 +62,32 @@ export function displaySpotlightWhite(kelvin) {
 /** One bounded opaque-depth capture for every equipment beam in a frame.
  * Wrappers borrow the current resident materials, including their cutaway and
  * alpha-test shaders. Neither materials nor resident visibility are modified. */
-export function createEquipmentSpotlightDepth(excludedRoot) {
+export function createEquipmentSpotlightDepth(excludedRoot, { blockTranslucent = false, requireVisibleColor = false } = {}) {
     const scene = new THREE.Scene(), wrappers = new Map(), size = new THREE.Vector2();
     const viewport = new THREE.Vector4(), scissor = new THREE.Vector4(), clearColor = new THREE.Color();
+    const blocker = blockTranslucent ? new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, colorWrite: false }) : null;
+    const spriteBlocker = blockTranslucent ? new THREE.SpriteMaterial({ colorWrite: false, depthWrite: true }) : null;
+    const lineBlocker = blockTranslucent ? new THREE.LineBasicMaterial({ colorWrite: false }) : null;
+    let lastRoot = null;
     let target = null, disposed = false, rendererOwner = null, lastCamera = null, lastScene = null, lastFrame = -1;
     let status = 'not_rendered', passes = 0, meshCount = 0;
     function reset() {
         target?.dispose(); target = null; scene.clear(); wrappers.clear();
-        rendererOwner = null; lastCamera = null; lastScene = null; lastFrame = -1; meshCount = 0;
+        rendererOwner = null; lastCamera = null; lastScene = null; lastRoot = null; lastFrame = -1; meshCount = 0;
         status = disposed ? 'disposed' : 'not_rendered';
     }
-    function capture(renderer, residentScene, camera) {
+    function capture(renderer, residentScene, camera, sourceRoot = residentScene) {
+        let ancestor = sourceRoot;
+        while (ancestor && ancestor !== residentScene && ancestor.visible) ancestor = ancestor.parent;
+        if (ancestor !== residentScene || !residentScene.visible) return null;
         if (disposed || !renderer.getDrawingBufferSize || !renderer.getRenderTarget || !renderer.setRenderTarget) return null;
         const frame = renderer.info?.render?.frame;
-        if (target && frame === lastFrame && renderer === rendererOwner && camera === lastCamera && residentScene === lastScene) return status === 'bounded_visible_opaque_depth' ? target.depthTexture : null;
+        if (target && frame === lastFrame && renderer === rendererOwner && camera === lastCamera
+            && residentScene === lastScene && sourceRoot === lastRoot) {
+            return status === 'bounded_visible_opaque_depth' ? target.depthTexture : null;
+        }
         if (rendererOwner && rendererOwner !== renderer) reset();
-        rendererOwner = renderer; lastCamera = camera; lastScene = residentScene;
+        rendererOwner = renderer; lastCamera = camera; lastScene = residentScene; lastRoot = sourceRoot;
         renderer.getDrawingBufferSize(size);
         const width = Math.max(1, Math.min(MAX_DEPTH_DIMENSION, size.x));
         const height = Math.max(1, Math.min(MAX_DEPTH_DIMENSION, size.y));
@@ -87,10 +97,14 @@ export function createEquipmentSpotlightDepth(excludedRoot) {
         } else if (target.width !== width || target.height !== height) target.setSize(width, height);
         scene.clear(); meshCount = 0;
         const current = new Set();
-        residentScene.traverseVisible(node => {
+        sourceRoot.traverseVisible(node => {
             for (let ancestor = node; ancestor; ancestor = ancestor.parent) if (ancestor === excludedRoot) return;
             const materials = Array.isArray(node.material) ? node.material : [node.material];
-            if (!node.isMesh || !materials.length || materials.some(material => !material || !material.visible || material.transparent || !material.depthWrite)) return;
+            if ((!node.isMesh && !(blockTranslucent && (node.isSprite || node.isLine))) || !materials.length) return;
+            if (blockTranslucent && node.userData.fixture_id && materials.every(material => material?.blending === THREE.AdditiveBlending)) return;
+            const opaque = materials.every(material => material?.visible && !material.transparent && material.depthWrite
+                && (!requireVisibleColor || (material.colorWrite && material.depthTest && material.opacity > 0)));
+            if (!opaque && (!blockTranslucent || !materials.some(material => material?.visible && material.opacity > 0))) return;
             if (++meshCount > MAX_OPAQUE_MESHES) return;
             let proxy = wrappers.get(node);
             if (!proxy || proxy.geometry !== node.geometry) {
@@ -98,7 +112,11 @@ export function createEquipmentSpotlightDepth(excludedRoot) {
                 proxy.onBeforeRender = () => {}; proxy.onAfterRender = () => {};
                 wrappers.set(node, proxy);
             }
-            proxy.material = node.material; proxy.matrix.copy(node.matrixWorld); proxy.layers.mask = node.layers.mask;
+            if (opaque) proxy.material = node.material;
+            else if (node.isSprite) proxy.material = spriteBlocker;
+            else if (node.isLine) proxy.material = lineBlocker;
+            else proxy.material = blocker;
+            proxy.matrix.copy(node.matrixWorld); proxy.layers.mask = node.layers.mask;
             scene.add(proxy); current.add(node);
         });
         for (const node of wrappers.keys()) if (!current.has(node)) wrappers.delete(node);
@@ -125,7 +143,7 @@ export function createEquipmentSpotlightDepth(excludedRoot) {
     return { capture, reset, size,
         readback: () => ({ status, disposed, target_count: target ? 1 : 0, passes, opaque_mesh_count: meshCount,
             max_dimension: MAX_DEPTH_DIMENSION, max_opaque_meshes: MAX_OPAQUE_MESHES }),
-        dispose() { if (disposed) return; disposed = true; reset(); },
+        dispose() { if (disposed) return; disposed = true; reset(); blocker?.dispose(); spriteBlocker?.dispose(); lineBlocker?.dispose(); },
     };
 }
 
@@ -133,8 +151,10 @@ export function createEquipmentSpotlightDepth(excludedRoot) {
  * Keep the illustrative wash only where the current opaque scan agrees with
  * that plane. In particular, a cutaway wall cannot leave a floating light card.
  * The 2–8 cm blend is a display intersection tolerance, not registration proof. */
-export function attachEquipmentReceiverDepth(receiver, depth) {
+export function attachEquipmentReceiverDepth(receiver, depth, floorOnly = null) {
     const uniforms = { uReceiverSceneDepth: { value: null }, uReceiverViewport: { value: new THREE.Vector2() },
+        uRegisteredDepth: { value: null }, uFloorOnly: { value: 0 }, uFloorPlane: { value: new THREE.Vector4() },
+        uFloorCenter: { value: new THREE.Vector3() }, uFloorRadius: { value: 0 },
         uReceiverProjectionInverse: { value: new THREE.Matrix4() }, uReceiverDepthValid: { value: 0 } };
     receiver.material.onBeforeCompile = shader => {
         Object.assign(shader.uniforms, uniforms);
@@ -145,7 +165,16 @@ export function attachEquipmentReceiverDepth(receiver, depth) {
             uniform sampler2D uReceiverSceneDepth;
             uniform vec2 uReceiverViewport;
             uniform mat4 uReceiverProjectionInverse;
-            uniform float uReceiverDepthValid;`)
+            uniform float uReceiverDepthValid;
+            uniform sampler2D uRegisteredDepth;
+            uniform float uFloorOnly, uFloorRadius;
+            uniform vec4 uFloorPlane;
+            uniform vec3 uFloorCenter;
+            vec3 registeredFloorPoint(vec2 uv) {
+                float depth = texture2D(uRegisteredDepth, uv).x;
+                vec4 point = uReceiverProjectionInverse * vec4(uv*2.0-1.0,depth*2.0-1.0,1.0);
+                return point.xyz/point.w;
+            }`)
             .replace('#include <dithering_fragment>', `#include <dithering_fragment>
                 if (uReceiverDepthValid < .5) discard;
                 vec2 receiverScreen = gl_FragCoord.xy / uReceiverViewport;
@@ -153,19 +182,61 @@ export function attachEquipmentReceiverDepth(receiver, depth) {
                 if (receiverDepth >= 1.0) discard;
                 vec4 receiverView = uReceiverProjectionInverse * vec4(receiverScreen*2.0-1.0, receiverDepth*2.0-1.0, 1.0);
                 float receiverSeparation = abs(-receiverView.z/receiverView.w-vEquipmentReceiverViewZ);
-                gl_FragColor.a *= 1.0-smoothstep(.02,.08,receiverSeparation);
+                if (uFloorOnly > .5) {
+                    // The registered visible triangle must be the frontmost surface. Reconstruct its
+                    // actual 3D position so a raised shelf or vertical face cannot receive the pool.
+                    float registeredDepth = texture2D(uRegisteredDepth, receiverScreen).x;
+                    if (registeredDepth != receiverDepth) discard;
+                    // Use depth texels, not screen derivatives. The room depth capture is bounded
+                    // even on high-DPI monitors, where multiple canvas pixels share one texel.
+                    vec2 grid = vec2(textureSize(uRegisteredDepth, 0)), stepUv = 1.0 / grid;
+                    vec2 uv = (floor(receiverScreen * grid) + .5) / grid;
+                    vec3 point = registeredFloorPoint(uv);
+                    vec3 right = registeredFloorPoint(uv + vec2(stepUv.x,0.0)) - point;
+                    vec3 left = point - registeredFloorPoint(uv - vec2(stepUv.x,0.0));
+                    vec3 up = registeredFloorPoint(uv + vec2(0.0,stepUv.y)) - point;
+                    vec3 down = point - registeredFloorPoint(uv - vec2(0.0,stepUv.y));
+                    vec3 normal = cross(dot(right,right) < dot(left,left) ? right : left, dot(up,up) < dot(down,down) ? up : down);
+                    float area = length(normal);
+                    if (area <= 1e-10 || dot(normal,uFloorPlane.xyz) < .88 * area
+                        || abs(dot(vec4(point,1.0),uFloorPlane)) > .035 || distance(point,uFloorCenter) > uFloorRadius) discard;
+                    // Give the walking pool a broad bright center and a soft edge within its registered footprint.
+                    float feather = sqrt(clamp(gl_FragColor.a / max(opacity, .0001), 0.0, 1.0));
+                    gl_FragColor.a = opacity * smoothstep(0.0, .92, feather);
+                } else gl_FragColor.a *= 1.0-smoothstep(.02,.08,receiverSeparation);
                 if (gl_FragColor.a < .0005) discard;`);
     };
-    receiver.material.customProgramCacheKey = () => 'equipment-visible-receiver-1';
+    receiver.material.customProgramCacheKey = () => 'equipment-visible-receiver-3';
     receiver.onBeforeRender = (renderer, scene, camera) => {
         uniforms.uReceiverDepthValid.value = 0;
-        const texture = depth.capture(renderer, scene, camera);
+        const active = floorOnly?.active();
+        uniforms.uFloorOnly.value = active ? 1 : 0;
+        let texture;
+        if (active) {
+            if (performance.now() >= active.deadline) return;
+            const registered = floorOnly.mesh();
+            if (!registered) return;
+            const registeredDepth = floorOnly.registeredDepth.capture(renderer, scene, camera, registered);
+            if (!registeredDepth) return;
+            texture = floorOnly.foregroundDepth.capture(renderer, scene, camera);
+            if (!texture) return;
+            uniforms.uRegisteredDepth.value = registeredDepth;
+            const transform = new THREE.Matrix4().multiplyMatrices(camera.matrixWorldInverse, receiver.matrixWorld);
+            const plane = floorOnly.localPlane.clone().applyMatrix4(transform);
+            uniforms.uFloorPlane.value.set(plane.normal.x, plane.normal.y, plane.normal.z, plane.constant);
+            // While following, the visible disc travels with the committed joint ray. Its destination can be much farther ahead.
+            const center = active.center_m ? receiver.userData.endpoint_m : active.target_m;
+            if (!center) return;
+            uniforms.uFloorCenter.value.fromArray(center).sub(floorOnly.anchor).applyMatrix4(transform);
+            uniforms.uFloorRadius.value = active.radius_m;
+        } else texture = depth.capture(renderer, scene, camera);
         if (!texture) return;
-        uniforms.uReceiverSceneDepth.value = texture; uniforms.uReceiverViewport.value.copy(depth.size);
+        uniforms.uReceiverSceneDepth.value = texture; uniforms.uReceiverViewport.value.copy(active ? floorOnly.foregroundDepth.size : depth.size);
         uniforms.uReceiverProjectionInverse.value.copy(camera.projectionMatrixInverse);
         uniforms.uReceiverDepthValid.value = 1;
     };
     receiver.userData.receiving_surface = 'visible_opaque_depth_required';
+    receiver.userData.depthReady = () => uniforms.uReceiverDepthValid.value === 1;
     return receiver;
 }
 

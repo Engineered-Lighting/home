@@ -71,7 +71,7 @@ for (const den of [false, true]) {
   for (const photoFloor of [false, true]) {
     const { material, modes } = await scanDisplayMaterial(photoFloor, den);
     const probe = recordOnBeforeCompile(material);
-    for (const name of ['uDollhouseWorldToLocal', 'uDollhouseConfig', 'uMeshNearCut', ...(photoFloor ? ['uPhotoFloorOnly'] : []),
+    for (const name of ['uDollhouseWorldToLocal', 'uDollhouseConfig', 'uMeshNearCut', 'uSwellOrigin', ...(photoFloor ? ['uPhotoFloorOnly'] : []),
       ...(den ? ['uDenCustom', 'uDenMeshLighting', 'uDenSources', 'uDenAxes', 'uDenTints', 'uDenBulbs', 'uDenColors', 'uDenSpot', 'uDenSpotTarget'] : [])]) {
       assert.ok(probe.uniforms[name] && 'value' in probe.uniforms[name], 'scan display hands back ' + name);
     }
@@ -103,13 +103,14 @@ for (const den of [false, true]) {
   for (const material of patched) {
     keys.add(material.customProgramCacheKey());
     const probe = recordOnBeforeCompile(material);
-    if (material.customProgramCacheKey() === 'equipment-visible-receiver-1') {
-      for (const name of ['uReceiverSceneDepth', 'uReceiverViewport', 'uReceiverProjectionInverse', 'uReceiverDepthValid']) {
+    if (material.customProgramCacheKey() === 'equipment-visible-receiver-3') {
+      for (const name of ['uReceiverSceneDepth', 'uReceiverViewport', 'uReceiverProjectionInverse', 'uReceiverDepthValid',
+        'uRegisteredDepth', 'uFloorOnly', 'uFloorPlane', 'uFloorCenter', 'uFloorRadius']) {
         assert.ok(probe.uniforms[name] && 'value' in probe.uniforms[name], 'receiver hands back ' + name);
       }
     }
   }
-  assert.deepEqual([...keys].sort(), ['equipment-visible-receiver-1'], 'the fixture body draws with built-in materials only');
+  assert.deepEqual([...keys].sort(), ['equipment-visible-receiver-3'], 'the fixture body draws with built-in materials only');
   api.dispose();
 }
 
@@ -119,11 +120,14 @@ for (const den of [false, true]) {
   const { DOLLHOUSE_CUTAWAY_GLSL } = await import(fileUrl('home-3d/dollhouse-cutaway.mjs'));
   const { SPLAT_EXTERIOR_CLEANUP_GLSL } = await import(fileUrl('home-3d/splat-exterior-cleanup.mjs'));
   const { DEN_DISPLAY_POOLS_GLSL } = await import(fileUrl('home-3d/den-display-pools.mjs'));
+  const { swellFieldGLSL, swellRoomGLSL } = await import(fileUrl('home-3d/den-swell-material.mjs'));
   const statementsSource = Prints.splatCutawayStatements(fs.readFileSync(path.join(SRC, 'home-3d/splat-cutaway.js'), 'utf8'));
   assert.equal(statementsSource.length,2,'both opacity and color dyno blocks are guarded');
+  assert.match(statementsSource[0], /homeSwellSurface/);
   assert.match(statementsSource[1],/denSpotPool/);
   record('splat-cutaway', Prints.splatCutawayFingerprint({ dollhouseGlsl: DOLLHOUSE_CUTAWAY_GLSL,
-    exteriorGlsl: SPLAT_EXTERIOR_CLEANUP_GLSL, displayPoolsGlsl:DEN_DISPLAY_POOLS_GLSL, statementsSource }));
+    exteriorGlsl: SPLAT_EXTERIOR_CLEANUP_GLSL, displayPoolsGlsl: DEN_DISPLAY_POOLS_GLSL,
+    swellGlsl: [swellFieldGLSL, swellRoomGLSL], statementsSource }));
 }
 
 // apartment-directional-presentation.mjs needs a DOM canvas to build; its fill

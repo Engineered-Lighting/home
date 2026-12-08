@@ -15,6 +15,7 @@ const { createCutawayUniforms, updateCutawayUniforms, injectMeshCutaway } =
     await import(`./dollhouse-cutaway-material.js${new URL(import.meta.url).search}`);
 const { createPhotoFloorUniforms, injectPhotoFloorSupport } =
     await import(`./photo-floor-support.js${new URL(import.meta.url).search}`);
+const { createSwellUniforms, swellNames, swellUniformGLSL, swellFieldGLSL, swellRoomGLSL } = await import(`./den-swell-material.mjs${new URL(import.meta.url).search}`);
 const { fetchApartmentAssetBytes } =
     await import(`./asset-byte-cache.mjs${new URL(import.meta.url).search}`);
 
@@ -151,6 +152,8 @@ export function createModes({ apartmentRoot, pointsMaterial, sim, assetCandidate
                     meshSource: null, meshFallback: false, collisionSource: null,
                     meshNearCut: { value: 0.0 }, splatCutaway: null };
     const cutawayUniforms = createCutawayUniforms();
+    const swellUniforms = pointsMaterial?.uniforms?.uSwellOrigin
+        ? Object.fromEntries(swellNames.map(name => [name, pointsMaterial.uniforms[name]])) : createSwellUniforms(THREE);
     const photoFloorUniforms = createPhotoFloorUniforms();
     const neutralMesh = { value: 0 };
     const denSurfaceLighting = { value: 0 };
@@ -194,7 +197,7 @@ export function createModes({ apartmentRoot, pointsMaterial, sim, assetCandidate
             // Test/load adapters without a Spark generator have no GPU graph.
             if (!dollhouseCutaway || typeof splat.updateGenerator !== 'function') return null;
             const { createSplatCutawayModifier } = await import(`./splat-cutaway.js${new URL(import.meta.url).search}`);
-            return createSplatCutawayModifier(splat, siteId === 'victoria' ? pointsMaterial?.uniforms : null);
+            return createSplatCutawayModifier(splat, siteId === 'victoria' ? pointsMaterial?.uniforms : null, swellUniforms);
         },
         createSparkRenderer: async ({ renderer: rendererRef, hdr = false }) => {
             const { SparkRenderer } = await import('@sparkjsdev/spark');
@@ -421,7 +424,9 @@ export function createModes({ apartmentRoot, pointsMaterial, sim, assetCandidate
                 // The node renderer's splat sizes its sort and SH from the budget.
                 const budget = performanceController?.getBudget?.() ?? null;
                 const denUniforms = siteId === 'victoria' ? pointsMaterial?.uniforms : null;
-                splat = await runAssetLoad('splat', url, (load) => adapters.loadSplat({ ...load, budget, denUniforms }),
+                splat = await runAssetLoad('splat', url, (load) => adapters.loadSplat({
+                    ...load, budget, denUniforms, swellUniforms: dollhouseCutaway ? swellUniforms : null,
+                }),
                     loadTimeoutMs ?? (mobile ? 45000 : 90000));
                 assertLive();
                 applyRegistration(splat, frame);
@@ -641,6 +646,11 @@ export function createModes({ apartmentRoot, pointsMaterial, sim, assetCandidate
                         mat.onBeforeCompile = (sh) => {
                             injectMeshCutaway(sh, cutawayUniforms);
                             installCustomFixtureLight?.(sh,pointsMaterial.uniforms,denSurfaceLighting);
+                            Object.assign(sh.uniforms, swellUniforms);
+                            sh.fragmentShader = sh.fragmentShader
+                                .replace('#include <common>', '#include <common>\n'+swellUniformGLSL+'\n'+swellFieldGLSL)
+                                .replace('float homeDollhouseKeep()', swellRoomGLSL+'\nfloat homeDollhouseKeep()')
+                                .replace('#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor.rgb = homeSwellSurface(gl_FragColor.rgb,vDollhouseLocal);');
                             if (usePhotoFloor) injectPhotoFloorSupport(sh, photoFloorUniforms);
                             sh.uniforms.uMeshNearCut = state.meshNearCut;
                             sh.uniforms.uDenNeutralMesh = neutralMesh;

@@ -17,6 +17,7 @@
   const OVERRIDE_REASONS = Object.freeze(['change', 'aim', 'undo', 'redo']);
   // The stream pushes every 5 s; three missed pushes means the brain is offline.
   const HEARTBEAT_MS = 15000, BACKOFF_MIN_MS = 1000, BACKOFF_MAX_MS = 30000, MAX_BYTES = 262144;
+  const CAMERA_POLL_MS = 1000, CAMERA_POLL_TIMEOUT_MS = 2000;
   const object = v => v !== null && typeof v === 'object' && !Array.isArray(v);
   const finite = v => typeof v === 'number' && Number.isFinite(v);
   const level = v => finite(v) && v >= 0 && v <= 1;
@@ -75,30 +76,35 @@
   }
 
   function createBrainClient({ base = BASE, fetch: fetchFn, EventSource: Source, setTimeout: later, clearTimeout: cancel,
-    nowMs = () => Date.now(), heartbeatMs = HEARTBEAT_MS, onChange = () => {} } = {}) {
+    nowMs = () => Date.now(), heartbeatMs = HEARTBEAT_MS, onChange = () => {}, ownerMapWindow = null } = {}) {
     if (typeof fetchFn !== 'function' || typeof later !== 'function' || typeof cancel !== 'function')
       throw TypeError('lighting_brain_client_dependencies_required');
     const root = String(base).replace(/\/+$/, '');
     let status = 'stopped', reason = null, state = null, receivedAtMs = null, refusedReason = null, refusedCount = 0;
     let source = null, watchdog = null, retry = null, backoff = BACKOFF_MIN_MS, epoch = 0, connection = 0, started = false;
+    let transport = null, stateRead = null;
     const readback = () => ({ status, reason, online: status === 'online', state: state && copy(state),
       received_at_ms: receivedAtMs, refused_reason: refusedReason, refused_count: refusedCount, physical_commands: false });
     const notify = () => { try { onChange(readback()); } catch (_) { /* a view failure never stops the stream */ } };
     const clearTimer = id => { if (id !== null) cancel(id); return null; };
     const closeSource = () => { if (source) { try { source.close(); } catch (_) { /* already closed */ } } source = null; };
+    const abortRead = () => { stateRead?.abort(); stateRead = null; };
 
     function goOffline(why) {
       if (!started) return;
       // The last state is kept for display only; the follower applies nothing new.
       status = 'offline'; reason = why; notify();
     }
-    function arm() {
+    function arm(waitingForInitial = false) {
       watchdog = clearTimer(watchdog);
       const token = epoch;
-      watchdog = later(() => {
-        if (token !== epoch) return;
-        watchdog = null; connection++; goOffline(state && nowMs() >= expiresAtMs(state, heartbeatMs) ? 'state_expired' : 'heartbeat_missed'); closeSource(); schedule();
-      }, Math.min(heartbeatMs, state ? Math.max(0, expiresAtMs(state, heartbeatMs) - nowMs()) : heartbeatMs));
+      const remaining = state ? expiresAtMs(state, heartbeatMs) - nowMs() : heartbeatMs;
+      const timer = later(() => {
+        if (token !== epoch || watchdog !== timer) return;
+        watchdog = null; goOffline(state && nowMs() >= expiresAtMs(state, heartbeatMs) ? 'state_expired' : 'heartbeat_missed');
+        if (transport === 'stream') { connection++; closeSource(); abortRead(); schedule(); }
+      }, waitingForInitial && remaining <= 0 ? heartbeatMs : Math.max(0, Math.min(heartbeatMs, remaining)));
+      watchdog = timer;
     }
     function accept(result) {
       if (!result.ok) {
@@ -127,25 +133,45 @@
       if (!started || retry !== null) return;
       const token = epoch, delay = backoff;
       backoff = Math.min(BACKOFF_MAX_MS, backoff * 2);
-      retry = later(() => { retry = null; if (token === epoch) connect(); }, delay);
+      retry = later(() => { if (token !== epoch) return; retry = null; connect(); }, delay);
     }
     async function readState(token, connected) {
+      const controller = new AbortController();
+      stateRead = controller;
+      const timeout = transport === 'poll' ? later(() => controller.abort(), CAMERA_POLL_TIMEOUT_MS) : null;
+      const current = () => token === epoch && connected === connection && stateRead === controller;
+      const failed = why => {
+        if (current() && (transport !== 'poll' || !state || nowMs() >= expiresAtMs(state, heartbeatMs))) goOffline(why);
+      };
       try {
         const response = await fetchFn(`${root}/state`, { cache: 'no-store', credentials: 'same-origin', redirect: 'error',
-          headers: { Accept: 'application/json' } });
-        if (token !== epoch || connected !== connection) return;
-        if (!response.ok) { goOffline(`state_http_${response.status}`); return; }
+          headers: { Accept: 'application/json' }, signal: controller.signal });
+        if (!current() || controller.signal.aborted) return;
+        if (!response.ok) { failed(`state_http_${response.status}`); return; }
         const raw = await response.text();
-        if (token !== epoch || connected !== connection) return;
+        if (!current() || controller.signal.aborted) return;
         accept(parse(raw));
-      } catch (_) { if (token === epoch && connected === connection) goOffline('state_unreachable'); }
+      } catch (_) { failed('state_unreachable'); }
+      finally { clearTimer(timeout); if (stateRead === controller) stateRead = null; }
+    }
+    function schedulePoll() {
+      const token = epoch;
+      retry = later(async () => {
+        if (token !== epoch) return;
+        retry = null;
+        await readState(token, connection);
+        if (token === epoch) schedulePoll();
+      }, CAMERA_POLL_MS);
     }
     function connect() {
       if (!started) return;
-      closeSource();
+      closeSource(); abortRead();
       const token = epoch, connected = ++connection;
-      if (status !== 'online') { status = state ? status : 'connecting'; notify(); }
-      arm();
+      if (state && nowMs() >= expiresAtMs(state, heartbeatMs)) goOffline('state_expired');
+      else if (status !== 'online') { status = state ? status : 'connecting'; notify(); }
+      // A hidden room may return after its last state expired. The old document
+      // stays offline while the new connection gets its own initial read window.
+      arm(true);
       readState(token, connected);
       if (typeof Source !== 'function') return;
       try { source = new Source(`${root}/stream`, { withCredentials: true }); }
@@ -155,8 +181,21 @@
       source.addEventListener?.('state', message);
       source.onerror = () => {
         if (token !== epoch || connected !== connection) return;
-        connection++; closeSource(); goOffline('stream_disconnected'); schedule();
+        connection++; closeSource(); abortRead(); goOffline('stream_disconnected'); schedule();
       };
+    }
+    function syncTransport() {
+      if (!started) return;
+      const next = ownerMapWindow?.document.hidden ? 'hidden'
+        : ownerMapWindow?.HomeApartmentCameraSource?.isDenCameraConnectionPressured?.() ? 'poll' : 'stream';
+      if (next === transport) return;
+      epoch++; transport = next; backoff = BACKOFF_MIN_MS;
+      closeSource(); abortRead(); watchdog = clearTimer(watchdog); retry = clearTimer(retry);
+      if (next === 'hidden') { goOffline('page_hidden'); return; }
+      if (next === 'stream') { connect(); return; }
+      // Yield the persistent HTTP/1 connection before the first short snapshot.
+      // Each response uses the stream's validator and original evidence deadlines.
+      arm(); schedulePoll();
     }
     async function send(method, path, body) {
       const response = await fetchFn(`${root}${path}`, { method, cache: 'no-store', credentials: 'same-origin', redirect: 'error',
@@ -167,9 +206,17 @@
     }
     return {
       readback,
-      start() { if (started) return readback(); started = true; epoch++; backoff = BACKOFF_MIN_MS; status = 'connecting'; reason = null; connect(); return readback(); },
+      start() {
+        if (started) return readback();
+        started = true; status = 'connecting'; reason = null;
+        ownerMapWindow?.addEventListener('home-den-camera-connection-pressure', syncTransport);
+        ownerMapWindow?.document.addEventListener('visibilitychange', syncTransport);
+        syncTransport(); return readback();
+      },
       stop() {
-        started = false; epoch++; closeSource();
+        started = false; epoch++; transport = null; closeSource(); abortRead();
+        ownerMapWindow?.removeEventListener('home-den-camera-connection-pressure', syncTransport);
+        ownerMapWindow?.document.removeEventListener('visibilitychange', syncTransport);
         watchdog = clearTimer(watchdog); retry = clearTimer(retry);
         status = 'stopped'; reason = null; notify(); return readback();
       },

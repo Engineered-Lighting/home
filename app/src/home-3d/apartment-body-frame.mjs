@@ -112,6 +112,51 @@ const exactFields = (object, fields) => !!object && Object.keys(object).length =
 // What the person holds, when den-live's held-object pass is on: its points are kind heldObject (actual depth pixels, as
 // every measured point), and the frame names it: null, or the detector's label and score.
 const LIVE_KINDS = new Set([KIND.measured, KIND.heldObject]);
+const ROSTER_SCOPE = ['home', 'run_id', 'track_epoch', 'content_revision', 'transform_id', 'mode'];
+const ROSTER_FIELDS = ['schema', ...ROSTER_SCOPE, 'seq', 'capture_ts', 'expires_ts', 'people'];
+
+// A roster is an atomic measurement. A child frame cannot supply another scan, track, lease, or depth pixel.
+function validLiveScope(event) {
+    return ['home', 'run_id', 'content_revision', 'transform_id'].every(key => liveId(event[key]))
+        && (liveId(event.track_epoch) || Number.isSafeInteger(event.track_epoch) && event.track_epoch >= 0)
+        && ['rgb', 'infrared', 'none'].includes(event.mode) && Number.isSafeInteger(event.seq) && event.seq > 0;
+}
+function validRosterHeader(event) {
+    return event?.schema === 'den-live-body-roster-1' && exactFields(event, ROSTER_FIELDS) && validLiveScope(event)
+        && Array.isArray(event.people) && event.people.length <= 8 && finite(event.capture_ts)
+        && event.expires_ts === event.capture_ts + (event.people.length ? 2 : 0);
+}
+export function decodeLiveBodyRoster(event) {
+    if (!validRosterHeader(event)) return null;
+    const ids = new Set(), keys = new Set(), people = [];
+    // The point budget is shared across the whole roster, regardless of how many people have depth.
+    for (const row of event.people) {
+        if (!row || !liveId(row.track_id) || ids.has(row.track_id) || !Number.isSafeInteger(row.association_revision)
+            || row.association_revision < 0 || !['ready', 'location', 'unknown'].includes(row.status)) return null;
+        const measured = row.status === 'ready';
+        if (!exactFields(row, ['track_id', 'association_revision', 'status', 'xy_m', measured ? 'frame' : 'reason'])
+            || !measured && !CLEAR_REASONS.has(row.reason)) return null;
+        ids.add(row.track_id);
+        const xy = row.xy_m;
+        if (xy !== null && !(Array.isArray(xy) && xy.length === 2 && xy.every(v => finite(v) && Math.abs(v) <= 100))) return null;
+        if ((row.status === 'unknown') !== (xy === null) || xy !== null && event.mode === 'none') return null;
+        let decoded = null;
+        if (row.status === 'ready') {
+            const frame = row.frame;
+            if (!frame || frame.status !== 'ready' || frame.track_id !== row.track_id
+                || [...ROSTER_SCOPE, 'seq', 'capture_ts', 'expires_ts'].some(k => frame[k] !== event[k])
+                || !Number.isSafeInteger(frame.points?.count) || keys.size + frame.points.count > MAX_POINTS) return null;
+            decoded = decodeLiveBodyEvent(frame)?.decoded;
+            if (!decoded) return null;
+            for (const key of decoded.keys) {
+                if (keys.has(key)) return null;
+                keys.add(key);
+            }
+        }
+        people.push({ id: row.track_id, revision: row.association_revision, xy, status: row.status, reason: row.reason, decoded });
+    }
+    return { event, people };
+}
 const liveObject = object => object === null || exactFields(object, ['label', 'confidence', 'source'])
     && typeof object.label === 'string' && object.label.length > 0 && object.label.length <= 32
     && finite(object.confidence) && object.confidence >= 0 && object.confidence <= 1 && object.source === 'detector';
@@ -119,13 +164,18 @@ const liveObject = object => object === null || exactFields(object, ['label', 'c
 /* Only the live mount uses this decoder. It accepts current measured geometry and torso summaries, and the held object
  * (kind heldObject points and an object label) when den-live sends one. */
 export function decodeLiveBodyEvent(event) {
-    if (event?.schema !== LIVE_BODY_SCHEMA || !liveId(event.home) || !liveId(event.run_id)
-        || !liveId(event.content_revision) || !liveId(event.transform_id)
-        || !(liveId(event.track_epoch) || Number.isSafeInteger(event.track_epoch) && event.track_epoch >= 0)
-        || !Number.isSafeInteger(event.seq) || event.seq <= 0 || !['rgb', 'infrared', 'none'].includes(event.mode)) return null;
+    if (event?.schema !== LIVE_BODY_SCHEMA || !validLiveScope(event)) return null;
     if (event.status === 'clear') {
         return exactFields(event, [...LIVE_FIELDS, 'reason']) && CLEAR_REASONS.has(event.reason) ? { event } : null;
     }
+    if (!validReadyHeader(event)) return null;
+    const decoded = decodePoints(event);
+    if (!decoded || decoded.keys.at(-1) >= DEPTH_PIXELS || decoded.kind.some(kind => !LIVE_KINDS.has(kind))) return null;
+    decoded.measurementScope = JSON.stringify([event.home, event.run_id, event.track_epoch, event.content_revision, event.transform_id, event.mode]);
+    decoded.torso = { facingDeg: event.facing_deg, shoulder: event.shoulder_midpoint_m, pelvisZ: event.pelvis_z_m };
+    return { event, decoded };
+}
+function validReadyHeader(event) {
     const fields = Object.hasOwn(event, 'object') ? [...LIVE_FIELDS, ...READY_FIELDS, 'object'] : [...LIVE_FIELDS, ...READY_FIELDS];
     if (event.status !== 'ready' || event.mode === 'none' || !exactFields(event, fields)
         || Object.hasOwn(event, 'object') && !liveObject(event.object)
@@ -137,10 +187,12 @@ export function decodeLiveBodyEvent(event) {
     const p = event.points;
     if (!exactFields(p, POINT_FIELDS) || !Number.isSafeInteger(p.count) || p.count < 1 || p.count > MAX_POINTS
         || POINT_FIELDS.slice(1).some(key => typeof p[key] !== 'string' || p[key].length !== 4 * Math.ceil(p.count * FIELDS[key] / 3))) return null;
-    const decoded = decodePoints(event);
-    if (!decoded || decoded.keys.at(-1) >= DEPTH_PIXELS || decoded.kind.some(kind => !LIVE_KINDS.has(kind))) return null;
-    decoded.torso = { facingDeg: event.facing_deg, shoulder: event.shoulder_midpoint_m, pelvisZ: event.pelvis_z_m };
-    return { event, decoded };
+    return true;
+}
+// Only transport rejection may use this cheap header; admitting geometry still requires the full decoder.
+export function hasLiveBodyLease(event, roster) {
+    return roster ? validRosterHeader(event) && event.people.length > 0
+        : event?.schema === LIVE_BODY_SCHEMA && validLiveScope(event) && validReadyHeader(event);
 }
 
 /* Scratch arrays for drawing up to `capacity` points. */

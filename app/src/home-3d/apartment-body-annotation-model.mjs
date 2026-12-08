@@ -80,16 +80,112 @@ export function createFacingFilter({ quick = 0.12, slow = 0.9, fast = 0.1, gapFr
     };
 }
 
+// The ring belongs under the torso. The centroid of the visible points can shift when an arm comes into view.
+// Compare distinct camera samples in room coordinates, then ease toward the accepted position on each paint.
+function createMeasuredRing() {
+    let lastSample = null, older = null, previous = null, target = null, shown = null;
+    let seated = null, olderPelvis = null, previousPelvis = null, pelvisAt = -Infinity, pelvisShoulder = null, targetZ = 0.01;
+    const median = (a, b, c) => Math.max(Math.min(a, b), Math.min(Math.max(a, b), c));
+    return (centroid, torso, sample, dt, now) => {
+        const shoulder = torso.shoulder;
+        const nearBody = shoulder && Math.hypot(shoulder[0] - centroid[0], shoulder[1] - centroid[1]) <= 0.35;
+        const sameUpperBody = nearBody && pelvisShoulder && Math.abs(shoulder[2] - pelvisShoulder[2]) < 0.10
+            && Math.hypot(shoulder[0] - pelvisShoulder[0], shoulder[1] - pelvisShoulder[1]) < 0.20;
+        // Missing hips are common in the chair. Keep the last measured height longer only while the
+        // current shoulders corroborate it. A risen, missing or displaced torso loses that extension.
+        if (previousPelvis !== null && now - pelvisAt > (sameUpperBody ? 5 : 1) && !Number.isFinite(torso.pelvisZ)) {
+            seated = olderPelvis = previousPelvis = null; targetZ = 0.01;
+        }
+        if (sample !== lastSample || !shown) {
+            lastSample = sample;
+            const xy = nearBody ? shoulder : centroid;
+            const point = [xy[0], xy[1]];
+            const rawZ = torso.pelvisZ;
+            if (Number.isFinite(rawZ)) {
+                // Use independent hip estimates. One missing pelvis or a single standing-height spike
+                // amid seated readings must not pull the circle down to the floor.
+                const pelvis = median(olderPelvis ?? rawZ, previousPelvis ?? rawZ, rawZ);
+                const cutoff = SEATED_PELVIS_M + (seated === null ? 0 : seated ? 0.04 : -0.04);
+                seated = pelvis < cutoff;
+                targetZ = seated ? Math.max(0.02, pelvis - 0.1) : 0.01;
+                olderPelvis = previousPelvis ?? rawZ; previousPelvis = rawZ; pelvisAt = now;
+                pelvisShoulder = nearBody ? shoulder : null;
+            }
+            if (!shown) {
+                older = previous = point;
+                target = point.slice(); shown = [...point, targetZ];
+            } else {
+                const dx = point[0] - previous[0], dy = point[1] - previous[1];
+                const px = previous[0] - older[0], py = previous[1] - older[1];
+                const length = Math.hypot(dx, dy), priorLength = Math.hypot(px, py);
+                // Accept ongoing travel immediately. An isolated position jump needs a second camera observation.
+                const moving = length > 0.03 && priorLength > 0.03 && length <= 2 * priorLength + 0.04
+                    && dx * px + dy * py > 0.65 * length * priorLength;
+                const x = moving ? point[0] : median(older[0], previous[0], point[0]);
+                const y = moving ? point[1] : median(older[1], previous[1], point[1]);
+                if (Math.hypot(x - target[0], y - target[1]) > 0.035) { target[0] = x; target[1] = y; }
+                older = previous; previous = point;
+            }
+        }
+        const gap = Math.hypot(target[0] - shown[0], target[1] - shown[1]);
+        const k = ease(dt, gap > 0.12 ? 0.10 : 0.28);
+        shown[0] += (target[0] - shown[0]) * k; shown[1] += (target[1] - shown[1]) * k;
+        shown[2] += (targetZ - shown[2]) * ease(dt, 0.5);
+        return { ringXY: shown.slice(0, 2), ringZ: shown[2], ringRadius: seated ? 0.42 : 0.45 };
+    };
+}
+
 /* The labels' state for one person. step() takes this frame's inputs and returns what to show. */
+// A caption belongs to a measured surface. A changing set of visible shoulders must not move
+// its anchor between two different anatomical landmarks. Keep the small stationary jitter
+// inside a 55 mm deadband in room coordinates, before projecting through the current camera.
+export function createMeasuredCaptionAnchor(onRebind = () => {}) {
+    let accepted = null, through = -Infinity, newest = -Infinity, rejected = -Infinity, scope = null, track = null, candidate = null;
+    return (snapshot, site = null, held = false) => {
+        const { measurementScope, trackId, captureTs, centroid } = snapshot;
+        if (!measurementScope || !trackId || !Number.isFinite(captureTs) || !Array.isArray(centroid)
+            || centroid.length !== 3 || !centroid.every(Number.isFinite)) return null;
+        if (measurementScope !== scope || trackId !== track) {
+            accepted = candidate = null; through = newest = rejected = -Infinity; scope = measurementScope; track = trackId; onRebind();
+        }
+        if (captureTs === rejected) return null;
+        if (held || captureTs < newest) return captureTs === newest && captureTs === through ? accepted : null;
+        newest = captureTs;
+        const residual = site ? Math.hypot(centroid[0] - site.xy[0], centroid[1] - site.xy[1]) : null;
+        // A causal site is earlier than this outline. Account for possible walking over its
+        // whole age interval before rejecting a current surface; a new location still needs
+        // two sites within the original spatial agreement threshold.
+        const travel = site && Number.isFinite(site.maxAgeS) ? 3 * Math.max(0, Math.min(0.5, site.maxAgeS)) : 0;
+        if (site && residual > 0.65 + travel) { rejected = captureTs; candidate = null; return null; }
+        if (captureTs === through) return accepted;
+        const distance = accepted ? Math.hypot(...centroid.map((v, i) => v - accepted[i])) : 0;
+        // The velocity allowance stops growing across a gap. Repeated packets at a distant
+        // site cannot promote themselves; a current independent stereo position can rebind it.
+        if (accepted && distance > 0.35 + 3 * Math.min(0.5, captureTs - through)) {
+            if (!site || residual > 0.65) { candidate = null; return null; }
+            const repeated = candidate && site.at > candidate.at && captureTs > candidate.capture
+                && site.at - candidate.at <= 1 && Math.hypot(...centroid.map((v,i) => v - candidate.point[i])) < 0.45;
+            if (!candidate || site.at > candidate.at) candidate = { at: site.at, capture: captureTs, point: centroid.slice() };
+            if (!repeated || distance > 0.35 + 3 * (captureTs - through)) return null;
+            onRebind();
+        }
+        candidate = null;
+        if (!accepted || distance > 0.055) accepted = centroid.slice();
+        through = captureTs;
+        return accepted;
+    };
+}
+
 export function createBodyAnnotationState() {
     const facing = createFacingFilter();
+    let measuredRing = createMeasuredRing();
     let activity = '', candidate = '', candidateAt = -Infinity, since = null, objectUntil = -Infinity, objectLabel = null, objectConfidence = null;
     let right = true, ringZ = null, eye = null, speed = 0, lastCentroid = null;
     return {
         /* now (s), dt (s), joints {name: [x,y,z]} in the apartment frame, centroid [x,y,z], activity (the house's
          * word for what they're doing, or null), object: {label, confidence} | null when this frame shows none,
          * headScreenX and width (px) for the caption's side, zoomT (0 closest .. 1 overview). */
-        step({ now, dt, joints, centroid, torso = null, activity: incoming = null, object = null, headScreenX = null, width = null, zoomT = 1 }) {
+        step({ now, dt, joints, centroid, torso = null, measurementSeq = null, activity: incoming = null, object = null, headScreenX = null, width = null, zoomT = 1 }) {
             if (centroid && lastCentroid && dt > 0) {
                 const v = Math.hypot(centroid[0] - lastCentroid[0], centroid[1] - lastCentroid[1]) / dt;
                 speed += (v - speed) * Math.min(1, dt / 0.4);
@@ -113,7 +209,12 @@ export function createBodyAnnotationState() {
             }
 
             const ringTarget = seated ? Math.max(0.02, pelvisZ - 0.1) : 0.01;
-            ringZ = ringZ == null ? ringTarget : ringZ + (ringTarget - ringZ) * ease(dt, 0.5);
+            let ring;
+            if (torso && centroid) ring = measuredRing(centroid, torso, measurementSeq ?? torso, dt, now);
+            else {
+                ringZ = ringZ == null ? ringTarget : ringZ + (ringTarget - ringZ) * ease(dt, 0.5);
+                ring = { ringXY: centroid?.slice(0, 2), ringZ, ringRadius: seated ? 0.42 : 0.45 };
+            }
 
             let dir = null, head = null;
             if (torso) {
@@ -135,9 +236,9 @@ export function createBodyAnnotationState() {
             }
             return { detail: detailFor(zoomT), right, posture, seated, walking, speed, activity, since: activity && since != null ? now - since : 0,
                 object: holding ? { label: objectLabel, confidence: objectConfidence } : null,
-                ringZ, ringRadius: seated ? 0.42 : 0.45, head, eye: torso && !dir ? null : eye, facing: dir, facingAz: dir ? Math.atan2(dir[1], dir[0]) : null };
+                ...ring, head, eye: torso && !dir ? null : eye, facing: dir, facingAz: dir ? Math.atan2(dir[1], dir[0]) : null };
         },
-        reset() { facing.reset(); activity = ''; candidate = ''; since = null; objectUntil = -Infinity; right = true; ringZ = null; eye = null; speed = 0; lastCentroid = null; },
+        reset() { facing.reset(); measuredRing = createMeasuredRing(); activity = ''; candidate = ''; since = null; objectUntil = -Infinity; right = true; ringZ = null; eye = null; speed = 0; lastCentroid = null; },
     };
 }
 

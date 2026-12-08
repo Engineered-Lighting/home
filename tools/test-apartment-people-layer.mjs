@@ -16,6 +16,7 @@ register('data:text/javascript,' + encodeURIComponent(`export async function res
 }`));
 const THREE = await import(threeURL);
 const { attachApartmentPeopleLayer, validPeopleEvent, PEOPLE_SCHEMA } = await import(fileUrl('home-3d/apartment-people-layer.mjs'));
+const { captionAnchor } = await import(fileUrl('home-den-inference-caption.mjs'));
 
 function fixture(options = {}) {
     const apartmentRoot = new THREE.Group(), clock = { t: 100 };
@@ -28,6 +29,75 @@ function fixture(options = {}) {
     const track = (id, xy, extra = {}) => ({ track_id: id, state: 'confirmed', xy_m: xy, sigma_m: .1, heading_deg: null, age_s: 0, ...extra });
     return { apartmentRoot, layer, clock, advance, event, track, root: () => apartmentRoot.getObjectByName('home-apartment-people-owned') };
 }
+
+test('the den trail and graph cannot jump to the recorded ambiguous coast and plane positions', () => {
+    const f = fixture({ floorMarker: false });
+    const scope = { service_run_id: 'den-run', camera_epoch: 1 };
+    const first = f.track('14', [5.053, 4.05], { ...scope, association_status: 'confident',
+        position_basis: 'stereo', current_obs_ids: ['stereo-observation'] });
+    f.layer.update(f.event([first], scope));
+    assert.deepEqual(f.layer.markers()[0].xy_m, first.xy_m);
+    f.layer.update(f.event([{ ...first, association_status: 'ambiguous' }], scope));
+    assert.deepEqual(f.layer.markers(), []);
+    // Rounded person-state receipts from Victoria, Dec 6 01:32–01:40 UTC.
+    // Each track jumped across the room within one camera interval while association was ambiguous.
+    for (const [id, observations] of [['20', [['coast', 1.962, [1.062, .213]], ['plane', .062, [4.238, 3.033]]]],
+                                       ['45', [['coast', 2.609, [3.061, .194]], ['coast', .046, [5.022, 3.9]]]]]) {
+        for (const [basis, sigma, xy] of observations) {
+            f.layer.update(f.event([f.track(id, xy, { ...scope, sigma_m: sigma, association_status: 'ambiguous',
+                position_basis: basis, current_obs_ids: [] })], scope));
+            f.advance(.2);
+            assert.deepEqual(f.layer.markers(), []);
+            assert.equal(f.root().getObjectByName('trail-' + id), undefined);
+        }
+    }
+});
+
+test('qualified room positions take precedence, hold once and start a new trail for a reused identity', () => {
+    let source = 40.1;
+    const f = fixture({ floorMarker: false, sourceNow: () => source });
+    const scope = { service_run_id: 'den-run', camera_epoch: 1 };
+    function emit(basis, xy, stamp, revision = 1, epoch = 1, segment = 1) {
+        const current = { ...scope, camera_epoch: epoch };
+        f.layer.update(f.event([f.track('20', [1.062, .213], { ...current, association_revision: revision,
+            room_position: {basis, xy_m: xy, observed_mono: stamp, segment} })], current));
+    }
+    emit('measured', [5, 4], 40);
+    assert.deepEqual(f.layer.markers()[0].xy_m, [5, 4]);
+    for (let i = 0; i < 5; i++) { source += .15; emit('last_measured', [5, 4], 40); f.advance(.15); }
+    assert.equal(f.layer.markers()[0].coasting, true);
+    f.advance(.16); // Even a lost connection cannot renew the original deadline.
+    assert.deepEqual(f.layer.markers(), []);
+    source = 41.1;
+    emit('measured', [5, 4], 41);
+    emit('unknown', null, null);
+    assert.deepEqual(f.layer.markers(), []);
+    source = 42.1;
+    emit('measured', [5, 4], 42);
+    source = 42.3;
+    emit('measured', [1, 1], 42.25, 1, 1, 2);
+    assert.deepEqual(f.layer.markers()[0].xy_m, [1, 1], 'a new spatial segment never sweeps through the room');
+    assert.equal(f.layer.markers()[0].trail, 0);
+    source = 43.1;
+    emit('measured', [3, 3], 43, 2);
+    assert.deepEqual(f.layer.markers()[0].xy_m, [3, 3]);
+    source = 3.1;
+    emit('measured', [2, 2], 3, 2, 2);
+    assert.deepEqual(f.layer.markers()[0].xy_m, [2, 2]);
+    emit('measured', [8, Infinity], 4, 2, 2);
+    assert.deepEqual(f.layer.markers(), []);
+    source = null;
+    emit('measured', [3, 2], 4, 2, 2);
+    assert.deepEqual(f.layer.markers(), [], 'a missing producer clock cannot grant a current measured marker');
+});
+
+test('a caption can use its own measured body without a floor marker and cannot borrow a nearby shoulder', () => {
+    const body = { trackId: '14', centroid: [5.037, 3.969, .801], presence: 1 };
+    const marker = { xy_m: [5.03, 3.96] };
+    assert.equal(captionAnchor({ track_id: '14' }, null, body).body, true);
+    assert.deepEqual(captionAnchor({ track_id: '16' }, marker, body), { point: [5.03, 3.96, .02], body: false });
+    assert.equal(captionAnchor({ track_id: '16' }, null, body), null);
+});
 
 test('the layer is its own group under the apartment root, and dispose removes it', () => {
     const f = fixture();

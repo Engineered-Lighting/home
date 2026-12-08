@@ -36,7 +36,7 @@ export function splatBudget(budget) {
 
 export function createSplatModeAdapters({ renderer }) {
     return Object.freeze({
-        async loadSplat({ url, signal, siteId = null, contentRevision = null, budget = null, denUniforms = null }) {
+        async loadSplat({ url, signal, siteId = null, contentRevision = null, budget = null, denUniforms = null, swellUniforms = null }) {
             if (signal?.aborted) throw abortError();
             const [{ HomeGaussianSplat }, { parseSplatInWorker }, { createSplatCutawayNode }, { fetchApartmentAssetBytes }] = await load();
             if (signal?.aborted) throw abortError();
@@ -45,7 +45,9 @@ export function createSplatModeAdapters({ renderer }) {
             const data = await parseSplatInWorker(bytes, { signal });
             if (signal?.aborted) throw abortError();
             const { keyBits, maxShDegree } = splatBudget(budget);
-            const splat = new HomeGaussianSplat(data, { renderer, keyBits, maxShDegree, cutaway: createSplatCutawayNode(denUniforms) });
+            const splat = new HomeGaussianSplat(data, {
+                renderer, keyBits, maxShDegree, swellUniforms, cutaway: createSplatCutawayNode(denUniforms),
+            });
             splat.userData.source = { parseMs: Math.round(data.parseMs ?? 0), format: data.source };
             return splat;
         },

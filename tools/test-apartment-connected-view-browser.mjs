@@ -119,7 +119,10 @@ test('connected Apartment: actual viewer joins authored body, camera playback, s
     const scene = await page.evaluate(()=>window.__APT_ENGINE.sceneIdentity);
     for (const key of ['siteId','contentRevision','registrationVersion','frameDigest']) assert.equal(scene[key],fixture.scene[key], 'frozen producer fixture matches authored mounted scene ' + key);
     const dock = page.getByRole('complementary',{name:'Den camera dock',exact:true});
-    await dock.getByRole('button',{name:'View perception',exact:true}).click();
+    await dock.getByRole('radio',{name:'Live camera',checked:true,exact:true}).waitFor();
+    const video = dock.getByRole('region',{name:'Live Den camera',exact:true}).getByLabel('Live Den camera video',{exact:true});
+    await page.waitForFunction(()=>{const video=document.querySelector('video[aria-label="Live Den camera video"]');return video?.readyState>=2&&video.videoWidth===320;});
+    assert.ok(!calls.some(row=>row.path.endsWith('/activity-loop')),'opening Victoria shows live video before the owner requests analysis');
     await dock.getByRole('button',{name:'View activity loop',exact:true}).click();
     await page.locator('[data-apartment-approximate-badge="1"]').waitFor();
     const bodyState = await page.evaluate(()=>{
@@ -131,8 +134,6 @@ test('connected Apartment: actual viewer joins authored body, camera playback, s
     const supplied=body.packet.approximate_pose.joints.flatMap(row=>row.position_m);
     assert.ok(bodyState.positions.every((value,index)=>Math.abs(value-supplied[index])<1e-6),'the mounted body layer retains the actual supplied positions');
     assert.equal(await dock.getByRole('button',{name:'Follow',exact:true}).isDisabled(),true);
-    const video = dock.getByRole('region',{name:'Live Den camera',exact:true}).getByLabel('Live Den camera video',{exact:true});
-    await page.waitForFunction(()=>{const video=document.querySelector('video[aria-label="Live Den camera video"]');return video?.readyState>=2&&video.videoWidth===320;});
     const before = await video.evaluate(node=>node.currentTime);
     await page.waitForFunction(before=>document.querySelector('video[aria-label="Live Den camera video"]')?.currentTime>before+.1,before);
     assert.equal(await dock.locator('[data-dock-live="1"] svg[aria-label="Exact-frame pose overlay"]').count(),0,'analyzed pose is never painted on independent video');

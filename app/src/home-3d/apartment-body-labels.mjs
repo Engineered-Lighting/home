@@ -7,7 +7,7 @@
  * never covers the body and takes no pointer events: a tap is read from the viewport without stopping the orbit.
  * Presentation only: the identity, activity, house and evidence ("Qwen saw") lines are supplied by the caller. */
 import * as THREE from 'three';
-import { createBodyAnnotationState, captionLines, cardRows } from './apartment-body-annotation-model.mjs';
+import { createBodyAnnotationState, createMeasuredCaptionAnchor, captionLines, cardRows } from './apartment-body-annotation-model.mjs';
 import { zoomRatio } from './apartment-body-frame.mjs';
 
 export const LABEL_STYLE = Object.freeze({ sans: '"Geist", ui-sans-serif, -apple-system, system-ui, sans-serif',
@@ -32,7 +32,7 @@ function corners(ctx, x0, y0, x1, y1, len, color, width) {
 }
 
 export function attachApartmentBodyLabels({ engine, host, layer, person = () => null, activity = () => null, house = () => null,
-    evidence = () => null, now = () => performance.now() / 1000, animate = true } = {}) {
+    evidence = () => null, measuredSite = () => null, lastMeasured = () => false, now = () => performance.now() / 1000, animate = true } = {}) {
     const parent = engine?.apartmentRoot, camera = engine?.camera, doc = host?.ownerDocument;
     if (!parent || !camera || !doc || typeof host.appendChild !== 'function' || typeof layer?.snapshot !== 'function') throw Error('apartment_body_labels_dependencies_required');
     const canvas = doc.createElement('canvas');
@@ -48,7 +48,10 @@ export function attachApartmentBodyLabels({ engine, host, layer, person = () => 
     const ctx = canvas.getContext('2d');
     const state = createBodyAnnotationState(), v = new THREE.Vector3();
     let smooth = smoother();
+    const resetPose = () => { state.reset(); smooth = smoother(); shown = null; hit = null; cardOpen = false; };
+    let measuredAnchor = createMeasuredCaptionAnchor(resetPose);
     let disposed = false, rafId = null, last = null, cardOpen = false, tapStart = null, hit = null, shown = null;
+    let locationPainted = false;
 
     function project(p) {
         v.set(p[0], p[1], p[2]); parent.localToWorld(v); v.project(camera);
@@ -66,10 +69,12 @@ export function attachApartmentBodyLabels({ engine, host, layer, person = () => 
     host.addEventListener('pointerdown', down, { passive: true });
     host.addEventListener('pointerup', up, { passive: true });
 
-    function caption(st, lines, head, w, h, dt, zoomT) {
-        const a = smooth('anchor', head[0], head[1] - 6, dt), L = 60 + 30 * (1 - zoomT), dir = st.right ? 1 : -1;
+    function caption(st, lines, head, w, h, dt, zoomT, measured) {
+        const a = measured ? { x: head[0], y: head[1] - 6 } : smooth('anchor', head[0], head[1] - 6, dt);
+        const L = 60 + 30 * (1 - zoomT), dir = st.right ? 1 : -1;
         const by = Math.max(46, Math.min(h - 90, a.y - L)), bx = a.x + dir * Math.max(L * 0.55, L - (a.y - by));
-        const b = smooth('block', Math.max(40, Math.min(w - 40, bx)), by, dt, 0.22), tx = st.right ? b.x + 24 : b.x - 24;
+        const x = Math.max(40, Math.min(w - 40, bx));
+        const b = measured ? { x, y: by } : smooth('block', x, by, dt, 0.22), tx = st.right ? b.x + 24 : b.x - 24;
         const bw = st.detail === 0 ? 120 : 250, bh = st.detail === 0 ? 34 : st.detail === 1 ? 56 : lines.evidence ? 110 : 92;
         const cx = st.right ? tx + bw * 0.42 : tx - bw * 0.42, cy = b.y + bh * 0.4 - 8;
         ctx.save(); ctx.translate(cx, cy); ctx.scale(1, bh / bw * 1.5); ctx.translate(-cx, -cy);
@@ -84,12 +89,12 @@ export function attachApartmentBodyLabels({ engine, host, layer, person = () => 
         if (lines.doing) { ctx.font = `500 12px ${S.mono}`; ctx.fillStyle = '#D4D4D4'; const t = lines.doing.toUpperCase(), tw = spacedWidth(ctx, t, 1.8); spaced(ctx, t, st.right ? tx : tx - tw, b.y + 28, 1.8); }
         if (lines.provenance) { ctx.font = `500 10.5px ${S.mono}`; ctx.fillStyle = S.dim; const t = lines.provenance.toUpperCase(), tw = spacedWidth(ctx, t, 1.8); spaced(ctx, t, st.right ? tx : tx - tw, b.y + 46, 1.8); }
         if (lines.house) { ctx.font = `500 14px ${S.sans}`; ctx.fillStyle = S.ice; const hw = ctx.measureText(lines.house).width; ctx.fillText(lines.house, st.right ? tx : tx - hw, b.y + 70); }
-        if (lines.evidence) { ctx.font = `500 10.5px ${S.mono}`; ctx.fillStyle = S.dim; const t = ('Qwen saw · ' + lines.evidence).toUpperCase(), tw = spacedWidth(ctx, t, 1.4); spaced(ctx, t, st.right ? tx : tx - tw, b.y + (lines.house ? 88 : 70), 1.4); }
+        if (lines.evidence) { ctx.font = `500 10.5px ${S.mono}`; ctx.fillStyle = S.dim; const t = lines.evidence.toUpperCase(), tw = spacedWidth(ctx, t, 1.4); spaced(ctx, t, st.right ? tx : tx - tw, b.y + (lines.house ? 88 : 70), 1.4); }
         ctx.restore();
         return [[a.x, a.y], [tx + dir * 60, b.y]];
     }
-    function ring(st, centroid, dt) {
-        const R = st.ringRadius, z = st.ringZ, cx = centroid[0], cy = centroid[1];
+    function ring(st) {
+        const R = st.ringRadius, z = st.ringZ, [cx, cy] = st.ringXY;
         camera.getWorldPosition(v); parent.worldToLocal(v);
         const cam = [v.x - cx, v.y - cy], cl = Math.hypot(cam[0], cam[1]) || 1;
         ctx.save();
@@ -149,34 +154,57 @@ export function attachApartmentBodyLabels({ engine, host, layer, person = () => 
         card.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
     }
 
-    function clear() {
+    function clear(retireBody = true) {
+        locationPainted = false;
         hit = null; shown = null; tapStart = null; cardOpen = false;
         card.style.display = 'none'; card.textContent = '';
-        state.reset(); smooth = smoother();
+        resetPose();
+        // A retired body has no continuity with the next acquisition. A visibility toggle
+        // only hides the same body, so it cannot bypass that body's movement guard.
+        if (retireBody) measuredAnchor = createMeasuredCaptionAnchor(resetPose);
         ctx.resetTransform(); ctx.clearRect(0, 0, canvas.width, canvas.height);
     }
 
-    function tick(dt) {
-        if (disposed) return;
+    function tick(dt, location) {
+        if (disposed || canvas.hidden) return;
+        if (location === null && !locationPainted) return;
+        locationPainted = !!location;
         const w = host.clientWidth, h = host.clientHeight, dpr = Math.min(2, doc.defaultView?.devicePixelRatio || 1);
         if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); }
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
+        if (location) {
+            parent.updateWorldMatrix(true, false); camera.updateMatrixWorld();
+            const anchor = project([location.x, location.y, location.z]);
+            if (anchor[2] && w > 0 && h > 0)
+                caption({ right: anchor[0] < w / 2, detail: 0 }, { name: location.historical ? 'Last measured' : 'Someone' }, anchor, w, h, dt, 1, true);
+            return;
+        }
         const snap = layer.snapshot(), J = snap.joints;
-        if (!snap.centroid || snap.presence < 0.05 || !(w > 0 && h > 0)) { hit = null; card.style.display = 'none'; shown = null; return; }
+        if (!snap.centroid || snap.presence < 0.05 || !(w > 0 && h > 0)) { if (shown) clear(); return; }
         parent.updateWorldMatrix(true, false); camera.updateMatrixWorld();
-        const anchor = snap.torso ? snap.torso.shoulder || snap.centroid
+        const held = lastMeasured(), measured = !!snap.measurementScope;
+        const anchor = measured ? measuredAnchor(snap, held ? null : measuredSite(), held) : snap.torso ? snap.torso.shoulder || snap.centroid
             : J.nose && J.left_ear && J.right_ear ? [(J.left_ear[0] + J.right_ear[0]) / 2, (J.left_ear[1] + J.right_ear[1]) / 2, Math.max(J.left_ear[2], J.right_ear[2]) + 0.17]
             : [snap.centroid[0], snap.centroid[1], snap.centroid[2] + 0.75];
+        if (!anchor) { hit = null; cardOpen = false; card.style.display = 'none'; return; }
         const screenAnchor = project(anchor);
         v.set(...snap.centroid); parent.localToWorld(v); const cw = new THREE.Vector3(); camera.getWorldPosition(cw);
         const zoomT = zoomRatio(cw.distanceTo(v));
-        const st = state.step({ now: now(), dt, joints: J, centroid: snap.centroid, torso: snap.torso,
+        if (held) {
+            if (shown) {
+                ring({ ...shown, facingAz: null });
+                if (screenAnchor[2]) caption(shown, { name: 'Last measured' }, screenAnchor, w, h, dt, zoomT, measured);
+            }
+            hit = null; cardOpen = false; card.style.display = 'none';
+            return;
+        }
+        const st = state.step({ now: now(), dt, joints: J, centroid: snap.centroid, torso: snap.torso, measurementSeq: snap.measurementSeq,
             activity: activity(), object: snap.object, headScreenX: screenAnchor[0], width: w, zoomT });
         shown = st;
         const who = person(), houseLine = house(), lines = captionLines(who, st, houseLine, evidence());
         ctx.globalAlpha = Math.min(1, snap.presence * 1.2);
-        ring(st, snap.centroid, dt);
-        hit = screenAnchor[2] ? caption(st, lines, screenAnchor, w, h, dt, zoomT) : null;
+        ring(st);
+        hit = screenAnchor[2] ? caption(st, lines, screenAnchor, w, h, dt, zoomT, measured) : null;
         if (st.object && st.detail >= 1 && snap.objectPoints.length) objectTag(st, snap.objectPoints, dt);
         ctx.globalAlpha = 1;
         showCard(st, who, houseLine, hit?.[0], w);
@@ -189,6 +217,11 @@ export function attachApartmentBodyLabels({ engine, host, layer, person = () => 
     return {
         tick,
         clear,
+        setVisible(visible) {
+            if (canvas.hidden === !visible) return;
+            canvas.hidden = !visible;
+            if (!visible) clear(false);
+        },
         state: () => shown && { ...shown },
         cardOpen: () => cardOpen,
         setCardOpen(open) { cardOpen = !!open; },

@@ -1,6 +1,146 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ANSWER_S, IDENTITY_STRONG, answerOf, captionFor, detailFor, houseOf, identityOf, qwenStatus } from '../app/src/home-den-inference-model.mjs';
+import { ANSWER_S, IDENTITY_STRONG, answerEvidence, answerOf, captionFor, detailFor, houseOf, identityOf, lastSettledWalkingHold, previousWalkingHold, qwenStatus, walkingPipelineCard } from '../app/src/home-den-inference-model.mjs';
+
+const walkSpot = (reason, extra = {}) => ({ on: true, stopped: false, epoch: 'epoch1', site: 'victoria', home: 'den',
+    generation: 1, binding: { equipment_digest: 'equip1', transform_id: 'tx1', scan_revision: 'scan1' },
+    sampled_mono: 11, fixtures: [{ fixture_id: 'F02', on: false, level: 0, motion_phase: 'settled' }],
+    path_lighting: { schema: 'den-path-lighting-1', mode: 'virtual', fixture_job: { reason } }, ...extra });
+
+test('follow details name only the floor support the coordinator used', () => {
+    const spot = walkSpot('walking_lead');
+    const job = spot.path_lighting.fixture_job;
+    job.target_mode = 'follow';
+    const source = { basis: 'registered_stereo_floor_follow' };
+    job.proposal = { authority: 'virtual_only', source_motion: source };
+    for (const [support, expected] of [
+        ['supported_ankles', 'Both ankles measured in stereo'],
+        ['supported_shoulders_and_track', 'Stereo shoulders and the tracked position agree'],
+        ['unknown', undefined],
+    ]) {
+        source.floor_support_basis = support;
+        assert.equal(Object.fromEntries(walkingPipelineCard(spot).walkingDetails)['Floor position from'], expected);
+    }
+});
+
+test('walking card shows this fixture decision, even with an unrelated ordinary light or stale model hint', () => {
+    const ordinary = { fixture_id: 'F01', reason: 'task', on: true, level: 1 };
+    for (const [reason, words] of [
+        ['awaiting_stereo_approach', /two fresh stereo/], ['single_observed_walker_required', /one confirmed walker/],
+        ['no_observed_walker', /no person in this frame/], ['walking_presence_unconfirmed', /confirm a person is present/],
+        ['detected_person_without_track', /detected a person.*room position/],
+        ['multiple_observed_walkers', /multiple candidates/], ['awaiting_follow_dispatch', /confirm its aim/],
+        ['walker_seated', /one seated person/], ['walking_posture_unknown', /whether they are standing/],
+        ['walking_input_not_fresh', /fresh camera frame/], ['awaiting_current_stereo', /current stereo measurement/],
+        ['obstructed_walker_approach', /clearance/], ['dark_move_after_expiry', /expires before/],
+        ['walking_yields', /activity or control/], ['not_approaching', /speed/],
+    ]) {
+        const s = walkSpot(reason, { fixtures: [ordinary] });
+        s.path_lighting.evidence = { intent: { reason: 'model_resident', selected: false, consumed: false } };
+        const card = walkingPipelineCard(s);
+        assert.equal(card.value, 'Floor dark'); assert.match(card.sub, words);
+        assert.equal(Object.fromEntries(card.walkingDetails)['Coordinator reason'], reason);
+        assert.equal(Object.hasOwn(Object.fromEntries(card.walkingDetails), 'Input used'), false);
+    }
+    const s = walkSpot('walking_yields');
+    s.path_lighting.reason = 'reading_active';
+    assert.match(walkingPipelineCard(s).sub, /Seated or reading/);
+    assert.match(walkingPipelineCard({ ...s, stopped: true }).sub, /Stop/);
+    assert.equal(walkingPipelineCard(null).value, 'Awaiting decision');
+    assert.equal(walkingPipelineCard({}).value, 'Awaiting decision');
+});
+
+test('walking proposals, accepted surface grants and the ordinary dark fixture have distinct meanings', () => {
+    const s = walkSpot('walking_lead');
+    const p = s.path_lighting.fixture_job.proposal = { authority: 'virtual_only', fixture_id: 'F02', phase: 'dark_move',
+        source_motion: { basis: 'registered_stereo_torso_approach', torso_pair: 'hips', observed_mono: 10.7 } };
+    const card = () => walkingPipelineCard(s, { F02: 'Den 02' });
+    assert.equal(card().value, 'Floor dark');
+    assert.equal(card().sub, 'No floor hold reported', 'a dark proposal alone says nothing about the actual joints');
+    assert.equal(Object.fromEntries(card().walkingDetails)['Input used'], 'Registered stereo torso motion');
+    assert.equal(Object.fromEntries(card().walkingDetails)['Proposal source age'], '300 ms');
+    p.phase = 'light';
+    s.walking_floor_pool = { fixture_id: 'F02', level: .3 };
+    assert.equal(card().value, 'Floor dark', 'an unaccepted raw grant cannot light the graph');
+    s.appliedFloorPool = { fixture_id: 'F01', level: .3 };
+    assert.equal(card().value, 'Floor dark');
+    s.appliedFloorPool = { fixture_id: 'F02', level: .3 };
+    assert.equal(card().value, 'Floor granted'); assert.match(card().sub, /30%/);
+});
+
+test('settled dark floor reports the current light decision independently of the general path estimate', () => {
+    const s = walkSpot('walking_lead'), job = s.path_lighting.fixture_job;
+    s.path_lighting.reason = 'missing_or_stale_motion';
+    job.proposal = { authority: 'virtual_only', fixture_id: 'F02', phase: 'dark_move', decision_id: 'dark-4' };
+    Object.assign(s.fixtures[0], { reason: 'walking_lead', target_basis: 'walking_floor',
+        last_move_trace_id: 'fixture-command-1', move_decision_id: 'dark-4' });
+    job.hold_code = 'awaiting_settled_joints';
+    s.fixtures[0].motion_phase = 'moving';
+    assert.equal(walkingPipelineCard(s).value, 'Aiming dark');
+    s.fixtures[0].motion_phase = 'settled';
+    job.hold_code = 'insufficient_closing_distance';
+    job.hold_details = { closing_m: .011, uncertainty_m: .042, owner_id: 'private' };
+    const card = walkingPipelineCard(s), rows = Object.fromEntries(card.walkingDetails);
+    assert.equal(card.value, 'Settled, floor dark');
+    assert.match(card.sub, /approach.*uncertainty/);
+    assert.equal(rows['Coordinator reason'], 'walking_lead');
+    assert.equal(rows['Floor hold reason'], job.hold_code);
+    assert.equal(rows['General path reason'], s.path_lighting.reason);
+    assert.equal(rows['Distance gained toward patch'], '1 cm');
+    assert.equal(rows['Position uncertainty'], '4 cm');
+    assert.doesNotMatch(JSON.stringify(card), /owner_id|private/);
+    const next = structuredClone(s);
+    next.path_lighting.fixture_job.hold_code = 'late_outer_entry';
+    next.path_lighting.fixture_job.hold_details = { entry_lead_s: .255, required_lead_s: .3 };
+    const late = Object.fromEntries(walkingPipelineCard(next).walkingDetails);
+    assert.equal(late['Time until predicted patch entry'], '255 ms');
+    assert.equal(late['Lead time needed'], '300 ms');
+    next.path_lighting.fixture_job.hold_code = 'crossing_after_observation_expiry';
+    next.path_lighting.fixture_job.hold_details = { entry_lead_s: .54, lease_remaining_s: .41 };
+    const waiting = walkingPipelineCard(next), evidence = Object.fromEntries(waiting.walkingDetails);
+    assert.match(waiting.sub, /expires before the predicted crossing/);
+    assert.equal(evidence['Floor hold reason'], 'crossing_after_observation_expiry');
+    assert.equal(evidence['Time until predicted patch entry'], '540 ms');
+    assert.equal(evidence['Time left on observation'], '410 ms');
+    next.path_lighting.fixture_job.hold_code = 'walking_expired';
+    assert.deepEqual(previousWalkingHold(s, next, null), { reason: job.hold_code, text: card.sub });
+    const expired = walkSpot('walking_expired'), idle = walkSpot('awaiting_dark_anchor');
+    const retained = lastSettledWalkingHold(s, expired, null);
+    assert.equal(retained.reason, 'insufficient_closing_distance');
+    assert.equal(lastSettledWalkingHold(expired, idle, retained), retained, 'walk back to the screen after the cue expires');
+    assert.equal(lastSettledWalkingHold(expired, { ...idle, epoch:'new-epoch' }, retained), null);
+    assert.equal(lastSettledWalkingHold(expired, { ...s, appliedFloorPool:{ fixture_id:'F02', level:.3 } }, retained), null);
+    job.proposal.decision_id = 'queued-5';
+    assert.equal(lastSettledWalkingHold(idle, s, retained), null, 'new attempt clears the previous settled hold');
+    assert.equal(walkingPipelineCard(s).value, 'Floor dark', 'an earlier settled row cannot acknowledge a newer turn');
+});
+
+test('the floor hold is bounded and an accepted light grant takes precedence', () => {
+    const s = walkSpot('walking_lead'), job = s.path_lighting.fixture_job;
+    job.proposal = { authority: 'virtual_only', fixture_id: 'F02', phase: 'light' };
+    job.hold_code = 'awaiting_floor_rise'; job.hold_details = {display_delay_s: Infinity, source: 'private'};
+    assert.match(walkingPipelineCard(s).sub, /rise/);
+    assert.doesNotMatch(JSON.stringify(walkingPipelineCard(s)), /Infinity|private/);
+    s.appliedFloorPool = { fixture_id: 'F02', level: .2 };
+    assert.equal(walkingPipelineCard(s).value, 'Floor granted');
+    assert.equal(Object.hasOwn(Object.fromEntries(walkingPipelineCard(s).walkingDetails), 'Floor hold reason'), false);
+    delete s.appliedFloorPool;
+    job.hold_code = {code: 'invalid'};
+    s.path_lighting.reason = 'an opaque untrusted string';
+    assert.doesNotMatch(JSON.stringify(walkingPipelineCard(s)), /invalid|opaque/);
+});
+
+test('previous hold belongs only to a consecutive, same-room coordinator session', () => {
+    const a = walkSpot('single_observed_walker_required'), b = walkSpot('dark_move_after_expiry');
+    const previous = previousWalkingHold(a, b, null);
+    assert.equal(previous.reason, 'single_observed_walker_required');
+    assert.equal(previousWalkingHold(b, b, previous), previous);
+    assert.equal(previousWalkingHold(b, walkSpot('walking_lead'), previous).reason, 'dark_move_after_expiry');
+    for (const different of [null, { ...a, site: 'other' }, { ...a, epoch: 'other' }, { ...a, generation: 2 },
+        { ...a, binding: { ...a.binding, scan_revision: 'other' } }, { ...a, path_lighting: null }]) {
+        assert.equal(previousWalkingHold(b, different, previous), null);
+    }
+});
 
 const T0 = 1794600000;
 const track = (extra = {}) => ({ track_id: 'r7-e1-trk-3', state: 'confirmed', xy_m: [1.9, 3], sigma_m: .07, heading_deg: 196,
@@ -43,6 +183,25 @@ test('the facts and basis appear only when den-live sends them, and an unknown w
     assert.deepEqual(today.basis, []);
     const odd = track({ activity: { word: 'juggling', close_up: false, at: T0 + 19 } });
     assert.equal(answerOf(odd, event([odd])).words, 'Unclear');
+});
+
+test('the person caption explains the bound desk activity and preserves the separate camera observation', () => {
+    const t = track({ activity: { word: 'resting', at: T0 + 19, basis: ['low_light_or_blur'] },
+        effective_activity: { word: 'computer_work', source: 'desk_evidence', at: T0 + 5,
+            valid_for_s: 4, basis: ['Recent computer input'] } });
+    const e = event([t]);
+    const c = captionFor({ event: e, track: t, sinceEventS: 2 });
+    assert.equal(c.line.words, 'At a computer');
+    assert.equal(c.line.detail, 'Desk evidence');
+    assert.equal(c.answer.camera.words, 'Resting');
+    assert.deepEqual(c.answer.camera.basis, ['low light or blur']);
+    assert.equal(answerEvidence(c.answer), 'Desk evidence · Recent computer input');
+    assert.equal(answerOf(t, e, 4), null, 'the expired coordinator result cannot expose the younger raw hypothesis');
+    for (const invalid of [null, {...t.effective_activity, valid_for_s: Infinity}, {...t.effective_activity, source: 'constructor'},
+        {...t.effective_activity, at: T0 + 200}, {...t.effective_activity, source: { toString: null, valueOf: null }}]) {
+        assert.equal(answerOf({...t, effective_activity: invalid}, e), null);
+    }
+    assert.equal(answerOf(track({ activity: t.activity }), e).words, 'Resting', 'legacy packet');
 });
 
 test('identity: a strong household match names them, a weak one asks, a guest and no face never do', () => {

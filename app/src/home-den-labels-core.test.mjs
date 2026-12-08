@@ -8,6 +8,31 @@ const label = (over = {}) => L.makeLabel({ id: 'l-desk-abc12', name: 'desk', kin
     box: { centre_m: [1, 2, 0.375], size_m: [1.4, 0.7, 0.75], yaw_deg: 0 }, ...over });
 const doc = (labels = [label()]) => ({ ...L.emptyDoc('rev-a'), labels });
 
+test('sensor pose uses room coordinates, wraps facing, and rejects invalid edits before saving', () => {
+    const box = label().box, centre = [1.1258, -2.556, 1.15];
+    const edited = L.sensorPose(box, centre, -90);
+    assert.deepEqual(edited, { centre_m: [1.126, -2.556, 1.15], yaw_deg: 270, size_m: box.size_m });
+    near(L.front(edited.yaw_deg)[0], 1);
+    for (const invalid of [[0, NaN, 2], [1, 2, Infinity], [1, 2], [101, 1, 1]]) {
+        assert.equal(L.sensorPose(box, invalid, 90), null);
+    }
+    assert.equal(L.sensorPose(box, centre, Infinity), null);
+    assert.deepEqual(box, label().box);
+});
+
+test('sensor handles move or turn around the mount without resizing, drifting or snapping to the initial press', () => {
+    const box = { centre_m: [-1, 2, 0.75], size_m: [0.12, 0.12, 0.12], yaw_deg: 35 };
+    const moved = L.dragSensorPose(box, 'move', [0, 2.1, 3], [-0.2, 2.5, 3]);
+    assert.deepEqual(moved, { ...box, centre_m: [-1.2, 2.4, 0.75] });
+    assert.deepEqual(L.dragSensorPose(box, 'lift', [0, 2.1, 1.15], [0.1, 2.3, 1.65]),
+        { ...box, centre_m: [-1, 2, 1.25] });
+    const start = [-1, 3, 0.75];
+    assert.deepEqual(L.dragSensorPose(box, 'turn', start, start), box);
+    assert.deepEqual(L.dragSensorPose(box, 'turn', start, [-2, 2, 0.75]), { ...box, yaw_deg: 125 });
+    assert.equal(L.dragSensorPose(box, 'turn', start, box.centre_m), null);
+    assert.equal(L.dragSensorPose(box, 'move', [0, 0, 0], [200, 0, 0]), null);
+});
+
 test('names: exact usual names lead, then names starting with what is typed; what you typed comes last', () => {
     assert.deepEqual(L.suggestions('desk').map(s => s.name), ['desk', 'desk lamp', 'desk chair']);
     assert.deepEqual(L.suggestions('3D pri').map(s => s.name), ['3D printer', '3D pri']);

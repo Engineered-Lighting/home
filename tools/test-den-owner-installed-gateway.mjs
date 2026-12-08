@@ -9,19 +9,26 @@ import { lookOnlyKind } from "../web-gateway/look-only.mjs";
 const target = new URL("http://127.0.0.1:8111/api/den-live" + DEN_INSTALLED_CONTROL);
 const admitted = { authenticated: true, sameOrigin: true, key: "fake-boundary", method: "POST", writes: true, target };
 
-test("the installed manual path requires a signed-in owner session, permitted origin, and scoped gateway credential", () => {
+test("installed control stays on the admitted household origin and local producer, with a scoped key for writes", () => {
   assert.equal(installedGatewayAllowed(admitted), true);
-  assert.equal(installedGatewayAllowed({ ...admitted, writes: false, method: "GET" }), true);
+  const read = { ...admitted, key: "", writes: false, method: "GET" };
+  assert.equal(installedGatewayAllowed(read), true);
   for (const changed of [
-    { authenticated: false }, { sameOrigin: false }, { key: "" }, { writes: false }, { method: "PUT" },
-    { target: new URL("https://fake.invalid") }, { target: new URL("http://user@127.0.0.1/") },
+    { authenticated: false }, { sameOrigin: false },
+    { target: new URL("https://fake.invalid") }, { target: new URL("http://user@127.0.0.1/") }, { target: new URL("ftp://127.0.0.1/") },
+  ]) {
+    assert.equal(installedGatewayAllowed({ ...admitted, ...changed }), false);
+    assert.equal(installedGatewayAllowed({ ...read, ...changed }), false);
+  }
+  for (const changed of [
+    { key: "" }, { writes: false }, { method: "PUT" },
   ]) {
     assert.equal(installedGatewayAllowed({ ...admitted, ...changed }), false);
   }
 });
 
 test("only installed GET/POST are recognized; look-only, query variants and arbitrary subroutes are refused", () => {
-  assert.equal(denLiveRouteKind("GET", DEN_INSTALLED_CONTROL), "installed-read");
+  assert.equal(denLiveRouteKind("GET", DEN_INSTALLED_CONTROL), "private-feedback");
   assert.equal(denLiveRouteKind("POST", DEN_INSTALLED_CONTROL), "coordinator-write");
   for (const suffix of [DEN_INSTALLED_CONTROL + "/approve", DEN_INSTALLED_CONTROL + "?key=1", DEN_INSTALLED_CONTROL + "/"]) {
     assert.equal(denLiveRouteKind("POST", suffix), null);
@@ -47,5 +54,8 @@ test("the explicit endpoint keeps its receiver path while the virtual manual and
   assert.equal(denLiveUpstreamSuffix("/v1/homes/den/coordinator/manual", "coordinator-write", { virtual: false, serve: false }), null);
   assert.equal(denLiveUpstreamSuffix("/v1/homes/den/coordinator/manual", "coordinator-write", { virtual: true, serve: true }), "/v1/homes/den/coordinator/virtual/manual");
   assert.equal(denLiveRuntime().includes("installedControl"), false);
-  assert.ok(denLiveRuntime({ installedControls: true, installedWrites: true }).includes(DEN_LIVE_PREFIX + DEN_INSTALLED_CONTROL));
+  assert.equal(denLiveRuntime({ installedControls: true, installedWrites: true }).includes("installedControl"), false);
+  const runtime = denLiveRuntime({ householdFeedback: true, installedControls: true, installedWrites: true });
+  assert.ok(runtime.includes(DEN_LIVE_PREFIX + DEN_INSTALLED_CONTROL));
+  assert.ok(runtime.includes('"installedWrites":true'));
 });

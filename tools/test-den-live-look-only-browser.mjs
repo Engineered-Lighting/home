@@ -64,6 +64,9 @@ function coordinatorState() {
     learned: { 'task/evening': { 'light.reading_lamp': { on: true, brightness: 128, kelvin: 2700, n: 1, pending: null } } },
     settings: { move_style: 'lit', move_dim_level: 0.3, fade_in_s: 1, fade_out_s: 0.5, shift_m: 0.1, shift_hold_s: 1.5, phone_patience_s: 30,
       pre_aim: true, accent_level: 0.4, follow_walkers: false },
+    physical_lighting: { age_s: 1, fresh: true, occupancy: 'on', occupancy_source: 'binary_sensor.inovelli_vzm32_sn_occupancy',
+      automatic: true, vacancy_seconds: 180, overlay_enabled: false, hold_count: 0, held_lights: [],
+      last_paddle: { action: 'full', age_s: 3 }, last_output: null },
     home_assistant: { age_s: 0.4, fresh: true, problem: null }, counts: { decisions: 1 } };
 }
 /* The four writes, as coordinator_live.py answers them. */
@@ -307,7 +310,7 @@ test('look-only: the den view opens in Lighting with live markers, no write cont
     assert.equal(status.stream, 'open'); assert.equal(status.mounted, true); assert.equal(status.banner, '');
     assert.ok(view.markers.length === 2 && view.markers.every(marker => marker.xy_m.every(v => v > 0 && v < 4)), JSON.stringify(view.markers));
     assert.match(view.chip, /Den · live · look-only/);
-    assert.match(view.chip, /2 people · 0\.50 s behind/);
+    assert.match(view.chip, /1 person · 0\.50 s behind/, 'only the confirmed track counts as observed');
     await page.locator('[aria-label="Lighting"][aria-pressed="true"]').waitFor({ timeout: 20000 });
     assert.equal(fake.streams.size, 1, 'one stream');
     await screenshot(page, 'look-only');
@@ -350,8 +353,10 @@ test('look-only: the den view opens in Lighting with live markers, no write cont
     const panel = await waitForCoordinator(page, 'running');
     assert.equal(panel.hidden, false); assert.equal(panel.buttons, false);
     const section = page.locator('[data-den-coordinator]');
-    assert.equal(await section.locator('summary').innerText(), 'Lighting coordinator · Off · A close-up task, evening');
+    assert.equal(await section.locator('summary').innerText(), 'Den lighting · Den Live off · A close-up task, evening');
     await section.locator('summary').click();
+    const physical = section.locator('[data-den-physical-lighting]');
+    assert.match(await physical.innerText(), /Physical den lights[\s\S]*Occupied · Inovelli mmWave[\s\S]*Double up/);
     assert.match(await section.locator('[data-den-coordinator-why]').innerText(), /F3 lights the close-up task, at 64%[\s\S]*F1 not used: in front of you/);
     assert.match(await section.locator('[data-den-coordinator-plan]').innerText(), /reading lamp: 50% · 2700 K/);
     assert.match(await section.locator('[data-den-coordinator-learned]').innerText(), /A close-up task, evening · reading lamp: 50% · 2700 K \(1 change\)/);
@@ -446,7 +451,7 @@ test('signed in: the coordinator\'s switch, a setting, the desk test and Clear e
     assert.equal(panel.buttons, true);
     const section = page.locator('[data-den-coordinator]'), summary = section.locator('summary');
     await summary.click();
-    assert.equal(await summary.innerText(), 'Lighting coordinator · Off · A close-up task, evening');
+    assert.equal(await summary.innerText(), 'Den lighting · Den Live off · A close-up task, evening');
 
     // On.
     await section.locator('[data-den-coordinator-switch]').click();
@@ -454,7 +459,7 @@ test('signed in: the coordinator\'s switch, a setting, the desk test and Clear e
     assert.equal(post.path, 'switch'); assert.deepEqual(post.body, { on: true });
     assert.equal(post.headers['content-type'], 'application/json');
     for (const name of ['authorization', 'cookie', 'x-home-den-live-csrf']) assert.equal(post.headers[name], undefined, `den-live gets no ${name}`);
-    await page.waitForFunction(() => document.querySelector('[data-den-coordinator] summary')?.textContent.startsWith('Lighting coordinator · On'));
+    await page.waitForFunction(() => document.querySelector('[data-den-coordinator] summary')?.textContent.startsWith('Den lighting · Den Live on'));
     assert.equal(await section.locator('[data-den-coordinator-switch]').innerText(), 'Turn off');
 
     // A setting: only the one that changed is sent.

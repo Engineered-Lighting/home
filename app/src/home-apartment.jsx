@@ -583,6 +583,17 @@ function aptProjectionFrame(viewport, dev) {
   };
 }
 
+// The split Home layout can resize the room without resizing the browser.
+// Use the room's own CSS pixels for both the image and the off-axis projection.
+function aptEchoCameraFrame(viewportWidth, viewportHeight, dev) {
+  if (!(viewportWidth > 0 && viewportHeight > 0)) return null;
+  const aspect = aptCameraAspect(dev);
+  const width = Math.min(viewportWidth * 0.92, viewportHeight * 0.74 * aspect);
+  const height = width / aspect;
+  return { viewportWidth, viewportHeight, width, height,
+    left: (viewportWidth - width) / 2, top: (viewportHeight - height) / 2 };
+}
+
 function aptCameraAlignment(dev) {
   const intr = dev?.camera?.intrinsics;
   const extr = dev?.camera?.extrinsics;
@@ -2380,7 +2391,7 @@ function aptLitRefusalWords(reason) {
 
 function AptUnifiedRoomToolbar({ mode, modeLoading, modeError, sourceLabel, sourceDetail, sourceStatus, stats, disabled, pointsOnlyReason, modeLockedReason, view,
   onMode, onOrbit, onFit, onRehearse, nativePacks, packVersion, packBusy, onPackChange, hasVirtualFixtures, virtualVisible, onVirtualVisible,
-  homeId, homeName, hasPerception, fixtureCount, fixtureSelected, about, modeProgress = null, viewLockedReason = null, onDismissNotice, denScan = false,
+  homeId, homeName, hasPerception, fixtureCount, fixtureSelected, about, oakCoverage = null, modeProgress = null, viewLockedReason = null, onDismissNotice, denScan = false,
   lit = null, onLit = null, lighting = false, litRefused = null, lightingPreparing = null, lightingUnavailable = null }) {
   const Guide = window.HomeApartmentRoomGuide;
   const [popover, setPopover] = useState(null);
@@ -2395,6 +2406,23 @@ function AptUnifiedRoomToolbar({ mode, modeLoading, modeError, sourceLabel, sour
   const readDenLabels = () => window.HomeDenLabelsView?.layers?.() ?? null;
   const denLabels = React.useSyncExternalStore(subscribeDenLabels, readDenLabels, readDenLabels);
   const setDenLabels = window.HomeDenLabelsView?.setLayers;
+  const subscribeWorkspace = useCallback(notify => {
+    window.addEventListener("home-den-workspace", notify);
+    return () => window.removeEventListener("home-den-workspace", notify);
+  }, []);
+  const workspace = () => homeId === "victoria" ? window.HomeDenLiveView?.workspace?.() : null;
+  const readLayers = () => {
+    const room = workspace();
+    return room ? [room.hasGraph(), room.graphOn(), room.labelsOn(), room.bodyOn()].join("/") : "";
+  };
+  React.useSyncExternalStore(subscribeWorkspace, readLayers, readLayers);
+  const denWorkspace = workspace();
+  useEffect(() => {
+    if (!denWorkspace || !popover) return;
+    const closePopover = () => setPopover(null);
+    window.addEventListener("home-den-open-node", closePopover);
+    return () => window.removeEventListener("home-den-open-node", closePopover);
+  }, [denWorkspace, popover]);
   const surfaceSeams = denLabels?.mounted && typeof setDenLabels === "function"
     ? { surfaces: { value: denLabels.surfaces, set: (value) => setDenLabels({ surfaces: value }) },
       "surface-names": { value: denLabels.names, set: (value) => setDenLabels({ names: value }) } } : {};
@@ -2448,8 +2476,15 @@ function AptUnifiedRoomToolbar({ mode, modeLoading, modeError, sourceLabel, sour
       aria-expanded={popover === "layers"} onClick={() => setPopover(popover === "layers" ? null : "layers")}><AptUnifiedIcon name="layers" /><span className="apt-ui-toolbar-word">Layers</span></button>
       {popover === "layers" && <div ref={popoverRef} role="dialog" aria-label="Room layers">
         <h3 className="apt-ui-heading">Room layers</h3>
-        <Guide.LayersPanel homeId={homeId} hasPerception={hasPerception} fixtureCount={fixtureCount}
-          seams={{ ...(hasVirtualFixtures ? { fixtures: { value: virtualVisible, set: onVirtualVisible } } : {}), ...surfaceSeams }} />
+        {denWorkspace && <div className="apt-den-room-layers">
+          {[[ "Inference graph", denWorkspace.graphOn, denWorkspace.setGraph, !denWorkspace.hasGraph() ],
+            [ "Room labels", denWorkspace.labelsOn, denWorkspace.setLabels ],
+            [ "Body", denWorkspace.bodyOn, denWorkspace.setBody ]].map(([label, get, set, disabled]) =>
+            <label key={label}><input type="checkbox" checked={get()} disabled={disabled} onChange={event => set(event.target.checked)} />{label}</label>)}
+        </div>}
+        <Guide.LayersPanel homeId={homeId} denWorkspace={!!denWorkspace} hasPerception={hasPerception} fixtureCount={fixtureCount}
+          seams={{ ...(hasVirtualFixtures ? { fixtures: { value: virtualVisible, set: onVirtualVisible } } : {}),
+            ...(oakCoverage ? { oakCoverage } : {}), ...surfaceSeams }} />
         <button type="button" className="apt-ui-button is-small" onClick={() => setPopover(null)}>Close layers</button>
       </div>}
     </div>
@@ -2568,12 +2603,12 @@ function AptAimProposalRows({ descriptor, limits, proposal, tapAim, onSet, onDis
   const swatch = color => <span aria-hidden="true" style={{ flex: "none", width: 9, height: 9, marginTop: 4, borderRadius: "50%",
     border: `2px solid ${color}` }} />;
   return <div data-apt-aim-rows="">
-    <div className="apt-ui-row" data-apt-aim-row="current" style={{ alignItems: "flex-start", gap: 8 }}>{swatch("#ffddb0")}
+    <div className="apt-ui-row" data-apt-aim-row="current" style={{ alignItems: "flex-start", gap: 8 }}>{swatch("var(--apt-aim-current, #ffddb0)")}
       <span className="apt-ui-grow"><span className="apt-ui-channel-name">Now</span>
         <span className="apt-ui-meta" style={{ display: "block" }}>{now
           ? `${descriptor.target.surface_id || "Room surface"} · ${aptAimMeasure(descriptor, now) || ""}` : "Not aimed at a room surface yet"}</span></span></div>
     {target ? <div className="apt-ui-row" data-apt-aim-row="proposed" data-state={target.valid ? "valid" : "invalid"}
-      style={{ alignItems: "flex-start", gap: 8 }}>{swatch(target.valid ? "#45dfff" : "#ff625f")}
+      style={{ alignItems: "flex-start", gap: 8 }}>{swatch(target.valid ? "var(--apt-aim-proposal, #45dfff)" : "var(--apt-aim-invalid, #ff625f)")}
       <span className="apt-ui-grow"><span className="apt-ui-channel-name">Proposed</span>
         <span className="apt-ui-meta" style={{ display: "block" }}>{target.valid
           ? `${target.surface || "This spot"} · ${aptAimMeasure(descriptor, target.point_m) || ""}`
@@ -2581,7 +2616,7 @@ function AptAimProposalRows({ descriptor, limits, proposal, tapAim, onSet, onDis
       : <p className="apt-ui-copy" data-apt-aim-empty="">{tapAim ? "Tap a surface in the room." : "Drag the reticle onto a surface."}</p>}
     <div className="apt-ui-actions" role="group" aria-label="Aim proposal">
       {target?.valid && <button type="button" className="apt-ui-button" data-apt-aim-tab-action="set" onClick={onSet}
-        style={{ background: "#45dfff", borderColor: "#45dfff", color: "#04161b" }}>Set aim</button>}
+        style={{ background: "var(--apt-aim-proposal, #45dfff)", borderColor: "var(--apt-aim-proposal, #45dfff)", color: "var(--apt-aim-button-text, #04161b)" }}>Set aim</button>}
       {target && <button type="button" className="apt-ui-button" data-apt-aim-tab-action="discard" onClick={onDiscard}>Discard</button>}
       <button type="button" className="apt-ui-button" aria-pressed={!!tapAim} onClick={onTapAim}>{tapAim ? "Tap a surface…" : "Tap to aim"}</button>
     </div>
@@ -2976,12 +3011,29 @@ function HomeApartmentLiveView({ open, onClose, endpoint, token, sim, connection
   const [hoverId, setHoverId] = useState(null);
   const [quickBusy, setQuickBusy] = useState(false);
   const quickBusyRef = useRef(false);
-  const [cardId, setCardId] = useState(null);
+  const [roomSelection, setRoomSelection] = useState(null);
+  const cardId = roomSelection?.kind === "device" ? roomSelection.id : null;
+  const setCardId = useCallback(id => setRoomSelection(id ? { kind: "device", id } : null), []);
+  const setNamedAimId = useCallback(id => setRoomSelection(previous => id ? { kind: "aim", id }
+    : previous?.kind === "aim" ? null : previous), []);
+  const openPickedCameraRef = useRef(null);
   const [inCamPose, setInCamPose] = useState(false);
   const [liveCam, setLiveCam] = useState(null);   // camera device while snapped
   const [liveOn, setLiveOn] = useState(false);    // live feed vs 3D from the pose
   const [liveFeedStatus, setLiveFeedStatus] = useState("idle");
   const [cameraPoseReady, setCameraPoseReady] = useState(false);
+  const oakMapRef = useRef(null);
+  const oakMountRef = useRef(null);
+  const oakPickAllowedRef = useRef(false);
+  const oakOpenRef = useRef(null);
+  const oakPreviewSources = useRef(new Set());
+  const [oakInterested, setOakInterested] = useState(false);
+  const [oakAvailable, setOakAvailable] = useState(false);
+  const [oakCoverage, setOakCoverage] = useState(() => {
+    try { return localStorage.getItem("apt.victoria.oakHoverLayers") !== "off"; } catch (_) { return true; }
+  });
+  const [oakBlend, setOakBlend] = useState(false);
+  const [oakStatus, setOakStatus] = useState("");
   const [calibCam, setCalibCam] = useState(null); // correspondence-capture overlay
   const dollhouseContextRef = useRef(null);
   dollhouseContextRef.current = { liveOn, liveCam, calibCam };
@@ -2995,6 +3047,15 @@ function HomeApartmentLiveView({ open, onClose, endpoint, token, sim, connection
   const calibEscArmRef = useRef(0);     // timestamp of the arming Esc; 0 = disarmed
   const [anchors, setAnchors] = useState({});        // id -> {x, y, visible}
   const [hostSize, setHostSize] = useState({ width: 0, height: 0 });
+  const echoCameraOnStage = unifiedShell && selectedSiteId === "echo";
+  const echoCameraFrame = useMemo(() => echoCameraOnStage && liveCam
+    ? aptEchoCameraFrame(hostSize.width, hostSize.height, liveCam) : null,
+    [echoCameraOnStage, liveCam, hostSize.width, hostSize.height]);
+  React.useLayoutEffect(() => {
+    if (!echoCameraFrame || !aptCameraAlignment(liveCam).exact || calibCam) return;
+    const engine = engineRef.current;
+    if (engine?.siteId === "echo") engine.setCameraProjectionFrame?.(liveCam, echoCameraFrame);
+  }, [liveCam, calibCam, echoCameraFrame]);
   const statesRef = useRef({});                      // entity_id -> ha state
   const simActive = !!(sim && sim.active);
   workspaceAuthorityRef.current.key = liveShadow
@@ -3029,7 +3090,11 @@ function HomeApartmentLiveView({ open, onClose, endpoint, token, sim, connection
   );
   const [serviceEpoch, setServiceEpoch] = useState(0);
   const [equipmentReloadEpoch, setEquipmentReloadEpoch] = useState(0);
-  const [virtualSpotlightsVisible, setVirtualSpotlightsVisible] = useState(true);
+  const [otherSpotlightsVisible, setOtherSpotlightsVisible] = useState(true);
+  const denSpotDisplay = window.HomeApartmentData.denSpotDisplay;
+  const denSpotlightsVisible = React.useSyncExternalStore(denSpotDisplay.subscribe, denSpotDisplay.visible);
+  const virtualSpotlightsVisible = selectedSiteId === "victoria" ? denSpotlightsVisible : otherSpotlightsVisible;
+  const setVirtualSpotlightsVisible = selectedSiteId === "victoria" ? denSpotDisplay.setVisible : setOtherSpotlightsVisible;
   const [virtualFixturePreview, setVirtualFixturePreview] = useState(null);
   const [virtualFixtureId, setVirtualFixtureId] = useState("");
   const [virtualFixtureChannel, setVirtualFixtureChannel] = useState("spotlight");
@@ -4742,9 +4807,11 @@ function HomeApartmentLiveView({ open, onClose, endpoint, token, sim, connection
         engine.pointsPromise.then((p) => { if (current()) calibPointsRef.current = p; }).catch(() => {});
         const viewScope = { ...(engine.sceneIdentity || engine.workspaceScope),
           authorityKey: workspaceAuthorityRef.current.key };
+        const walkingDemo = window.HomeDenLive?.virtual === true && window.HomeDenLive.site === engine.siteId
+          && new URLSearchParams(window.location.search).get("den-geometry") === "1";
         let viewRestored = false, lastViewSignature = "";
         const persistView = () => {
-          if (liveShadow || !current() || !viewRestored) return;
+          if (liveShadow || walkingDemo || !current() || !viewRestored) return;
           const view = { mode: engine.modes.mode, az: engine.rig.azimuthIndex(),
             el: engine.rig.elevationIndex(), zoom: engine.rig.zoomIndex() };
           const signature = JSON.stringify(view);
@@ -4848,14 +4915,15 @@ function HomeApartmentLiveView({ open, onClose, endpoint, token, sim, connection
         const preference = liveShadow ? null : window.HomeApartmentData.readViewPreference?.(scope);
         if (preference) {
           engine.rig.goTo?.({ az: preference.az, el: preference.el, zoom: preference.zoom, dur: 0 });
-          if (!engine.scenePlaceholder && preference.mode !== engine.modes.mode) {
-            try { await engine.modes.setMode(preference.mode, { duration: 0 }); }
-            catch (error) {
-              // Same shape as a picked mode's failure, so the toolbar can offer recovery.
-              if (current()) setModeError({ mode: preference.mode, source: "saved-view",
-                message: `${preference.mode === "splat" ? "photo" : preference.mode} unavailable`,
-                detail: String(error?.message || error || "asset load failed") });
-            }
+        }
+        const modeToRestore = walkingDemo ? "mesh" : preference?.mode;
+        if (modeToRestore && !engine.scenePlaceholder && modeToRestore !== engine.modes.mode) {
+          try { await engine.modes.setMode(modeToRestore, { duration: 0 }); }
+          catch (error) {
+            // Same shape as a picked mode's failure, so the toolbar can offer recovery.
+            if (current()) setModeError({ mode: modeToRestore, source: walkingDemo ? "geometry-demo" : "saved-view",
+              message: `${modeToRestore === "splat" ? "photo" : modeToRestore} unavailable`,
+              detail: String(error?.message || error || "asset load failed") });
           }
         }
         viewRestored = true;
@@ -5068,7 +5136,7 @@ function HomeApartmentLiveView({ open, onClose, endpoint, token, sim, connection
         if (preSnapModeRef.current != null) {
           const back = preSnapModeRef.current;
           preSnapModeRef.current = null;
-          if (eng.modes.mode !== back) eng.modes.setMode(back, { duration: 0 }).catch(() => {});
+          eng.modes.setMode(back, { duration: 0 }).catch(() => {});
         }
         eng.setRunning(false);
       }
@@ -5548,6 +5616,7 @@ function HomeApartmentLiveView({ open, onClose, endpoint, token, sim, connection
     }
     const lightingDiagnostics = new URLSearchParams(window.location.search).get("den-lighting-evidence") === "1";
     const following = Follower.createBrainFollowing({ Client, fetch: window.fetch.bind(window), EventSource: window.EventSource,
+      ownerMapWindow: window.HomeLookOnly?.active ? null : window,
       setTimeout: (fn, ms) => window.setTimeout(fn, ms), clearTimeout: (id) => window.clearTimeout(id),
       getOverlay: () => engineRef.current === engine ? engine.overlay : null,
       diagnostics: lightingDiagnostics,
@@ -6420,6 +6489,7 @@ function HomeApartmentLiveView({ open, onClose, endpoint, token, sim, connection
         || !host || !overlay?.createVirtualFixtureAimGesture) return undefined;
     const canvas = engine.renderer.domElement;
     const current = () => {
+      if (window.HomeDenLabelsView?.isOpen) return false;
       const context = getVirtualFixtureSelectionContext();
       return context?.engine === engine && context.preview.visible === true && !engine.rig.inCameraPose?.();
     };
@@ -6933,19 +7003,27 @@ function HomeApartmentLiveView({ open, onClose, endpoint, token, sim, connection
   /* hover + click picking (view and side-effect-free Aim mode) */
   useEffect(() => {
     if (!open || phase !== "ready" || editing || rehearsalIsolated || !apartmentSceneControlsEnabled) return undefined;
-    if (!apartmentDeviceControlsEnabled || echoVirtualActive) return undefined;
-    const engine = engineRef.current;
+    if (!apartmentDeviceControlsEnabled || echoVirtualActive || calibCam || liveCam) return undefined;
+    const engine = selectionEngine;
     const host = hostRef.current;
     if (!engine || !host) return undefined;
     let raf = 0;
     let gesture = null;
-    const onDown = (e) => { gesture = { x: e.clientX, y: e.clientY, moved: false }; };
+    const onCanvas = e => (e.target === engine.renderer.domElement || e.target === host) && !window.HomeDenLabelsView?.isOpen;
+    const onDown = e => {
+      gesture = !engine.rig.cameraPoseReturning() && e.isPrimary !== false && e.button === 0 && !e.defaultPrevented && onCanvas(e)
+        && !e.shiftKey && !e.metaKey && !e.altKey && !e.ctrlKey
+        ? { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false } : null;
+    };
+    const cancel = () => { gesture = null; };
+    const pickDevice = e => aimMode
+      ? engine.picking.pick(engine.overlay.pickObjects(), e.clientX, e.clientY)[0]?.object.userData.deviceId || null
+      : engine.overlay.pickRoomDevice(engine.picking, e.clientX, e.clientY);
     const onMove = (e) => {
       if (gesture && Math.hypot(e.clientX - gesture.x, e.clientY - gesture.y) > 8) gesture.moved = true;
       cancelAnimationFrame(raf);
       raf = requestAnimationFrame(() => {
-        const hits = engine.picking.pick(engine.overlay.pickObjects(), e.clientX, e.clientY);
-        const id = hits.length ? hits[0].object.userData.deviceId : null;
+        const id = engine.rig.cameraPoseReturning() ? null : pickDevice(e);
         setHoverId(id);
         engine.overlay.setHover(id);
         const targetHits = aimMode ? engine.picking.pick(engine.overlay.targetPickObjects?.() || [], e.clientX, e.clientY) : [];
@@ -6955,10 +7033,11 @@ function HomeApartmentLiveView({ open, onClose, endpoint, token, sim, connection
       });
     };
     const onClick = (e) => {
-      if (gesture?.moved) { gesture = null; return; }
+      const press = gesture;
       gesture = null;
-      const hits = engine.picking.pick(engine.overlay.pickObjects(), e.clientX, e.clientY);
-      const deviceId = hits.length ? hits[0].object.userData.deviceId : null;
+      if (!press || press.moved || engine.rig.cameraPoseReturning() || Math.hypot(e.clientX - press.x, e.clientY - press.y) > 8
+          || e.pointerId > 0 && e.pointerId !== press.id || e.defaultPrevented || !onCanvas(e)) return;
+      const deviceId = pickDevice(e);
       if (aimMode) {
         const radialHits = engine.picking.pick(engine.overlay.aimRadialPickObjects?.() || [], e.clientX, e.clientY);
         if (radialHits.length) {
@@ -6986,6 +7065,7 @@ function HomeApartmentLiveView({ open, onClose, endpoint, token, sim, connection
         const targetId = targetHits.length ? targetHits[0].object.userData.targetId : null;
         const target = (model.targets || []).find((item) => item.id === targetId);
         if (target) {
+          echoNamedAimsRef.current?.pickRoomTarget?.(target);
           setAimDestination({ kind: "named", id: target.id, name: target.name, pos: target.pos,
             normal: target.normal, target });
           return;
@@ -7002,7 +7082,17 @@ function HomeApartmentLiveView({ open, onClose, endpoint, token, sim, connection
         return;
       }
       const clickedDevice = (model.devices || []).find((device) => device.id === deviceId);
-      if (clickedDevice?.fixture_kind === window.HomeApartmentAiming?.ENGINEERED_KIND) {
+      if (!clickedDevice) {
+        const hit = engine.picking.pick(engine.overlay.targetPickObjects?.() || [], e.clientX, e.clientY)[0];
+        const target = hit && model.targets?.find(item => item.id === hit.object.userData.targetId);
+        if (!target || !echoNamedAimsRef.current?.pickRoomTarget?.(target)) setCardId(null);
+        return;
+      }
+      if (clickedDevice.type === "camera" && openPickedCameraRef.current?.(clickedDevice)) {
+        setCardId(null);
+        return;
+      }
+      if (window.HomeApartmentAiming && clickedDevice?.fixture_kind === window.HomeApartmentAiming?.ENGINEERED_KIND) {
         setCardId(null);
         setAimFixtureId(clickedDevice.id);
         setAimDestination(null);
@@ -7013,15 +7103,18 @@ function HomeApartmentLiveView({ open, onClose, endpoint, token, sim, connection
     };
     host.addEventListener("pointerdown", onDown);
     host.addEventListener("pointermove", onMove);
+    host.addEventListener("pointercancel", cancel);
     host.addEventListener("click", onClick);
     return () => {
       host.removeEventListener("pointerdown", onDown);
       host.removeEventListener("pointermove", onMove);
+      host.removeEventListener("pointercancel", cancel);
       host.removeEventListener("click", onClick);
       cancelAnimationFrame(raf);
     };
   }, [open, phase, editing, model, aimMode, aimDestination?.id, showToast, simActive,
-    apartmentSceneControlsEnabled, rehearsalIsolated, echoVirtualActive]);
+    apartmentSceneControlsEnabled, apartmentDeviceControlsEnabled, rehearsalIsolated, echoVirtualActive,
+    selectionEngine, calibCam, liveCam]);
 
   /* label/card screen anchors — updated on a light timer (rAF-driven HUD) */
   useEffect(() => {
@@ -7053,6 +7146,7 @@ function HomeApartmentLiveView({ open, onClose, endpoint, token, sim, connection
      without this the cloud stays hidden at uOpacity 0 — black screen),
      then flies home */
   const exitCameraPose = useCallback(() => {
+    oakMapRef.current?.leave?.();
     if (flyTimerRef.current) { clearTimeout(flyTimerRef.current); flyTimerRef.current = null; }
     flySeqRef.current += 1;
     setLiveCam(null); setLiveOn(false); setLiveFeedStatus("idle"); setCameraPoseReady(false); setCalibCam(null);
@@ -7062,13 +7156,119 @@ function HomeApartmentLiveView({ open, onClose, endpoint, token, sim, connection
     aptSyncDollhouseContext(e);
     const back = preSnapModeRef.current;
     preSnapModeRef.current = null;
-    if (back && e.modes.mode !== back) e.modes.setMode(back, { duration: 0 }).catch(() => {});
+    // Reassert the requested mode even if the camera's mesh is still loading.
+    if (back) e.modes.setMode(back, { duration: 0 }).catch(() => {});
     e.rig.returnToOverview();
     setTimeout(() => {
       const eng = engineRef.current;
       if (eng && !eng.rig.inCameraPose?.()) eng.refit?.({ dur: 0 });
     }, 820);
   }, []);
+
+  const denRoom = !!(unifiedShell && open && phase === "ready" && selectedSiteId === "victoria"
+    && spatialScale === "apartment" && !simActive && !rehearsalIsolated && !liveShadow);
+  const roomHoverAllowed = apartmentSceneControlsEnabled && !editing && !aimMode && !liveCam && !calibCam;
+  const oakRoom = denRoom && !window.HomeLookOnly?.active;
+  oakPickAllowedRef.current = roomHoverAllowed;
+  const oakCanPreview = oakRoom && oakPickAllowedRef.current;
+  const oakPreviewActive = oakCanPreview && oakInterested && oakCoverage;
+  const setOakIntent = useCallback((source, active) => {
+    const sources = oakPreviewSources.current;
+    if (active && oakPickAllowedRef.current && !document.hidden && !deskTargetCaptureRef.current?.active) sources.add(source);
+    else sources.delete(source);
+    setOakInterested(sources.size > 0);
+  }, []);
+  useEffect(() => {
+    const clear = () => { oakPreviewSources.current.clear(); setOakInterested(false); };
+    if (!oakCanPreview) { clear(); return undefined; }
+    const external = ({ detail }) => {
+      if (detail?.source === "lens" || detail?.source === "pipeline") setOakIntent(detail.source, detail.active === true);
+    };
+    const visibility = () => { if (document.hidden) clear(); };
+    window.addEventListener("home-den-oak-preview", external);
+    window.addEventListener("blur", clear);
+    document.addEventListener("visibilitychange", visibility);
+    return () => {
+      window.removeEventListener("home-den-oak-preview", external);
+      window.removeEventListener("blur", clear);
+      document.removeEventListener("visibilitychange", visibility);
+      clear();
+    };
+  }, [oakCanPreview, selectedContentRevision, setOakIntent]);
+  const setOakHoverLayers = value => {
+    setOakCoverage(value);
+    try { localStorage.setItem("apt.victoria.oakHoverLayers", value ? "on" : "off"); } catch (_) {}
+  };
+  useEffect(() => {
+    const engine = engineRef.current, host = hostRef.current;
+    if (!oakRoom || !engine || !host) return undefined;
+    const scope = new AbortController();
+    oakMountRef.current = engine.mountDenOakMap({ host, signal: scope.signal,
+      allowPick: () => oakPickAllowedRef.current && !deskTargetCaptureRef.current?.active,
+      onAvailable: setOakAvailable,
+      onSettled: () => setCameraPoseReady(true),
+      onStatus: setOakStatus,
+      onInvalid: () => { exitCameraPose(); showToast("Camera registration unavailable"); },
+    }).then(map => {
+      if (scope.signal.aborted) map?.dispose();
+      else oakMapRef.current = map;
+      return scope.signal.aborted ? null : map;
+    }).catch(() => { if (!scope.signal.aborted) setOakAvailable(false); return null; });
+    return () => {
+      scope.abort();
+      oakMountRef.current = null;
+      oakMapRef.current = null;
+      setOakAvailable(false);
+    };
+  }, [oakRoom, selectedContentRevision, exitCameraPose]);
+  useEffect(() => {
+    if (oakAvailable) oakMapRef.current?.setCoverage?.(oakCoverage);
+  }, [oakAvailable, oakCoverage]);
+  useEffect(() => {
+    oakMapRef.current?.setPreview?.(oakCanPreview && oakInterested);
+  }, [oakAvailable, oakCanPreview, oakInterested]);
+  useEffect(() => {
+    if (oakAvailable) oakMapRef.current?.setOpacity?.(oakBlend ? 0.45 : 1);
+  }, [oakAvailable, oakBlend]);
+  const openOakCamera = async () => {
+    const engine = engineRef.current, mounting = oakMountRef.current;
+    if (!oakCanPreview || !engine || document.hidden || deskTargetCaptureRef.current?.active) return;
+    const seq = ++flySeqRef.current;
+    const map = oakMapRef.current || await mounting;
+    if (seq !== flySeqRef.current || mounting !== oakMountRef.current || engine !== engineRef.current ||
+        !oakPickAllowedRef.current || document.hidden || deskTargetCaptureRef.current?.active) return;
+    const showStandalone = () => {
+      showToast("Camera alignment unavailable for this scan. Opening live video.");
+      window.dispatchEvent(new CustomEvent("home-den-open-standalone-camera"));
+    };
+    if (!map?.available || !map.hasProjection) { showStandalone(); return; }
+    if (preSnapModeRef.current == null) preSnapModeRef.current = engine.modes.mode;
+    setLiveCam(map.device); setLiveOn(false); setCameraPoseReady(false); setOakBlend(false);
+    setOakStatus("Moving to camera");
+    try {
+      if (!map.enter()) throw new Error("Camera registration unavailable");
+    } catch {
+      if (seq === flySeqRef.current && map === oakMapRef.current) {
+        exitCameraPose(); showStandalone();
+      }
+      return;
+    }
+    // The calibrated viewpoint and RGB sheet share the scan frame across representations.
+    // Flight and playback can continue in the current scan while the textured surround loads.
+    try {
+      await engine.modes.setMode("mesh", { duration: 0 });
+      if (seq === flySeqRef.current && map === oakMapRef.current) setModeError(null);
+    } catch {
+      if (seq === flySeqRef.current && map === oakMapRef.current) showToast("Textured mesh unavailable. Showing the current scan.");
+    }
+  };
+  oakOpenRef.current = openOakCamera;
+  useEffect(() => {
+    if (!oakRoom) return undefined;
+    const fromLabel = () => { void oakOpenRef.current?.(); };
+    window.addEventListener("home-den-open-oak-camera", fromLabel);
+    return () => window.removeEventListener("home-den-open-oak-camera", fromLabel);
+  }, [oakRoom]);
 
   /* keyboard — rig keys only; Escape is owned by the HomeOverlay layers below */
   useEffect(() => {
@@ -7100,6 +7300,7 @@ function HomeApartmentLiveView({ open, onClose, endpoint, token, sim, connection
        * semantic shortcut opens a card, focus moves to its first button, and
        * the same shortcut must be able to continue through every device. */
       const cycleKey = (e.key === "n" || e.key === "p") && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey;
+      if ((cycleKey || e.key === "a" || e.key === "z") && window.HomeDenLabelsView?.isOpen) return;
       const semanticCycleFromCard = cycleKey
         && e.target?.closest?.('[data-apt-control-card="1"], [data-victoria-virtual-fixtures="1"]');
       if (e.target?.isContentEditable
@@ -7210,7 +7411,7 @@ function HomeApartmentLiveView({ open, onClose, endpoint, token, sim, connection
     const engine = context?.engine, canvas = engine?.renderer?.domElement;
     if (!engine || !host || !canvas) return undefined;
     let pointer = null;
-    const current = () => getVirtualFixtureSelectionContext()?.engine === engine;
+    const current = () => !window.HomeDenLabelsView?.isOpen && getVirtualFixtureSelectionContext()?.engine === engine;
     const fixtureAt = event => {
       try { return engine.picking.pick(engine.overlay.virtualFixturePickObjects(), event.clientX, event.clientY).length > 0; }
       catch (_) { return true; } // An unavailable pick cannot authorize deselection.
@@ -8916,55 +9117,40 @@ function HomeApartmentLiveView({ open, onClose, endpoint, token, sim, connection
     setLiveFeedStatus("flying");
     setCameraPoseReady(false);
     setCalibCam(null);
-    (async () => {
-      let meshReady = false;
-      try {
-        // Camera snaps always use the textured mesh behind the live feed.
-        // Keep the feed hidden during the camera flight so the user sees the
-        // 3D swoop into the calibrated pose; stream signing still preloads.
-        if (preSnapModeRef.current == null) preSnapModeRef.current = eng.modes.mode;
-        await eng.modes.setMode("mesh", { duration: 0 });
-        if (seq !== flySeqRef.current) return;
-        meshReady = true;
-        setMode("mesh");
-        setModeError(null);
-      } catch (e) {
-        if (seq !== flySeqRef.current) return;
-        setModeError({
-          mode: "mesh",
-          message: "mesh unavailable",
-          detail: `${e?.message || String(e || "asset load failed")} - check mesh.glb / collision.glb`,
-        });
-        if (!hasFeed) showToast("camera snap needs mesh - check mesh.glb asset", { tone: "error" });
-        else showToast("mesh unavailable - flying with current scan", { tone: "error" });
+    // The calibrated flight and camera stream can start on the current scan.
+    // Loading the textured mesh in parallel keeps a cold download off the click path.
+    if (preSnapModeRef.current == null) preSnapModeRef.current = eng.modes.mode;
+    eng.modes.setMode("mesh", { duration: 0 }).then(() => {
+      if (seq === flySeqRef.current && eng.modes.mode === "mesh") setModeError(null);
+    }, e => {
+      if (seq !== flySeqRef.current) return;
+      setModeError({ mode: "mesh", message: "mesh unavailable", detail: e?.message || "Mesh load failed" });
+      showToast("Mesh unavailable · showing the current scan");
+    });
+    try {
+      const frame = echoCameraOnStage
+        ? aptEchoCameraFrame(hostRef.current?.clientWidth, hostRef.current?.clientHeight, dev)
+        : mobile ? aptProjectionFrame(viewport, dev) : null;
+      eng.flyToDevice(dev, {
+        dur: mobile ? 1150 : 980,
+        fovScale: calib && !frame ? 1 / 0.74 : 1,
+        projectionFrame: calib ? frame : null,
+      });
+      revealCameraFeedWhenReady(dev, seq);
+    } catch {
+      if (!hasFeed) {
+        exitCameraPose();
+        showToast("Camera pose unavailable", { tone: "error" });
+        return false;
       }
-      try {
-        if (seq !== flySeqRef.current) return;
-        eng.flyToDevice(dev, {
-          dur: mobile ? 1150 : 980,
-          fovScale: calib && !mobile ? 1 / 0.74 : 1,
-          projectionFrame: calib && mobile ? aptProjectionFrame(viewport, dev) : null,
-        });
-        revealCameraFeedWhenReady(dev, seq);
-      } catch (e) {
-        if (seq !== flySeqRef.current) return;
-        if (meshReady) setModeError({
-          mode: "mesh",
-          message: "mesh unavailable",
-          detail: `${e?.message || String(e || "camera pose failed")} - check camera calibration`,
-        });
-        if (!hasFeed) showToast("camera snap needs mesh - check mesh.glb asset", { tone: "error" });
-        else {
-          setCameraPoseReady(true);
-          setLiveFeedStatus((current) => aptLiveFeedSettled(current) ? current : "connecting");
-          setLiveOn(true);
-          showToast("camera pose failed - showing camera feed only", { tone: "error" });
-        }
-      }
-    })();
+      setLiveFeedStatus("connecting");
+      setLiveOn(true);
+      showToast("Camera pose unavailable · showing the live feed", { tone: "error" });
+    }
     return true;
-  }, [apartmentSceneControlsEnabled, mobile, viewport, simActive,
-    revealCameraFeedWhenReady, showToast]);
+  }, [apartmentSceneControlsEnabled, apartmentDeviceControlsEnabled, echoCameraOnStage, mobile, viewport, simActive,
+    exitCameraPose, revealCameraFeedWhenReady, showToast]);
+  openPickedCameraRef.current = flyToDeviceView;
 
   useEffect(() => {
     if (!open || typeof window === "undefined") return undefined;
@@ -8978,10 +9164,10 @@ function HomeApartmentLiveView({ open, onClose, endpoint, token, sim, connection
         cameraAlignment: liveCam ? aptCameraAlignment(liveCam) : null,
         cameraPoseFlying: !!engineRef.current?.rig?.cameraPoseFlying?.(),
         cameraPoseReady,
-        cameraFrame: mobile && liveCam ? (() => {
+        cameraFrame: echoCameraFrame || (mobile && liveCam ? (() => {
           const frame = aptMobileCameraFrame(viewport, liveCam);
           return { left: frame.left, top: frame.top, width: frame.width, height: frame.height };
-        })() : null,
+        })() : null),
         mobile,
         viewport,
         devices: (model.devices || []).length,
@@ -9275,7 +9461,7 @@ function HomeApartmentLiveView({ open, onClose, endpoint, token, sim, connection
     return () => {
       if (window.__havApartmentDebug === api) delete window.__havApartmentDebug;
     };
-  }, [open, phase, mode, liveOn, liveFeedStatus, liveCam, cameraPoseReady, mobile, viewport, model, pickMode, zoomApartment, flyToDeviceView, spatialScale, spatialTransition]);
+  }, [open, phase, mode, liveOn, liveFeedStatus, liveCam, cameraPoseReady, echoCameraFrame, mobile, viewport, model, pickMode, zoomApartment, flyToDeviceView, spatialScale, spatialTransition]);
 
   const liveHaEntity = aptCameraEntity(liveCam);
   const liveHaBase = endpoint || aptServiceBase("homeAssistantUrl", "HG_DEFAULT_HA_BASE", "http://192.168.0.125:8123");
@@ -9285,9 +9471,8 @@ function HomeApartmentLiveView({ open, onClose, endpoint, token, sim, connection
     enabled: !!(open && liveCam && !calibCam && !simActive && liveHaEntity),
   });
   const liveCameraExact = !!(liveCam && aptCameraAlignment(liveCam).exact);
-  // The unified shell shows the feed in the camera column, so the room never
-  // reshapes around it.
-  const cameraSurroundActive = !!(open && !unifiedShell && liveOn && liveCam && mobile && !calibCam && liveCameraExact && cameraPoseReady);
+  const cameraSurroundActive = !!(open && (echoCameraOnStage || !unifiedShell && mobile)
+    && liveOn && liveCam && !calibCam && liveCameraExact && cameraPoseReady);
 
   const roomInspectorFrame = modelScopeRef.current?.frameDigest;
   const roomInspectorRegistration = modelScopeRef.current?.registrationVersion;
@@ -9466,6 +9651,7 @@ function HomeApartmentLiveView({ open, onClose, endpoint, token, sim, connection
   // (home-apartment-aim-library.jsx): this view supplies its state and guarded
   // callbacks and mounts what the hook returns.
   const echoNamedAims = (window.useAptEchoNamedAims || aptNoEchoNamedAims)({ open, siteId: selectedSiteId, engine: engineRef.current,
+    inspectId: roomSelection?.kind === "aim" ? roomSelection.id : null, setInspectId: setNamedAimId,
     host: hostRef.current, model, setModel, saveModel, saveStatus, markModelDirty, sim: simActive, store: aimProposals, aimMode, aimFixtureId,
     setAimMode, setAimFixtureId, editing, sceneEnabled: apartmentSceneControlsEnabled && spatialScale === "apartment" && !rehearsalIsolated && !echoLightingWanted,
     placementEnabled: apartmentPlacementControlsEnabled && !model._equipment_registration && !echoLightingWanted, contentRevision: selectedContentRevision,
@@ -9807,7 +9993,8 @@ function HomeApartmentLiveView({ open, onClose, endpoint, token, sim, connection
    * the view is from in the shared hint bar; calibration keeps its own tools. */
   const unifiedCameraView = !!(unifiedShell && spatialScale === "apartment" && cameraSnap);
   const hideViewHud = unifiedShell && spatialScale === "apartment" && !calibCam ? false : mobile ? cameraTop : cameraSnap;
-  const canCalibrateCamera = !!(cameraTop && liveCam && !mobile && !simActive && window.HomeApartmentCalibrate);
+  const oakCameraView = !!liveCam && liveCam === oakMapRef.current?.device;
+  const canCalibrateCamera = !!(cameraTop && liveCam && !oakCameraView && !mobile && !simActive && window.HomeApartmentCalibrate);
   const startCameraCalibration = () => {
     if (!apartmentSceneControlsEnabled) return;
     setLiveOn(false);
@@ -9841,7 +10028,8 @@ function HomeApartmentLiveView({ open, onClose, endpoint, token, sim, connection
   );
   const topPad = mobile ? "calc(8px + env(safe-area-inset-top, 0px)) 10px 8px" : "12px 18px";
   const bottomPad = mobile ? "8px 10px calc(10px + env(safe-area-inset-bottom, 0px))" : "14px 18px";
-  const mobileCameraFrame = mobile && cameraSnap && liveCam ? aptMobileCameraFrame(viewport, liveCam) : null;
+  const mobileCameraFrame = mobile && cameraSnap && liveCam && !oakCameraView && !echoCameraOnStage ? aptMobileCameraFrame(viewport, liveCam) : null;
+  const feedFrame = echoCameraFrame || mobileCameraFrame;
   const cameraFlightActive = !!(cameraSnap && liveCam && !cameraPoseReady && !calibCam);
   const hostFrameStyle = cameraSurroundActive
     || cameraFlightActive
@@ -9879,7 +10067,7 @@ function HomeApartmentLiveView({ open, onClose, endpoint, token, sim, connection
         touchAction: "none",
         cursor: "grab",
       };
-  const liveFeedStyle = mobileCameraFrame
+  const liveFeedStyle = feedFrame
     ? {
         width: "100%",
         height: "100%",
@@ -9909,7 +10097,7 @@ function HomeApartmentLiveView({ open, onClose, endpoint, token, sim, connection
         boxShadow: "0 0 60px 10px rgba(0,0,0,0.35)",
       };
   const liveFeedSettled = aptLiveFeedSettled(liveFeedStatus);
-  const showCameraAlignmentBadge = cameraSnap && liveCam && cameraAlignment
+  const showCameraAlignmentBadge = cameraSnap && liveCam && !oakCameraView && cameraAlignment
     && (!cameraAlignment.exact || !liveFeedSettled);
   const frigateFeedBase = liveCam?.camera?.frigate_name
     ? `${aptServiceBase("apartment3d.frigateBase", "HG_DEFAULT_FRIGATE_BASE", "http://192.168.0.125:5000")}/api/${liveCam.camera.frigate_name}`
@@ -9934,6 +10122,10 @@ function HomeApartmentLiveView({ open, onClose, endpoint, token, sim, connection
     <div
       ref={viewRootRef}
       data-home-apartment-view="1"
+      data-den-swell-room={denRoom && roomHoverAllowed ? "1" : undefined}
+      data-oak-camera-room={oakRoom ? "1" : undefined}
+      data-oak-camera-access={oakCanPreview ? "1" : undefined}
+      data-oak-preview-active={oakPreviewActive ? "1" : undefined}
       data-theme={unifiedShell ? undefined : "dark"}
       data-unified-apartment={unifiedShell ? "1" : undefined}
       role={embedded ? "region" : "dialog"}
@@ -10724,6 +10916,7 @@ function HomeApartmentLiveView({ open, onClose, endpoint, token, sim, connection
           packVersion={contentPacks.find(pack => pack.active && pack.manifest.siteId === selectedSiteId)?.manifest.revision || ""}
           packBusy={contentPackBusy} onPackChange={version => { void changeContentPack(version); }}
           hasVirtualFixtures={!!virtualFixtureDocument} virtualVisible={virtualSpotlightsVisible} onVirtualVisible={setVirtualSpotlightsVisible}
+          oakCoverage={oakAvailable && oakMapRef.current?.hasProjection && !unifiedCameraView ? { value: oakCoverage, set: setOakHoverLayers } : null}
           homeId={selectedSiteId} homeName={selectedSiteEntry?.shortName} fixtureCount={virtualFixtureItems.length}
           fixtureSelected={virtualFixtureControlsOpen && virtualSpotlightsVisible}
           hasPerception={perceptionDockAvailable}
@@ -10732,7 +10925,8 @@ function HomeApartmentLiveView({ open, onClose, endpoint, token, sim, connection
           about={{ homeId: selectedSiteId, source: sourceMeta, revision: model.revision, liveShadow, simActive, trackerStatus,
             hasVirtualFixtures: !!virtualFixtureDocument, fixtureCount: virtualFixtureItems.length,
             hasPerception: perceptionDockAvailable,
-            cameraViews: aptCameraViewAvailability(selectedSiteId, model.devices) }}
+            cameraViews: oakAvailable ? { available: true, detail: "Select the OAK-D Pro on the map to open its live camera." }
+              : aptCameraViewAvailability(selectedSiteId, model.devices) }}
           lit={litState?.active ? litState : null} lighting={!!litState?.wanted}
           litRefused={litState?.wanted && !litState?.active ? litState.receiversRefused || null : null}
           lightingPreparing={echoLightingPreparing}
@@ -10748,7 +10942,9 @@ function HomeApartmentLiveView({ open, onClose, endpoint, token, sim, connection
 
       {unifiedCameraView && (() => {
         const HintBar = window.HomeApartmentUI.HintBar;
-        return <HintBar kind="camera-view" detail={cameraAlignment ? cameraAlignment.short.replace(/^camera - /, "") : null} actions={[
+        return <HintBar kind="camera-view" detail={oakCameraView ? oakStatus : cameraAlignment?.short.replace(/^camera - /, "")} actions={[
+          oakCameraView && (oakStatus === "Live video · approximate scan alignment" || oakStatus === "Buffering · last frame") && {
+            label: oakBlend ? "Full video" : "Blend with scan", onClick: () => setOakBlend(v => !v) },
           canCalibrateCamera && { label: "Calibrate", disabled: !apartmentSceneControlsEnabled, onClick: startCameraCalibration },
           { label: "Return to room", primary: true, escape: true, disabled: !apartmentSceneControlsEnabled, onClick: returnToRoom },
         ]}>Viewing from {liveCam?.name || liveCam?.label || liveCam?.id || "camera"}</HintBar>;
@@ -10915,9 +11111,7 @@ function HomeApartmentLiveView({ open, onClose, endpoint, token, sim, connection
       {/* live camera feed - prefers HA's signed camera_proxy_stream (same path
           as the fast vision tray), with Frigate as a fallback. Shown over the
           3D canvas while snapped; mode switching returns after backing out. */}
-      {/* APT-P01: in the unified shell the live feed belongs to the camera
-          column, never over the room; the room keeps the camera pose. */}
-      {unifiedShell && apartmentSceneControlsEnabled && liveCam && liveOn && !calibCam && (
+      {unifiedShell && !echoCameraOnStage && apartmentSceneControlsEnabled && liveCam && liveOn && !calibCam && (
         <AptHomePanelSlot enabled={true} target={shellCameraHost}>
           <section className="apt-dock apt-dock-live" aria-label="Live camera feed" data-apartment-live-feed="column">
             <header className="apt-ui-dock-header"><div className="apt-ui-grow">
@@ -10941,10 +11135,11 @@ function HomeApartmentLiveView({ open, onClose, endpoint, token, sim, connection
           </section>
         </AptHomePanelSlot>
       )}
-      {!unifiedShell && apartmentSceneControlsEnabled && liveCam && liveOn && !calibCam && (
-        <div style={mobileCameraFrame
+      {(!unifiedShell || echoCameraOnStage && echoCameraFrame) && apartmentSceneControlsEnabled && liveCam && liveOn && !calibCam && (
+        <div data-apartment-live-feed="stage" aria-label="Live camera feed" style={feedFrame
           ? {
-              ...mobileCameraFrame,
+              position: "absolute",
+              left: feedFrame.left, top: feedFrame.top, width: feedFrame.width, height: feedFrame.height,
               zIndex: 3,
               overflow: "hidden",
               pointerEvents: "none",
@@ -10980,12 +11175,12 @@ function HomeApartmentLiveView({ open, onClose, endpoint, token, sim, connection
             onStatus={setLiveFeedStatus}
             onReload={signedLiveFeed.src ? signedLiveFeed.reload : undefined}
           />
-          <div style={{ position: "absolute", top: mobile ? "calc(54px + env(safe-area-inset-top, 0px))" : 52, left: mobile ? 12 : 18, fontFamily: APT_FONT_MONO,
+          {!echoCameraOnStage && <div style={{ position: "absolute", top: mobile ? "calc(54px + env(safe-area-inset-top, 0px))" : 52, left: mobile ? 12 : 18, fontFamily: APT_FONT_MONO,
                         fontSize: 9.5, letterSpacing: "0.12em", color: "var(--hg-ice)",
                         background: "rgba(10,12,16,0.6)", padding: "4px 9px",
                         display: mobile ? "none" : "block" }}>
             live · {liveCam.name} · mjpeg
-          </div>
+          </div>}
         </div>
       )}
       {showCameraAlignmentBadge && (
@@ -11132,6 +11327,7 @@ function HomeApartmentLiveView({ open, onClose, endpoint, token, sim, connection
         <AptHomePanelSlot enabled={unifiedShell} target={shellCameraHost}>
           <window.HomeApartmentDenPerception
           engine={engineRef.current}
+          autoLiveCamera={oakRoom && !denScan}
           active={open && phase === "ready" && spatialScale === "apartment" && !editing && !calibCam && !liveOn}
           mobile={mobile}
           capability={perceptionCapability.source === "capability" ? siteCapabilities : null}

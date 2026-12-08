@@ -189,6 +189,28 @@ test('Three annotations use existing room-floor axes, have no picking or light a
     layer.dispose(); assert.equal(layer.update({ tracks: [] }), false);
 });
 
+test('hiding the spotlights hides beam annotations alone, and showing respects their original expiry', () => {
+    const f = fixture(), group = new THREE.Group();
+    const layer = attachDenForecastLayer({ apartmentRoot: new THREE.Group(), overlay: { virtualFixturesGroup: group } },
+        { getScope: () => f.scope, getClock: () => f.clock, now: () => f.now, animate: false });
+    layer.update({ tracks: [f.track], frame: f.frame, spot: f.snapshot, receivedAt: f.receivedAt });
+    assert.equal(layer.snapshot().beams.length, 1);
+    group.visible = false;
+    layer.tick();
+    assert.equal(layer.snapshot().beams.length, 0);
+    assert.equal(layer.snapshot().forecasts.length, 1);
+    group.visible = true;
+    layer.tick();
+    assert.equal(layer.snapshot().beams.length, 1);
+    group.visible = false;
+    layer.tick();
+    f.now = 2500;
+    group.visible = true;
+    layer.tick();
+    assert.equal(layer.snapshot().beams.length, 0);
+    layer.dispose();
+});
+
 test('layer independently expires annotations and immediately responds to holds, scope, reconnect and unmount', () => {
     const f = fixture(), parent = new THREE.Group(); let held = [], stopped = false, current = true;
     f.path.valid_until_mono = f.path.original_valid_until_mono = f.beam.valid_until_mono = 101.3;

@@ -282,7 +282,8 @@ export function attachDenForecastLayer(engine, { getScope, getClock, getHeldFixt
             for (const [key, expiry] of retired) if (interval.lower_mono >= expiry) retired.delete(key);
             const forecasts = input.forecasts.filter(f => interval.upper_mono < f.valid_until_mono);
             suppress(held, stopped);
-            const beams = stopped === false && Array.isArray(held) && held.length <= 128 && held.every(id)
+            const beams = engine.overlay?.virtualFixturesGroup?.visible !== false
+                && stopped === false && Array.isArray(held) && held.length <= 128 && held.every(id)
                 && interval.lower_mono >= revocationOverflowUntil
                 ? input.beams.filter(b => interval.upper_mono < b.valid_until_mono && !retired.has(beamKey(b))
                     && b.source_motion.observed_mono >= Math.max(stopCutoff, holdCutoffs.get(b.fixture_id) || 0)) : [];

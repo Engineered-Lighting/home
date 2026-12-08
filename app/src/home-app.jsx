@@ -5251,6 +5251,95 @@ function HomeChatSurface({ children, unified, active, style }) {
     data-home-chat-surface="1" style={unified ? undefined : style}>{children}</div>;
 }
 
+// The den stream owns the one coordinator poll and the associated DOM controls.
+// Moving those elements between shell views must not start another poll or discard feedback.
+function DenPanelMount({ element }) {
+  const host = useRef(null);
+  React.useLayoutEffect(() => {
+    if (!element || !host.current) return;
+    host.current.appendChild(element);
+    return () => element.remove();
+  }, [element]);
+  return <div ref={host} />;
+}
+
+function subscribeDenWorkspace(notify) {
+  window.addEventListener("home-den-workspace", notify);
+  return () => window.removeEventListener("home-den-workspace", notify);
+}
+const readDenWorkspace = () => window.HomeDenLiveView?.workspace?.() ?? null;
+
+function useDenFrame(active) {
+  const [, setRevision] = useState(0);
+  useEffect(() => {
+    if (!active) return;
+    const update = () => setRevision(n => n + 1);
+    window.addEventListener("home-den-workspace-frame", update);
+    return () => window.removeEventListener("home-den-workspace-frame", update);
+  }, [active]);
+}
+
+function subscribeDenDecision(notify) {
+  window.addEventListener("home-den-decision", notify);
+  return () => window.removeEventListener("home-den-decision", notify);
+}
+function DenControlsDecision({ workspace }) {
+  const card = React.useSyncExternalStore(subscribeDenDecision, workspace.lightCard, workspace.lightCard);
+  return <section className="apt-den-latest" aria-label="Latest lighting decision">
+    <div><span className="apt-ui-heading">Latest lighting decision</span>
+      <strong>{card?.value || "No recorded decision"}</strong>
+      {card?.sub && <small>{card.sub}</small>}</div>
+    <button className="apt-ui-button is-small" type="button" onClick={event => workspace.openNode("coordinator", event.currentTarget)}>Why</button>
+  </section>;
+}
+
+const denNeighbours = {
+  occupancy: [["qwen", "What Qwen made of it"]],
+  camera: [["perception", "What the room saw"], ["qwen", "What Qwen made of it"]],
+  perception: [["camera", "See the camera input"], ["qwen", "What Qwen made of it"]],
+  qwen: [["perception", "See the evidence"], ["coordinator", "What the lights did"]],
+};
+function DenNodeInspector({ workspace, selection, tab, close, navigate, embedded = false }) {
+  useDenFrame(selection.id !== "coordinator");
+  const root = useRef(null);
+  const backButton = useRef(null);
+  const previousId = useRef(selection.id);
+  React.useLayoutEffect(() => {
+    if (previousId.current !== selection.id) backButton.current?.focus();
+    previousId.current = selection.id;
+  }, [selection.id]);
+  window.HomeOverlay.useOverlayLayer({ key: "den-node-inspector", active: !embedded, rootRef: root,
+    trap: false, initialFocus: "first", onEscape: close, restoreTo: () => selection.opener });
+  const id = selection.id;
+  const info = workspace.nodeDetails(id);
+  const proPlacement = id === "occupancy" && window.HomeDenLabelsView?.proPlacementAction?.();
+  const decision = id === "coordinator";
+  const title = decision ? "Lighting decision" : (info?.role || "Node") + " details";
+  const origin = tab === "chat" ? "Chat" : tab === "camera" ? "Camera" : "Controls";
+  return <section ref={root} className="apt-den-node-inspector" aria-label={title} data-den-node-inspector={id}>
+    {!embedded && <header><button ref={backButton} type="button" className="apt-ui-button is-small" aria-label={"Back to " + origin}
+      onClick={close}>‹ {origin}</button><small>Esc also goes back</small></header>}
+    {decision ? workspace.decisionElement ? <DenPanelMount element={workspace.decisionElement} /> : <p>No recorded lighting decision is available.</p>
+      : <article key={id}><small>{info?.system}</small><h2>{info?.value || "Awaiting observation"}</h2>
+        <p>{info?.sub || "No supporting observation is available."}</p>
+        {info?.activityDetails?.length > 0 && <dl aria-label="Activity evidence by person">
+          {info.activityDetails.map(([who, evidence], i) => <React.Fragment key={who + i}>
+            <dt>{who}</dt><dd>{evidence}</dd></React.Fragment>)}
+        </dl>}
+        {proPlacement && <button type="button" className="apt-ui-button is-small" onClick={() => {
+          if (window.HomeDenLabelsView?.beginProPlacement?.()) close();
+        }}>{proPlacement === "edit" ? "Edit Presence Pro location" : "Place Presence Pro"}</button>}
+        <nav aria-label="Related nodes">{id === "camera" && workspace.canOpenCamera() &&
+          <button type="button" className="apt-ui-button is-small" onClick={() => {
+            close(); window.dispatchEvent(new Event("home-den-open-oak-camera"));
+          }}>Open live camera</button>}{(denNeighbours[id] || []).map(([next, label]) =>
+          <button key={next} type="button" className="apt-ui-button is-small" onClick={() => navigate(next)}>{label} ›</button>)}</nav>
+        <details><summary>Technical details</summary><dl>{(info?.rows || []).map(([key, value], i) =>
+          <React.Fragment key={key + i}><dt>{key}</dt><dd>{value}</dd></React.Fragment>)}</dl></details>
+      </article>}
+  </section>;
+}
+
 function ApartmentChatTurn({ group, density, unified, onConfirmAction, onCancelAction, onUndoAction, onControlAction, controlLifecycles, onWhy , aimBridge }) {
   const ChatEvent = window.EventContent;
   // Keep the same component and event path across layout switches. Remounting
@@ -5694,6 +5783,7 @@ function HomeNormalApp({ density = "airy", metricsStyle = "ticker", initialEvent
   const [connection, setConnection] = useState(
     hasStoredHaCredentials ? "reconnecting" : "disconnected"
   );
+  const [authenticatedHaSocket, setAuthenticatedHaSocket] = useState(null);
   const [endpoint, setEndpoint] = useState(initialPrefs.endpoint);
   const [token, setToken] = useState(initialPrefs.token);
   const [model, setModel] = useState(initialPrefs.model);
@@ -5939,16 +6029,25 @@ function HomeNormalApp({ density = "airy", metricsStyle = "ticker", initialEvent
   const unifiedHome = homeLayout === "unified";
   const spatialLayout = homeLayout !== "classic";
   const [shellTab, setShellTab] = useState("controls");
+  const denWorkspace = React.useSyncExternalStore(subscribeDenWorkspace, readDenWorkspace, readDenWorkspace);
+  const [denSelection, setDenSelection] = useState(null);
   const shellTabRef = useRef(shellTab);
   shellTabRef.current = shellTab;
   const [shellDetent, setShellDetent] = useState("half");
+  const detentRef = useRef(shellDetent);
+  detentRef.current = shellDetent;
+  const inspectorRaisedSheet = useRef(false);
+  const chooseShellDetent = useCallback(detent => {
+    inspectorRaisedSheet.current = false;
+    setShellDetent(detent);
+  }, []);
   // A surface on the room can ask the phone sheet for a height: the den's pipeline lowers it to peek while it's on,
   // so the room has the screen, and puts it back after.
   useEffect(() => {
-    const onDetent = event => { const detent = event.detail?.detent; if (APARTMENT_SHEET_DETENTS.includes(detent)) setShellDetent(detent); };
+    const onDetent = event => { const detent = event.detail?.detent; if (APARTMENT_SHEET_DETENTS.includes(detent)) chooseShellDetent(detent); };
     window.addEventListener("home-sheet-detent", onDetent);
     return () => window.removeEventListener("home-sheet-detent", onDetent);
-  }, []);
+  }, [chooseShellDetent]);
   const [shellState, setShellState] = useState(null);
   const [metrics, setMetrics] = useState(CLEARED_METRICS);
   // Tray v3: rolling 40-sample history per metric for inline sparklines.
@@ -6072,6 +6171,37 @@ function HomeNormalApp({ density = "airy", metricsStyle = "ticker", initialEvent
   }, [wantsDen, denReady]);
   const shellStateRef = useRef(null);
   shellStateRef.current = shellState;
+  const hasDenWorkspace = unifiedHome && shellState?.siteId === "victoria" && !!denWorkspace;
+  const inspectingDen = hasDenWorkspace && denSelection?.workspace === denWorkspace;
+  useEffect(() => {
+    if (!hasDenWorkspace || denLayout) return;
+    const open = ({ detail }) => {
+      if (!detail || (!denWorkspace.nodeDetails(detail.id) && detail.id !== "coordinator")) return;
+      setDenSelection({ id: detail.id, opener: detail.opener, workspace: denWorkspace });
+      if (detentRef.current === "peek") {
+        inspectorRaisedSheet.current = true;
+        setShellDetent("half");
+      }
+    };
+    window.addEventListener("home-den-open-node", open);
+    return () => {
+      window.removeEventListener("home-den-open-node", open);
+      inspectorRaisedSheet.current = false;
+      setDenSelection(null);
+    };
+  }, [hasDenWorkspace, denWorkspace, denLayout]);
+  useEffect(() => {
+    if (!inspectingDen) return;
+    denWorkspace.select(denSelection.id);
+    return () => denWorkspace.select(null);
+  }, [inspectingDen, denWorkspace, denSelection]);
+  const closeDenNode = () => {
+    const opener = denSelection?.opener;
+    if (inspectorRaisedSheet.current && detentRef.current === "half") chooseShellDetent("peek");
+    setDenSelection(null);
+    requestAnimationFrame(() => window.HomeOverlay.restoreFocus(opener, "#apt-home-tab-" + shellTabRef.current));
+    return true;
+  };
   // Chat bound to the room (APT-C02/C03): Apartment only, read from the shell.
   const chatRoomBridge = unifiedHome ? shellState?.chatRoom || null : null;
   const chatRoom = chatRoomBridge && window.HomeApartmentChatContext
@@ -6112,6 +6242,8 @@ function HomeNormalApp({ density = "airy", metricsStyle = "ticker", initialEvent
   const setSpatialLayout = useCallback(next => chooseHomeLayout(next ? "spatial" : "classic"), [chooseHomeLayout]);
   const showShellTab = useCallback(tab => {
     setDenDrawerOpen(true);
+    inspectorRaisedSheet.current = false;
+    setDenSelection(null);
     setShellTab(tab);
     setShellDetent(value => value === "peek" ? "half" : value);
   }, []);
@@ -7031,6 +7163,9 @@ function HomeNormalApp({ density = "airy", metricsStyle = "ticker", initialEvent
     // Expose to non-React modules (vision hook signs camera URLs through it).
     window.__hav_haClient = client;
     const off = client.onConnection(({ state, message }) => {
+      // HAClient emits online only after auth_ok. Opening the socket or
+      // receiving auth_required is not sufficient to bind household state.
+      setAuthenticatedHaSocket(state === "online" ? client.ws : null);
       // Map HAClient states to the UI's connection states.
       if (state === "connecting")          setConnection("connecting");
       else if (state === "online")         setConnection((c) => c === "picking-model" ? c : "online");
@@ -12169,6 +12304,13 @@ function HomeNormalApp({ density = "airy", metricsStyle = "ticker", initialEvent
   } : null;
 
   const isSpatialWide = unifiedHome || spatialLayout && wideMode;
+  // Model discovery can leave Chat waiting for a choice while HA stays live.
+  // Recheck the authenticated socket and credentials on disconnect or profile change.
+  const haClient = haClientRef.current;
+  const apartmentHaOnline = !!authenticatedHaSocket && authenticatedHaSocket === haClient?.ws
+    && authenticatedHaSocket.readyState === WebSocket.OPEN && haClient.url === endpoint && haClient.token === token;
+  const apartmentConnection = !sim.active && (connection === "picking-model" || connection === "online")
+    ? (apartmentHaOnline ? "online" : "offline") : connection;
   // The unified room stays mounted on phones, but its menu overlays must not
   // reserve the desktop chat rail inside a phone-sized viewport.
   const spatialOverlayMode = isSpatialWide && wideMode;
@@ -12328,6 +12470,7 @@ function HomeNormalApp({ density = "airy", metricsStyle = "ticker", initialEvent
     <div ref={rootRef} data-theme={theme} className={unifiedHome ? "apt-home-shell" : undefined}
       data-den-design={denLayout ? "on" : undefined} data-den-drawer={denLayout ? (denDrawerOpen ? "open" : "closed") : undefined}
       data-home-layout={homeLayout} data-panel={shellTab} data-sheet={shellDetent} data-dock={shellState?.dockState || "default"}
+      data-den-workspace={hasDenWorkspace ? "1" : undefined} data-den-inspecting={inspectingDen ? "1" : undefined}
       data-has-perception={shellState?.hasPerception ? "1" : "0"} style={{
       "--apt-sheet-height": shellDetent === "full" ? "calc(100% - 52px)" : shellDetent === "half" ? "50%" : "150px",
       "--hg-row-py": density === "condensed" ? `${8}px` : `${14}px`,
@@ -12373,7 +12516,7 @@ function HomeNormalApp({ density = "airy", metricsStyle = "ticker", initialEvent
             endpoint={endpoint}
             token={token}
             sim={sim}
-            connection={connection}
+            connection={apartmentConnection}
             unifiedShell={unifiedHome}
             shellControlsHost={shellControlsHost}
             shellCameraHost={shellCameraHost}
@@ -12453,6 +12596,12 @@ function HomeNormalApp({ density = "airy", metricsStyle = "ticker", initialEvent
           legacyHostRef={setShellControlsHost} cameraHostRef={setShellCameraHost}
           unread={shellChatUnread} simulation={!!sim.active} videoLabelerAvailable={videoLabelerAvailable} benchAvailable={benchConsole!=="down"} theme={theme}
           chat={denChatPanel}
+          liveWorkspace={denWorkspace}
+          renderLiveEvidence={(id, close, navigate) => id === "lighting-coordinator" ?
+            <DenPanelMount element={denWorkspace?.controlsElement} /> :
+            id === "sofa-lighting" ? <DenPanelMount element={denWorkspace?.sofaElement} /> :
+            denWorkspace && <DenNodeInspector workspace={denWorkspace} selection={{ id }} tab={shellTab}
+              close={close} navigate={navigate} embedded />}
           recordingBanner={window.HomePerceptionLabRecordingBanner && <window.HomePerceptionLabRecordingBanner den inline labOpen={perceptionLabOpen} onOpen={openPerceptionLabFeature} />}
           onFeature={key => {
             if (key === "bench") { if(benchConsole!=="down") openBenchConsole(); return; }
@@ -12465,7 +12614,7 @@ function HomeNormalApp({ density = "airy", metricsStyle = "ticker", initialEvent
             if (key === "labeler") { openVideoLabelerFeature("home-menu"); return; }
             openSurface(key,"home-menu");
           }} /> : <aside className="apt-home-panel" aria-label="Home workspace">
-          <ApartmentSheetGrip detent={shellDetent} onDetent={setShellDetent} />
+          <ApartmentSheetGrip detent={shellDetent} onDetent={chooseShellDetent} />
           <nav className="apt-home-tabs" aria-label="Home workspace tabs">
             <div role="tablist" aria-label="Home panels">
               {[["controls", "Controls"], ["camera", "Camera · JEV"], ["chat", "Chat"]].map(([key, label]) =>
@@ -12485,8 +12634,15 @@ function HomeNormalApp({ density = "airy", metricsStyle = "ticker", initialEvent
                     && <span className="apt-home-unread" data-apartment-chat-unread="1" aria-hidden="true" />}</button>)}
             </div>
           </nav>
+          {inspectingDen && <DenNodeInspector workspace={denWorkspace} selection={denSelection} tab={shellTab}
+            close={closeDenNode} navigate={id => setDenSelection(previous => ({ ...previous, id }))} />}
           <div className="apt-home-controls" id="apt-home-panel-controls" role="tabpanel" aria-labelledby="apt-home-tab-controls"
-            hidden={shellTab !== "controls"} ref={setShellControlsHost} />
+            hidden={shellTab !== "controls" || inspectingDen}>
+            {hasDenWorkspace && !sim.active && denWorkspace.sofaElement && <DenPanelMount element={denWorkspace.sofaElement} />}
+            {hasDenWorkspace && <DenControlsDecision workspace={denWorkspace} />}
+            {hasDenWorkspace && <DenPanelMount element={denWorkspace.controlsElement} />}
+            <div ref={setShellControlsHost} className="apt-controls-content" />
+          </div>
           <div className="apt-home-camera" id="apt-home-panel-camera" role="tabpanel" aria-labelledby="apt-home-tab-camera" ref={setShellCameraHost}>
             {!shellState?.hasPerception && <div className="apt-home-empty"><h2>Camera · JEV</h2>
               <p>No analyzed-frame source is configured for this home.</p><p>Existing camera views remain available from the room.</p>
@@ -12742,7 +12898,7 @@ function HomeNormalApp({ density = "airy", metricsStyle = "ticker", initialEvent
           endpoint={endpoint}
           token={token}
           sim={sim}
-          connection={connection}
+          connection={apartmentConnection}
         />
       )}
       {apartmentOpen && !spatialLayout && !window.HomeApartmentView && (
@@ -12798,7 +12954,7 @@ function HomeNormalApp({ density = "airy", metricsStyle = "ticker", initialEvent
           mobile={mobile}
         />
       )}
-      {!denLayout && <HomeChatSurface unified={unifiedHome} active={shellTab === "chat"} style={appColumnStyle}>
+      {!denLayout && <HomeChatSurface unified={unifiedHome} active={shellTab === "chat" && !inspectingDen} style={appColumnStyle}>
       <div id="apt-home-panel-chat" role={unifiedHome ? "tabpanel" : undefined}
         aria-labelledby={unifiedHome ? "apt-home-tab-chat" : undefined} style={{display:"contents"}}>
       {!unifiedHome && <button type="button" className="apt-home-enable" onClick={() => chooseHomeLayout("unified")}>Open redesigned Home</button>}

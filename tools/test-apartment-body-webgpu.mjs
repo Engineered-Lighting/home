@@ -22,11 +22,11 @@ const THREE = await import(map.three);
 const { attachApartmentBodyLayer } = await import(fileUrl('home-3d/apartment-body-layer.mjs'));
 const { decodeLiveBodyEvent, encodeBodyFrame, KIND } = await import(fileUrl('home-3d/apartment-body-frame.mjs'));
 
-async function webgpuLayer() {
+async function webgpuLayer(options = {}) {
     const apartmentRoot = new THREE.Group(), camera = new THREE.PerspectiveCamera(35, 1.5, 0.1, 100), clock = { t: 100 };
     camera.position.set(0, -6, 3); camera.lookAt(0, 0, 1); camera.updateMatrixWorld();
     const renderer = { isWebGPURenderer: true, getDrawingBufferSize: v => v.set(1200, 800) };
-    const layer = attachApartmentBodyLayer({ apartmentRoot, camera, renderer }, { now: () => clock.t, animate: false });
+    const layer = attachApartmentBodyLayer({ apartmentRoot, camera, renderer }, { now: () => clock.t, animate: false, ...options });
     const group = apartmentRoot.getObjectByName('home-apartment-body-owned');
     for (let i = 0; i < 50 && !layer.status().webgpu; i++) await new Promise(r => setTimeout(r, 20));   // the twin loads on its own
     const advance = seconds => { for (let i = 0; i < Math.round(seconds / 0.02); i++) { clock.t += 0.02; layer.tick(0.02); } };
@@ -92,5 +92,38 @@ test('measured WebGPU instance count clears immediately even if the twin loads l
     layer.clear();
     assert.equal(recording.count, 0);
     assert.equal(layer.status().points, 0);
+    layer.dispose();
+});
+
+test('both WebGPU shaders upload the same measured position array as WebGL on animation frames and stop uploading once settled', async () => {
+    const { layer, group, advance } = await webgpuLayer({ measuredOnly: true });
+    const geometry = group.getObjectByName('body-recording').geometry;
+    const original = decodeLiveBodyEvent(measuredBodyEvent()).decoded;
+    const next = decodeLiveBodyEvent(measuredBodyEvent({ seq: 2, captured: 100.24, x: 1.23 })).decoded;
+    layer.updateMeasured(original);
+    layer.updateMeasured(next);
+    const attributes = [];
+    for (const name of ['body-recording-webgpu', 'body-held-object-webgpu']) {
+        const sprite = group.getObjectByName(name);
+        assert.equal(sprite.count, next.n);
+        sprite.material.vertexNode.traverse(node => {
+            if (node.attribute?.array === geometry.attributes.position.array) attributes.push(node.attribute);
+        });
+    }
+    const buffers = new Set(attributes);
+    assert.ok(attributes.length >= 2);
+    assert.equal(buffers.size, 1, 'the body and object use the same instanced attribute');
+    const [position] = buffers, startVersion = position.version;
+    advance(0.06);
+    assert.ok(Math.abs(position.array[0] - (original.pos[0] + next.pos[0]) / 2) < 1e-5);
+    assert.ok(position.version > startVersion, 'the intermediate positions are marked for GPU upload');
+    assert.deepEqual(position.updateRanges, [{ start: 0, count: next.n * 3 }]);
+    advance(0.08);
+    assert.equal(position.array[0], next.pos[0]);
+    const settled = position.version;
+    advance(0.2);
+    assert.equal(position.version, settled);
+    layer.clear();
+    assert.equal(group.getObjectByName('body-recording-webgpu').count, 0);
     layer.dispose();
 });

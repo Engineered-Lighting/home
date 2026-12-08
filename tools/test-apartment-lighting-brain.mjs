@@ -489,6 +489,76 @@ test('source restart resets revision scope and a stale response body cannot revi
   await pause(); assert.equal(late.readback().online, false); late.stop();
 });
 
+function cameraDisplay(t, brain, fetch = brain.fetch) {
+  const room = new EventTarget(), document = new EventTarget();
+  let waiting = false;
+  room.document = document;
+  room.HomeApartmentCameraSource = { isDenCameraConnectionPressured: () => waiting };
+  const client = Client.createBrainClient({ fetch, EventSource: brain.EventSource, ownerMapWindow: room,
+    setTimeout: t.setTimeout, clearTimeout: t.clearTimeout, nowMs: () => 1000000 + t.nowMs() });
+  return { client,
+    pressure(value) { waiting = value; room.dispatchEvent(new Event('home-den-camera-connection-pressure')); },
+    hidden(value) { document.hidden = value; document.dispatchEvent(new Event('visibilitychange')); },
+  };
+}
+
+test('camera connection pressure yields the room stream and keeps the original evidence expiry', async () => {
+  const t = clock(), doc = brainState({ mode: 'reading', fixtures: { [F3]: READING } });
+  doc.reading_evidence.pose_valid_until = 1000.5;
+  const brain = mockBrain(doc), room = cameraDisplay(t, brain), { client } = room;
+  client.start(); await pause(); assert.equal(client.readback().online, true);
+  const old = brain.live(); room.pressure(true); room.pressure(true);
+  assert.equal(old.closed, true); assert.equal(brain.requests.length, 1);
+  old.onmessage({ data: JSON.stringify(brainState({ at: 1001 })) });
+  await t.advance(500); assert.equal(client.readback().reason, 'state_expired');
+  await t.advance(499); assert.equal(brain.requests.length, 1);
+  await t.advance(1); assert.equal(client.readback().refused_reason, 'state_expired');
+  brain.state = brainState({ at: 1002, why: 'Fresh room state' });
+  await t.advance(1000); assert.equal(client.readback().state.why, 'Fresh room state');
+  assert.equal(client.readback().online, true); assert.equal(brain.sources.length, 1);
+  assert.ok(brain.requests.every(r => r.method === 'GET' && r.url === BASE + '/state'));
+  const [retiredPoll] = t.callbacksDueIn(1000);
+  room.pressure(false); await pause(); assert.equal(brain.sources.length, 2);
+  const count = brain.requests.length; await retiredPoll(); await t.advance(2000);
+  assert.equal(brain.requests.length, count); client.stop();
+});
+
+test('hidden owner room starts no transport and ignores pending reads after visibility or disposal', async () => {
+  const t = clock(), brain = mockBrain(), pending = [];
+  const room = cameraDisplay(t, brain, (url, options) => new Promise(resolve => pending.push({ url, options, resolve })));
+  const { client } = room;
+  room.hidden(true); room.pressure(true); client.start(); await t.advance(2000);
+  assert.equal(brain.sources.length, 0); assert.equal(pending.length, 0);
+  room.hidden(false); await t.advance(1000);
+  assert.equal(brain.sources.length, 0); assert.equal(pending.length, 1);
+  // The fake deliberately ignores cancellation. No duplicate polls can accumulate.
+  await t.advance(4500); assert.equal(pending[0].options.signal.aborted, true); assert.equal(pending.length, 1);
+  pending[0].resolve({ ok: true, text: async () => JSON.stringify(brainState({ why: 'late timeout' })) });
+  await pause(); assert.equal(client.readback().state, null);
+  await t.advance(1000); assert.equal(pending.length, 2);
+  room.hidden(true); assert.equal(pending[1].options.signal.aborted, true);
+  room.pressure(false); await t.advance(20000);
+  assert.equal(brain.sources.length, 0); assert.equal(pending.length, 2);
+  room.hidden(false); assert.equal(brain.sources.length, 1); assert.equal(pending.length, 3);
+  pending[1].resolve({ ok: true, text: async () => JSON.stringify(brainState({ at: 1200, why: 'retired hidden read' })) });
+  await pause(); assert.equal(client.readback().state, null);
+  client.stop(); assert.equal(pending[2].options.signal.aborted, true);
+  room.pressure(true); room.hidden(true); room.hidden(false); await t.advance(20000);
+  assert.equal(pending.length, 3); assert.equal(brain.sources.length, 1); assert.equal(t.size(), 0);
+});
+
+test('a fresh visible connection can complete after the hidden room state expired', async () => {
+  const t = clock(), brain = mockBrain(), pending = [];
+  const room = cameraDisplay(t, brain, (_url, options) => new Promise(resolve => pending.push({ resolve, signal: options.signal })));
+  const response = at => ({ ok: true, text: async () => JSON.stringify(brainState({ at })) });
+  room.client.start(); pending[0].resolve(response(1000)); await pause();
+  room.hidden(true); await t.advance(16000); room.hidden(false);
+  await t.advance(200); assert.equal(room.client.readback().online, false);
+  assert.equal(pending[1].signal.aborted, false);
+  pending[1].resolve(response(1016)); await pause();
+  assert.equal(room.client.readback().online, true); room.client.stop();
+});
+
 test('generation changes stop an old fade and refuse old-generation writes before refresh', async () => {
   const f = await following(brainState({ mode: 'reading', fixtures: { [F3]: READING } }));
   await f.t.advance(300);

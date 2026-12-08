@@ -57,16 +57,16 @@ export function probeOnBeforeCompile(material) {
  * found by the site's customProgramCacheKey(); ShaderMaterial ports by their
  * fingerprint alone. */
 export const PORT_FINGERPRINTS = Object.freeze({
-    'pointcloud': '759cba00',
-    'scan-display-floor-0': '19217e2c',
-    'scan-display-floor-1': '9490556f',
-    'scan-den-display-floor-0': '95178d4d',
-    'scan-den-display-floor-1': '04a8c57a',
-    'equipment-receiver': '00703afb',
+    'pointcloud': '377eee43',
+    'scan-display-floor-0': '92aa66bf',
+    'scan-display-floor-1': '694c53d0',
+    'scan-den-display-floor-0': '50ecd1e6',
+    'scan-den-display-floor-1': 'd5ac01c5',
+    'equipment-receiver': 'a9516f71',
     'equipment-beam': 'a35832a8',
     'equipment-glow': '7f6790f3',
     'directional-fill': '85fab0ed',
-    'splat-cutaway': '5a18740a',
+    'splat-cutaway': '45d9c570',
 });
 
 /**
@@ -74,8 +74,8 @@ export const PORT_FINGERPRINTS = Object.freeze({
  * its GLSL includes the cutaway, exterior and display pool functions and both dyno blocks.
  * splat-cutaway-tsl.mjs is its TSL twin on the WebGPU splat pipeline.
  */
-export function splatCutawayFingerprint({ dollhouseGlsl, exteriorGlsl, displayPoolsGlsl, statementsSource }) {
-    return fingerprintText([dollhouseGlsl,exteriorGlsl,displayPoolsGlsl,...statementsSource].join('\n//--splat-stage--\n'));
+export function splatCutawayFingerprint({ dollhouseGlsl, exteriorGlsl, displayPoolsGlsl, swellGlsl, statementsSource }) {
+    return fingerprintText([dollhouseGlsl, exteriorGlsl, displayPoolsGlsl, ...swellGlsl, ...statementsSource].join('\n//--splat-stage--\n'));
 }
 
 /** Each dyno statements block, as written in splat-cutaway.js's source. */
@@ -88,5 +88,5 @@ export const ON_BEFORE_COMPILE_PORTS = Object.freeze({
     'home-scan-display-floor-1-1': 'scan-display-floor-1',
     'home-scan-den-display-floor-0-1': 'scan-den-display-floor-0',
     'home-scan-den-display-floor-1-1': 'scan-den-display-floor-1',
-    'equipment-visible-receiver-1': 'equipment-receiver',
+    'equipment-visible-receiver-3': 'equipment-receiver',
 });

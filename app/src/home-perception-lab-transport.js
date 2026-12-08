@@ -263,6 +263,7 @@
     if (route.method !== 'GET' && readOnlySites.has(route.siteId)) fail('lab_browser_read_only', 403);
     const response = await browserFetch(PREFIX + route.path, {
       method: route.method, credentials: "same-origin", cache: "no-store", redirect: "error",
+      priority: operation === "cameras.video" ? "high" : "auto",
       headers: Object.assign({ "X-Home-Lab-Site": route.siteId, Accept: "application/json" },
         route.body ? { "Content-Type": "application/json", "X-Home-Lab-CSRF": "1" } : {}),
       body: route.body ? JSON.stringify(route.body) : undefined,

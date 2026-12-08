@@ -14,6 +14,7 @@
   const DRAFT_KEY = "apartment3d.modelDraft";
   const REMOTE_CACHE_KEY = "apartment3d.remoteCache";
   const VIEW_KEY_PREFIX = "apartment3d.view.";
+  const DEN_SPOT_DISPLAY_KEY = "apartment3d.victoria.virtualSpotlightsVisible";
   const DEFAULT_TRACKER = "ws://192.168.0.100:8098";
   const rehearsalIsolated = () => window.HomeLiveSceneShadow?.active === true || window.HomeMapRehearsalOfflineState?.active === true;
 
@@ -178,6 +179,25 @@
     } catch (_) { /* blocked or malformed preference storage uses normal navigation */ }
     return normalizedView(scope);
   }
+
+  // Shared by the den's Lighting panel and the Apartment layers control. A hidden
+  // group still receives current scene frames, including their normal expiry.
+  let denSpotsVisible = true;
+  try { denSpotsVisible = localStorage.getItem(DEN_SPOT_DISPLAY_KEY) !== "off"; } catch (_) { /* memory only */ }
+  const denSpotListeners = new Set();
+  const denSpotDisplay = {
+    visible: () => denSpotsVisible,
+    setVisible(visible) {
+      if (typeof visible !== "boolean" || denSpotsVisible === visible) return;
+      denSpotsVisible = visible;
+      try { localStorage.setItem(DEN_SPOT_DISPLAY_KEY, visible ? "on" : "off"); } catch (_) { /* memory only */ }
+      for (const listener of denSpotListeners) listener();
+    },
+    subscribe(listener) {
+      denSpotListeners.add(listener);
+      return () => denSpotListeners.delete(listener);
+    },
+  };
 
   function saveViewPreference(input, view) {
     if (window.HomeLiveSceneShadow?.active) return false;
@@ -1395,6 +1415,6 @@
     getSavedLayoutSnapshot,
     getEquipmentRegistration,
     captureWorkspace, restoreWorkspace, dirtySites, clearWorkspaces, setWorkspaceAuthority, ensureWorkspaceAuthority,
-    readViewPreference, saveViewPreference,
+    readViewPreference, saveViewPreference, denSpotDisplay,
   };
 })();

@@ -238,7 +238,11 @@ test('toolbar mount passes the single fixture setter and existing facts only', (
   const toolbar = apartment.ast.body.find(node => node.type === 'FunctionDeclaration' && node.id?.name === 'AptUnifiedRoomToolbar');
   const body = text(apartment, toolbar);
   assert.equal((body.match(/onVirtualVisible/g) || []).length, 2, 'the toolbar only forwards the fixture setter as the Layers seam');
-  assert.match(body, /seams=\{\{ \.\.\.\(hasVirtualFixtures \? \{ fixtures: \{ value: virtualVisible, set: onVirtualVisible \} \} : \{\}\), \.\.\.surfaceSeams \}\}/);
+  assert.match(body, /seams=\{\{ \.\.\.\(hasVirtualFixtures \? \{ fixtures: \{ value: virtualVisible, set: onVirtualVisible \} \} : \{\}\),\s+\.\.\.\(oakCoverage \? \{ oakCoverage \} : \{\}\), \.\.\.surfaceSeams \}\}/);
+  const scope = { value: true, set: () => {} };
+  const rows = id => Guide.layerGroups({ homeId: id, seams: { oakCoverage: scope } }).flatMap(group => group.rows);
+  assert.equal(rows('victoria').find(row => row.id === 'oakCoverage').set, scope.set);
+  assert.ok(!rows('echo').some(row => row.id === 'oakCoverage'));
   assert.match(body, /window\.HomeDenLabelsView\?\.layers\?\.\(\)/, 'the den labels view owns the surfaces rows');
   assert.match(body, /"surface-names": \{ value: denLabels\.names, set: \(value\) => setDenLabels\(\{ names: value \}\) \}/);
   assert.doesNotMatch(body, /pinch/i, 'gesture help lives in the guide, not in toolbar copy');

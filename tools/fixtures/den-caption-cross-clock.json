@@ -1,0 +1,221 @@
+{
+  "provenance": "Authored independent source and body clocks. The second observation is causal across both clock brackets; the third is too new to corroborate the body. The synthetic site intentionally disagrees with the authored body geometry.",
+  "sourceClock": {
+    "schema": "den-source-clock-1",
+    "clock_domain": "producer_monotonic",
+    "server_mono": 200,
+    "started_at_ms": 0,
+    "received_at_ms": 100
+  },
+  "bodyClock": {
+    "runId": "authored-mixed-clock-run",
+    "started": 0,
+    "clockReceivedAt": 160,
+    "serverTs": 1700000000
+  },
+  "people": [
+    {
+      "at": 800,
+      "event": {
+        "schema": "den-live-people-1",
+        "home": "den",
+        "service_run_id": "authored-mixed-clock-run",
+        "camera_epoch": 2,
+        "mode": "rgb",
+        "content_revision": "authored-clock-scan-v1",
+        "transform_id": "authored-clock-transform",
+        "perception_status": "fresh",
+        "presence": "present",
+        "frame": {
+          "arrival_mono": 200.38000000000002,
+          "camera_epoch": 2,
+          "capture_mono": 200.3,
+          "capture_ts": 1700000000.3,
+          "depth_calibration_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "frame_id": 101,
+          "scan_revision": "authored-clock-scan-v1",
+          "service_run_id": "authored-mixed-clock-run",
+          "transform_id": "authored-clock-transform",
+          "mode": "rgb"
+        },
+        "tracks": [
+          {
+            "track_id": "authored-clock-observation",
+            "xy_m": [
+              3.35,
+              1.5
+            ],
+            "current_obs_ids": [
+              "authored-observation-1"
+            ],
+            "state": "confirmed",
+            "association": "stereo",
+            "sigma_m": 0.12,
+            "position_basis": "stereo",
+            "service_run_id": "authored-mixed-clock-run",
+            "camera_epoch": 2,
+            "association_status": "confident",
+            "association_revision": 1
+          }
+        ]
+      }
+    },
+    {
+      "at": 970,
+      "event": {
+        "schema": "den-live-people-1",
+        "home": "den",
+        "service_run_id": "authored-mixed-clock-run",
+        "camera_epoch": 2,
+        "mode": "rgb",
+        "content_revision": "authored-clock-scan-v1",
+        "transform_id": "authored-clock-transform",
+        "perception_status": "fresh",
+        "presence": "present",
+        "frame": {
+          "arrival_mono": 200.69000000000003,
+          "camera_epoch": 2,
+          "capture_mono": 200.61,
+          "capture_ts": 1700000000.61,
+          "depth_calibration_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "frame_id": 102,
+          "scan_revision": "authored-clock-scan-v1",
+          "service_run_id": "authored-mixed-clock-run",
+          "transform_id": "authored-clock-transform",
+          "mode": "rgb"
+        },
+        "tracks": [
+          {
+            "track_id": "authored-clock-observation",
+            "xy_m": [
+              3.4,
+              1.5
+            ],
+            "current_obs_ids": [
+              "authored-observation-2"
+            ],
+            "state": "confirmed",
+            "association": "stereo",
+            "sigma_m": 0.12,
+            "position_basis": "stereo",
+            "service_run_id": "authored-mixed-clock-run",
+            "camera_epoch": 2,
+            "association_status": "confident",
+            "association_revision": 1
+          }
+        ]
+      }
+    },
+    {
+      "at": 1160,
+      "event": {
+        "schema": "den-live-people-1",
+        "home": "den",
+        "service_run_id": "authored-mixed-clock-run",
+        "camera_epoch": 2,
+        "mode": "rgb",
+        "content_revision": "authored-clock-scan-v1",
+        "transform_id": "authored-clock-transform",
+        "perception_status": "fresh",
+        "presence": "present",
+        "frame": {
+          "arrival_mono": 200.89000000000001,
+          "camera_epoch": 2,
+          "capture_mono": 200.81,
+          "capture_ts": 1700000000.81,
+          "depth_calibration_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "frame_id": 103,
+          "scan_revision": "authored-clock-scan-v1",
+          "service_run_id": "authored-mixed-clock-run",
+          "transform_id": "authored-clock-transform",
+          "mode": "rgb"
+        },
+        "tracks": [
+          {
+            "track_id": "authored-clock-observation",
+            "xy_m": [
+              3.45,
+              1.5
+            ],
+            "current_obs_ids": [
+              "authored-observation-3"
+            ],
+            "state": "confirmed",
+            "association": "stereo",
+            "sigma_m": 0.12,
+            "position_basis": "stereo",
+            "service_run_id": "authored-mixed-clock-run",
+            "camera_epoch": 2,
+            "association_status": "confident",
+            "association_revision": 1
+          }
+        ]
+      }
+    },
+    {
+      "at": 1500,
+      "event": {
+        "schema": "den-live-people-1",
+        "home": "den",
+        "service_run_id": "authored-mixed-clock-run",
+        "camera_epoch": 2,
+        "mode": "rgb",
+        "content_revision": "authored-clock-scan-v1",
+        "transform_id": "authored-clock-transform",
+        "perception_status": "fresh",
+        "presence": "present",
+        "frame": {
+          "arrival_mono": 201.13000000000002,
+          "camera_epoch": 2,
+          "capture_mono": 201.05,
+          "capture_ts": 1700000001.05,
+          "depth_calibration_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "frame_id": 104,
+          "scan_revision": "authored-clock-scan-v1",
+          "service_run_id": "authored-mixed-clock-run",
+          "transform_id": "authored-clock-transform",
+          "mode": "rgb"
+        },
+        "tracks": [
+          {
+            "track_id": "authored-clock-observation",
+            "xy_m": [
+              3.5,
+              1.5
+            ],
+            "current_obs_ids": [
+              "authored-observation-4"
+            ],
+            "state": "confirmed",
+            "association": "stereo",
+            "sigma_m": 0.12,
+            "position_basis": "stereo",
+            "service_run_id": "authored-mixed-clock-run",
+            "camera_epoch": 2,
+            "association_status": "confident",
+            "association_revision": 1
+          }
+        ]
+      }
+    }
+  ],
+  "body": {
+    "at": 1400,
+    "packet": {
+      "seq": 31,
+      "run_id": "authored-mixed-clock-run",
+      "track_id": "authored-clock-observation",
+      "track_epoch": 2,
+      "mode": "rgb",
+      "content_revision": "authored-clock-scan-v1",
+      "transform_id": "authored-clock-transform",
+      "capture_ts": 1700000000.8,
+      "expires_ts": 1700000002.8
+    },
+    "centroid": [
+      1.12,
+      1.5,
+      0.9
+    ]
+  }
+}

@@ -237,6 +237,132 @@ for(const [width,height,mode] of [[1440,900,'installed'],[390,844,'virtual']]) {
   });
 }
 
+test('the registered blue radar sweep reaches the rendered Mesh while simulated lighting is on',async()=>{
+  await withDen('den-lit-mesh-radar-pixels',async({page,tray,replay,receipt})=>{
+    await tray.getByRole('button',{name:'Close controls'}).click();
+    await page.emulateMedia({reducedMotion:'no-preference'});
+    await page.getByRole('button',{name:'View',exact:true}).click();
+    await page.getByRole('dialog',{name:'View',exact:true}).getByRole('button',{name:'Mesh',exact:true}).click();
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(()=>{
+      const engine=window.__APT_ENGINE;
+      return engine.modes.mode==='mesh' && engine.modes.getMesh()?.visible && !engine.rig.isTweening();
+    });
+    await page.evaluate(async()=>{
+      const engine=window.__APT_ENGINE;
+      await engine.setLit(true);
+      engine.setLitLook('eye');
+    });
+    await page.waitForFunction(()=>window.__APT_ENGINE.litState()?.active);
+
+    const evidence=[];
+    for (const kind of ['switch','pro']) {
+      const sensor=page.locator(sceneSelectors[kind]);
+      await hoverProjectedRadar(page,sensor);
+      assert.equal((await watchPulse(page)).swell,true);
+      const registered=await page.evaluate(()=>{
+        const u=window.__APT_ENGINE.denSwellUniforms;
+        return Object.fromEntries(Object.keys(u).filter(name=>/^uSwell(?:Origin|Floor|Wall\d|Gap\d)$/.test(name))
+          .map(name=>[name,u[name].value.toArray()]));
+      });
+      await page.mouse.move(5,450);
+      await page.keyboard.press('Escape');
+      await page.waitForFunction(()=>window.__APT_ENGINE.denSwellUniforms.uSwellOrigin.value.w===0);
+      const samples=await page.evaluate(registered=>{
+        const e=window.__APT_ENGINE,u=e.denSwellUniforms;
+        const keys=[...Object.keys(registered),'uSwellRadii','uSwellGains'];
+        const saved=keys.map(name=>u[name].value.toArray());
+        const canvas=document.createElement('canvas');canvas.width=500;canvas.height=313;
+        const ctx=canvas.getContext('2d',{willReadFrequently:true});
+        const render=()=>{
+          e.renderer.render(e.scene,e.camera);
+          ctx.clearRect(0,0,canvas.width,canvas.height);
+          ctx.drawImage(e.renderer.domElement,0,0,canvas.width,canvas.height);
+          return ctx.getImageData(0,0,canvas.width,canvas.height).data;
+        };
+        try {
+          const baseline=render();
+          for(const [name,value] of Object.entries(registered))u[name].value.fromArray(value);
+          u.uSwellRadii.value.set(1.8,2.6,-10,-10);u.uSwellGains.value.set(1,.8,0,0);
+          const lit=render();
+          let changed=0,blueShift=0;
+          for(let i=0;i<lit.length;i+=4){
+            const blueDelta=lit[i+2]-baseline[i+2];
+            if(blueDelta>8 && blueDelta-(lit[i]-baseline[i])>10)changed++;
+            blueShift=Math.max(blueShift,blueDelta-(lit[i]-baseline[i]));
+          }
+          return {changed,blueShift};
+        } finally {keys.forEach((name,i)=>u[name].value.fromArray(saved[i]));}
+      },registered);
+      evidence.push({kind,...samples});
+      receipt.litMeshRadarPixels=evidence;
+      assert.ok(samples.changed>150 && samples.blueShift>16,JSON.stringify({kind,...samples}));
+    }
+    assert.deepEqual(replay.commands,[]);
+  },{width:1440,height:900,scene:{systemPlate:true}});
+});
+
+test('both registered radars paint the blue crest on Installed and Virtual Cloud pixels',async()=>{
+  await withDen('den-cloud-radar-pixels',async({page,tray,replay,receipt})=>{
+    await tray.getByRole('button',{name:'Close controls'}).click();
+    await tray.waitFor({state:'hidden'});
+    await page.emulateMedia({reducedMotion:'no-preference'});
+    await page.getByRole('button',{name:'View',exact:true}).click();
+    await page.getByRole('dialog',{name:'View',exact:true}).getByRole('button',{name:'Cloud',exact:true}).click();
+    await page.keyboard.press('Escape');
+    const evidence=[];
+    for(const mode of ['Installed','Virtual']){
+      await page.getByRole('button',{name:mode,exact:true}).click();
+      await page.waitForFunction(installed=>{
+        const engine=window.__APT_ENGINE;
+        const copy=engine.scene.getObjectByName('apartment-points-xray')?.children[0];
+        return engine.modes.mode==='points' && !engine.rig.isTweening() && copy &&
+          (copy.material.defines.DEN_SCAN_LAYERS===1)===installed;
+      },mode==='Installed');
+      for(const kind of ['switch','pro']){
+        await hoverProjectedRadar(page,page.locator(sceneSelectors[kind]));
+        assert.equal((await watchPulse(page)).swell,true);
+        const registered=await page.evaluate(()=>{
+          const u=window.__APT_ENGINE.denSwellUniforms;
+          return Object.fromEntries(Object.keys(u).filter(name=>/^uSwell(?:Origin|Floor|Wall\d|Gap\d)$/.test(name))
+            .map(name=>[name,u[name].value.toArray()]));
+        });
+        await page.keyboard.press('Escape');
+        await page.mouse.move(4,450);
+        await page.waitForFunction(()=>window.__APT_ENGINE.denSwellUniforms.uSwellOrigin.value.w===0);
+        const changed=await page.evaluate(async registered=>{
+          const engine=window.__APT_ENGINE,u=engine.denSwellUniforms;
+          const keys=[...Object.keys(registered),'uSwellRadii','uSwellGains'];
+          const saved=keys.map(name=>u[name].value.toArray());
+          const samples=[];
+          try {
+            const {pixels:rest}=await engine.captureFrame({scale:.6});
+            for(const radius of [1.7,2.75,3.75,4.75]){
+              // captureFrame draws synchronously once no camera pose needs settling.
+              for(const [name,value] of Object.entries(registered))u[name].value.fromArray(value);
+              u.uSwellRadii.value.set(radius,-10,-10,-10);u.uSwellGains.value.set(1,0,0,0);
+              const {pixels}=await engine.captureFrame({scale:.6});
+              let blue=0,peak=0;
+              for(let i=0;i<rest.length;i+=4){
+                const cast=colors=>colors[i+2]-.65*colors[i]-.35*colors[i+1];
+                const shift=cast(pixels)-cast(rest);
+                if(shift>10)blue++;
+                peak=Math.max(peak,shift);
+              }
+              samples.push({radius,blue,peak});
+            }
+            return samples;
+          } finally {keys.forEach((name,i)=>u[name].value.fromArray(saved[i]));}
+        },registered);
+        evidence.push({mode,kind,changed});
+        receipt.cloudRadarPixels=evidence;
+        assert.ok(changed.some(frame=>frame.blue>8 && frame.peak>13),JSON.stringify(evidence.at(-1)));
+      }
+    }
+    assert.deepEqual(replay.commands,[]);
+  },{width:1440,height:900,scene:{systemPlate:true}});
+});
+
 test('registered Virtual edits survive coordinator playback, and the guarded lens uses the current room',async()=>{
   await withDen('den-registered-marks',async({page,tray,replay})=>{
     await tray.getByRole('button',{name:'Close controls'}).click();
@@ -264,16 +390,22 @@ test('registered Virtual edits survive coordinator playback, and the guarded len
     await hub.focus();await hub.press('Control+Shift+z');assert.equal(await level(),changed);
     await panel.getByRole('button',{name:/Down, fixed/i}).click();
     const pool=scan.locator('.ds-virtual-pool');
-    await page.waitForFunction(()=>document.querySelector('[data-editing=true] .ds-virtual-pool')?.getAttribute('d')?.length>1);
-    const fixed=await pool.getAttribute('d');
-    assert.equal(await scan.locator('.ds-virtual-target,.ds-virtual-ray').count(),0);
+    const guide=scan.locator('.ds-virtual-geometry,.ds-virtual-pool-name,.ds-virtual-target');
+    await hub.press('End');
+    await page.waitForFunction(id=>{
+      const down=window.__APT_ENGINE.overlay.virtualFixtureLayoutDescriptor(id)?.state.downward;
+      return down?.on && down.brightness===1;
+    },id);
+    assert.equal(await guide.count(),0,'Down has no projected outline or aiming label');
     const downChannels=(await read()).state;
     await hub.press('ArrowLeft');await hub.press('ArrowRight');
     assert.deepEqual((await read()).state,downChannels,'direction keys cannot move the fixed downlight');
     await hub.press('Home');
-    await scan.getByText('Down · off',{exact:true}).waitFor();
-    assert.equal(await pool.getAttribute('d'),fixed,'the positioning guide stays fixed even at zero');
+    await page.waitForFunction(id=>window.__APT_ENGINE.overlay.virtualFixtureLayoutDescriptor(id)?.state.downward.on===false,id);
+    assert.equal(await guide.count(),0,'Down Off leaves no guide on the receiving surface');
     await hub.press('Control+z');
+    await page.waitForFunction(id=>window.__APT_ENGINE.overlay.virtualFixtureLayoutDescriptor(id)?.state.downward.on===true,id);
+    assert.deepEqual((await read()).state.downward,downChannels.downward);
     await panel.getByRole('button',{name:/Spot, aimable spotlight/i}).click();
     const target=scan.getByRole('button',{name:'Spot aim, drag to move'});await target.focus();
     await hub.press('End');await target.focus();

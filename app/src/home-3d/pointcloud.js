@@ -461,16 +461,18 @@ const xrayCutGlsl = /* glsl */ `
 export const xrayVertexShader = /* glsl */ `
 ${cutawayVertexDeclarations}
 ${denLightGLSL}
+${swellUniformGLSL}
+${swellFieldGLSL}
+${swellRoomGLSL}
 varying vec3 vDenCustomGain;
 #ifdef DEN_SCAN_LAYERS
 varying vec4 vDenEnergy;
 varying vec4 vDenTint;
 varying vec2 vDenSpotEnergy;
+varying float vDenSwell;
 #else
-${swellUniformGLSL}
-${swellFieldGLSL}
-${swellRoomGLSL}
 varying vec4 vSwellLight;
+uniform vec3 uDenScanBase;
 #endif
 uniform float uPixelRatio;
 uniform float uFadeNear;
@@ -511,11 +513,19 @@ void main() {
     float size = max(base, patchPx);
     vLight = (0.12 + intensity) * fade * uXrayGain * (base * base) / (size * size);
     vDenCustomGain = uDenCustom>.5 ? vec3(.68)+2.5*denCustomLight(p,nO) : vec3(1.);
+    vec3 wash = vec3(0.);
+    if (uSwellOrigin.w > .5) {
+        // A copy can reach across an opening. Sample its own rendered surface position.
+        vec3 local = (uDollhouseWorldToLocal * modelMatrix * vec4(p, 1.)).xyz;
+        wash = homeSwellSurface(vec3(0.), local);
+    }
+    float strength = max(wash.r,max(wash.g,wash.b));
     #ifdef DEN_SCAN_LAYERS
     // The authored room bakes each lamp at full power over a 0.65 night
     // exposure, then applies the reported level to its difference image.
     // Accumulate those independent samples together in one geometry pass.
     vLight *= .65;
+    vDenSwell = strength * vLight;
     for (int i = 0; i < 4; i++) {
         float peak = i == 3 ? .938686 : .964686;
         float k = uDenBulbs[i].w > 0. ? peak * .85 * denFalloff(p,nO,uDenBulbs[i].xyz,vec3(0.,0.,-1.),.866025,.207912) : 0.;
@@ -527,14 +537,13 @@ void main() {
     vDenSpotEnergy.y = vDenSpotEnergy.x * min(k * 1.6, 1.);
     #else
     vSwellLight = vec4(1.);
-    if (uSwellOrigin.w > .5) {
-        // A copy can reach across an opening. Sample its own rendered surface position.
-        vec3 local = (uDollhouseWorldToLocal * modelMatrix * vec4(p, 1.)).xyz;
-        vec3 wash = homeSwellSurface(vec3(0.), local);
-        float strength = max(wash.r,max(wash.g,wash.b));
-        if (strength > .0001) {
-            // Exposure depends on total energy, while RGB retains the pearl-to-ice crest
-            // after additive overlap with other (possibly unlit) samples on the view ray.
+    if (strength > .0001) {
+        if (uDenScanBase.r >= 0.) {
+            // Graphite replaces ambient energy from alpha. Put the crest in RGB
+            // alone and expose it above the dark scan, alongside modeled light.
+            vSwellLight.rgb += 28. * wash;
+        } else {
+            // Exposure depends on total energy while RGB retains the crest's tint.
             vec3 chroma = pow(clamp(wash / strength,0.,1.),vec3(2.2));
             const float crestGain = 2.8;
             vSwellLight = mix(vec4(1.),vec4(chroma,1.) * crestGain,strength);
@@ -554,6 +563,7 @@ varying float vLight;
 varying vec4 vDenEnergy;
 varying vec4 vDenTint;
 varying vec2 vDenSpotEnergy;
+varying float vDenSwell;
 layout(location = 0) out vec4 denBaseAndSpot;
 layout(location = 1) out vec4 denLampEnergy;
 layout(location = 2) out vec4 denLampTint;
@@ -568,7 +578,7 @@ void main() {
     if (keep <= 0.001) discard;
     float k = exp(-d * d * 10.0) * keep;
     #ifdef DEN_SCAN_LAYERS
-    denBaseAndSpot = vec4(vLight, vDenSpotEnergy, 0.) * k;
+    denBaseAndSpot = vec4(vLight, vDenSpotEnergy, vDenSwell) * k;
     denLampEnergy = vDenEnergy * k;
     denLampTint = vDenTint * k;
     #else
@@ -616,6 +626,13 @@ void main() {
         color += displayColor(uDenColors[i]) * luma * (uDenBulbs[i].w / .85) * 1.25;
     }
     color += layer(scene.g,scene.b,vec3(.4793,.6867,1.),base) * (uDenSpot.w / 1.6) * 1.25;
+    if (scene.a > 0.) {
+        // Divide out sample density so a sparse surface can still register the
+        // crest. Scale by coverage to keep the edges of the points soft.
+        float strength = scene.a / max(scene.r,.00001);
+        float coverage = 1. - exp(-scene.r * uExposure * 30.);
+        color = mix(color,vec3(.22,.58,1.),min(1.,strength * 2.) * coverage);
+    }
     color = clamp(color,0.,1.) * uOpacity;
     gl_FragColor = vec4(color,max(color.r,max(color.g,color.b)));
     #else

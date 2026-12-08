@@ -37,7 +37,7 @@ const fileImport = name => 'import(' + JSON.stringify(pathToFileURL(sourceFile(n
 let frameSource = replaceOne(fs.readFileSync(sourceFile('lit-frame.mjs'), 'utf8'), "from 'three'", 'from ' + JSON.stringify(threeURL));
 for (const name of ['lit-display.mjs', 'lit-model.mjs', 'lit-exposure.mjs']) frameSource = replaceOne(frameSource, 'import(`./' + name + '${search}`)', fileImport(name));
 litSource = replaceOne(litSource, 'import(`./lit-frame.mjs${new URL(import.meta.url).search}`)', 'import(' + JSON.stringify(dataModule(frameSource)) + ')');
-for (const name of ['lit-display.mjs', 'lit-basis-blend.mjs']) litSource = replaceOne(litSource, 'import(`./' + name + '${new URL(import.meta.url).search}`)', fileImport(name));
+for (const name of ['lit-display.mjs', 'lit-basis-blend.mjs', 'den-swell-material.mjs']) litSource = replaceOne(litSource, 'import(`./' + name + '${new URL(import.meta.url).search}`)', fileImport(name));
 const Bake = await import(pathToFileURL(sourceFile('lit-bvh-bake.mjs')).href);
 const { roomBox } = await import('./fixtures/lit-bake-scenes.mjs');
 const Lit = await import(dataModule(litSource));

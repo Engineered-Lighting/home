@@ -75,22 +75,6 @@
     const dy=clamp(0,y0-(height/2+(top-height/2)*scale),y1-(height/2+(bottom-height/2)*scale));
     return {scale,dx,dy};
   }
-  function supportedRim(engine,center,radius) {
-    if(!center)return [];
-    return Array.from({length:36},(_,i)=>{
-      const angle=i*Math.PI/18;
-      let landed=center;
-      // Walk out from the receiver. A ray on the far side of a cutaway
-      // could hit another floor triangle beyond a hole.
-      for(const step of [.25,.5,.75,1]){
-        const x=center[0]+Math.cos(angle)*radius*step,y=center[1]+Math.sin(angle)*radius*step;
-        const hit=engine.beamPath?.([x,y,center[2]+.12],[x,y,center[2]-.12])?.hit;
-        if(!hit||hit.normal_m[2]<.65||Math.abs(hit.point_m[2]-center[2])>.12)break;
-        landed=hit.point_m;
-      }
-      return landed;
-    });
-  }
   // Trace the cone on the receiving plane in angular order. A support check
   // may end an arc, but it never moves a vertex in towards the landing point.
   function spotFootprint(engine,source,center,normal,surface,box) {
@@ -253,6 +237,6 @@
     }
     return {get places(){return places();},named,name,nudge,admit,onFurniture,floorAt};
   }
-  DS.denVirtualOptics={ids,ice,clamp,unit,reach,tint,bearings,optics,contour,targetPoint,frameForThrows,supportedRim,spotFootprint};
+  DS.denVirtualOptics={ids,ice,clamp,unit,reach,tint,bearings,optics,contour,targetPoint,frameForThrows,spotFootprint};
   DS.denVirtualAimTools=aimTools;
 })(window.HomeDS ||= {});

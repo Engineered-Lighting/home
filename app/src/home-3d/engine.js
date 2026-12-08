@@ -427,6 +427,7 @@ export async function createEngine({ canvas, hostEl, sim = false, siteId = null,
     };
     const emitLit = () => { const snapshot = litSnapshot(); if (snapshot) emit('lit', snapshot); return snapshot; };
     const createLitViewFor = litM => litM.createLitView({ scene, renderer,
+        radarSurface: cutawayEligible ? { uniforms: swellUniforms, roomFromWorld: { value: cutawayInverse } } : null,
         getMesh: () => (modes.mode === 'mesh' ? modes.getMesh?.() : null),
         getFixtureRoots: () => overlay.virtualFixturesGroup?.children || [],
         // Named aims for the modeled lux readout, in their own frame.

@@ -9951,7 +9951,12 @@ function HomeApartmentLiveView({ open, onClose, endpoint, token, sim, connection
     showToast(`${window.HomeSpatialViewport?.getSite?.(previous)?.shortName || "The other home"} · your unsaved work here is kept`);
   }, [unifiedShell, selectedSiteId, showToast]);
   React.useLayoutEffect(() => {
-    if (unifiedShell && shellControlsHost) shellControlsHost.scrollTop = 0;
+    if (!unifiedShell || !shellControlsHost) return;
+    shellControlsHost.scrollTop = 0;
+    const panel = shellControlsHost.closest("#apt-home-panel-controls");
+    // The production shell places coordinator content beside the room portal.
+    // In that layout the parent panel, rather than the portal, owns scrolling.
+    if (panel && panel !== shellControlsHost) panel.scrollTop = 0;
   }, [unifiedShell, shellControlsHost, cardId, virtualFixtureId, virtualFixtureControlsOpen, aimMode, editing]);
   /* Room toolbar inset for the renderer's fit (aptRoomToolbarInsets). */
   React.useLayoutEffect(() => {

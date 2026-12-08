@@ -286,7 +286,8 @@
 .apt-home-shell:has([data-apt-setup-inspector]) .apt-home-tabs { display: none !important; }
 .apt-home-shell:has([data-apt-setup-inspector]) .apt-home-camera { display: none !important; }
 .apt-home-shell:has([data-apt-setup-inspector]) .apt-home-chat { display: none !important; }
-.apt-home-shell .apt-home-controls:has([data-apt-setup-inspector]) > :not([data-apt-setup-inspector]) { display: none !important; }
+.apt-home-shell .apt-home-controls:has([data-apt-setup-inspector]) > :not([data-apt-setup-inspector], .apt-controls-content:has(> [data-apt-setup-inspector])),
+.apt-home-shell .apt-home-controls > .apt-controls-content:has(> [data-apt-setup-inspector]) > :not([data-apt-setup-inspector]) { display: none !important; }
 .apt-home-shell .apt-home-controls:has([data-apt-setup-inspector]) { grid-column: 1 / -1 !important; }
 /* The rail floats on the room's dark glass in both themes, like the room
    toolbar, so its text uses fixed light-on-glass colors. */

@@ -71,7 +71,8 @@ export async function runSetupRailProof({ phase = 'rail' } = {}) {
       assert.match(await shell.inspector().locator('.apt-ui-sub').innerText(), /^Setup · Echo Park · saved$/);
       assert.equal(await page.locator('.apt-home-controls [data-apt-setup-inspector]').count(), 1, 'the inspector is in the unified right column');
       for (const selector of ['.apt-home-tabs', '.apt-home-camera', '.apt-home-chat']) assert.equal(await visible(selector), false, selector + ' hidden in Setup');
-      assert.equal(await page.locator('.apt-home-controls > :not([data-apt-setup-inspector])').evaluateAll(nodes => nodes.filter(node => node.getClientRects().length).length), 0);
+      const controlsOutsideSetup = page.locator('.apt-home-controls > :not([data-apt-setup-inspector], .apt-controls-content:has(> [data-apt-setup-inspector])), .apt-home-controls > .apt-controls-content > :not([data-apt-setup-inspector])');
+      assert.equal(await controlsOutsideSetup.evaluateAll(nodes => nodes.filter(node => node.getClientRects().length).length), 0, 'non-Setup controls are hidden even inside the shared inspector host');
       assert.equal(await saveButton().isDisabled(), true); assert.equal(await draft(), originalDraft);
       return { tools: labels.map(([id]) => id), column: 'unified-controls', hidden: ['tabs', 'camera', 'chat'] };
     });

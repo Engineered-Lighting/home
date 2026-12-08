@@ -53,7 +53,8 @@ function serve() {
     }
     if (url.pathname === '/favicon.ico') { response.writeHead(204); return response.end(); }
     const file = path.join(SRC, path.normalize(decodeURIComponent(url.pathname)).replace(/^([/\\])+/, ''));
-    const allowed = file.startsWith(path.join(SRC, 'vendor')) || file.startsWith(path.join(SRC, 'home-3d'));
+    const allowed = file.startsWith(path.join(SRC, 'vendor')) || file.startsWith(path.join(SRC, 'home-3d'))
+      || file === path.join(SRC, 'home-den-long-swell-clock.mjs');
     if (!allowed || !/\.(?:m?js)$/.test(file) || !fs.existsSync(file)) { response.writeHead(404); return response.end(); }
     response.writeHead(200, { 'content-type': types[path.extname(file)], 'cache-control': 'no-store' });
     fs.createReadStream(file).pipe(response);

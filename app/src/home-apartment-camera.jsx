@@ -200,7 +200,10 @@
       const renderedState=state?.mode==='preview'?{...state,mediaReadAt:at}:state;
       return renderMedia({state:renderedState,picture,videoVisible,videoRef,sharedVideo:!!acquire,mediaError:picture?null:mediaError});
     }
-    return <section aria-label="Live Den camera" style={{borderBottom:'1px solid #26323d',paddingBottom:12,marginBottom:14}}>
+    return <section className="apt-den-owner-camera" aria-label="Live Den camera" style={{borderBottom:'1px solid #26323d',paddingBottom:12,marginBottom:14}}>
+      <style>{`@media (pointer: coarse) {
+        .apt-den-owner-camera summary { box-sizing: border-box; min-height: 44px; padding-block: 14px; }
+      }`}</style>
       <h3 style={{fontSize:12,margin:'0 0 6px'}}>Live camera</h3>
       <div role="status" style={note}>{state?.displayBufferedVideo?'Buffered video · reconnecting':words(state?.status||'connecting')}
         {!state?.displayBufferedVideo&&state?.reason?` · ${words(state.reason)}`:''}
@@ -210,7 +213,7 @@
           <video ref={videoRef} aria-label="Live Den camera video" autoPlay muted playsInline hidden={!videoVisible}
             style={{width:'100%',height:'100%',objectFit:'contain'}}/>}
         {picture&&<img src={picture.url} alt="Live Den camera JPEG fallback" style={{width:'100%',height:'100%',objectFit:'contain'}}/>}
-        {!videoVisible&&!picture&&<div style={{...note,padding:12}}>Waiting for a current camera image</div>}
+        {!videoVisible&&!picture&&<div style={{...note,color:'#a8b5c0',padding:12}}>Waiting for a current camera image</div>}
         {(videoVisible||picture||fullscreen)&&global.document.fullscreenEnabled&&
           <button type="button" className="apt-ui-button is-small apt-den-live-size"
             onClick={()=>{const request=fullscreen?global.document.exitFullscreen():frameRef.current?.requestFullscreen();request?.catch(()=>{});}}>

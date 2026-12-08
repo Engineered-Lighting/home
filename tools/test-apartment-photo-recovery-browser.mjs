@@ -86,7 +86,7 @@ test('Photo recovery uses the existing mode owner and preserves scope, locks and
         for(const name of ['vendor/react-18.3.1/react.production.min.js','vendor/react-18.3.1/react-dom.production.min.js','home-overlay.js'])await page.addScriptTag({content:read(name)});
         await page.addScriptTag({content:babel.transform(uiSource,{presets:['react']}).code});
         await page.addScriptTag({content:babel.transform(guideSource,{presets:['react']}).code});
-        await page.addScriptTag({content:'const {useState,useRef,useCallback}=React;\n'+babel.transform(declaration('AptUnifiedIcon')+'\n'+declaration('AptUnifiedRoomToolbar'),{presets:['react']}).code});
+        await page.addScriptTag({content:'const {useState,useRef,useCallback,useEffect}=React;\n'+babel.transform(declaration('AptUnifiedIcon')+'\n'+declaration('AptUnifiedRoomToolbar'),{presets:['react']}).code});
         const wrapper=`
           (()=>{
             const h=React.createElement,proof=window.__photoRecoveryProof={calls:[],toasts:[],refits:[],pending:[],behavior:'success',engines:{},selected:'victoria'};

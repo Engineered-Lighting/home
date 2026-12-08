@@ -11,7 +11,12 @@ export async function withDen(name, steps, size = {width:1440, height:900}) {
     const observations = size.scene ? await (await import('./people-replay.mjs')).installPeopleReplay(page,shell.victoria.revision,replay.runtime.stream) : null;
     const scene = size.scene ? await (await import('./scene-replay.mjs')).installSceneReplay(page) : null;
     await page.addInitScript(() => localStorage.setItem('home.den.scanFirst.v1','1'));
-    if(size.coldLooks) await page.addInitScript(()=>localStorage.setItem('apartment3d.modePrewarm','off'));
+    if(size.coldLooks) {
+      await page.addInitScript(()=>localStorage.setItem('apartment3d.modePrewarm','off'));
+      // Even a prefetch outside the mode loader must meet the same fault.
+      for(const asset of ['apartment.mobile.ply','apartment.ply','apartment.spz'])
+        shell.faults.set(shell.assetPath(shell.victoria,asset),'stall');
+    }
     await page.setViewportSize({width:size.width,height:size.height});
     await page.emulateMedia({reducedMotion:'reduce'});
     page.on('console', m => { if (m.text().startsWith('[den]') || m.type() === 'error' && /ReferenceError|TypeError/.test(m.text())) console.warn(m.text()); });

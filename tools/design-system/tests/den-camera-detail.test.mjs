@@ -50,24 +50,26 @@ test('the Den camera reads only on demand, separates exact analysis, retains con
     assert.equal(await page.evaluate(()=>window.HomeCameraQuery.validateAuthority()),true);
     assert.equal(await page.evaluate(()=>window.__APT_ENGINE.rig.inCameraPose()),false);
     assert.deepEqual(await coordinates(),before);
-    // Reopening can paint the camera portal before the drawer accepts focus.
+    // Keep the first focus attempt behind the drawer's inert gate. Counting
+    // painted frames lets an overloaded renderer hit the fallback deadline.
     const drawer=page.locator('.ds-den-tray');
     await drawer.evaluate(el=>{el.inert=true;});
     const pictureSelector='.ds-den-tray[data-open=true] .ds-den-camera-content > .ds-button';
     const pictureAction=page.locator(pictureSelector);
+    await page.evaluate(selector=>{
+      const closest=Element.prototype.closest;
+      Element.prototype.closest=function(query) {
+        const ancestor=closest.call(this,query);
+        if(query==='[hidden],[inert]' && ancestor?.inert && this.matches(selector)) {
+          window.__denCameraFocusGate={held:document.activeElement!==this && this.getClientRects().length>0};
+          Element.prototype.closest=closest;
+          queueMicrotask(()=>{ancestor.inert=false;});
+        }
+        return ancestor;
+      };
+    },pictureSelector);
     const [gate]=await Promise.all([
-      page.waitForFunction(selector=>{
-        // Read the current portal action on every frame as decoded pictures change.
-        const tray=document.querySelector('.ds-den-tray[data-open=true]');
-        if(!tray)return false;
-        const button=document.querySelector(selector);
-        if(!button?.getClientRects().length){tray.cameraTestReadyFrames=0;return false;}
-        tray.cameraTestReadyFrames=(tray.cameraTestReadyFrames || 0)+1;
-        if(tray.cameraTestReadyFrames<4)return false;
-        delete tray.cameraTestReadyFrames;
-        const held=tray.inert && document.activeElement!==button;
-        tray.inert=false;return {held};
-      },pictureSelector),
+      page.waitForFunction(()=>window.__denCameraFocusGate),
       page.getByRole('button',{name:'Return to room'}).click(),
     ]);
     assert.equal((await gate.jsonValue()).held,true,'the picture was ready before the drawer could accept focus');

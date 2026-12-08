@@ -158,8 +158,8 @@ test('View exposes five actual layers, keyboard help, navigation, and the four p
       document.activeElement?.getAttribute('aria-label')?.startsWith('Light:'));
     await stationKey(light);await current('light');
     for(const label of ['Why','Lights']) {
-      await tray.getByRole('button',{name:label,exact:true}).press('Enter');await current(label.toLowerCase());
-      await tray.getByRole('button',{name:'Light, back',exact:true}).press('Enter');await current('light');
+      await stationKey(tray.getByRole('button',{name:label,exact:true}));await current(label.toLowerCase());
+      await stationKey(tray.getByRole('button',{name:'Light, back',exact:true}));await current('light');
     }
     await page.keyboard.press('Escape');await tray.waitFor({state:'hidden'});
     await page.waitForFunction(()=>document.activeElement?.getAttribute('aria-label')?.startsWith('Light:'));
@@ -251,10 +251,13 @@ test('scan looks keep the owner’s framing and Reset restores only the camera o
       assert.notEqual(home[0],moved[0]);assert.notEqual(home[2],moved[2]);
       if(width===1440) {
         const assets=['apartment.mobile.ply','apartment.ply','apartment.spz'].map(name=>assetPath(victoria,name));
-        for(const asset of assets)faults.set(asset,'stall');
         const photo=menu.getByRole('button',{name:'Photo',exact:true});
         const cloud=menu.getByRole('button',{name:'Cloud',exact:true});
-        await photo.click();
+        const photoAsset=response=>assets.includes(new URL(response.url()).pathname);
+        await Promise.all([
+          stalled.length ? Promise.resolve() : page.waitForResponse(response=>photoAsset(response)&&response.ok()),
+          photo.click(),
+        ]);
         await menu.getByRole('status').filter({hasText:'Loading Photo'}).waitFor({state:'attached',timeout:5000}).catch(async error=>{
           const state=await page.evaluate(()=>({m:window.__APT_ENGINE.modes.mode,debug:window.__APT_ENGINE.modes.debugInfo().splatSource,
             pressed:document.querySelector('.ds-scan-view-popup [aria-pressed=true]')?.textContent,
@@ -266,7 +269,7 @@ test('scan looks keep the owner’s framing and Reset restores only the camera o
         for(const asset of assets)faults.set(asset,'fail');
         for(const response of stalled.splice(0))response.destroy();
         await page.waitForFunction(()=>window.__APT_ENGINE.modes.debugInfo().pendingLoads===0);
-        await photo.click();
+        await Promise.all([page.waitForResponse(response=>photoAsset(response)&&response.status()===404),photo.click()]);
         await menu.getByRole('status').filter({hasText:'Photo unavailable'}).waitFor({state:'attached'});
         assert.equal(await cloud.getAttribute('aria-pressed'),'true');
         assert.equal(await page.evaluate(()=>window.__APT_ENGINE.modes.mode),'points');

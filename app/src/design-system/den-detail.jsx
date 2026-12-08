@@ -375,14 +375,18 @@
     const showBusy=DS.useDelayedBusy(cold,{hold:true});
     React.useEffect(()=>{
       if(!restoring || expanded || (cold && !blocked && !waitingAccess))return;
-      let deadline;
-      function focus(node) {
-        if(!node?.isConnected || node.closest('[hidden],[inert]') || !node.getClientRects().length)return false;
+      const drawerChanges=new MutationObserver(restoreFocus);
+      let next,deadline;
+      function focus(node,hiddenBy=node?.closest('[hidden],[inert]')) {
+        if(!node?.isConnected || hiddenBy || !node.getClientRects().length)return false;
         node.focus({preventScroll:true});return document.activeElement===node;
       }
       function restoreFocus() {
+        cancelAnimationFrame(next);
+        drawerChanges.disconnect();
         const frame=frameElement.current,source=frame?.parentElement?.querySelector('.ds-segment-option[aria-pressed=true]');
-        if(focus(hasImage?lookButton.current:source)){onRestored();return;}
+        const target=hasImage?lookButton.current:source,hiddenBy=target?.closest('[hidden],[inert]');
+        if(focus(target,hiddenBy)){onRestored();return;}
         // After an interrupted drawer transition, give the room its pose back
         // and place focus on an available navigation control.
         deadline??=performance.now()+2000;
@@ -391,11 +395,12 @@
             focus(frame?.closest('.apt-home-shell')?.querySelector('.ds-den-place-button'));
           onRestored();return;
         }
-        // The picture can move into its portal before the drawer accepts focus.
+        // Follow the drawer's readiness directly, including when the next 3D frame is late.
+        if(hiddenBy)drawerChanges.observe(hiddenBy,{attributes:true,attributeFilter:['hidden','inert']});
         next=requestAnimationFrame(restoreFocus);
       }
-      let next=requestAnimationFrame(()=>{next=requestAnimationFrame(restoreFocus);});
-      return ()=>cancelAnimationFrame(next);
+      next=requestAnimationFrame(()=>{next=requestAnimationFrame(restoreFocus);});
+      return ()=>{cancelAnimationFrame(next);drawerChanges.disconnect();};
     },[restoring,expanded,cold,blocked,waitingAccess,hasImage,onRestored]);
     const previous=Number.isFinite(lastRead)?lastRead:lastPictureAt;
     const time=Number.isFinite(previous)?new Date(previous).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):'';

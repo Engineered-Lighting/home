@@ -50,8 +50,8 @@ test('the Den camera reads only on demand, separates exact analysis, retains con
     assert.equal(await page.evaluate(()=>window.HomeCameraQuery.validateAuthority()),true);
     assert.equal(await page.evaluate(()=>window.__APT_ENGINE.rig.inCameraPose()),false);
     assert.deepEqual(await coordinates(),before);
-    // Keep the first focus attempt behind the drawer's inert gate. Counting
-    // painted frames lets an overloaded renderer hit the fallback deadline.
+    // Let the first focus attempt encounter the inert drawer. Restoring focus
+    // when it clears must not wait behind another potentially slow room frame.
     const drawer=page.locator('.ds-den-tray');
     await drawer.evaluate(el=>{el.inert=true;});
     const pictureSelector='.ds-den-tray[data-open=true] .ds-den-camera-content > .ds-button';
@@ -61,19 +61,33 @@ test('the Den camera reads only on demand, separates exact analysis, retains con
       Element.prototype.closest=function(query) {
         const ancestor=closest.call(this,query);
         if(query==='[hidden],[inert]' && ancestor?.inert && this.matches(selector)) {
-          window.__denCameraFocusGate={held:document.activeElement!==this && this.getClientRects().length>0};
+          const gate={held:document.activeElement!==this && this.getClientRects().length>0,focusBeforeFrame:null};
+          window.__denCameraFocusGate=gate;
+          let painted=false;
+          requestAnimationFrame(()=>{painted=true;});
+          function recordFocus(event) {
+            if(event.target!==document.activeElement || !event.target.matches(selector))return;
+            gate.focusBeforeFrame=!painted;
+            document.removeEventListener('focusin',recordFocus);
+          }
+          document.addEventListener('focusin',recordFocus);
           Element.prototype.closest=closest;
           queueMicrotask(()=>{ancestor.inert=false;});
         }
         return ancestor;
       };
     },pictureSelector);
-    const [gate]=await Promise.all([
+    await Promise.all([
       page.waitForFunction(()=>window.__denCameraFocusGate),
       page.getByRole('button',{name:'Return to room'}).click(),
     ]);
-    assert.equal((await gate.jsonValue()).held,true,'the picture was ready before the drawer could accept focus');
-    await page.waitForFunction(()=>document.activeElement?.matches('.ds-den-camera-content > .ds-button'));
+    const gate=await page.waitForFunction(()=>{
+      const result=window.__denCameraFocusGate;
+      return result.focusBeforeFrame===null?false:result;
+    });
+    const {held,focusBeforeFrame}=await gate.jsonValue();
+    assert.equal(held,true,'the picture was ready before the drawer could accept focus');
+    assert.equal(focusBeforeFrame,true,'the picture action receives native focus before the next room frame');
     assert.deepEqual(await coordinates(),before);
     await page.waitForFunction(width=>window.__APT_ENGINE.renderer.domElement.clientWidth===width,originalWidth);
     const settled=await page.evaluate(async()=>{

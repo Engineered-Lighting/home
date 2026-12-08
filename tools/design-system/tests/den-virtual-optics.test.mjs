@@ -47,16 +47,6 @@ test('phone fit moves the whole projection and keeps all throws inside the editi
     assert.ok(y>=bounds.top+margin-1e-7 && y<=bounds.bottom-margin+1e-7);
   }
 });
-test('fixed pool stops at a cutaway gap or a vertical face even when a farther floor exists',()=>{
-  const {supportedRim}=load().HomeDS.denVirtualOptics;
-  const receiver={beamPath:([x,y])=>{
-    if(x>.4&&x<.8)return null;
-    return {hit:{point_m:[x,y,0],normal_m:y>.4?[0,1,0]:[0,0,1]}};
-  }};
-  const rim=supportedRim(receiver,[0,0,0],1);
-  assert.equal(rim.length,36);assert.equal(rim[0][0],.25);assert.equal(rim[9][1],.25);
-  assert.equal(rim[18][0],-1);assert.equal(rim[27][1],-1);
-});
 test('named fixture landing requires a reachable, upward registered hit inside its own label',()=>{
   const window=load(),DS=window.HomeDS;
   const descriptor={generation:2,state:{},display_origin_m:[0,0,2]};

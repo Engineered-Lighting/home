@@ -380,29 +380,26 @@
           if(ring&&gesture&&gesture.tool!=='orbit')gesture.labelPosition=best;
         }
       }
-      if(ring)return;
-      const drag=running.current,miss=spot&&drag?.tool==='aim'&&drag.invalid;
+      if(!spot)return;
+      const drag=running.current,miss=drag?.tool==='aim'&&drag.invalid;
       const landing=candidate.current?.point||committed;
       const aim=candidate.current||model.aimedTarget||descriptor?.target;
-      const poolKey=JSON.stringify([source,spot,spot?landing:null,spot?aim?.normal:null,descriptor?.generation,spot&&aimInfo.places.map(p=>[p.name,p.box])]);
+      const poolKey=JSON.stringify([source,landing,aim?.normal,descriptor?.generation,aimInfo.places.map(p=>[p.name,p.box])]);
       if(poolMemo.current?.key!==poolKey){
-        const floorZ=engine.scanBounds?.()?.min?.[2]??0;
         // With no saved target the parked motor still has a direction. Stop
         // its guide on the registered face the beam actually reaches.
-        const parked=spot&&!aim?.point?engine.beamPath?.(source,landing)?.hit:null;
-        const center=spot?(parked?.point_m||landing):engine.beamPath?.(source,[source[0],source[1],floorZ-.15])?.hit?.point_m;
-        const name=spot&&(aim?.surfaceName||aimInfo.tools?.name(aim)||({wall:'Wall',floor:'Floor',ceiling:'Ceiling'})[parked?.surface_class]);
-        const receiver=spot&&aimInfo.places.find(p=>p.name===name);
+        const parked=!aim?.point?engine.beamPath?.(source,landing)?.hit:null;
+        const center=parked?.point_m||landing;
+        const name=aim?.surfaceName||aimInfo.tools?.name(aim)||({wall:'Wall',floor:'Floor',ceiling:'Ceiling'})[parked?.surface_class];
+        const receiver=aimInfo.places.find(p=>p.name===name);
         const normal=name==='Floor'?[0,0,1]:aim?.normal||parked?.normal_m;
-        const runs=spot?DS.denVirtualOptics.spotFootprint(engine,source,center,normal,parked?.surface_class||(name==='Floor'?'floor':null),receiver?.box):[];
-        const rim=spot?runs.flat():
-          DS.denVirtualOptics.supportedRim(engine,center,center?clamp(Math.abs(source[2]-center[2])*Math.tan(Math.PI/6),.15,1.6):0);
-        poolMemo.current={key:poolKey,center,name,rim,runs};
+        const runs=DS.denVirtualOptics.spotFootprint(engine,source,center,normal,parked?.surface_class||(name==='Floor'?'floor':null),receiver?.box);
+        poolMemo.current={key:poolKey,center,name,rim:runs.flat(),runs};
       }
       const point=poolMemo.current.center;
       const cp=miss?drag.last:point&&project(point);
-      const showGuide=lighting&&(!spot||spotlights);
-      const level=model.outputs[spot?'spot':'down'].brightness;
+      const showGuide=lighting&&spotlights;
+      const level=model.outputs.spot.brightness;
       const lit=showGuide&&level>0;
       geom.target=cp;geom.targetWorld=point;
       if(target.current){
@@ -432,13 +429,13 @@
         const label=poolName.current;label.hidden=!allFinite(cp) || !showGuide;
         if(cp){
           const name=poolMemo.current.name||'Spot';
-          const moved=spot&&drag?.tool==='aim'&&(miss||candidate.current);
-          const text=miss?'Outside the den':spot?(level?(moved?name+' · modeled':name+' · Modeled'):name+' · Off · modeled'):level?'Down · fixed':'Down · off';
+          const moved=drag?.tool==='aim'&&(miss||candidate.current);
+          const text=miss?'Outside the den':level?(moved?name+' · modeled':name+' · Modeled'):name+' · Off · modeled';
           if(label.textContent!==text)label.textContent=text;
           const box=label.getBoundingClientRect(),top=miss?cp.y:Math.min(cp.y,...ys),bottom=miss?cp.y:Math.max(cp.y,...ys);
           const aboveFinger=moved&&drag.isTouch;
           const y=aboveFinger||bottom+6+box.height>b.bottom-4?top-box.height-(aboveFinger?26:8):bottom+6;
-          const x=spot?cp.x+9:cp.x-box.width/2;
+          const x=cp.x+9;
           const inBounds=(x,y)=>({x:clamp(x,b.left+4,Math.max(b.left+4,b.right-box.width-4)),y:clamp(y,b.top+4,Math.max(b.top+4,b.bottom-box.height-4))});
           let position=inBounds(x,y);
           if(miss){
@@ -458,13 +455,13 @@
         let outline='';
         if(showGuide&&!miss&&rim.length>1){
           const runs=poolMemo.current.runs;
-          const complete=spot&&runs.length===1&&runs[0][0]===runs[0].at(-1);
+          const complete=runs.length===1&&runs[0][0]===runs[0].at(-1);
           const tiny=complete&&Math.min(Math.max(...xs)-Math.min(...xs),Math.max(...ys)-Math.min(...ys))<22;
           outline=tiny&&cp?'M'+(cp.x-11)+' '+cp.y+'a11 11 0 1 0 22 0a11 11 0 1 0 -22 0Z':
-            spot?runs.map(run=>{
+            runs.map(run=>{
               let d='',pen=false;for(const p of run){const q=project(p);if(allFinite(q)){d+=(pen?'L':'M')+q.x.toFixed(2)+' '+q.y.toFixed(2);pen=true;}else pen=false;}
               return d;
-            }).join(''):stroke(rim);
+            }).join('');
         }
         pool.current.setAttribute('d',outline);
         footprintUnder.current?.setAttribute('d',outline);
@@ -719,7 +716,7 @@
     }
     const inspection=inspect?lastReadout.current||{id:inspect}:null;
     return <div className="ds-virtual-scan" ref={root} data-scan-id={id} data-virtual-fixture={id} data-family={selected} data-technique={model.technique||'single'} data-direction={!!inspect} data-editing={active} data-painting={painting}>
-      {(ring?radialVisible:active) && <svg className="ds-virtual-geometry" data-native-spot={spot&&engine.setDenVirtualSpotGuide?true:undefined} aria-hidden="true" data-apt-input-owner="fixture-scan" data-aim-ignore="true">
+      {(radialVisible||(spot&&active)) && <svg className="ds-virtual-geometry" data-native-spot={spot&&engine.setDenVirtualSpotGuide?true:undefined} aria-hidden="true" data-apt-input-owner="fixture-scan" data-aim-ignore="true">
         {ring?<>{!single&&<><path ref={priorUnder} className="ds-virtual-before-under"/><path ref={prior} className="ds-virtual-before"/>
           <path ref={contourUnder} className="ds-virtual-contour-under"/><path ref={path} className="ds-virtual-contour" onPointerDown={e=>begin(e,'ring')} {...handlers}
           onPointerMove={e=>{move(e);hover(e);}} onPointerLeave={leave}/></>}
@@ -730,7 +727,7 @@
             <circle className="ds-virtual-tip" r={single?2.5:inspect===ch?4.75:selected===ch?3.6:model.outputs[ch].brightness?2.65:2.25}/></g>)}</g></>:
           <><path ref={footprintUnder} className="ds-virtual-aim-under"/>
             <path ref={pool} className="ds-virtual-pool"/>
-            {spot&&<><path ref={rayUnder} className="ds-virtual-aim-under"/><path ref={ray} className={'ds-virtual-ray'+(invalid?' invalid':'')}/></>}</>}
+            <path ref={rayUnder} className="ds-virtual-aim-under"/><path ref={ray} className={'ds-virtual-ray'+(invalid?' invalid':'')}/></>}
       </svg>}
       <button type="button" ref={hub} className="ds-virtual-hub" data-apt-input-owner="fixture-scan" data-aim-ignore="true" data-den-scan-device="" aria-label={row.number+' '+row.name+', modeled fixture'}
         aria-pressed={picked} onKeyDown={keys} onKeyUp={e=>{if(running.current?.key===e.key){e.preventDefault();e.stopPropagation();cancel(false);}}}
@@ -746,7 +743,7 @@
         onKeyUp={e=>{if(running.current?.key===e.key)cancel(false);}} onBlur={()=>{if(running.current?.key)cancel();}}
         onPointerDown={e=>begin(e,'aim')} {...handlers}><span/></button>}
       {showOverlay&&<span ref={sourceName} aria-hidden="true" className="ds-virtual-reading ds-virtual-source-name"><span>{row.number}</span> <b>{row.name}</b></span>}
-      {active&&!ring&&<span ref={poolName} aria-hidden="true" data-invalid={invalid} className="ds-virtual-reading ds-virtual-pool-name"/>}
+      {active&&spot&&<span ref={poolName} aria-hidden="true" data-invalid={invalid} className="ds-virtual-reading ds-virtual-pool-name"/>}
       {radialVisible&&inspect&&(!single||painting)&&<span ref={readout} className="ds-virtual-reading ds-virtual-zone-value">
         {single?(running.current?.showLevel||!running.current?.showWarmth?model.outputs[inspect].brightness+'%':''):'Zone '+inspect.slice(1)+' · '+(model.outputs[inspect].brightness?model.outputs[inspect].brightness+'%':'Off')}
         {single&&running.current?.showWarmth&&(running.current.showLevel?' · ':'')+model.outputs[inspect].kelvin+' K'}</span>}

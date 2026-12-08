@@ -30,9 +30,8 @@
 .ds-virtual-target > span {display:block;margin:auto;width:5px;height:5px;border-radius:50%;background:currentColor;box-shadow:0 0 0 1px rgb(0 0 0/.6);}
 .ds-virtual-target[data-lit=false] > span {box-sizing:border-box;border:1.5px solid currentColor;background:transparent;box-shadow:0 0 0 1.5px rgb(0 0 0/.94);}
 .ds-virtual-geometry[data-native-spot] {visibility:hidden;}
-.ds-virtual-scan[data-family=spot] .ds-virtual-pool {fill:none;stroke:#b8d8ff;stroke-width:1.5px;stroke-dasharray:6 4;}
+.ds-virtual-pool {fill:none;stroke:#b8d8ff;stroke-width:1.5px;stroke-dasharray:6 4;}
 .ds-virtual-target[data-invalid=true]{color:#ff625f;}
-.ds-virtual-pool {fill:rgb(184 216 255/.025);stroke:var(--ds-color-role-virtual);stroke-width:var(--ds-color-scan-line-guide-width);}
 .ds-virtual-reading {z-index:2;transform:none;white-space:nowrap;color:#ededed;font-size:12px;font-weight:400;line-height:16px;pointer-events:none;text-shadow:var(--ds-color-black-outline),var(--ds-color-black-halo);}
 .ds-virtual-source-name {font-size:13px;line-height:18px;font-weight:560;letter-spacing:-.005em;color:white;}
 .ds-virtual-source-name > span {margin-right:6px;color:#a1a1a1;font-weight:400;}
@@ -56,7 +55,7 @@
   .ds-vf-spoke-under,.ds-virtual-contour-under,.ds-virtual-before-under,.ds-virtual-aim-under {stroke:Canvas;}
   .ds-virtual-scan[data-technique=single] [data-inspected=true] .ds-virtual-tip {fill:CanvasText;stroke:Canvas;}
 }
-@media(forced-colors:active){.ds-virtual-pool,.ds-virtual-scan[data-family=spot] .ds-virtual-pool{stroke:CanvasText;}}
+@media(forced-colors:active){.ds-virtual-pool{stroke:CanvasText;}}
 /* Fixture controls win the shared pixel when a ray crosses a registered sensor.
    Empty portions of this overlay stay transparent to pointer input. */
 .apt-room-overlay:has(.ds-virtual-scan[data-editing=true]) {z-index:7!important;}

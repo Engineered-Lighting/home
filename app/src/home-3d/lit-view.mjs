@@ -64,14 +64,17 @@ const Exposure = await import(`./lit-exposure.mjs${new URL(import.meta.url).sear
 const Display = await import(`./lit-display.mjs${new URL(import.meta.url).search}`);
 const Frame = await import(`./lit-frame.mjs${new URL(import.meta.url).search}`);
 const Blend = await import(`./lit-basis-blend.mjs${new URL(import.meta.url).search}`);
+const Radar = await import(`./den-swell-material.mjs${new URL(import.meta.url).search}`);
 /* The WebGPU path's pieces, loaded only when 'three' is the r186 WebGPU build
  * (index.html's ?renderer=webgpu importmap); the WebGL path never loads TSL. */
 const NodePath = typeof THREE.WebGPURenderer === 'function' ? await loadNodePath() : null;
 async function loadNodePath() {
     const search = new URL(import.meta.url).search;
-    const [tsl, cutaway, fingerprints] = await Promise.all([import('three/tsl'),
-        import(`./dollhouse-cutaway-tsl.mjs${search}`), import(`./webgpu-port-fingerprints.mjs${search}`)]);
-    return { tsl, homeDollhouseKeepNode: cutaway.homeDollhouseKeepNode, probeOnBeforeCompile: fingerprints.probeOnBeforeCompile };
+    const [tsl, cutaway, fingerprints, radar] = await Promise.all([import('three/tsl'),
+        import(`./dollhouse-cutaway-tsl.mjs${search}`), import(`./webgpu-port-fingerprints.mjs${search}`),
+        import(`./den-swell-tsl.mjs${search}`)]);
+    return { tsl, homeDollhouseKeepNode: cutaway.homeDollhouseKeepNode, probeOnBeforeCompile: fingerprints.probeOnBeforeCompile,
+        swellSurfaceNode: radar.swellSurfaceNode };
 }
 export const { LIT_ASSUMED_LUMENS, LIT_ASSUMPTION_SOURCE, LIT_DISCLOSURE, LIT_DISCLOSURE_DETAIL, LIT_EXPOSURE, LIT_TARGET_FPS,
     LIT_BOUNCE_LIMIT, LIT_BOUNCE_ALBEDO, candelaFromLumens, litDimmingFraction } = Model;
@@ -225,9 +228,39 @@ function cutawayMask(display) {
     return keep;
 }
 
+function installRadarOnLitMesh(material, nodePath, { uniforms, roomFromWorld }) {
+    if (nodePath) {
+        const T = NodePath.tsl, live = name => T.reference('value', 'vec4', uniforms[name]);
+        const local = T.varying(T.reference('value', 'mat4', roomFromWorld).mul(T.modelWorldMatrix)
+            .mul(T.vec4(T.positionLocal, 1)).xyz, 'vLitRadarLocal');
+        material.outputNode = T.Fn(() => {
+            const result = T.vec4(T.output).toVar();
+            T.If(live('uSwellOrigin').w.greaterThan(0.5), () => {
+                result.rgb.assign(T.sRGBTransferEOTF(NodePath.swellSurfaceNode(T.sRGBTransferOETF(result.rgb), local, live)));
+            });
+            return result;
+        })();
+        return;
+    }
+    const previous = material.onBeforeCompile, cacheKey = material.customProgramCacheKey();
+    material.onBeforeCompile = (shader, renderer) => {
+        previous.call(material, shader, renderer);
+        for (const name of Radar.swellNames) shader.uniforms[name] = uniforms[name];
+        shader.uniforms.uLitRadarRoomFromWorld = roomFromWorld;
+        shader.vertexShader = shader.vertexShader
+            .replace('#include <common>', '#include <common>\nuniform mat4 uLitRadarRoomFromWorld;\nvarying vec3 vLitRadarLocal;')
+            .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvLitRadarLocal = (uLitRadarRoomFromWorld * modelMatrix * vec4(transformed, 1.)).xyz;');
+        shader.fragmentShader = shader.fragmentShader
+            .replace('#include <common>', '#include <common>\nvarying vec3 vLitRadarLocal;\n' + Radar.swellUniformGLSL + Radar.swellFieldGLSL + Radar.swellRoomGLSL)
+            .replace('#include <dithering_fragment>', '#include <dithering_fragment>\nif (uSwellOrigin.w > .5) {\n' +
+                'gl_FragColor.rgb = sRGBTransferEOTF(vec4(homeSwellSurface(sRGBTransferOETF(gl_FragColor).rgb, vLitRadarLocal), 1.)).rgb;\n}');
+    };
+    material.customProgramCacheKey = () => `${cacheKey}:radar`;
+}
+
 export function createLitView({ scene, renderer, getMesh, getFixtureRoots, spotFwhmDeg = 20,
     getNamedAims = () => [], isPresentationActive = () => false, onStateChange = () => {}, createBakeEndpoint = defaultBakeEndpoint,
-    getBakeMesh = null, getReceivers = null,
+    getBakeMesh = null, getReceivers = null, radarSurface = null,
     bakeQuality = mobileGpu() ? 'progressive' : null, signal = null,
     now = () => performance.now(), reducedMotion = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)') } = {}) {
     if (!scene?.isScene || !renderer?.shadowMap || typeof getMesh !== 'function' || typeof getFixtureRoots !== 'function')
@@ -351,6 +384,7 @@ export function createLitView({ scene, renderer, getMesh, getFixtureRoots, spotF
             if (mask) { material.maskNode = mask; material.maskShadowNode = NodePath.tsl.bool(true); depth.maskNode = mask; }
             made = { material, depth, cut: !!mask };
         } else made = { material: new THREE.MeshStandardMaterial(options), depth: new THREE.MeshBasicMaterial({ side: options.side, colorWrite: false }), cut: false };
+        if (radarSurface) installRadarOnLitMesh(made.material, nodePath, radarSurface);
         made.material.name = 'lit-view-assumed-material';
         made.depth.name = 'lit-view-depth';
         return made;

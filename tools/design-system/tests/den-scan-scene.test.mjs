@@ -17,13 +17,22 @@ const radarFrame={count,key,position_mm,normal,kind};
 async function installRadarBody({page,replay,scene}) {
   await page.addInitScript(({stream,body,revision,points})=>{
     const Base=window.EventSource, sockets=new Map();
+    const now=()=> (performance.timeOrigin+performance.now())/1000;
+    const emit=(socket,type,value)=>socket.dispatchEvent(new MessageEvent(type,{data:JSON.stringify(value)}));
     window.EventSource=class extends EventTarget {
       constructor(url,options) {
         super();
         const path=new URL(url,location.href).pathname;
         if(path!==stream && path!==body) return new Base(url,options);
         sockets.set(path,this);this.readyState=1;
-        queueMicrotask(()=>this.dispatchEvent(new Event('open')));
+        // The producer sends its clock when the connection opens. Waiting for
+        // the first test packet would charge the whole startup delay to its lease.
+        const openedAt=now();
+        queueMicrotask(()=>{
+          if(this.readyState!==1) return;
+          this.dispatchEvent(new Event('open'));
+          if(path===body) emit(this,'body_clock',{server_ts:openedAt});
+        });
       }
       close(){this.readyState=2;}
     };
@@ -31,13 +40,11 @@ async function installRadarBody({page,replay,scene}) {
       const track_id='authored-radar-person', association_revision=1, xy_m=[1.45,2.25];
       const scope={home:'den',content_revision:revision,mode:'rgb',run_id:'authored-radar',
         transform_id:'authored-transform',track_epoch:1};
-      let clock,seq=0,active=true;
-      const emit=(socket,type,value)=>socket.dispatchEvent(new MessageEvent(type,{data:JSON.stringify(value)}));
-      const timer=setInterval(()=>{
+      let seq=0,active=true;
+      const publish=()=>{
         const camera=sockets.get(stream), depth=sockets.get(body);
         if(camera?.readyState!==1 || depth?.readyState!==1) return;
-        const stamp=Date.now()/1000;
-        if(clock!==depth){clock=depth;emit(depth,'body_clock',{server_ts:stamp});}
+        const stamp=now();
         const timing={seq:++seq,capture_ts:stamp,expires_ts:stamp+(active?2:0)};
         emit(camera,'people',{...scope,...timing,schema:'den-live-people-1',site:'victoria',
           service_run_id:scope.run_id,camera_epoch:1,emitted_ts:stamp,
@@ -49,7 +56,11 @@ async function installRadarBody({page,replay,scene}) {
           facing_deg:130,shoulder_midpoint_m:[1.45,2.25,1.48],pelvis_z_m:.84};
         emit(depth,'body_roster',{...scope,...timing,schema:'den-live-body-roster-1',
           people:active?[{status:'ready',track_id,association_revision,xy_m,frame}]:[]});
-      },120);
+      };
+      const timer=setInterval(publish,120);
+      // A synchronous first packet would precede the clock if start runs in
+      // the same task as a reconnect. The open microtask always runs first.
+      queueMicrotask(publish);
       window.clearAuthoredRadarBody=()=>{active=false;setTimeout(()=>clearInterval(timer),700);};
     };
   },{stream:replay.runtime.stream,body:radarBodyPath,revision:scene.content_revision,points:radarFrame});

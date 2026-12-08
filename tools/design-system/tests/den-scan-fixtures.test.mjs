@@ -111,12 +111,12 @@ test('Installed paints registered lights on the room, restores Virtual picks, an
   },{width:1440,height:900,scene:true});
 });
 
-test('emitter-plane inverse recovers physical metres at a perspective tilt and fixture IDs require registered identity',async()=>{
+test('registered fixture geometry preserves the tilted projection, identity and phone receipt targets',async()=>{
   const source=await readFile(new URL('../../../app/src/design-system/den-scan-fixtures.jsx',import.meta.url),'utf8');
   const runtime=loadPrecompiledRuntime(),babel=loadBabel(APP_SRC,runtime);
   const context={React:{},window:{HomeDS:{}}};
   vm.runInNewContext(compileJsx(babel,runtime,'den-scan-fixtures.jsx',source).code,context);
-  const {plane,fixtureKey,ringShape}=context.window.HomeDS.denScanFixtureGeometry;
+  const {plane,fixtureKey,ringShape,placeScanLabel}=context.window.HomeDS.denScanFixtureGeometry;
   const anchor=[1,2,2.4],z=2.28;
   const projection=([x,y,z])=>({x:(600+120*x+30*y)/(1+.08*y),y:(340+16*x+89*y-110*z)/(1+.08*y)});
   const metric=plane(projection,anchor,z),center=metric.screen(0,0);
@@ -133,6 +133,23 @@ test('emitter-plane inverse recovers physical metres at a perspective tilt and f
   assert.equal(fixtureKey('victoria-den-proposed-fixture-01','installed'),null);
   assert.equal(fixtureKey('victoria-den-proposed-fixture-01','installed','victoria-den-mount-01'),'victoria-den-mount-01');
   assert.equal(fixtureKey('echo-den-mount-03-virtual-fixture','installed'),null);
+
+  // The compact editor blocks the space above Rear right. A nearby bulb and
+  // sensor block the centered Undo below it, leaving a safe slot to the left.
+  const receipt=placeScanLabel({
+    anchor:{x:189,y:254,left:141,right:237,top:231,bottom:278},
+    safe:{left:12,right:378,top:125,bottom:792},
+    blocks:[{left:67,right:323,top:129,bottom:226}],
+    targets:[{x:62,y:306,radius:22},{x:271,y:310,radius:22},{x:277,y:312,radius:18},
+      {x:193,y:378,radius:22},{x:299,y:361,radius:18}],
+    lines:[[{x:146,y:269},{x:232,y:269}]],priority:3,coarse:true,statusOnly:true,
+    measure:{id:16,name:58,words:72,action:22,glyph:'check'},
+  });
+  assert.equal(receipt?.form,'status');
+  assert.equal(receipt.side,'below');
+  assert.equal(receipt.hit.right-receipt.hit.left,44);
+  assert.equal(receipt.hit.bottom-receipt.hit.top,44);
+  assert.ok(receipt.hit.right < 271-22);
 });
 
 test('mounted room controls select, preview, cancel, send, recover focus, and retry only the originating socket',async()=>{

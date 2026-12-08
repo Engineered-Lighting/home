@@ -247,6 +247,7 @@
             hit=trims.find(h=>!targetHits(h,t,0));
             if(!hit)return null;
           }
+          if(coarse && (hit.right-hit.left<44 || hit.bottom-hit.top<44))return null;
         }
         const footprint=hit?union(box,hit):box;
         if(footprint.left<safe.left-.5 || footprint.right>safe.right+.5 || footprint.top<safe.top-.5 || footprint.bottom>safe.bottom+.5 ||
@@ -284,11 +285,17 @@
       // sensor can own the lower one. Slide the receipt past their touch halos
       // before dropping an actionable Undo or Retry from the scan.
       if(statusOnly && actionW && !finger){
-        const tops=[anchor.y+8,anchor.bottom+8,...targets.map(t=>t.y+t.radius+8)].sort((a,b)=>a-b);
+        const obstacles=[...blocks,...targets.map(t=>({left:t.x-t.radius,right:t.x+t.radius,bottom:t.y+t.radius}))];
+        const tops=[anchor.y+8,anchor.bottom+8,...obstacles.map(b=>b.bottom+8)].sort((a,b)=>a-b);
+        const rightEdge=wordsW+8+(actionW+hitWidth)/2;
+        const leftLimit=safe.left+slot,rightLimit=safe.right-rightEdge;
+        const axes=[leftLimit,rightLimit,...obstacles.flatMap(b=>[b.left-rightEdge-8,b.right+slot+8])]
+          .filter(x=>x>=leftLimit && x<=rightLimit)
+          .sort((a,b)=>Math.abs(a+wordsW/2-anchor.x)-Math.abs(b+wordsW/2-anchor.x));
         for(const top of tops){
           if(top<anchor.y || top>anchor.bottom+(coarse?88:48))continue;
           const slots=[['right','left',anchor.right+8+slot+hitPad],['left','right',anchor.left-8-hitPad]];
-          if(top>=anchor.bottom+8)slots.unshift(['below','center',anchor.x]);
+          if(top>=anchor.bottom+8)slots.unshift(['below','center',anchor.x],...axes.map(x=>['below','left',x]));
           for(const [side,align,x] of slots){
             const p=tryAt(side,align,x,8,true,top);if(p)return p;
           }

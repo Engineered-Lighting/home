@@ -47,7 +47,12 @@ test('mounted fixture controls show confirmed readbacks, corrected Save, selecti
     } ReactDOM.createRoot(document.getElementById('root')).render(React.createElement(FixtureHost));`});
     const row=page.getByRole('group',{name:'03 Rear right',exact:true});
     const slider=row.getByRole('slider',{name:'Brightness'});
-    await slider.focus();await slider.press('End');await row.getByRole('button',{name:/Undo: set/}).waitFor();
+    const catchUp=replay.holdInstalledReadback();
+    try {
+      await slider.focus();await slider.press('End');await row.getByRole('button',{name:/Undo: set/}).waitFor();
+      assert.equal(replay.lights[2].brightness_pct,100);
+      assert.equal(await slider.getAttribute('aria-valuenow'),'100');
+    } finally {catchUp();}
     await slider.press('ArrowLeft');await row.getByRole('button',{name:/^Save for resting/}).waitFor();
     await page.getByRole('button',{name:'Reading',exact:true}).click();
     const save=row.getByRole('button',{name:/^Save for reading/});

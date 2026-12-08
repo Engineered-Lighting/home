@@ -394,3 +394,90 @@ test('Den Mesh shades geometry, Photo and the classic room retain the registered
     assert.deepEqual(replay.commands,[]);
   },{width:1440,height:900,scene:true});
 });
+
+for (const {width,height} of [{width:1440,height:900},{width:390,height:844}]) {
+  test('Virtual Mesh keeps recorded surface colors and responds to simulated lights at '+width,async()=>{
+    await withDen('scan-virtual-mesh-'+width,async({page,tray,replay,receipt})=>{
+      const close = async () => {
+        await tray.getByRole('button',{name:'Close controls'}).click();
+        await tray.waitFor({state:'hidden'});
+      };
+      const menu=page.getByRole('dialog',{name:'View',exact:true});
+      const opened=async()=>{
+        await page.getByRole('button',{name:'View',exact:true}).click();
+        await menu.waitFor();
+      };
+      const dismiss=async()=>{
+        await page.keyboard.press('Escape');
+        await menu.waitFor({state:'hidden'});
+      };
+      await close();
+      await page.getByRole('button',{name:'Virtual',exact:true}).click();
+      await opened();
+      await menu.getByRole('button',{name:'Mesh',exact:true}).click();
+      await page.waitForFunction(()=>window.__APT_ENGINE.modes.mode==='mesh');
+      const lighting=menu.getByRole('checkbox',{name:'Lighting',exact:true});
+      if(await lighting.isChecked())await lighting.click();
+      await dismiss();
+      const texture=await page.evaluate(async()=>{
+        const engine=window.__APT_ENGINE;
+        let mappedFaces=0;
+        engine.modes.getMesh().traverse(node=>{if(node.isMesh && node.material.map)mappedFaces++;});
+        const {pixels}=await engine.captureFrame({scale:0.35});
+        let visible=0,colored=0;
+        for(let i=0;i<pixels.length;i+=4){
+          const max=Math.max(pixels[i],pixels[i+1],pixels[i+2]);
+          if(max<40)continue;
+          visible++;
+          if(max-Math.min(pixels[i],pixels[i+1],pixels[i+2])>12)colored++;
+        }
+        return {mappedFaces,visible,colored,fraction:colored/visible};
+      });
+      assert.ok(texture.mappedFaces>0 && texture.visible>300 && texture.fraction>0.25,JSON.stringify(texture));
+      await opened();
+      await lighting.click();
+      await dismiss();
+      await page.getByRole('button',{name:'Controls',exact:true}).click();
+      const group=tray.getByRole('group',{name:'All four',exact:true});
+      async function allLights(on) {
+        await group.getByRole('button',{name:on?'All on':'All off'}).click();
+        await group.getByText(on?'All four on, in the model.':'All four off, in the model.',{exact:true}).waitFor();
+        await page.waitForFunction(expected=>{
+          const scan=window.HomeDS.DenScanBus.get();
+          return scan.fixtures.rows.length===4 && scan.fixtures.rows.every(row=>{
+            const state=window.__APT_ENGINE.overlay.virtualFixtureLayoutDescriptor(row.id)?.state;
+            return state && [state.downward,state.spotlight,...state.radials].every(channel=>channel.on===expected);
+          });
+        },on);
+      }
+      await allLights(false);
+      await page.evaluate(async()=>{
+        const engine=window.__APT_ENGINE;
+        const {pixels}=await engine.captureFrame({scale:0.35});
+        window.__denMeshOffFrame={pixels,pose:[...engine.camera.matrixWorld.elements,...engine.camera.projectionMatrix.elements]};
+      });
+      await allLights(true);
+      const response=await page.evaluate(async()=>{
+        const engine=window.__APT_ENGINE;
+        const {pixels}=await engine.captureFrame({scale:0.35});
+        const {pixels:dark,pose}=window.__denMeshOffFrame;
+        delete window.__denMeshOffFrame;
+        const drift=Math.max(...[...engine.camera.matrixWorld.elements,...engine.camera.projectionMatrix.elements]
+          .map((value,i)=>Math.abs(value-pose[i])));
+        let sampled=0,brightened=0;
+        for(let i=0;i<pixels.length;i+=4){
+          const before=dark[i]+dark[i+1]+dark[i+2];
+          const after=pixels[i]+pixels[i+1]+pixels[i+2];
+          if(before<120)continue;
+          sampled++;
+          if(after-before>24)brightened++;
+        }
+        return {sampled,brightened,fraction:brightened/sampled,drift};
+      });
+      receipt.virtualMesh={texture,response};
+      assert.ok(response.drift<1e-3 && response.sampled>300 && response.fraction>0.03,JSON.stringify(response));
+      await close();
+      assert.deepEqual(replay.commands,[]);
+    },{width,height,scene:true});
+  });
+}

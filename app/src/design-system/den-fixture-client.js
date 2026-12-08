@@ -4,8 +4,10 @@
   const names = { '01': 'Front left', '02': 'Front right', '03': 'Rear right', '04': 'Rear left' };
   const numberOf = id => /(?:mount-|fixture-)(\d\d)(?:-|$)/.exec(id)?.[1] || '';
   const fenceKeys = ['visit_id', 'mapping_revision', 'epoch', 'control_revision'];
+  const installedReadbackWindow = 5000;
   const sameInstalledScope = (a,b) => !!a && !!b && a.mapping_revision === b.mapping_revision &&
     a.epoch === b.epoch && a.visit_id === b.visit_id;
+  const sameReadback = (a,b) => a.on === b.on && a.brightness === b.brightness && a.kelvin === b.kelvin;
   const clockText = date => new Date(date).toLocaleTimeString('en-GB', {hour: '2-digit', minute: '2-digit'});
   const display = (channel, value) => channel === 'power' ? (value ? 'on' : 'off') :
     channel === 'kelvin' ? value + ' K' : value + '%';
@@ -189,8 +191,7 @@
   function stampReading(row, previous, receivedAt) {
     if (!Number.isFinite(receivedAt) || row.verified !== true || !row.readback || (!row.available && row.reason !== 'read_only')) return;
     // The receiver reports the values, without a per-bulb observation time.
-    const unchanged = previous?.confirmedAt != null && previous.on === row.on &&
-      previous.brightness === row.brightness && previous.kelvin === row.kelvin;
+    const unchanged = previous?.confirmedAt != null && sameReadback(previous,row);
     row.confirmedAt = unchanged ? previous.confirmedAt : receivedAt;
   }
   function restoredState(row, receipt, receivedAt) {
@@ -227,6 +228,7 @@
       this.installedSnapshot = null; this.bridgeOutage = null;
       this.entries = new Map(); this.histories = new Map(); this.repeats = new Map(); this.lessons = new Map();
       this.confirmedCorrections = new Map();
+      this.sliderReadbacks = new Map();
       this.customPreferences = new Map(); this.modelEdit = null;
       this.listeners = new Set(); this.version = 0; this.readId = 0; this.generation = 0; this.active = false;
     }
@@ -252,7 +254,8 @@
     retireActions() {
       this.generation++; this.busy = false;
       for (const entry of this.entries.values()) entry.delivery.dispose();
-      this.entries.clear(); this.lessons.clear(); this.repeats.clear(); this.confirmedCorrections.clear(); this.groupFailures = []; this.groupUndo = [];
+      this.entries.clear(); this.lessons.clear(); this.repeats.clear(); this.confirmedCorrections.clear(); this.sliderReadbacks.clear();
+      this.groupFailures = []; this.groupUndo = [];
     }
     get bridgeOfflineSince() { return this.mode === 'installed' ? this.bridgeOutage?.since ?? null : null; }
     bridgeLost(state) {
@@ -309,6 +312,32 @@
       const room = this.room();
       if (room?.siteId === 'victoria' && room.lights.some(l => l.id === id)) room.select?.(roomRef(room, id));
     }
+    rememberSliderReadback(row, packet, receipt, at) {
+      this.sliderReadbacks.delete(row.id);
+      if (!packet || !['brightness','kelvin'].includes(packet.channel) || !row.readback || row.verified !== true ||
+          sameReadback(row,restoredState(row,receipt))) return;
+      const revision = Number.isInteger(receipt.control_revision) && receipt.control_revision > packet.control_revision ?
+        receipt.control_revision : null;
+      this.sliderReadbacks.set(row.id,{before:row,packet,receipt,revision,at,priorEvent:this.state?.last_receipt?.event_id});
+    }
+    keepSliderReadback(row, state) {
+      const held = this.sliderReadbacks.get(row.id);
+      if (!held) return false;
+      const age = this.now() - held.at;
+      const latest = state.last_receipt?.event_id;
+      // The receiver can acknowledge a direct bulb read before the polled
+      // snapshot replaces its previous values, even in a GET with that receipt.
+      const staleRevision = held.revision != null && Number.isInteger(state.control_revision) ?
+        state.control_revision <= held.revision : age >= 0 && age < installedReadbackWindow;
+      if (staleRevision && sameInstalledScope(held.packet,state) &&
+          row.verified === true && row.readback && (row.available || row.reason === 'bulb_in_motion') &&
+          sameReadback(row,held.before) && (!latest || latest === held.receipt.event_id || latest === held.priorEvent)) {
+        Object.assign(row,restoredState(row,held.receipt,held.at));
+        return true;
+      }
+      this.sliderReadbacks.delete(row.id);
+      return false;
+    }
     async refresh() {
       if (!this.active || this.mode !== 'installed' || !this.client || this.mappingEdit) return false;
       const sequence = ++this.readId;
@@ -340,18 +369,20 @@
               state.mapping_revision === entry.packet.mapping_revision && latest.status === 'confirmed' &&
               confirmed(latest,row.id,entry.channel,entry.value);
           if (reconciled) {
+            if (old && sameInstalledScope(state,entry.packet)) this.rememberSliderReadback(old,entry.packet,latest,this.now());
             this.recordConfirmed(row.id,entry,latest);
             entry.delivery.resolve(entry.request,true,entry.value); entry.packet = null;
           }
+          const holdingReadback = this.keepSliderReadback(row,state);
           const owned = entry?.ownerChange;
-          if (owned) {
+          if (owned && !holdingReadback) {
             if (owned.revision == null && (!latest || latest.event_id === owned.event)) owned.revision = state.control_revision;
-            if (owned.revision !== state.control_revision || row.on !== owned.on || row.brightness !== owned.brightness || row.kelvin !== owned.kelvin) {
+            if (owned.revision !== state.control_revision || !sameReadback(row,owned)) {
               entry.ownerChange = null; this.lessons.delete(row.id);
             }
           }
           if (!old || this.busy || reconciled) continue;
-          if (old.on !== row.on || old.brightness !== row.brightness || old.kelvin !== row.kelvin) {
+          if (!sameReadback(old,row)) {
             entry?.delivery.reset(); this.lessons.delete(row.id);
             this.groupUndo = this.groupUndo.filter(item => item.id !== row.id);
           }
@@ -445,7 +476,9 @@
       return offer && task && (detail || offer.inRow) ? {...offer,task} : null;
     }
     canWrite(row, channel, value) {
+      const held = row && this.sliderReadbacks.get(row.id);
       return this.active && this.mode === 'installed' && this.connection === 'online' && this.client?.writable &&
+        (!held || this.state.control_revision >= (held.revision ?? held.packet.control_revision + 1)) &&
         row?.available && row.channels.includes(channel) &&
         (channel === 'power' ? typeof value === 'boolean' : Number.isInteger(value) &&
           (channel === 'brightness' ? value >= 1 && value <= 100 : channel === 'kelvin' && value >= row.minKelvin && value <= row.maxKelvin));
@@ -470,6 +503,7 @@
         const ok = receipt?.status === 'confirmed' && confirmed(receipt, id, channel, value);
         entry.packet = receipt ? null : packet; entry.at = this.now(); entry.actual = receipt;
         if (ok) {
+          this.rememberSliderReadback(row,packet,receipt,entry.at);
           this.rows = this.rows.map(r => restoredState(r, receipt,entry.at));
           this.recordConfirmed(id,entry,receipt);
         }
@@ -727,6 +761,7 @@
         this.groupFailures.push({...item,name:row?.name || item.name,packet,uncertain:!!packet,retryable:!packet});
         return false;
       }
+      this.sliderReadbacks.delete(item.id);
       if (!item.restoring && typeof item.previous === 'boolean' && item.previous !== item.value) {
         const after = restoredState(row,receipt);
         this.groupUndo.push({id:item.id,name:row.name,value:item.previous,restoring:true,event:receipt.event_id,at:this.now(),

@@ -484,6 +484,7 @@ function engineFixture() {
       update: value => { assert.equal(value, references); state.swell.push('update'); },
       stop() { this.active = false; state.swell.push('stop'); },
     },
+    scanSwellLease: null,
     airEcho: {
       update: (now, photo) => state.swell.push({ now, photo }),
       hide: () => state.swell.push('hide'),

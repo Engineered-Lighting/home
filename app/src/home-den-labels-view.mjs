@@ -1373,6 +1373,13 @@ function start(attachLayer) {
 
     /* status/labels/looks are read-only, for Home's browser tests; layers/setLayers are the Layers rows' seam (a stable
      * snapshot that changes only with an event, for React's useSyncExternalStore). */
+    function confirmedScanLabels(engine) {
+        if (!engine || S.engine!==engine || engine.siteId!=='victoria' || !engine.contentRevision ||
+            S.saved?.content_revision!==engine.contentRevision || S.load!=='ok') return [];
+        return S.saved.labels.filter(label => label.status==='confirmed' &&
+            S.labels.some(current => current.id===label.id && current.status===label.status &&
+                JSON.stringify(current.box)===JSON.stringify(label.box)));
+    }
     window.HomeDenLabelsView = Object.freeze({
         setVirtualScanMarks(engine, ids, surfaces = true) {
             if (engine !== S.engine || !S.layer) return false;
@@ -1392,12 +1399,10 @@ function start(attachLayer) {
         labels: () => clone(S.labels),
         // Scan marks use saved geometry only. An edited, deleted or unchecked
         // label cannot move a sensor, target or lens until its save succeeds.
-        registeredLabels(engine) {
-            if (!engine || S.engine!==engine || engine.siteId!=='victoria' || !engine.contentRevision ||
-                S.saved?.content_revision!==engine.contentRevision || S.load!=='ok') return [];
-            return clone(S.saved.labels.filter(label => label.status==='confirmed' &&
-                S.labels.some(current => current.id===label.id && current.status===label.status &&
-                    JSON.stringify(current.box)===JSON.stringify(label.box))));
+        registeredLabels: engine => clone(confirmedScanLabels(engine)),
+        scanSwellDocument(engine, id) {
+            if (S.open || !isDenSwellSource(id) || !confirmedScanLabels(engine).some(label => label.id===id)) return null;
+            return clone(S.saved);
         },
         looks: () => S.layer?.looks() ?? {},
         names: () => [...tagEls].filter(([, el]) => el.classList.contains('is-shown') && el.style.display !== 'none')

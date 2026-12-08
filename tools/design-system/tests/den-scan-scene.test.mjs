@@ -2,6 +2,113 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {withDen} from '../tray-proof/app-shell.mjs';
 import {sceneSelectors} from '../tray-proof/scene-replay.mjs';
+import {encodeBodyFrame} from '../../../app/src/home-3d/apartment-body-frame.mjs';
+
+const radarBodyPath='/authored-radar-body';
+const radarPoints=[];
+for(let row=0;row<56;row++) for(let col=0;col<28;col++) {
+  const side=col/27-.5, width=row>48?.24:.48;
+  radarPoints.push({key:radarPoints.length+1,xyz_m:[1.45+side*width,2.25-.04*Math.cos(side*5),.35+row*.024],
+    normal:[-Math.SQRT1_2,Math.SQRT1_2,0]});
+}
+const {count,key,position_mm,normal,kind}=encodeBodyFrame({points:radarPoints}).points;
+const radarFrame={count,key,position_mm,normal,kind};
+
+async function installRadarBody({page,replay,scene}) {
+  await page.addInitScript(({stream,body,revision,points})=>{
+    const Base=window.EventSource, sockets=new Map();
+    window.EventSource=class extends EventTarget {
+      constructor(url,options) {
+        super();
+        const path=new URL(url,location.href).pathname;
+        if(path!==stream && path!==body) return new Base(url,options);
+        sockets.set(path,this);this.readyState=1;
+        queueMicrotask(()=>this.dispatchEvent(new Event('open')));
+      }
+      close(){this.readyState=2;}
+    };
+    window.startAuthoredRadarBody=()=>{
+      const track_id='authored-radar-person', association_revision=1, xy_m=[1.45,2.25];
+      const scope={home:'den',content_revision:revision,mode:'rgb',run_id:'authored-radar',
+        transform_id:'authored-transform',track_epoch:1};
+      let clock,seq=0,active=true;
+      const emit=(socket,type,value)=>socket.dispatchEvent(new MessageEvent(type,{data:JSON.stringify(value)}));
+      const timer=setInterval(()=>{
+        const camera=sockets.get(stream), depth=sockets.get(body);
+        if(camera?.readyState!==1 || depth?.readyState!==1) return;
+        const stamp=Date.now()/1000;
+        if(clock!==depth){clock=depth;emit(depth,'body_clock',{server_ts:stamp});}
+        const timing={seq:++seq,capture_ts:stamp,expires_ts:stamp+(active?2:0)};
+        emit(camera,'people',{...scope,...timing,schema:'den-live-people-1',site:'victoria',
+          service_run_id:scope.run_id,camera_epoch:1,emitted_ts:stamp,
+          perception_status:'fresh',presence:active?'present':'vacant',
+          camera:{status:'ok'},health:{occupancy:{effective:active?'on':'off'}},
+          tracks:active?[{state:'confirmed',position_basis:'stereo',association_status:'confident',current_obs_ids:['body'],
+            track_id,association_revision,xy_m}]:[]});
+        const frame={...scope,...timing,schema:'den-live-body-2',status:'ready',track_id,points,
+          facing_deg:130,shoulder_midpoint_m:[1.45,2.25,1.48],pelvis_z_m:.84};
+        emit(depth,'body_roster',{...scope,...timing,schema:'den-live-body-roster-1',
+          people:active?[{status:'ready',track_id,association_revision,xy_m,frame}]:[]});
+      },120);
+      window.clearAuthoredRadarBody=()=>{active=false;setTimeout(()=>clearInterval(timer),700);};
+    };
+  },{stream:replay.runtime.stream,body:radarBodyPath,revision:scene.content_revision,points:radarFrame});
+}
+
+for(const [width,height] of [[1440,900],[390,844]]) {
+  test('registered Den radar uses the tracked body and curved return at '+width,async()=>{
+    await withDen('den-scan-measured-radar-'+width,async({page,tray,replay,checks,receipt})=>{
+      await tray.getByRole('button',{name:'Close controls'}).click();
+      await page.emulateMedia({reducedMotion:'no-preference'});
+      await page.evaluate(()=>window.startAuthoredRadarBody());
+      await page.waitForFunction(()=>HomeDenLiveView.graphBodies(window.__APT_ENGINE)?.length===1);
+      const size=width===390?'phone':'desktop';
+      const touch=size==='phone'?await page.context().newCDPSession(page):null;
+      if(touch) await touch.send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:1});
+      const returnAt=async p=>(await page.waitForFunction(p=>{
+        const engine=window.__APT_ENGINE, tree=engine.apartmentRoot, u=engine.denSwellUniforms;
+        const wave=tree.getObjectByName('den-air-echo-0');
+        if(!(wave?.visible && wave.userData.progress>=p)) return false;
+        const contact=u.uSwellEcho0.value;
+        return {position:wave.position.toArray(),origin:u.uSwellAirFace.value.toArray().slice(0,3),
+          contact:contact.toArray(),secondary:u.uSwellRadii.value.y,depth:wave.material.depthTest,
+          curved:wave.geometry.getAttribute('position').array.some((value,i)=>i%3===2 && value<-.5)};
+      },p)).jsonValue();
+      try {
+        const sensor=page.locator(touch?sceneSelectors.pro:sceneSelectors.switch);
+        if(touch) {
+          await sensor.click({trial:true});
+          const b=await sensor.boundingBox();
+          const point={x:b.x+b.width/2,y:b.y+b.height/2};
+          await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[point]});
+          await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+        } else await sensor.hover();
+        await sensor.locator('small').filter({hasText:'Illustrative pulse'}).waitFor();
+        if(process.env.DEN_RADAR_CAPTURE==='1') {
+          await page.waitForFunction(()=>{
+            const e=window.__APT_ENGINE, u=e.denSwellUniforms, p=HomeDenLiveView.scanSwellContact(e);
+            const origin=u.uSwellOrigin.value;
+            return origin.w>0 && p && u.uSwellRadii.value.x>=Math.hypot(p.x-origin.x,p.y-origin.y,p.z-origin.z);
+          });
+          await page.screenshot({path:receipt.run+'/blue-contact.png'});
+        }
+        const first=await returnAt(.12), later=await returnAt(.62);
+        if(process.env.DEN_RADAR_CAPTURE==='1') await page.screenshot({path:receipt.run+'/amber-return.png'});
+        const distance=sample=>Math.hypot(...sample.position.map((axis,i)=>axis-sample.origin[i]));
+        assert.ok(first.depth && first.curved && first.contact[0]>.9 && first.contact[0]<2);
+        assert.ok(distance(later)<distance(first)-.25,'the curved crest moves toward the inspecting sensor');
+        if(touch) assert.equal(later.secondary,-10,'a phone tap produces one outgoing wave');
+        await page.evaluate(()=>window.clearAuthoredRadarBody());
+        await page.waitForFunction(()=>{
+          const e=window.__APT_ENGINE;
+          return !HomeDenLiveView.graphBodies(e)?.length && !e.apartmentRoot.getObjectByName('den-air-echo-0')?.visible;
+        });
+        checks.push({stage:'measured_air_return',size,first,later});
+        assert.deepEqual(replay.commands,[]);
+      } finally {await touch?.detach();}
+    },{width,height,scene:true,body:radarBodyPath,beforeOpen:installRadarBody});
+  });
+}
 
 test('registered Virtual edits survive coordinator playback, and the guarded lens uses the current room',async()=>{
   await withDen('den-registered-marks',async({page,tray,replay})=>{

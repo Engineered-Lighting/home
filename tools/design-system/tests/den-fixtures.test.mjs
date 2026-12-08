@@ -210,6 +210,105 @@ test('unconfirmed physical result retains readback; Try again refreshes fences; 
   assert.equal(store.byId(socket(2)).kelvin,3003);
   store.stop();
 });
+test('Hue sliders retain verified acknowledgements while the receiver snapshot catches up', async()=>{
+  for (const [channel, requested, field, from, confirmed] of [
+    ['brightness',75,'brightness_pct',40,75], ['kelvin',2700,'kelvin',3000,2702]
+  ]) {
+    const {store,client,state,lights,commands}=await setup(), id=socket(2);
+    lights.forEach(row=>{row.verified=true;});
+    await store.refresh();
+    const before=structuredClone(state), read=client.read, post=client.post;
+    let receipt;
+    client.post=async packet=>{receipt=await post(packet);return receipt;};
+    client.read=async()=>({...before,last_receipt:receipt});
+    assert.equal(await store.change(id,channel,requested),true);
+    assert.equal(store.byId(id)[channel],confirmed,channel+' must not snap to the pre-write readback');
+    assert.ok(store.ownerChange(id));
+    assert.equal(await store.undo(id),false,'an old revision cannot send Undo');
+    assert.equal(commands.length,1);
+
+    const staleValues=structuredClone(before.targets);
+    staleValues[0].brightness_pct=42;
+    client.read=async()=>({...state,targets:staleValues,last_receipt:receipt});
+    await store.refresh();
+    assert.equal(store.byId(id)[channel],confirmed,'the receipt can be newer than the bulb data in the same GET');
+    assert.equal(store.byId(socket(1)).brightness,42,'other bulbs still refresh');
+
+    client.read=async()=>({...await read(),last_receipt:receipt});
+    await store.refresh();
+    assert.equal(store.byId(id)[channel],confirmed);
+    assert.equal(store.line(id).action,'undo');
+    const beforeUndo=structuredClone(state);
+    client.read=async()=>({...beforeUndo,last_receipt:receipt});
+    assert.equal(await store.undo(id),true);
+    const restored=channel==='kelvin'?3003:from;
+    assert.equal(store.byId(id)[channel],restored,'Undo also retains its verified acknowledgement');
+
+    // A different observation has its own value and must supersede the held receipt.
+    state.control_revision++;
+    lights[1][field]=channel==='kelvin'?3200:55;
+    client.read=read;
+    await store.refresh();
+    assert.equal(store.byId(id)[channel],lights[1][field]);
+    store.stop();
+  }
+});
+test('Hue acknowledgements yield to a later command, loss of approval, or an expired snapshot window', async()=>{
+  for (const stateChange of ['later command','approval lost','expired']) {
+    let now=Date.UTC(2026,11,4,10,41);
+    const {store,client,state,lights,commands}=await setup({now:()=>now}), id=socket(2);
+    lights.forEach(row=>{row.verified=true;});
+    await store.refresh();
+    const staleTargets=structuredClone(state.targets), post=client.post;
+    let latest;
+    client.post=async packet=>{latest=await post(packet);return latest;};
+    client.read=async()=>({...state,last_receipt:latest,targets:staleTargets});
+    assert.equal(await store.change(id,'brightness',75),true);
+    assert.equal(store.byId(id).brightness,75);
+    if (stateChange==='later command') {latest={...latest,event_id:'different-owner-request'};state.control_revision++;}
+    if (stateChange==='approval lost') {
+      staleTargets[1].available=false; staleTargets[1].reason='receiver_operator_approval_required';
+    }
+    if (stateChange==='expired') now+=5000;
+    await store.refresh();
+    assert.equal(store.byId(id).brightness,40,stateChange);
+    assert.equal(store.ownerChange(id),null);
+    assert.equal(commands.length,1);
+    store.stop();
+  }
+});
+test('the receiver acknowledgement revision distinguishes a stale report from a later reversion to the old level', async()=>{
+  let now=Date.UTC(2026,11,4,10,41);
+  const {store,client,state,lights,commands}=await setup({now:()=>now}), id=socket(2);
+  lights.forEach(row=>{row.verified=true;});
+  await store.refresh();
+  const staleTargets=structuredClone(state.targets), post=client.post;
+  let latest;
+  client.post=async packet=>{
+    const receipt=await post(packet);
+    // Victoria increments the fence for the in-flight hold and again at confirmation.
+    latest={...receipt,control_revision:++state.control_revision};
+    return latest;
+  };
+  client.read=async()=>({...state,control_revision:state.control_revision-1,last_receipt:latest,targets:staleTargets});
+  assert.equal(await store.change(id,'brightness',75),true);
+  assert.equal(await store.undo(id),false);
+  assert.equal(commands.length,1);
+
+  now+=10000;
+  client.read=async()=>({...state,last_receipt:latest,targets:staleTargets});
+  await store.refresh();
+  assert.equal(store.byId(id).brightness,75);
+  assert.ok(store.ownerChange(id));
+
+  // A later wall adjustment restores the original level without a new owner receipt.
+  state.control_revision++;
+  await store.refresh();
+  assert.equal(store.byId(id).brightness,40);
+  assert.equal(store.ownerChange(id),null);
+  assert.equal(store.line(id),null);
+  store.stop();
+});
 test('partial group uses the group endpoint, retries only failed lights and undoes only still-owned changes',async()=>{
   const {store,commands,failures}=await setup();
   failures.add(socket(4)); await store.group(false);

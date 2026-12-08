@@ -60,7 +60,7 @@ test('a quick Hue brightness tap on phone settles the room light and glow at rea
     async function verifySettled(level,phase) {
       await page.waitForFunction(({id,level,phase})=>{
         const fx=window.HomeDS.DenScanBus.get().fixtures;
-        return fx.receipt(id)?.delivery.getState().phase===phase && fx.byId(id)?.brightness===level;
+        return !fx.busy && fx.receipt(id)?.delivery.getState().phase===phase && fx.byId(id)?.brightness===level;
       },{id,level,phase});
       assert.equal(replay.lights[3].brightness_pct,level);
       await page.waitForFunction(({id,level})=>{
@@ -87,8 +87,12 @@ test('a quick Hue brightness tap on phone settles the room light and glow at rea
       assert.equal(before[3].level,40);
 
       // A track tap previews and commits on the same touchend, without any touchmove.
-      await tap(panel.locator('.ds-slider-control'));
-      await verifySettled(50,'confirmed');
+      const catchUp=replay.holdInstalledReadback();
+      try {
+        await tap(panel.locator('.ds-slider-control'));
+        await verifySettled(50,'confirmed');
+        assert.equal(await panel.getByRole('slider').getAttribute('aria-valuenow'),'50');
+      } finally {catchUp();}
       await tap(fixture.getByRole('button',{name:/^Undo /}));
       await verifySettled(40,'restored');
       assert.deepEqual(await roomLight(page),before);

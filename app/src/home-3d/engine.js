@@ -316,8 +316,23 @@ export async function createEngine({ canvas, hostEl, sim = false, siteId = null,
     const swellUniforms = swellMaterial.createSwellUniforms(THREE);
     const denSwell = swellClock && swellMaterial.createSwellPresentation(swellUniforms, contentRevision,
         swellClock.createDenSwellClock(), swellClock.DEN_SWELL_PLATE_ID);
-    let airEcho = null;
-    const stopSwell = () => { denSwell?.stop(); airEcho?.hide(); };
+    let airEcho = null, scanSwellLease = null;
+    const stopSwell = () => {
+        const lease = scanSwellLease;
+        scanSwellLease = null;
+        denSwell?.stop();
+        airEcho?.hide();
+        lease?.end();
+    };
+    function activateSwell(document, sourceId, options) {
+        const surface = modes.getCollision() || modes.getMesh();
+        const ceiling = surface ? collisionCutawayFilters(surface)?.ceilingZ : null;
+        if (denSwell.sourceId !== sourceId) airEcho?.hide();
+        const active = denSwell.setHovered(true, document, equipmentCutaway.getReferences(), ceiling, sourceId, options);
+        if (active && airEchoModule) airEcho ??= airEchoModule.createDenAirEcho(THREE, apartmentRoot, swellUniforms, airVisibility);
+        else airEcho?.hide();
+        return active;
+    }
     const pointsMaterial = pointcloudM.createPointsMaterial(swellUniforms);
     const rig = rigM.createRig(camera);
     let dollhouseContext = { live: false, calibrating: false };
@@ -971,7 +986,8 @@ export async function createEngine({ canvas, hostEl, sim = false, siteId = null,
         scanCutaway = cutaway;
         if (denSwell?.active) {
             denSwell.update(equipmentCutaway.getReferences());
-            airEcho?.update(now, modes.mode === 'splat');
+            if (denSwell.active) airEcho?.update(now, modes.mode === 'splat');
+            else stopSwell();
         }
         cutawayMaterialM.updateCutawayUniforms(pointsMaterial.uniforms, cutaway, cutawayInverse);
         modes.setDollhouseCutaway(cutaway, cutawayInverse);
@@ -1115,6 +1131,7 @@ export async function createEngine({ canvas, hostEl, sim = false, siteId = null,
         },
         setDenScanVirtual(active) {
             if (siteId !== 'victoria' || disposed) return;
+            modes.setDenScanVirtual(active);
             const base = pointsMaterial.uniforms.uDenScanBase.value;
             if (active) base.setRGB(...pointcloudM.DEN_VIRTUAL_GRAPHITE);
             else base.setScalar(-1);
@@ -1181,8 +1198,20 @@ export async function createEngine({ canvas, hostEl, sim = false, siteId = null,
                 uniforms.uDenTints.value[j].setRGB(...output.color.map(c=>c/255));
             });
         },
-        async createScanPulse(origin, options) {
+        async createScanPulse(origin, options = {}) {
             if (disposed || siteId!=='victoria' || !points) return null;
+            const { swellDocument, sourceId, getSwellContact, reducedMotion, once, onEnd } = options;
+            if (swellDocument && denSwell && airEchoModule && !reducedMotion && typeof getSwellContact === 'function') {
+                if (scanSwellLease) stopSwell();
+                if (activateSwell(swellDocument, sourceId, {once, getContact:getSwellContact})) {
+                    const lease = {
+                        end: () => onEnd?.(),
+                        dispose() { if (scanSwellLease === lease) stopSwell(); },
+                    };
+                    scanSwellLease = lease;
+                    return lease;
+                }
+            }
             const {createScanPulse}=await sib('apartment-scan-pulse.mjs');
             if (disposed) return null;
             const lease=createScanPulse({siteId,apartmentRoot,camera,renderer,scanBounds:engine.scanBounds,
@@ -1197,18 +1226,13 @@ export async function createEngine({ canvas, hostEl, sim = false, siteId = null,
         denSwellUniforms: swellUniforms,
         denSwellSourceLabel: () => denSwell?.sourceLabel,
         async setDenSwellHover(hovered, document, sourceId) {
+            if (scanSwellLease && !disposed) return false;
             if (!hovered || !denSwell || disposed) {
                 if (disposed || sourceId === undefined || sourceId === denSwell?.sourceId) stopSwell();
                 return false;
             }
             if (sourceId === undefined) sourceId = swellClock.DEN_SWELL_PLATE_ID;
-            const surface = modes.getCollision() || modes.getMesh();
-            const ceiling = surface ? collisionCutawayFilters(surface)?.ceilingZ : null;
-            if (denSwell.sourceId !== sourceId) airEcho?.hide();
-            const active = denSwell.setHovered(true, document, equipmentCutaway.getReferences(), ceiling, sourceId);
-            if (active && airEchoModule) airEcho ??= airEchoModule.createDenAirEcho(THREE, apartmentRoot, swellUniforms, airVisibility);
-            else airEcho?.hide();
-            return active;
+            return activateSwell(document, sourceId);
         },
         requestLightingRenderEvidence(context = {}) {
             return lightingRenderEvidence.request({ ...context,

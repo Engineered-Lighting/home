@@ -86,10 +86,10 @@ function createSwellEchoes(u) {
     function reset() {
         hits.clear(); previousTime=null; previousRange=null; recoverAt=4.75; clearOutput();
     }
-    function update(ages) {
+    function update(ages, p) {
         clearOutput();
-        const {elapsed,newestId}=timing, p=u.uSwellContact.value, origin=u.uSwellOrigin.value;
-        const supported=p.w>0 && Number.isFinite(p.x+p.y+p.z+p.w) && insideSwellRoom(p.x,p.y,p.z,u.uSwellFloor.value,walls,gaps);
+        const {elapsed,newestId}=timing, origin=u.uSwellOrigin.value;
+        const supported=p?.w>0 && Number.isFinite(p.x+p.y+p.z+p.w) && insideSwellRoom(p.x,p.y,p.z,u.uSwellFloor.value,walls,gaps);
         const range=supported ? Math.hypot(origin.x-p.x,origin.y-p.y,origin.z-p.z) : null;
         const dt=previousTime===null ? Infinity : elapsed-previousTime;
         const continuous = dt >= 0 && dt <= .40;
@@ -134,10 +134,10 @@ function createSwellEchoes(u) {
         }
         previousTime=elapsed; previousRange=range;
     }
-    return {timing,reset,update,pulseGain};
+    return {timing,reset,update,pulseGain, pending: () => [...hits.values()].some(hit => hit.active || hit.caught)};
 }
 export function createSwellPresentation(uniforms, contentRevision, clock, defaultId = DEN_SWELL_PLATE_ID) {
-    let bound = null, sourceId = null;
+    let bound = null, sourceId = null, single = false, readContact = null;
     const echoes=createSwellEchoes(uniforms);
     function stop() {
         clock.setHovered(false);
@@ -148,9 +148,11 @@ export function createSwellPresentation(uniforms, contentRevision, clock, defaul
         uniforms.uSwellGains.value.set(0,0,0,0);
         sourceId = null;
         bound = null;
+        single = false;
+        readContact = null;
         echoes.reset();
     }
-    function setHovered(hovered, doc, refs, scannedCeilingZ, selectedId) {
+    function setHovered(hovered, doc, refs, scannedCeilingZ, selectedId, { once = false, getContact = null } = {}) {
         if (!hovered) {
             if (selectedId === undefined || selectedId === sourceId) stop();
             return false;
@@ -158,11 +160,13 @@ export function createSwellPresentation(uniforms, contentRevision, clock, defaul
         if (selectedId === undefined) selectedId = defaultId;
         const region = registeredSwellRegion(doc, contentRevision, refs, selectedId);
         if (!region) { stop(); return false; }
-        if (clock.active && (selectedId !== sourceId || bound !== refs
+        if (clock.active && (selectedId !== sourceId || bound !== refs || single !== once
             || !region.origin.every((v, axis) => v === uniforms.uSwellOrigin.value.getComponent(axis))
             || !region.face.every((v, axis) => v === uniforms.uSwellAirFace.value.getComponent(axis)))) stop();
         sourceId = selectedId;
         bound = refs;
+        single = once;
+        readContact = getContact;
         uniforms.uSwellOrigin.value.set(...region.origin,1);
         uniforms.uSwellFloor.value.fromArray(region.floor);
         // Until a registered mesh has a floor/ceiling fit, limit the display to the height of
@@ -174,7 +178,7 @@ export function createSwellPresentation(uniforms, contentRevision, clock, defaul
             uniforms['uSwellWall'+i].value.set(...region.walls[i],top);
             uniforms['uSwellGap'+i].value.fromArray(region.gaps[i]);
         }
-        clock.setHovered(true);
+        clock.setHovered(true, once);
         update(refs);
         return true;
     }
@@ -182,8 +186,9 @@ export function createSwellPresentation(uniforms, contentRevision, clock, defaul
         if (!clock.active) return;
         if (refs !== bound) { stop(); return; }
         const ages = clock.sample(echoes.timing);
-        uniforms.uSwellOrigin.value.w = ages.length ? 1 : 0;
-        echoes.update(ages);
+        echoes.update(ages, readContact ? readContact() : uniforms.uSwellContact.value);
+        if (single && !ages.length && !echoes.pending()) { stop(); return; }
+        uniforms.uSwellOrigin.value.w = ages.length || echoes.pending() ? 1 : 0;
         for (let i=0;i<4;i++) {
             const age = ages[i], live = Number.isFinite(age) && age >= 0 && age < 4.75;
             uniforms.uSwellRadii.value.setComponent(i,live ? swellRadius(age) : -10);

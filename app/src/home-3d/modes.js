@@ -157,7 +157,7 @@ export function createModes({ apartmentRoot, pointsMaterial, sim, assetCandidate
     const photoFloorUniforms = createPhotoFloorUniforms();
     const neutralMesh = { value: 0 };
     const denSurfaceLighting = { value: 0 };
-    let denScanPresentation = false;
+    let denScanPresentation = false, denScanVirtual = false;
     let desiredCutaway = { policy: { enabled: false, center: [0, 0, 0], halfExtent: [1, 1, 1],
         direction: [0, 0], threshold: 0.8, feather: 0.03, floorZ: 0.25 },
         inverse: new THREE.Matrix4().toArray() };
@@ -702,7 +702,7 @@ float denNeutralAlbedo(vec3 local) {
     function visibleFor(mode) {
         const splatActive = mode === 'splat' || !!state.fading;
         const floorOnly = usePhotoFloor && splatActive && !photoFloorSuppressed;
-        neutralMesh.value = denScanPresentation && mode === 'mesh' && !floorOnly ? 1 : 0;
+        neutralMesh.value = denScanPresentation && !denScanVirtual && mode === 'mesh' && !floorOnly ? 1 : 0;
         denSurfaceLighting.value = denScanPresentation && (mode === 'mesh' || floorOnly) ? 1 : 0;
         photoFloorUniforms.uPhotoFloorOnly.value = floorOnly ? 1 : 0;
         if (state.splat) {
@@ -901,6 +901,12 @@ float denNeutralAlbedo(vec3 local) {
             const next = siteId === 'victoria' && active === true;
             if (disposed || denScanPresentation === next) return;
             denScanPresentation = next;
+            visibleFor(state.mode);
+        },
+        setDenScanVirtual(active) {
+            const next = siteId === 'victoria' && active === true;
+            if (disposed || denScanVirtual === next) return;
+            denScanVirtual = next;
             visibleFor(state.mode);
         },
         setPhotoFloorSuppressed(on) {

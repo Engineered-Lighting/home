@@ -513,6 +513,11 @@
       }
       const session={id:mark.id,lease:null};play.current=session;
       const getContact=()=>bus.get().view?.body===false?null:contacts()[0] || null;
+      const getSwellContact=()=>{
+        const current=bus.get();
+        if(!current.active || current.cameraOpen || current.offline || current.view?.body===false)return null;
+        return window.HomeDenLiveView?.scanSwellContact?.(engine) || null;
+      };
       const onEnd=()=>{
         retiring.current.delete(session.lease);
         if(!alive.current || play.current!==session)return;
@@ -520,6 +525,7 @@
       };
       Promise.resolve(engine.createScanPulse(mark.box.centre_m,{sensorKind:mark.kind,once,
         reducedMotion:matchMedia('(prefers-reduced-motion: reduce)').matches,
+        swellDocument:window.HomeDenLabelsView?.scanSwellDocument?.(engine,mark.id),sourceId:mark.id,getSwellContact,
         contact:getContact(),getContact,onEnd})).then(lease=>{
         if(!alive.current || play.current!==session){lease?.dispose();return;}
         if(!lease){play.current=null;setUnavailable(mark.id);if(keyboard)say(mark.name+'. Pulse unavailable.');return;}

@@ -16,11 +16,13 @@ const PULSE_INTERVAL_MS = 1200;
 const PULSE_LIFETIME_MS = 4750;
 
 export function createDenSwellClock({ now = () => performance.now() } = {}) {
-    let startedAt = null;
+    let startedAt = null, single = false;
 
     return {
-        setHovered(hovered) {
-            startedAt = hovered ? (startedAt ?? now()) : null;
+        setHovered(hovered, once = false) {
+            if (hovered && (startedAt === null || single !== once)) startedAt = now();
+            if (!hovered) startedAt = null;
+            single = once;
         },
         get active() { return startedAt !== null; },
         sourceLabel: DEN_SWELL_SOURCE_LABEL,
@@ -29,8 +31,9 @@ export function createDenSwellClock({ now = () => performance.now() } = {}) {
             const elapsed = Math.max(0, now() - startedAt);
             if (timing) {
                 timing.elapsed = elapsed / 1000;
-                timing.newestId = Math.floor(elapsed / PULSE_INTERVAL_MS);
+                timing.newestId = single ? 0 : Math.floor(elapsed / PULSE_INTERVAL_MS);
             }
+            if (single) return elapsed < PULSE_LIFETIME_MS ? [elapsed / 1000] : [];
             const ages = [];
             // The material takes up to four waves, newest first. Sample only the ones still visible.
             for (let age = elapsed % PULSE_INTERVAL_MS; age <= elapsed && age < PULSE_LIFETIME_MS; age += PULSE_INTERVAL_MS) {

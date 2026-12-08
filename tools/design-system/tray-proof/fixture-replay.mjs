@@ -2,10 +2,10 @@
 const base = '/api/den-live/v1/homes/den/coordinator';
 const entities = ['light.den_front_left','light.front_right','light.den_rear_right','light.den_rear_left'];
 const names = ['Front left','Front right','Rear right','Rear left'];
-export async function installReplay(page, {stream, coordinatorPlayback = false} = {}) {
+export async function installReplay(page, {stream, body, coordinatorPlayback = false} = {}) {
   const runtime = {home:'den',site:'victoria',coordinator:base,installedControls:true,installedWrites:true,
     installedControl:base+'/installed-control',householdFeedback:true,...(stream ? {stream} : {}),
-    ...(coordinatorPlayback ? {virtual:true} : {})};
+    ...(body ? {body} : {}),...(coordinatorPlayback ? {virtual:true} : {})};
   await page.addInitScript(config => { window.HomeDenLive = Object.freeze(config); }, runtime);
   const lights = names.map((name,i) => {
     const id = 'victoria-den-mount-0' + (i+1);
@@ -20,7 +20,7 @@ export async function installReplay(page, {stream, coordinatorPlayback = false} 
   const witnessed = new Map(sockets.map(s=>[s.id,discovered.get(s.entity)]));
   const replacements = new Map();
   let replacementNumber=0;
-  let revision=1,offline=false,pending=null,task='resting';
+  let revision=1,offline=false,pending=null,task='resting',heldTargets=null;
   function readBinding(socket) {
     const light=lights.find(l=>l.id===socket.id), identity=discovered.get(socket.entity);
     light.verified=!!identity && socket.verified && witnessed.get(socket.id)===identity;
@@ -61,11 +61,12 @@ export async function installReplay(page, {stream, coordinatorPlayback = false} 
     revision++;
     const count=rows.filter(r=>r.status==='confirmed').length;
     const reply={event_id:body.event_id,status:count===rows.length?'confirmed':count?'partial':'unconfirmed',receipts:rows,
+      ...(count===rows.length ? {control_revision:revision} : {}),
       lesson:count===1 && rows.length===1 && changed && body.channel!=='power' ? {area:'sofa',activity:task,scope:'household',scopes:['household']}:null};
     receipts.set(body.event_id,{body,reply,revision}); pending=reply; return [200,reply];
   }
   function installed(body) {
-    if (!body) return [200,{schema:'den-installed-control-1',available:true,...fence(),targets:targets(),preferences:[...prefs.values()],last_receipt:pending}];
+    if (!body) return [200,{schema:'den-installed-control-1',available:true,...fence(),targets:heldTargets ?? targets(),preferences:[...prefs.values()],last_receipt:pending}];
     if (body.action==='apply') return apply(body);
     if (body.action==='remember') {
       const original=receipts.get(body.event_id), activity=body.activity || original?.reply.lesson?.activity;
@@ -142,6 +143,10 @@ export async function installReplay(page, {stream, coordinatorPlayback = false} 
         mode:'shadow',completed_at:1796380860,transition_s:0,lights:[]}}});
   });
   return {lights,commands,failures,network,preferences:prefs,map,runtime,setOffline(value){offline=!!value;},
+    holdInstalledReadback(){
+      heldTargets=structuredClone(targets());
+      return ()=>{heldTargets=null;};
+    },
     setActivity(value){task=value;},simulateReplacement(id=lights[3].id) {
       const s=sockets.find(s=>s.id===id);
       if (!s?.entity || replacements.has(id)) throw Error('Fixture is unassigned or replacement is pending');

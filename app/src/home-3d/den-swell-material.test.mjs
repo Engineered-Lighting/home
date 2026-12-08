@@ -54,6 +54,29 @@ test('hover emits from the plate immediately, then draws the outgoing waves unti
     assert.equal(view.uniforms.uSwellOrigin.value.w,0);
 });
 
+test('a single scan pulse needs a qualified measured return and completes after its strike', () => {
+    let time = 0, contact = null;
+    const uniforms = createSwellUniforms(THREE);
+    const view = createSwellPresentation(uniforms,'authored',createDenSwellClock({now: () => time}));
+    assert.equal(view.setHovered(true,labels,references,2.4,DEN_SWELL_PLATE_ID,
+        {once:true,getContact:() => contact}),true);
+    uniforms.uSwellContact.value.set(.7,1,1,.6); // a previous layout's contact is unqualified
+    function tick(until) { while (time < until) { time += 20; view.update(references); } }
+    tick(620);
+    assert.equal(uniforms.uSwellEchoGains.value.x,0);
+    contact = new THREE.Vector4(1.8,1,1,.55);
+    tick(1680);
+    assert.ok(uniforms.uSwellEchoRadii.value.x > 0);
+    assert.deepEqual(uniforms.uSwellEcho0.value.toArray(),contact.toArray());
+    assert.equal(uniforms.uSwellRadii.value.y,-10);
+    contact = null;
+    tick(1700);
+    assert.equal(uniforms.uSwellEchoGains.value.x,0,'expiry removes the in-flight return');
+    tick(4800);
+    assert.equal(view.active,false);
+    assert.equal(uniforms.uSwellOrigin.value.w,0);
+});
+
 test('a nearer measured or held surface shadows only a closely aligned sample on the switch ray', () => {
     const frame = {n: 6, pos: [1,0,0, 1.2,0,0, 1.15,.04,0, 1.03,0,0, 0,1,0, 0,1.2,0],
         kind: [0,0,0,0,5,0], alpha:[1,1,1,1,1,1]};

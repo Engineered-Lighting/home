@@ -1166,6 +1166,16 @@ function start(attachApartmentPeopleLayer, validPeopleEvent, panelKit, spotKit, 
         return freshPeople(currentEngine, frame, now) && producerNow(body.connection, now) < frame.expires_ts
             ? confirmedTrack(frame.track_id) : null;
     }
+    function currentMeasurements(currentEngine, readRoster, readLayer) {
+        const now = performance.now(), frame = body?.rosterEvent;
+        if (frame && bodyVisibleWithoutHover && freshPeople(currentEngine, frame, now)
+            && producerNow(body.connection, now) < frame.expires_ts) {
+            return (readRoster(body.roster) ?? []).filter(sample => confirmedTrack(sample.trackId));
+        }
+        const track = body?.layer?.root.visible && measuredTrack(currentEngine, body.displayed);
+        const sample = track && readLayer(body.layer);
+        return sample && sample.trackId === track.track_id ? [sample] : [];
+    }
     function floorPosition(currentEngine) {
         const now = performance.now(), report = body?.floorReport;
         if (!report || now - report.receivedAt > STOPPED_MS || !freshPeople(currentEngine, report.event, now)
@@ -1202,14 +1212,23 @@ function start(attachApartmentPeopleLayer, validPeopleEvent, panelKit, spotKit, 
             // Only the mounted body's admitted, still-leased geometry can join the 2D people stream.
             // A floor track supplies no height and a coasting track supplies no current measurement.
             if (typeof config.body !== 'string') return null;
-            const now = performance.now(), frame = body?.rosterEvent;
-            if (frame && bodyVisibleWithoutHover && freshPeople(currentEngine, frame, now)
-                && producerNow(body.connection, now) < frame.expires_ts) {
-                return (body.roster?.measuredTops?.() ?? []).filter(top => confirmedTrack(top.trackId)).map(top => top.point);
+            return currentMeasurements(currentEngine, roster => roster?.measuredTops(),
+                layer => layer.measuredTop()).map(sample => sample.point);
+        },
+        scanSwellContact(currentEngine) {
+            // Use the exposed depth points of a currently accepted track. Never
+            // promote a held cloud or its inferred floor position to a return.
+            const origin = currentEngine?.denSwellUniforms?.uSwellOrigin.value;
+            if (!origin) return null;
+            const samples = currentMeasurements(currentEngine, roster => roster?.swellContacts(),
+                layer => layer.swellContact());
+            let point = null, closest = Infinity;
+            for (const sample of samples) {
+                const {x,y,z} = sample.point;
+                const range = (x-origin.x)**2 + (y-origin.y)**2 + (z-origin.z)**2;
+                if (range < closest) { point = sample.point; closest = range; }
             }
-            const track = body?.layer?.root.visible && measuredTrack(currentEngine, body.displayed);
-            const top = track && body.layer.measuredTop?.();
-            return top && top.trackId === track.track_id ? [top.point] : [];
+            return point;
         },
         graphObservations() {
             if (engine?.siteId!=='victoria' || !layer || !isCurrent() || !sameScan(latest)) return null;

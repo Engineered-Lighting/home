@@ -374,6 +374,16 @@ export function attachApartmentBodyRoster(engine, options = {}) {
             }
         }
     }
+    function currentMeasurements(read) {
+        const result = [];
+        for (const { id, status, layer, lastPosition } of tracks.values()) {
+            if (status !== 'ready' || !layer?.root.visible || !lastPosition
+                || producerTime < lastPosition.captured || producerTime >= lastPosition.expires) continue;
+            const sample = read(layer);
+            if (sample?.trackId === id) result.push(sample);
+        }
+        return result;
+    }
     return { update, clear,
         soleLocation() {
             let point = null;
@@ -388,16 +398,8 @@ export function attachApartmentBodyRoster(engine, options = {}) {
             const entry = tracks.get(id);
             return entry?.revision === revision ? entry?.layer?.captionSnapshot() ?? null : null;
         },
-        measuredTops() {
-            const result = [];
-            for (const { id, status, layer, lastPosition } of tracks.values()) {
-                if (status !== 'ready' || !layer?.root.visible || !lastPosition
-                    || producerTime < lastPosition.captured || producerTime >= lastPosition.expires) continue;
-                const top = layer.measuredTop();
-                if (top?.trackId === id) result.push(top);
-            }
-            return result;
-        },
+        measuredTops: () => currentMeasurements(layer => layer.measuredTop()),
+        swellContacts: () => currentMeasurements(layer => layer.swellContact()),
         tick(delta, now) {
             producerTime = now;
             for (const entry of tracks.values()) {
@@ -802,6 +804,8 @@ export function attachApartmentBodyLayer(engine, { now = () => performance.now()
         clear,
         tick,
         measuredTop: () => measuredTop && {trackId,point:measuredTop.slice()},
+        swellContact: () => root.visible && shared.uSwellBodyFresh.value && contact.w > 0
+            ? {trackId, point: contact.clone()} : null,
         measuredCrown() {
             if (!measuredTop) return null;
             measureProjection(engine.camera);

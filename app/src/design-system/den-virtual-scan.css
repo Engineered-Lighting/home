@@ -6,14 +6,7 @@
 .ds-virtual-geometry path {stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke;}
 /* The camera supplies every projected position. Even the shell's 0.01 ms
    reduced-motion transition can leave SVG geometry one rendered frame behind. */
-.ds-virtual-scan :is(.ds-virtual-geometry,.ds-virtual-geometry *,.ds-virtual-housing-trace,.ds-virtual-housing-trace *,.ds-virtual-hub,.ds-virtual-target,.ds-virtual-reading) {transition-property:none;}
-.ds-virtual-housing-trace {display:none;position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;}
-.ds-virtual-housing-trace:is([data-state=hover],[data-state=focus]) {display:block;}
-.ds-virtual-housing-trace path {fill:none;stroke-linejoin:round;vector-effect:non-scaling-stroke;}
-.ds-virtual-housing-outline {stroke:var(--ds-color-scan-line-virtual-rest);stroke-width:1.5px;}
-.ds-virtual-housing-under {stroke:var(--ds-color-scan-line-virtual-understroke);stroke-width:var(--ds-color-scan-line-virtual-understroke-width);}
-.ds-virtual-housing-trace[data-state=focus] .ds-virtual-housing-outline {stroke:var(--ds-color-text-default,#ededed);stroke-width:2px;}
-.ds-virtual-housing-trace[data-state=focus] .ds-virtual-housing-under {stroke:#000;stroke-width:6px;}
+.ds-virtual-scan :is(.ds-virtual-geometry,.ds-virtual-geometry *,.ds-virtual-hub,.ds-virtual-target,.ds-virtual-reading) {transition-property:none;}
 .ds-virtual-contour {fill:transparent;stroke:var(--ds-color-text-default,#ededed);stroke-width:1.5px;pointer-events:fill;touch-action:none;}
 .ds-virtual-before {fill:none;stroke:var(--ds-color-role-virtual,#b8d8ff);stroke-width:1px;stroke-dasharray:4 4;pointer-events:none;}
 .ds-virtual-contour-under,.ds-virtual-before-under,.ds-virtual-aim-under,.ds-vf-spoke-under {
@@ -59,9 +52,6 @@
 .ds-virtual-scan[data-technique=single] [data-inspected=true] .ds-virtual-tip {opacity:1;fill:#fff;stroke:rgb(0 0 0/.84);stroke-width:1.5px;}
 .ds-virtual-scan[data-technique=single][data-painting=true] [data-inspected=false] {visibility:hidden;}
 @media(forced-colors:active){
-  .ds-virtual-housing-trace {forced-color-adjust:none;}
-  .ds-virtual-housing-trace .ds-virtual-housing-outline,.ds-virtual-housing-trace[data-state=focus] .ds-virtual-housing-outline {stroke:CanvasText;}
-  .ds-virtual-housing-trace .ds-virtual-housing-under,.ds-virtual-housing-trace[data-state=focus] .ds-virtual-housing-under {stroke:Canvas;}
   .ds-vf-spoke,.ds-virtual-scan[data-technique=single] [data-inspected=true] .ds-vf-spoke {stroke:CanvasText;}
   .ds-vf-spoke-under,.ds-virtual-contour-under,.ds-virtual-before-under,.ds-virtual-aim-under {stroke:Canvas;}
   .ds-virtual-scan[data-technique=single] [data-inspected=true] .ds-virtual-tip {fill:CanvasText;stroke:Canvas;}

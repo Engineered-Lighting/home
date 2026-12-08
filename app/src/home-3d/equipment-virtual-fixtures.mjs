@@ -373,7 +373,7 @@ function featherMap() {
     return texture;
 }
 
-function buildFixture(item, state, depth, reducedMotion) {
+function buildFixture(item, state, depth, reducedMotion, floorDepth) {
     const root = new THREE.Group();
     root.name = 'equipment-virtual-fixture:' + item.id;
     root.position.copy(item.anchor);
@@ -529,12 +529,15 @@ function buildFixture(item, state, depth, reducedMotion) {
         return { port, sector, patch, group, bloom: zoneBloom, tone: displayWhite(zone.color_temp_kelvin), colorTemp: zone.color_temp_kelvin };
     });
 
+    let floorPool = null, registeredMesh = null;
     function beam(parent) {
         const visual = Spotlight.createEquipmentSpotlightVisual(parent, depth, item);
         const disc = mesh(parent, 'modeled-aim-receiver-glow', buffer(192), 0xffdb9c, .18, true);
         disc.geometry.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(192 * 2), 2));
         disc.material.map = featherMap(); disc.renderOrder = 21;
-        Spotlight.attachEquipmentReceiverDepth(disc, depth);
+        Spotlight.attachEquipmentReceiverDepth(disc, depth, { ...floorDepth, anchor: item.anchor,
+            localPlane: item.floor.clone().translate(item.anchor.clone().negate()), active: () => floorPool,
+            mesh: () => registeredMesh?.() });
         return { ...visual, disc };
     }
     const downwardGroup = new THREE.Group(); downwardGroup.name = 'downward-zone'; root.add(downwardGroup);
@@ -568,25 +571,25 @@ function buildFixture(item, state, depth, reducedMotion) {
     const handlePick = new THREE.Mesh(new THREE.SphereGeometry(.14, 12, 8), new THREE.MeshBasicMaterial({ visible: false }));
     handlePick.name = 'virtual-fixture-aim-pick'; root.add(handlePick);
     handlePick.userData = { interaction_role: 'aim_handle', fixture_id: item.id, mount_id: item.mountId };
-    let spotLevel = 0, spotKelvin = 3000;
+    let spotLevel = 0, spotKelvin = 3000, drawLight = true;
     // The downlight glows through the base, and the spot where its beam starts; Echo's orb takes its spot's light.
     // Then the mark.
     function paintBody(downward) {
         if (baseGlow && downward) {
-            const level = downward.on ? downward.brightness : 0;
+            const level = drawLight && downward.on ? downward.brightness : 0;
             baseGlow.visible = level > 0;
             if (level > 0) { glowWhite(downward.color_temp_kelvin, baseGlow.material.color); baseGlow.material.opacity = BASE_GLOW * glowStrength(level); }
             baseBloom.visible = level > 0;
             if (level > 0) { bloomWhite(downward.color_temp_kelvin, baseBloom.material.color); baseBloom.material.opacity = BASE_BLOOM_OPACITY * glowStrength(level); }
         }
         if (spotGlow) {
-            spotGlow.visible = spotLevel > 0;
+            spotGlow.visible = drawLight && spotLevel > 0;
             if (spotLevel > 0) { glowWhite(spotKelvin, spotGlow.material.color); spotGlow.material.opacity = SPOT_GLOW * glowStrength(spotLevel); }
         }
-        if (core && spotLevel > 0) glowWhite(spotKelvin, core.material.color).multiplyScalar(.85 + .35 * glowStrength(spotLevel));
+        if (core && drawLight && spotLevel > 0) glowWhite(spotKelvin, core.material.color).multiplyScalar(.85 + .35 * glowStrength(spotLevel));
         else if (core) core.material.color.setHex(ORB_OFF);
         if (coreBloom) {
-            coreBloom.visible = spotLevel > 0;
+            coreBloom.visible = drawLight && spotLevel > 0;
             if (spotLevel > 0) { bloomWhite(spotKelvin, coreBloom.material.color); coreBloom.material.opacity = BLOOM_OPACITY * glowStrength(spotLevel); }
         }
         const kind = mark.userData.mark;
@@ -620,9 +623,31 @@ function buildFixture(item, state, depth, reducedMotion) {
         view.update(origin, direction, reach, fullAngle, channel);
         // The spot's glow (orb-halo-spotlight) is the glow at the source: the beam's flat source glow isn't drawn beside it.
         view.glow.visible = false;
-        view.disc.visible = active && !!hit;
-        if (!active) return;
-        const color = Spotlight.displaySpotlightWhite(channel.color_temp_kelvin), radius = Aiming.beamRadius(reach, fullAngle);
+        // Draw the granted floor pool at the current joint ray's floor hit.
+        let grant = null;
+        if (!active && floorPool && head.visible && hit?.kind === 'floor') {
+            // Lighting registers its route in the canonical z=0 frame. The enrolled Home scan
+            // floor can be slightly tilted/offset. Follow the same committed aim ray between
+            // those planes, verifying both its direction and its actual registered receiver.
+            const reference = new THREE.Vector3(...(floorPool.center_m ?? floorPool.target_m));
+            const optical = !!floorPool.optical_aim_deg;
+            if ((optical || Math.abs(item.floor.distanceToPoint(reference)) <= .05)
+                && direction.z < -.1 && item.floor.normal.dot(direction) < -.1) {
+                const delta = (reference.z - hit.position.z) / direction.z;
+                const distance = hit.distance + delta;
+                const atCanonicalFloor = hit.position.clone().addScaledVector(direction, delta);
+                // In the registered room the two floor heights vary with XY. Match the forward ray on Lighting's
+                // plane. The displayed disc is clipped and depth-tested on the enrolled scan's actual floor.
+                if (distance > 0 && distance < MAX_SPAN && atCanonicalFloor.distanceTo(reference) <= (floorPool.travel_radius_m ?? 0) + .01) grant = floorPool;
+            }
+        }
+        view.disc.visible = !!hit && (active || !!grant);
+        // In simulation the shader tests the actual foreground and registered floor depths.
+        // The reference disc's fixed-function depth would instead clip on small scan-height variations.
+        view.disc.material.depthTest = !grant;
+        if (!view.disc.visible) return;
+        const color = Spotlight.displaySpotlightWhite(grant?.cct_k ?? channel.color_temp_kelvin);
+        const radius = grant?.radius_m ?? Aiming.beamRadius(reach, fullAngle);
         if (hit) {
             const patchU = new THREE.Vector3().crossVectors(hit.normal, Math.abs(hit.normal.z) < .9 ? new THREE.Vector3(0, 0, 1) : new THREE.Vector3(1, 0, 0)).normalize();
             const patchV = new THREE.Vector3().crossVectors(hit.normal, patchU).normalize();
@@ -637,7 +662,9 @@ function buildFixture(item, state, depth, reducedMotion) {
                 uv.setXY(i, .5 + patchU.dot(offset) / (2 * radius), .5 + patchV.dot(offset) / (2 * radius));
             }
             uv.needsUpdate = true;
-            view.disc.material.color.copy(color); view.disc.material.opacity = .18 * channel.brightness;
+            view.disc.material.color.copy(color);
+            // A small floor pool must read against the baked light in the room scan, even from the overview.
+            view.disc.material.opacity = grant ? 1 - (1 - grant.level) ** 5 : .18 * channel.brightness;
         }
     }
     /* The aim sweep: the endpoint drawn last, and while sweeping the from and
@@ -677,7 +704,7 @@ function buildFixture(item, state, depth, reducedMotion) {
     let radialMoving = false, radialAt = performance.now();
     function paintRadials() {
         for (let i = 0; i < radialViews.length; i++) {
-            const view = radialViews[i], level = shownLevels[i], active = level > 0;
+            const view = radialViews[i], level = shownLevels[i], active = drawLight && level > 0;
             if (view.colorTemp !== shownKelvins[i]) {
                 view.tone.copy(displayWhite(shownKelvins[i])); view.colorTemp = shownKelvins[i];
             }
@@ -771,7 +798,30 @@ function buildFixture(item, state, depth, reducedMotion) {
         for (const view of radialViews) view.group.visible = false;
     }
     update(state);
+    function poolSample() {
+        const disc = spotBeam.disc;
+        const level = floorPool?.level ?? spotLevel;
+        if (floorPool && (performance.now() >= floorPool.deadline || !disc.userData.depthReady?.())) return null;
+        if (!head.visible || !disc.visible || !disc.material.visible || disc.geometry.drawRange.count < 3
+            || disc.userData.receiver_kind !== 'floor' || !(level > 0) || !drawnSpot
+            || Math.abs(item.floor.distanceToPoint(drawnSpot.point)) > .001) return null;
+        return { floor_hit_m: drawnSpot.point.toArray(), drawn_level: level,
+            ...(floorPool ? { output_surface: 'floor_pool_only', radius_m: floorPool.radius_m } : {}) };
+    }
     return { root, update, updateRadials, advancePresentation, snapPresentation, presentationActive: () => radialMoving || !!sweep,
+        setScanLightLayers(lighting, spots) {
+            drawLight = lighting;
+            roboticGroup.visible = lighting && spots;
+            paintRadials();
+            paintBody(downwardGroup.userData.channel);
+        },
+        setWalkingHead(active, grant = null, mesh = null) {
+            if (floorPool && !grant) spotBeam.disc.visible = false;
+            floorPool = active ? grant : null; registeredMesh = active ? mesh : null;
+            // Make the existing joint-driven head legible at room scale, including its dark approach.
+            head.visible = active; head.scale.setScalar(active ? 2.5 : 1);
+        },
+        poolSample,
         pick, handlePick, spotPool: spotBeam.disc, spotVolume: spotBeam.volume, setMark, setSelected(value) { selected = value; handle.visible = value; } };
 }
 
@@ -784,11 +834,17 @@ export function createEquipmentVirtualFixtures(parent, { binding = null, siteId 
     root.name = 'equipment-virtual-fixtures'; root.userData = { ...metadata };
     parent.add(root);
     const depth = Spotlight.createEquipmentSpotlightDepth(root);
+    const floorDepth = { registeredDepth: Spotlight.createEquipmentSpotlightDepth(root, { requireVisibleColor: true }),
+        foregroundDepth: Spotlight.createEquipmentSpotlightDepth(null, { blockTranslucent: true }) };
     const reducedMotion = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
     const visibilityDocument = globalThis.document;
     let disposed = false, signature = null, scopeIdentity = null, status = 'empty', reason = null, omitted = [], revision = null, digest = null;
     let fixtures = [], views = new Map(), states = new Map(), targets = new Map(), generation = 0, selectedId = null;
-    let presentationActive = false, coordinatorOwned = false;
+    let presentationActive = false, coordinatorOwned = false, layoutPreview = false;
+    let scanLighting = true, scanSpotlights = true;
+    // Editable scan-first previews belong to this registration. Streamed playback,
+    // remembered classic aims and manual-hold reporting continue to use states/targets.
+    const layoutFixtures = new Map();
     // The coordinator's spots as drawn: {pan, tilt, glide, target, shown, cct, at} per fixture; and each fixture's own
     // glow and downlight before the coordinator's ambient, to put back when it stops directing the room.
     const coordinatorPlays = new Map();
@@ -914,7 +970,11 @@ export function createEquipmentVirtualFixtures(parent, { binding = null, siteId 
             color_temp_ranges: { radials: [...PROFILE.radials.cct_range_k], downward: [...PROFILE.downlight_ring.cct_range_k], spotlight: [...PROFILE.spot.cct_range_k] },
             profile_status: 'display_model', geometry_status: 'symbolic', optical_origin_m: null,
         })), omitted: omitted.map(item => ({ ...item })), physical_commands: false });
-    const clear = () => { presentationActive = false; coordinatorPlays.clear(); houseRoom = null; clearHolds(); disposeChildren(root); depth.reset(); views.clear(); fixtures = []; signature = null; revision = null; digest = null; omitted = []; generation++; };
+    const clear = () => {
+        presentationActive = false; coordinatorPlays.clear(); layoutFixtures.clear(); houseRoom = null;
+        clearHolds(); disposeChildren(root); depth.reset(); floorDepth.registeredDepth.reset(); floorDepth.foregroundDepth.reset();
+        views.clear(); fixtures = []; signature = null; revision = null; digest = null; omitted = []; generation++;
+    };
     const interactionDescriptor = fixtureId => {
         const item = fixtures.find(candidate => candidate.id === fixtureId);
         if (disposed || !item) return null;
@@ -926,6 +986,38 @@ export function createEquipmentVirtualFixtures(parent, { binding = null, siteId 
             state: states.get(item.id), target: targets.get(item.id) || null,
             truth_role: 'virtual_preview', physical_commands: false });
     };
+    function solveAim(descriptor, target) {
+        if (!target || !vector(target.point) || !unit(target.normal) ||
+            target.surface_id != null && !identifier(target.surface_id) || target.kind != null && !identifier(target.kind)) {
+            return {ok:false, reason:'equipment_preview_target_invalid'};
+        }
+        const direction = new THREE.Vector3(...target.point).sub(new THREE.Vector3(...descriptor.display_origin_m));
+        if (direction.length() < .015 || direction.length() > MAX_SPAN) return {ok:false,reason:'equipment_preview_target_distance'};
+        const reference = new THREE.Vector3(...descriptor.horizontal_world_reference), right = new THREE.Vector3(reference.y,-reference.x,0);
+        const pan = Math.hypot(direction.x,direction.y) < 1e-8 ? descriptor.state.pan_deg : Math.atan2(direction.dot(right),direction.dot(reference)) / DEG;
+        const tilt = Math.atan2(-direction.z,Math.hypot(direction.x,direction.y)) / DEG;
+        const state = nextState(descriptor.state,{pan_deg:pan,tilt_deg:tilt});
+        return {ok:true,state,target:{point:target.point.slice(),normal:target.normal.slice(),
+            surface_id:target.surface_id || null,kind:target.kind || 'registered_mesh'}};
+    }
+    function layoutDescriptor(id) {
+        if (!layoutPreview || disposed || siteId !== 'victoria' || status !== 'ready' || handHolds.has(id) ||
+            !fixtures.some(item=>item.id === id && !item.spotOnly)) return null;
+        const descriptor = interactionDescriptor(id);
+        if (!layoutFixtures.has(id)) layoutFixtures.set(id,{state:descriptor.state,target:descriptor.target});
+        return {...descriptor,...copy(layoutFixtures.get(id))};
+    }
+    function editLayout(id, expectedGeneration, change) {
+        if (expectedGeneration !== generation) return {ok:false,reason:'equipment_preview_generation_changed'};
+        const descriptor = layoutDescriptor(id);
+        if (!descriptor) return {ok:false,reason:'equipment_preview_fixture_missing'};
+        try {
+            const result = change(descriptor);
+            if (!result.ok) return result;
+            layoutFixtures.set(id,{state:result.state,target:result.target});
+            return {ok:true,descriptor:layoutDescriptor(id),physical_commands:false};
+        } catch (error) { return {ok:false,reason:error.message}; }
+    }
     const setDocument = (document, { coordinator = false } = {}) => {
         if (disposed) throw Error('equipment_preview_disposed');
         if (document == null) { clear(); states.clear(); targets.clear(); selectedId = null; scopeIdentity = null; status = 'empty'; reason = null; return readback(); }
@@ -946,7 +1038,8 @@ export function createEquipmentVirtualFixtures(parent, { binding = null, siteId 
                 try { for (const item of next.fixtures) {
                     const state = nextStates.get(item.id);
                     if (coordinator) nextStates.set(item.id, nextState(state, { spotlight: { on: false, brightness: 0 } }));
-                    const view = buildFixture(item, nextStates.get(item.id), depth, reducedMotion);
+                    const view = buildFixture(item, nextStates.get(item.id), depth, reducedMotion, floorDepth);
+                    view.setScanLightLayers(scanLighting, scanSpotlights);
                     if (coordinator) view.root.userData.coordinator_spot = true;
                     view.update(nextStates.get(item.id), nextTargets.get(item.id)); view.setSelected(item.id === selectedId); nextViews.set(item.id, view);
                 } }
@@ -972,13 +1065,16 @@ export function createEquipmentVirtualFixtures(parent, { binding = null, siteId 
      * once. ambient: the coordinator's room glow, on every fixture's glow zones and downlight ({level, cct_k}); null puts
      * each fixture's own back; undefined leaves them. A fixture a person holds is passed by: its row is checked, never
      * drawn, and neither the room glow nor a blank reaches it. */
-    function applyCoordinatorSpots(rows, expectedGeneration = generation, { ambient } = {}) {
+    function applyCoordinatorSpots(rows, expectedGeneration = generation, { ambient, walkingFixtureId = null, floorPool = null, registeredMesh = null } = {}) {
         if (!coordinatorOwned || disposed || status !== 'ready' || expectedGeneration !== generation) return false;
         try {
             if (rows && (rows.length !== states.size || new Set(rows.map(row => row.fixture_id)).size !== states.size)) return false;
             if (!rows) {
                 coordinatorPlays.clear();
-                for (const [id, view] of views) if (!handHolds.has(id)) view.setMark(null);
+                for (const [id, view] of views) {
+                    view.setWalkingHead(false);
+                    if (!handHolds.has(id)) view.setMark(null);
+                }
                 directRoom(null);
                 const next = [...states].filter(([id]) => !handHolds.has(id))
                     .map(([id, state]) => [id, nextState(state, { spotlight: { on: false, brightness: 0 } })]);
@@ -997,15 +1093,25 @@ export function createEquipmentVirtualFixtures(parent, { binding = null, siteId 
             const nowMs = performance.now(), still = reducedMotion?.matches || !root.visible || visibilityDocument?.hidden;
             let moving = false;
             for (const row of rows) {
+                const walking = row.fixture_id === walkingFixtureId && !handHolds.has(row.fixture_id);
+                views.get(row.fixture_id).setWalkingHead(walking, walking && !row.on && floorPool?.fixture_id === row.fixture_id ? floorPool : null, registeredMesh);
                 if (handHolds.has(row.fixture_id)) continue;
                 // aimed and dark, ready for the task (den-live's pre_aim, standby): the dashed collar
                 views.get(row.fixture_id)?.setMark(!row.on && AIMED_REASONS.has(row.reason) ? 'aimed' : null);
                 const play = coordinatorPlays.get(row.fixture_id) || { shown: 0, at: nowMs, cct: row.cct_k };
-                play.pan = row.pan_deg; play.tilt = row.tilt_deg;
+                // The registered virtual projector can turn on each observation, independently of the simulated motor.
+                // Drive the visible head and its floor intersection from this one optical direction.
+                const optics = walking && floorPool?.fixture_id === row.fixture_id ? floorPool.optical_aim_deg : null;
+                play.pan = optics ? optics[0] : row.pan_deg;
+                play.tilt = optics ? optics[1] : row.tilt_deg;
                 play.target = row.on ? row.level : 0;
                 if (row.on) play.cct = row.cct_k;
-                play.glide = row.glide_local || null;   // a glide Home has seen end draws its end, never the older sample
+                play.glide = optics ? null : row.glide_local || null;
                 coordinatorPlays.set(row.fixture_id, play);
+                // A dark walking slew must extinguish immediately while still following its real glide.
+                const walkingMove = row.reason === 'walking_lead' && row.target_basis === 'walking_floor';
+                if (!row.on && (walkingMove || play.walking)) play.shown = 0;
+                play.walking = walkingMove;
                 const blank = !row.on && (row.reason === 'stopped' || row.reason === 'off');
                 if (coordinatorFrame(row.fixture_id, nowMs, still || blank)) moving = true;
                 // The room glow (directRoom) eases each fixture's zones: keep drawing until they land.
@@ -1037,6 +1143,7 @@ export function createEquipmentVirtualFixtures(parent, { binding = null, siteId 
         hold.timer = later(() => settleHand(fixtureId, hold), HAND_SETTLE_MS);
         handHolds.set(fixtureId, hold);
         coordinatorPlays.delete(fixtureId);
+        views.get(fixtureId)?.setWalkingHead(false);
         views.get(fixtureId)?.setMark('held');
         return true;
     }
@@ -1067,6 +1174,7 @@ export function createEquipmentVirtualFixtures(parent, { binding = null, siteId 
             states.set(fixtureId, state);
             if (savedTarget) targets.set(fixtureId, savedTarget); else if ('target' in hand.state) targets.delete(fixtureId);
             const view = views.get(fixtureId);
+            view.setWalkingHead(false);
             view.update(state, targets.get(fixtureId)); view.setMark('held'); trackPresentation(view);
             return true;
         } catch (_) { return false; }
@@ -1084,6 +1192,34 @@ export function createEquipmentVirtualFixtures(parent, { binding = null, siteId 
         return () => handListeners.delete(listener);
     }
     return { root, setDocument, readback, interactionDescriptor, coordinatorSpotScope, applyCoordinatorSpots,
+        setLayoutPreview(active) {
+            layoutPreview = active === true && !disposed && siteId === 'victoria';
+            return layoutPreview;
+        },
+        layoutDescriptor,
+        setLayoutState(id,patch,{expectedGeneration} = {}) {
+            return editLayout(id,expectedGeneration,d=>{
+                if (!patch || Object.keys(patch).some(key=>!['radials','downward','spotlight'].includes(key))) {
+                    return {ok:false,reason:'equipment_preview_channel_invalid'};
+                }
+                return {ok:true,state:nextState(d.state,patch),target:d.target};
+            });
+        },
+        aimLayoutAtTarget(id,target,{expectedGeneration} = {}) {
+            return editLayout(id,expectedGeneration,d=>solveAim(d,target));
+        },
+        restoreLayoutAim(id,aim,{expectedGeneration} = {}) {
+            return editLayout(id,expectedGeneration,d=>{
+                if (aim?.target !== null || !finite(aim.pan_deg) || !finite(aim.tilt_deg)) return {ok:false,reason:'equipment_preview_target_invalid'};
+                return {ok:true,state:nextState(d.state,{pan_deg:aim.pan_deg,tilt_deg:aim.tilt_deg}),target:null};
+            });
+        },
+        walkingFloorReceiver(id) {
+            const view = views.get(id);
+            if (!view || disposed || !coordinatorOwned || handHolds.has(id)) return null;
+            return { mesh: view.spotPool, read: () => root.visible && views.get(id) === view && !handHolds.has(id)
+                && view.spotPool.userData.depthReady?.() ? view.poolSample() : null };
+        },
         holdForHand, restoreHand, cancelHandReport, releaseHand, releaseHands, handHolds: handHoldsReadback, onHandChange,
         advancePresentation(nowMs) {
             // The settled RAF path creates no arrays, iterators or snapshots.
@@ -1101,9 +1237,22 @@ export function createEquipmentVirtualFixtures(parent, { binding = null, siteId 
          * bounce re-bake waits for the Set sweep to land). */
         presentationActive() { return !disposed && presentationActive; },
         pickObjects() { return disposed || !root.visible ? [] : [...views].flatMap(([id, view]) => id === selectedId ? [view.pick, view.handlePick] : [view.pick]); },
-        aimPickObjects() { return disposed || !root.visible ? [] : [...views.values()].map(view => view.spotPool).filter(pool => pool.visible); },
+        aimPickObjects() { return disposed || !root.visible || !scanLighting || !scanSpotlights ? [] : [...views.values()].map(view => view.spotPool).filter(pool => pool.visible); },
+        setScanLightLayers(lighting, spots) {
+            if (scanLighting === lighting && scanSpotlights === spots) return;
+            scanLighting = lighting; scanSpotlights = spots;
+            for (const view of views.values()) view.setScanLightLayers(lighting, spots);
+        },
+        scanSpotReceiver() {
+            if (!scanLighting || !scanSpotlights) return null;
+            const item = fixtures.find(item => item.mountId === 'victoria-den-mount-03');
+            const pool = item && views.get(item.id)?.spotPool;
+            if (!pool?.visible || pool.userData.receiver_role !== 'registered_reference_surface') return null;
+            return { origin: pool.userData.beam_origin_m, direction: pool.userData.direction_unit, target: pool.userData.endpoint_m,
+                level: states.get(item.id).spotlight.brightness };
+        },
         beamPickObjects() {
-            if (disposed || !root.visible || depth.readback().status !== 'bounded_visible_opaque_depth') return [];
+            if (disposed || !root.visible || !scanLighting || !scanSpotlights || depth.readback().status !== 'bounded_visible_opaque_depth') return [];
             return [...views.values()].map(view => view.spotVolume).filter(volume => volume.visible);
         },
         visibleSpotlightBeamDistance: Spotlight.visibleSpotlightBeamDistance,
@@ -1119,16 +1268,9 @@ export function createEquipmentVirtualFixtures(parent, { binding = null, siteId 
             const descriptor = interactionDescriptor(fixtureId);
             if (!descriptor) return { ok: false, reason: disposed ? 'equipment_preview_disposed' : 'equipment_preview_fixture_missing' };
             if (expectedGeneration !== generation) return { ok: false, reason: 'equipment_preview_generation_changed' };
-            if (!target || !vector(target.point) || !unit(target.normal)
-                || target.surface_id != null && !identifier(target.surface_id)
-                || target.kind != null && !identifier(target.kind)) return { ok: false, reason: 'equipment_preview_target_invalid' };
-            const direction = new THREE.Vector3(...target.point).sub(new THREE.Vector3(...descriptor.display_origin_m));
-            if (direction.length() < .015 || direction.length() > MAX_SPAN) return { ok: false, reason: 'equipment_preview_target_distance' };
-            const reference = new THREE.Vector3(...descriptor.horizontal_world_reference), right = new THREE.Vector3(reference.y, -reference.x, 0);
-            const pan = Math.hypot(direction.x, direction.y) < 1e-8 ? descriptor.state.pan_deg : Math.atan2(direction.dot(right), direction.dot(reference)) / DEG;
-            const tilt = Math.atan2(-direction.z, Math.hypot(direction.x, direction.y)) / DEG;
-            const state = nextState(states.get(fixtureId), { pan_deg: pan, tilt_deg: tilt });
-            const savedTarget = { point: target.point.slice(), normal: target.normal.slice(), surface_id: target.surface_id || null, kind: target.kind || 'registered_mesh' };
+            const result = solveAim(descriptor,target);
+            if (!result.ok) return result;
+            const {state,target:savedTarget} = result;
             states.set(fixtureId, state); targets.set(fixtureId, savedTarget);
             const view = views.get(fixtureId); view.update(state, savedTarget, { sweep: sweep === true }); trackPresentation(view);
             return { ok: true, descriptor: interactionDescriptor(fixtureId), physical_commands: false };
@@ -1172,7 +1314,7 @@ export function createEquipmentVirtualFixtures(parent, { binding = null, siteId 
         setVisible(visible) { if (disposed) return; if (typeof visible !== 'boolean') throw TypeError('equipment_preview_visibility_boolean');
             snapPresentation(performance.now()); root.visible = visible; },
         dispose() { if (disposed) return; visibilityDocument?.removeEventListener?.('visibilitychange', visibilityChanged);
-            clear(); depth.dispose(); states.clear(); targets.clear(); selectedId = null; scopeIdentity = null; root.removeFromParent(); disposed = true; status = 'disposed'; reason = null;
+            clear(); depth.dispose(); floorDepth.registeredDepth.dispose(); floorDepth.foregroundDepth.dispose(); states.clear(); targets.clear(); selectedId = null; scopeIdentity = null; root.removeFromParent(); disposed = true; status = 'disposed'; reason = null;
             if (--fixtureMapUsers === 0) { for (const texture of fixtureMaps.values()) texture.dispose(); fixtureMaps.clear(); } },
     };
 }

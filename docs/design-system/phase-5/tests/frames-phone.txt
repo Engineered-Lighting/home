@@ -1,0 +1,7 @@
+sf-phone Occupied scan-first phone with closed sheet
+sf8-1 420 ms touch hold, contact zoom and ring pickup. Preview 60% before the lift.
+sf8-2 Held the registered switch mark
+sf8-3 Controls sheet half detent
+sf8-4 Camera observation in the phone sheet; calibrated viewpoint unavailable
+sf8-5 Unconfirmed phone change with its local retry
+den-scan-phone evidence: C:\Claude\home-den-stack-5\.tmp\den-scan-phone\run-1796425828889\receipt.json

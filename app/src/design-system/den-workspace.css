@@ -2,11 +2,7 @@
 .apt-home-shell[data-den-design="on"] { --apt-column-width:var(--ds-layout-tray-wide); }
 .apt-home-shell[data-den-design="on"] .apt-home-stage { top:0!important; bottom:0!important; right:var(--apt-column-width)!important; }
 .apt-home-shell[data-den-design="on"][data-den-drawer="closed"] .apt-home-stage { right:0!important; }
-.apt-home-shell[data-den-design="on"] .apt-home-chat {
-  position:absolute; inset:auto; left:var(--den-chat-x); top:var(--den-chat-y);
-  width:var(--den-chat-w); height:var(--den-chat-h); max-height:none; margin:0; z-index:calc(var(--ds-elevation-z-panel) + 1);
-}
-.apt-home-shell[data-den-design="on"] .apt-home-chat[hidden] { display:none!important; }
+.den-chat {display:flex;flex-direction:column;height:100%;min-height:0;}
 .den-place { position:absolute; inset-block-start:max(16px,env(safe-area-inset-top)); inset-inline-start:16px; z-index:20; display:flex; gap:12px; align-items:center; }
 .den-mode { position:absolute; bottom:max(16px,env(safe-area-inset-bottom)); left:16px; z-index:6; }
 .den-room-tools-title {font:560 15px/20px Geist,system-ui,sans-serif;margin:16px}
@@ -32,5 +28,6 @@
 .den-legacy-room-toolbar .apt-ui-room-toolbar {position:static!important;inset:auto!important;transform:none!important;display:flex!important;flex-wrap:wrap;max-width:100%;}
 .apt-home-shell[data-den-design=on] :is(.den-mode,.den-place,.ds-den-controls-corner) {z-index:30;}
 .apt-home-shell[data-den-design=on] .home-den-labels:not(.is-open) .home-den-labels-toggle { display:none; }
+.apt-home-shell[data-den-design=on] .home-den-labels-panel {bottom:calc(var(--ds-space-16) + var(--ds-size-control-default-phone) + var(--ds-space-8) + env(safe-area-inset-bottom,0px));}
 .apt-home-shell[data-den-design=on] [data-den-existing-tools] .home-den-live-chip {position:static!important;inset:auto!important;transform:none!important;max-width:100%;margin:8px 0;}
 .apt-home-shell[data-den-design=on] .apt-home-stage .home-den-live-chip {display:none;}

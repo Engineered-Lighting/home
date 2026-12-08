@@ -1,0 +1,40 @@
+✔ scoped chat hears verified gateway authority turnover and ignores an older delayed check (2.6256ms)
+✔ exact question uses fixed authenticated camera context and labels observation time (2.8268ms)
+✔ wrong site, expired, future and invalid timing never expose caption (0.9398ms)
+✔ uncertain submission never retries or reads a saved caption (0.8576ms)
+✔ authenticated server time tolerates desktop wall-clock skew without extending expiry (0.6174ms)
+✔ context switch and disconnected client suppress late private replies (0.9872ms)
+✔ denied session stays denied and never falls through to another camera (0.5671ms)
+✔ unsupported cross-home requests never fall through to the wrong home (0.5493ms)
+✔ ordinary Victoria den wording resolves the same fixed camera (3.6931ms)
+✔ same analyzed image uses existing private perception card; mismatches never display (2.3196ms)
+✔ revocation during image delivery prevents both image and caption disclosure (0.7231ms)
+✔ natural home aliases and registered room names resolve without inference (0.5574ms)
+✔ both-home clarification sends no inference then resolves sequentially (0.9874ms)
+✔ either disconnected home gets its own failure without wrong-home substitution (1.1309ms)
+✔ clarification expires with context and never survives unrelated input (0.5732ms)
+✔ LA wrong-site/request/camera and stale-timing responses never produce cards (1.9746ms)
+✔ clarification expires after sixty seconds and native LA routing stays existing (0.796ms)
+✔ uncertain first-home execution does not dispatch more GPU work (0.5249ms)
+✔ open-tab refresh, recall and detail use one target without sending saved text to a model (0.726ms)
+✔ explicit switch replaces focus, multi-home never uses last response as focus (0.8328ms)
+✔ view switch, unrelated chat and clear invalidate focus; authority clear removes evidence (0.7084ms)
+✔ structured outcomes retain identities, duplicate history keeps only latest image per camera (0.6466ms)
+✔ malicious observation remains quoted evidence and cannot redirect refresh (0.5951ms)
+✔ authority checks fail closed and opaque generation changes clear saved context (0.4215ms)
+✔ reset during delivery prevents late outcomes and subsequent implicit execution (0.5366ms)
+✔ no room and no home in Victoria checks the den and says why (0.7668ms)
+✔ the last home used is named when location is unknown (1.132ms)
+✔ no room and no home in LA asks only which LA room, then checks it (0.5666ms)
+✔ a named room or home ignores the default home (0.5573ms)
+✔ a missing or failing resolver keeps asking which home (0.8919ms)
+✔ a lookup that never answers falls back to asking within the bound (2000.3472ms)
+✔ switching context while the home is resolved sends nothing (0.8584ms)
+ℹ tests 32
+ℹ suites 0
+ℹ pass 32
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2087.7187

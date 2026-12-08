@@ -287,7 +287,7 @@ function useAptEchoNamedAims(input) {
   const [notice, setNotice] = React.useState("");
   const [pending, setPending] = React.useState(null);
   const [kept, setKept] = React.useState([]);
-  const [inspectId, setInspectId] = React.useState(null);
+  const { inspectId, setInspectId } = input;
   const [, setTick] = React.useState(0);
   const manifest = () => window.HomeContentPacks?.get?.("echo", live.current.contentRevision || undefined)?.manifest || null;
   const runtimeApi = () => live.current.sim ? window.__SIM_APARTMENT_AIM_RUNTIME : null;
@@ -385,29 +385,15 @@ function useAptEchoNamedAims(input) {
     return recall(fixtureId, { id: aim.id, name: aim.name, point_m: aim.pos, normal_m: aim.normal });
   };
 
-  // From the room: a named aim's marker selects it, or proposes it while an
-  // engineered light is being aimed (SPEC › Selection precedence 3).
-  React.useEffect(() => {
-    if (!echo || !open || editing || !host || !engine?.picking || !sceneEnabled) return undefined;
-    let press = null;
-    const down = event => { press = { x: event.clientX, y: event.clientY }; };
-    const click = event => {
-      const start = press; press = null;
-      if (!start || Math.hypot(event.clientX - start.x, event.clientY - start.y) > 8) return;
-      if (event.target?.closest?.("[data-aim-ignore], button, a, input")) return;
-      try {
-        if (engine.picking.pick(engine.overlay.pickObjects(), event.clientX, event.clientY).length) return;
-        const id = engine.picking.pick(engine.overlay.targetPickObjects?.() || [], event.clientX, event.clientY)[0]?.object.userData.targetId;
-        const target = id && (live.current.model?.targets || []).find(item => item.id === id);
-        if (!target) return;
-        const now = live.current, devices = (now.model?.devices || []).filter(device => device?.fixture_kind === N.ENGINEERED_KIND);
-        if (now.aimMode && devices.some(device => device.id === now.aimFixtureId)) recall(now.aimFixtureId, { id: target.id, name: target.name, point_m: target.pos, normal_m: target.normal });
-        else openNamedAim(target.id);
-      } catch (_) { /* a missed pick selects nothing */ }
-    };
-    host.addEventListener("pointerdown", down, true); host.addEventListener("click", click, true);
-    return () => { host.removeEventListener("pointerdown", down, true); host.removeEventListener("click", click, true); };
-  }, [echo, open, editing, host, engine, sceneEnabled, model]);
+  // The room picker resolves device/target overlap before handing us a target.
+  const pickRoomTarget = target => {
+    if (!echo || !open || editing || !sceneEnabled || !target) return false;
+    if (aimMode && fixture) {
+      recall(fixture.id, { id: target.id, name: target.name, point_m: target.pos, normal_m: target.normal });
+      return true;
+    }
+    return openNamedAim(target.id);
+  };
 
   // Cmd/Ctrl+Z, Shift+Cmd/Ctrl+Z and Enter for the Echo light being aimed.
   React.useEffect(() => {
@@ -513,7 +499,7 @@ function useAptEchoNamedAims(input) {
       truth: sim ? "simulated" : "engineered profile", reach: N.reachOfAim(inspected, device, { siteId: "echo" }), canPropose: true }))}
     onBack={() => setInspectId(null)} onEdit={openNamedAimEditor} onAimHere={aimHere} editDisabledReason={setupReason}
     onCopy={async id => { if (!navigator.clipboard?.writeText) return false; await navigator.clipboard.writeText(id); return true; }} /> : null;
-  return { overlay, aimTab, roomList, inspector, host: aimHost, openNamedAim, recall, chatBridge: bridgeRef.current,
+  return { overlay, aimTab, roomList, inspector, host: aimHost, openNamedAim, pickRoomTarget, recall, chatBridge: bridgeRef.current,
     // SPEC › Cancel, Return and Escape: 1 a reticle drag, 4 the light's
     // proposal, 5 the named-aim inspector's selection.
     escape(step) {

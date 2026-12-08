@@ -9,7 +9,7 @@ Home loads the classic script immediately after React DOM in
   previously called `@base-ui-components/react`.
 - **Global:** a frozen `window.BaseUI` holding `version`, plus `Slider`,
   `Switch`, `Toggle` (the items of a Toggle Group), `ToggleGroup`, `Tabs`,
-  `Toolbar`, `Drawer`, `Popover`, `Menu`, `Tooltip`, `Toast`, `Button`, `Checkbox`, `Select` and `Field`.
+  `Toolbar`, `ScrollArea`, `Drawer`, `Popover`, `Menu`, `Tooltip`, `Toast`, `Button`, `Checkbox`, `Select` and `Field`.
 - **Licence:** MIT, Copyright (c) 2019 Material-UI SAS (see `LICENSE`). The
   bundle also contains MIT-licensed code from `@base-ui/utils`,
   `@floating-ui/*`, `reselect` and `use-sync-external-store`. Their texts are in
@@ -38,11 +38,11 @@ Window-global JSX uses the parts directly, for example
 
 | Build | Raw | gzip -9 | brotli 11 |
 | --- | --- | --- | --- |
-| This subset | 363,212 B | **122,441 B (122.4 kB)** | 103,380 B |
+| This subset | 375,328 B | **126,505 B (126.5 kB)** | 106,712 B |
 | Whole library, same build | 549,270 B | 182,271 B (182.3 kB) | 148,014 B |
 
-- **sha256:** `63f0724a76016f38409f03e62384186fc092196ca1896b347f1b1ef24f567151`.
-- **Modules:** 579 in the subset, against 880 in the whole library.
+- **sha256:** `b4289c286b35f50609607137d8c85290570afed936af9365137fb47f2cef63e8`.
+- **Modules:** 601 in the subset, against 880 in the whole library.
 
 What each part added to the original phase-one subset (gzip):
 

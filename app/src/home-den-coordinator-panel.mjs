@@ -9,8 +9,18 @@
  * When den-live runs no coordinator (its route answers 404 or 501), the section stays hidden and asks again every 30 s.
  * Everything den-live says is written with textContent. */
 
+import { ROOM_BULBS, completedJudgment, completedTime, createLightInspector, lightDecision } from './home-den-light-decision.mjs';
+import { createFixtureEffects } from './home-den-fixture-effects.mjs';
+import { createScenePolicy } from './home-den-scene-policy.mjs';
+import { createInstalledControls } from './home-den-installed-control.mjs';
+export { lightDecision } from './home-den-light-decision.mjs';
+import { hueSocketMap } from './home-den-hue-map.mjs';
+import { createReadingMap } from './home-den-reading-map.mjs';
+import { createSofaBrightness } from './home-den-sofa-brightness.mjs';
+
 export const POLL_MS = 2000;
 export const ABSENT_POLL_MS = 30000;
+const POLL_TIMEOUT_MS = 2 * POLL_MS;
 export const CSRF_HEADER = 'X-Home-Den-Live-CSRF';
 const CLEAR_ARM_MS = 4000;
 
@@ -105,6 +115,141 @@ export function planLines(plan) {
     return lights.map(([light, scene]) => `${lightName(light)}: ${sceneWords(scene)}`);
 }
 
+const WALL_ACTIONS = {
+    on: 'Single up', off: 'Single down', full: 'Double up', evening: 'Double down',
+    hold_up: 'Held upper paddle', hold_down: 'Held lower paddle',
+    release_up: 'Released upper paddle', release_down: 'Released lower paddle',
+};
+const BULB_COMMANDS = {
+    turn_on: 'On command', turn_off: 'Off command', move_up: 'Brighten command', move_down: 'Dim command',
+    stop: 'Fade stop command', dispatch_failed: 'Command failed',
+};
+const PHYSICAL_SOURCES = { wall_paddle: 'wall switch', den_lighting: 'den controller', coordinator_plan: 'bulb plan' };
+
+function roomBulbs(ids) {
+    const bulbs = Array.isArray(ids) ? [...new Set(ids)].filter(id => Object.hasOwn(ROOM_BULBS, id)) : [];
+    return bulbs.length === 4 ? 'all four bulbs' : bulbs.map(id => ROOM_BULBS[id]).join(', ');
+}
+
+function ageWords(seconds) {
+    if (!Number.isFinite(seconds) || seconds < 0) return '';
+    if (seconds < 2) return 'just now';
+    return seconds < 60 ? `${Math.floor(seconds)} s ago` : `${Math.floor(seconds / 60)} min ago`;
+}
+
+function freshPhysical(physical, reachable, elapsed) {
+    return reachable && physical?.fresh === true && Number.isFinite(physical.age_s) && physical.age_s >= 0
+        && Number.isFinite(elapsed) && elapsed >= 0 && physical.age_s + elapsed < 15;
+}
+
+export function denOccupancy(physical, { reachable = true, elapsed = 0 } = {}) {
+    if (!freshPhysical(physical, reachable, elapsed)
+        || physical.occupancy_source !== 'binary_sensor.inovelli_vzm32_sn_occupancy') return 'unknown';
+    return physical.occupancy === 'on' ? 'occupied' : physical.occupancy === 'off' ? 'vacant' : 'unknown';
+}
+
+export function presenceProSignal(physical, { reachable = true, elapsed = 0, wallNow = Date.now() / 1000 } = {}) {
+    const radar = physical?.presence_pro;
+    if (radar?.source !== 'everything_presence_pro') return null;
+    const age = wallNow - radar.observed_at;
+    if (!freshPhysical(physical, reachable, elapsed) || radar.status !== 'available'
+        || !Number.isFinite(radar.observed_at) || age < -2 || age >= 15) return { state: 'unavailable' };
+    const raw = radar.active_target_count, exact = radar.active_slots_complete === true;
+    const count = Number.isInteger(raw) && raw >= (exact ? 0 : 1) && raw <= 3 ? raw : null;
+    const positive = [radar.occupancy, radar.static_presence, radar.tracking_presence].includes(true) || count > 0;
+    return { state: positive ? 'occupied' : radar.occupancy === false ? 'clear' : 'unknown', count, exact, age };
+}
+
+export function presenceProRows(physical, { reachable = true, elapsed = 0, wallNow = Date.now() / 1000, previous = null } = {}) {
+    const radar = physical?.presence_pro;
+    const signal = presenceProSignal(physical, { reachable, elapsed, wallNow });
+    if (!signal) return [];
+    if (signal.state === 'unavailable') return [['Everything Presence Pro', 'Readings unavailable']];
+    const state = value => value === true ? 'Detected' : value === false ? 'Clear' : 'Unknown';
+    const rows = [['Everything Presence Pro', state(radar.occupancy)], ['Static presence', state(radar.static_presence)],
+        ['Tracking presence', state(radar.tracking_presence)]];
+    const { age, count, exact } = signal;
+    if (count !== null) {
+        rows.push(['Active radar targets', (exact ? '' : 'At least ') + count]);
+    }
+    if (radar.coordinate_frame === 'sensor' && Array.isArray(radar.targets) && radar.targets.length <= 3) {
+        const seen = new Set();
+        for (const t of radar.targets) {
+            if (!t || ![1, 2, 3].includes(t.slot) || seen.has(t.slot) || !Number.isSafeInteger(t.x_mm)
+                || !Number.isSafeInteger(t.y_mm) || Math.abs(t.x_mm) > 6000 || Math.abs(t.y_mm) > 6000) continue;
+            seen.add(t.slot);
+            const x = Math.abs(t.x_mm / 1000).toFixed(2), y = (t.y_mm / 1000).toFixed(2);
+            const changes = [];
+            for (const [axis, at] of [['X', t.x_updated_at], ['Y', t.y_updated_at]]) {
+                if (Number.isFinite(at) && at > 0 && at <= wallNow) changes.push(`${axis} changed ${Math.round(wallNow - at)} s ago`);
+            }
+            rows.push([`Radar target ${t.slot}`, [`${x} m ${t.x_mm < 0 ? 'left' : 'right'} · ${y} m forward of sensor`, ...changes].join(' · ')]);
+        }
+        if (Number.isInteger(count) && count > seen.size && count <= 3) {
+            rows.push(['Positions available', `${seen.size} of ${exact ? '' : 'at least '}${count} active targets`]);
+        }
+        if (radar.targets_complete === false && previous?.source === radar.source && previous.status === 'available'
+            && previous.coordinate_frame === 'sensor' && previous.observed_at < radar.observed_at
+            && wallNow - previous.observed_at < 15 && Array.isArray(previous.targets)) {
+            for (const t of previous.targets) {
+                if (!t || seen.has(t.slot) || ![1, 2, 3].includes(t.slot)
+                    || !Number.isSafeInteger(t.x_mm) || !Number.isSafeInteger(t.y_mm)
+                    || Math.abs(t.x_mm) > 6000 || Math.abs(t.y_mm) > 6000) continue;
+                rows.push([`Last read for slot ${t.slot}`, `X ${t.x_mm} mm · Y ${t.y_mm} mm at sensor · HA read ${Math.round(wallNow - previous.observed_at)} s ago`]);
+            }
+        }
+    }
+    if (radar.targets_complete === false) rows.push(['Target readings', 'Some slots unavailable']);
+    rows.push(['Home Assistant read', `${Math.round(Math.max(0, age))} s ago`]);
+    return rows;
+}
+
+// This is reported physical state. The virtual spotlight controls below
+// belong to den-live and never participate in these observations.
+export function physicalLightingLines(physical, { reachable = true, elapsed = 0, previousRadar = null } = {}) {
+    if (!physical || typeof physical !== 'object') return [];
+    const age = Number.isFinite(physical.age_s) ? physical.age_s + elapsed : null;
+    if (!freshPhysical(physical, reachable, elapsed)) {
+        return [age === null ? 'Home Assistant status unavailable' : `Status unavailable · Last update ${ageWords(age)}`];
+    }
+    const occupancy = denOccupancy(physical, { reachable, elapsed });
+    const presence = occupancy === 'occupied' ? 'Occupied' : occupancy === 'vacant' ? 'Vacant' : null;
+    const lines = [presence ? `${presence} · Inovelli mmWave` : 'Presence unavailable'];
+    for (const [label, value] of presenceProRows(physical, { reachable, elapsed, previous: previousRadar })) lines.push(`${label} · ${value}`);
+    let automatic = physical.automatic === true ? 'Automatic lighting on'
+        : physical.automatic === false ? 'Automatic lighting off' : 'Automatic lighting status unavailable';
+    if (physical.automatic === true && Number.isFinite(physical.vacancy_seconds) && physical.vacancy_seconds > 0) {
+        const seconds = physical.vacancy_seconds;
+        automatic += ` · ${seconds % 60 === 0 ? `${seconds / 60} min` : `${seconds} s`} vacancy delay`;
+    }
+    lines.push(automatic);
+    if (physical.overlay_enabled === true) lines.push('External bulb plans enabled');
+    const held = roomBulbs(physical.held_lights);
+    if (held) lines.push(`Manual hold · ${held}`);
+    else if (physical.hold_count === 0) lines.push('No manual holds');
+    else if (Number.isInteger(physical.hold_count) && physical.hold_count > 0) {
+        lines.push(`Manual hold · ${physical.hold_count} ${physical.hold_count === 1 ? 'bulb' : 'bulbs'}`);
+    }
+    const recent = record => record && Number.isFinite(record.age_s) && record.age_s >= 0 && record.age_s + elapsed <= 300;
+    const wall = physical.last_paddle;
+    if (recent(wall) && Object.hasOwn(WALL_ACTIONS, wall.action)) {
+        lines.push(`Last wall action · ${WALL_ACTIONS[wall.action]} · ${ageWords(wall.age_s + elapsed)}`);
+    } else lines.push('No recent wall action reported');
+    const output = physical.last_output;
+    if (recent(output)) {
+        const readback = output.action === 'level_readback';
+        const level = Number.isInteger(output.brightness) && output.brightness >= 0 && output.brightness <= 254;
+        const reported = output.on === false ? 'off' : level ? percent(output.brightness) : output.on === true ? 'on' : '';
+        const label = readback ? (reported ? `Bulb reported ${reported}` : 'Bulb readback')
+            : Object.hasOwn(BULB_COMMANDS, output.action) && BULB_COMMANDS[output.action];
+        const source = Object.hasOwn(PHYSICAL_SOURCES, output.source) && PHYSICAL_SOURCES[output.source];
+        const requested = output.action === 'turn_on' && level && `${percent(output.brightness)} requested`;
+        if (label) lines.push([label, requested, roomBulbs(output.entity_ids), source, ageWords(output.age_s + elapsed)]
+            .filter(Boolean).join(' · '));
+    } else lines.push('No recent bulb output reported');
+    return lines;
+}
+
 const changes = n => `${n} ${n === 1 ? 'change' : 'changes'}`;
 /* What it learned: per situation and light, the scene and how many of your changes it rests on. A situation's spot and
  * room are the virtual lights' (learnedFromYouLines), never bulbs. */
@@ -156,8 +301,12 @@ export function allLearnedLines(state) {
     return fromYou.length && bulbs[0] === 'Nothing yet' ? fromYou : [...bulbs, ...fromYou];
 }
 
-export function summaryWords(state) {
+export function summaryWords(state, virtualSpots = false) {
     if (!state) return 'Lighting coordinator';
+    if (state.physical_lighting) {
+        const source = virtualSpots ? 'Coordinator' : 'Den Live';
+        return `Den lighting · ${source} ${state.on ? 'on' : 'off'}${state.stopped ? ' · Stop holds' : ''} · ${situationWords(state.situation)}`;
+    }
     return `Lighting coordinator · ${state.on ? 'On' : 'Off'}${state.stopped ? ' · Stop holds' : ''} · ${situationWords(state.situation)}`;
 }
 
@@ -203,21 +352,314 @@ function fillList(list, lines) {
 }
 function setText(node, text) { if (node.textContent !== text) node.textContent = text; }
 
+const COMFORT = { too_bright: 'Too bright', too_dim: 'Too dim', too_cool: 'Too cool', too_warm: 'Too warm',
+    comfortable: 'Comfortable', uncomfortable: 'Uncomfortable', missed_change: 'Wanted a change',
+    glare: 'Glare', wrong_bulb: 'Wrong bulb' };
+const RATING_TARGETS = { sofa: 'Sofa lights', room: 'Whole room', 'light.den_front_left': 'Front left',
+    'light.front_right': 'Front right', 'light.den_rear_left': 'Rear left', 'light.den_rear_right': 'Rear right' };
+const OUTCOME = { applied: 'Bulbs confirmed', kept: 'Current scene retained', held: 'Wall hold active',
+    released: 'Home Assistant in control', failed: 'Change failed', refused: 'Change refused',
+    unknown: 'Physical result unconfirmed', accepted: 'Accepted by Home Assistant',
+    lost_ownership: 'Home Assistant took back control', expired: 'The proposal expired' };
+
+export function judgmentLines(judgment) {
+    if (!judgment || judgment.mode === 'off' || judgment.status === 'disabled') return [];
+    const action = judgment.decision === 'keep' ? 'Keep the current light'
+        : judgment.decision === 'adjust' ? 'Adjust the light' : '';
+    const lines = [action && (judgment.mode === 'shadow' ? 'Shadow proposal · ' : 'Proposal · ') + action,
+        typeof judgment.reason === 'string' && judgment.reason.slice(0, 400)].filter(Boolean);
+    for (const target of (Array.isArray(judgment.targets) ? judgment.targets.slice(0, 4) : [])) {
+        if (target && typeof target.area === 'string' && typeof target.on === 'boolean')
+            lines.push(`Proposed ${words(target.area)} · ${sceneWords(target)}`);
+    }
+    if (action && typeof judgment.focus === 'string' && judgment.focus !== 'keep') {
+        lines.push(judgment.focus === 'off' ? 'Proposed spotlight release' : 'Proposed spotlight on ' + words(judgment.focus));
+    }
+    const spot = judgment.spotlight;
+    if (spot && typeof spot.status === 'string')
+        lines.push('Spotlight · ' + (typeof spot.surface === 'string' ? words(spot.surface) + ' · ' : '') + words(spot.status));
+    if (Array.isArray(judgment.evidence) && judgment.evidence.length)
+        lines.push('Based on ' + judgment.evidence.filter(v => typeof v === 'string').slice(0, 6).map(words).join(', '));
+    const receipt = judgment.receipt;
+    const local = judgment.local_reading;
+    if (local) {
+        const activity = local.activity_source === 'owner_report' ? 'You reported reading on the sofa'
+            : local.activity_source === 'vision' ? 'Reading inferred from the camera' : 'Reading uncertain';
+        lines.push(activity + ' · ' + words(local.location) + ' · ' + words(local.status));
+        for (const [entity, mount] of Object.entries(local.sockets || {})) {
+            if (!Object.hasOwn(RATING_TARGETS, entity)) continue;
+            const target = (judgment.targets || []).find(t => local.areas?.[t.area]?.includes(entity));
+            const before = local.before?.[entity];
+            const confirmed = receipt?.decision_id === judgment.decision_id && receipt.confirmed_entities?.[entity];
+            const socket = String(mount).match(/^victoria-den-(?:proposed-fixture|mount)-(\d+)(?:-virtual-fixture)?$/)?.[1] || mount;
+            const details = [`Socket ${socket} · ${RATING_TARGETS[entity]}`, before && `was ${sceneWords(before)}`,
+                target ? `requested ${sceneWords(target)}` : 'keep', target && (confirmed
+                    ? `confirmed ${sceneWords(confirmed)}` : 'unconfirmed')];
+            lines.push(details.filter(Boolean).join(' · '));
+        }
+    }
+    const outcome = typeof receipt === 'string' ? receipt
+        : receipt?.decision_id === judgment.decision_id ? receipt?.status : null;
+    if (OUTCOME[outcome]) lines.push((judgment.spotlight ? 'Bulbs · ' : '') + OUTCOME[outcome]);
+    else if (action && judgment.mode === 'live') lines.push('Physical result unconfirmed');
+    if (receipt?.decision_id === judgment.decision_id && Number.isInteger(receipt?.confirmed_count)
+        && receipt.confirmed_count > 0 && receipt.confirmed_count <= 4)
+        lines.push(`Confirmed by ${receipt.confirmed_count} ${receipt.confirmed_count === 1 ? 'bulb' : 'bulbs'}`);
+    if (judgment.audit_dropped || judgment.trial_problem) lines.push('Trial records may be incomplete');
+    const comparison = judgment.jev_shadow;
+    if (comparison?.state === 'completed' && comparison.decision_id === judgment.decision_id
+        && Number.isFinite(comparison.scores?.hold)) {
+        lines.push(`Jev comparison · keeping the current light scored ${Math.round(comparison.scores.hold * 100)} out of 100`);
+    }
+    return lines;
+}
+
+export function trialLines(trial) {
+    if (!trial?.modes) return [];
+    const lines = [`${trial.visits} occupied visits in ${trial.history_days} days · ${trial.review_due ? 'ready for review' : 'review at 20 visits'}`];
+    for (const [mode, row] of Object.entries(trial.modes)) {
+        if (!row.visits) continue;
+        const coverage = ['keep', 'adjust'].map(key => {
+            const sample = row.coverage?.[key] || { rated: 0, unrated: 0 };
+            return `${sample.rated}/${sample.rated + sample.unrated} ${key === 'keep' ? 'holds' : 'adjustments'} rated`;
+        }).join(' · ');
+        const rate = row.corrections_per_hour == null ? 'occupied time unavailable' : `${row.corrections_per_hour}/occupied h`;
+        lines.push(`${words(mode)} · ${row.visits} visits · ${coverage}`,
+            `${row.corrections} paddle corrections (${rate}) in ${row.visits_with_corrections} visits · ${row.repeat_corrections} repeats after learning`,
+            `${row.reversals_within_2m} reversals in ${row.pairs_with_readbacks} comparable pairs · ${row.unconfirmed} unconfirmed results`);
+        const ratings = Object.entries(row.labels || {}).map(([k, n]) => `${COMFORT[k] || words(k)} ${n}`);
+        if (ratings.length) lines.push(ratings.join(' · '));
+    }
+    return lines;
+}
+
+function contextFields(activity = '', area = '') {
+    const fields = element('div');
+    function field(name, value, limit) {
+        const label = element('label', '', name + ' ');
+        const input = element('input'); input.type = 'text'; input.maxLength = limit; input.value = value;
+        label.append(input); fields.append(label);
+        return input;
+    }
+    const task = field('What I was doing', activity, 100), place = field('Where', area, 64);
+    return { fields, task, place, read() {
+        const activity = task.value.trim(), area = place.value.trim();
+        return activity && area ? { activity, area } : null;
+    } };
+}
+
+function householdTrial({ url, fetchImpl, post, current }) {
+    const root = element('details', 'home-den-live-coordinator-feedback');
+    root.append(element('summary', '', 'Household feedback and trial'));
+    root.append(element('p', '', 'Rate the light you experienced. Feedback is shared with this household. Notes and detailed trial records are kept for 14 days. Learned directions remain until you undo them.'));
+    const choices = element('div', 'home-den-live-coordinator-controls');
+    const note = element('input');
+    note.type = 'text'; note.maxLength = 240; note.placeholder = 'Optional note';
+    note.setAttribute('aria-label', 'Optional lighting feedback note');
+    const save = element('button', 'home-den-live-coordinator-button', 'Save feedback');
+    const refresh = element('button', 'home-den-live-coordinator-button', 'Refresh trial');
+    const message = element('p'); message.setAttribute('role', 'status');
+    const rating = element('p'); rating.hidden = true;
+    const report = element('button', 'home-den-live-coordinator-button', 'I’m reading on the sofa now');
+    report.type = 'button'; report.hidden = true;
+    const nap = element('button', 'home-den-live-coordinator-button', 'Someone is napping on the sofa');
+    nap.type = 'button'; nap.hidden = true;
+    const correction = contextFields();
+    const more = element('details');
+    more.append(element('summary', '', 'Correct activity, place or affected lights'), correction.fields);
+    const target = element('select');
+    const targetLabel = element('label', '', 'Affected lights ');
+    targetLabel.append(target); more.append(targetLabel);
+    for (const [id, title] of Object.entries({ '': 'As experienced', ...RATING_TARGETS })) {
+        const option = element('option', '', title); option.value = id; target.append(option);
+    }
+    const score = element('ul', 'home-den-live-coordinator-list'), history = element('ul', 'home-den-live-coordinator-list');
+    root.append(report, nap, choices, rating, more, note, save, message, refresh, score, history);
+    let selected = null, decisionId = null, retry = null, version = 0, working = false, allowed = false;
+    let currentReport = null, reportRetry = null;
+    function capture() {
+        const decision = current();
+        if (decisionId || !decision) return;
+        decisionId = decision.decision_id;
+        const when = completedTime(decision);
+        setText(rating, 'Rating the decision to ' + (decision.decision === 'keep' ? 'keep the current light' : 'adjust the light')
+            + (when ? ' at ' + when : ''));
+    }
+    function buttons() {
+        const active = allowed && !!(decisionId || current()?.decision_id);
+        rating.hidden = !decisionId;
+        for (const button of choices.children) {
+            button.disabled = !active || working;
+            button.setAttribute('aria-pressed', String(selected === button.dataset.label));
+        }
+        note.disabled = !active || working;
+        target.disabled = correction.task.disabled = correction.place.disabled = !active || working;
+        const incomplete = !!correction.task.value.trim() !== !!correction.place.value.trim();
+        save.disabled = !active || working || !selected || incomplete;
+        report.hidden = !currentReport?.visit_id;
+        report.disabled = !allowed || working || report.hidden;
+        setText(report, currentReport?.reading ? 'End my sofa reading report' : 'I’m reading on the sofa now');
+        nap.hidden = report.hidden || !Object.hasOwn(currentReport ?? {}, 'sofa_activity');
+        nap.disabled = nap.hidden || !allowed || working;
+        setText(nap, currentReport?.sofa_activity === 'napping' ? 'End sofa nap report' : 'Someone is napping on the sofa');
+    }
+    for (const [label, title] of Object.entries(COMFORT)) {
+        const button = element('button', 'home-den-live-coordinator-button', title);
+        button.type = 'button'; button.dataset.label = label;
+        button.addEventListener('click', () => { capture(); selected = label; buttons(); });
+        choices.append(button);
+    }
+    note.addEventListener('input', capture);
+    for (const input of [correction.task, correction.place, target]) {
+        input.addEventListener(input === target ? 'change' : 'input', () => { capture(); buttons(); });
+    }
+    async function reportActivity(activity) {
+        if (!currentReport?.visit_id || working) return;
+        const { visit_id, reading, revision } = currentReport;
+        const scoped = Object.hasOwn(currentReport, 'sofa_activity');
+        const next = activity === currentReport.sofa_activity ? null : activity;
+        const action = scoped ? { sofa_activity: next } : { reading: !reading };
+        const signature = JSON.stringify([visit_id, action, revision]);
+        if (reportRetry?.signature !== signature) reportRetry = { signature, id: crypto.randomUUID() };
+        working = true; buttons();
+        const answer = await post('feedback/report', { event_id: reportRetry.id, visit_id,
+            expected_revision: revision, ...action }, 'Updating the sofa report');
+        working = false;
+        if (answer) {
+            reportRetry = null;
+            setText(message, answer.current_report?.sofa_activity === 'napping' ? 'Sofa nap reported for this visit.'
+                : answer.current_report?.reading ? 'Reading reported for this visit.' : activity === 'reading' ? 'Reading report ended.' : 'Sofa report ended.');
+        }
+        await load(); buttons();
+    }
+    report.addEventListener('click', () => reportActivity('reading'));
+    nap.addEventListener('click', () => reportActivity('napping'));
+    function undoRow(text, body, label) {
+        const row = element('li', '', text + ' ');
+        const button = element('button', 'home-den-live-coordinator-button', label);
+        button.type = 'button';
+        button.addEventListener('click', async () => {
+            button.disabled = true;
+            const answer = await post('feedback/undo', body, 'Updating household feedback');
+            if (answer) { setText(message, 'Updated the household learning record.'); await load(); }
+            else button.disabled = false;
+        });
+        row.append(button);
+        return row;
+    }
+    async function load() {
+        const ticket = ++version;
+        try {
+            const response = await fetchImpl(url + '/feedback', { credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'application/json' } });
+            if (!response.ok) throw Error();
+            const trial = await response.json();
+            if (ticket !== version || !root.open) return;
+            currentReport = trial.current_report; buttons();
+            fillList(score, trialLines(trial));
+            const rows = (trial.preferences || []).map(p => {
+                const effect = p.channel === 'brightness' ? (p.direction > 0 ? 'brighter' : 'dimmer') : (p.direction > 0 ? 'cooler' : 'warmer');
+                const level = v => p.channel === 'brightness' ? percent(v) : `${v} K`;
+                const observed = Number.isFinite(p.typical_start) && Number.isFinite(p.corrected_target)
+                    ? ` · typically ${level(p.typical_start)} to ${level(p.corrected_target)}` : '';
+                const scope = RATING_TARGETS[p.target];
+                return undoRow(`${p.activity} · ${p.areas.join(', ')} · ${scope ? scope + ' · ' : ''}${effect} over ${p.visits} visits${observed}`,
+                    { preference_id: p.preference_id }, 'Forget preference');
+            });
+            for (const e of trial.recent || []) {
+                const what = COMFORT[e.label] || `Paddle · ${e.channel === 'kelvin' ? 'white temperature' : 'brightness'}`;
+                const row = undoRow([what, e.activity, e.areas?.join(', '), RATING_TARGETS[e.target], e.note,
+                    e.assisted === true ? 'Owner-assisted decision' : null].filter(Boolean).join(' · '),
+                    { event_id: e.event_id }, 'Undo');
+                if (e.kind === 'feedback' && e.predicted && Array.isArray(e.areas)) {
+                    if (e.predicted.activity !== e.activity || JSON.stringify(e.predicted.areas) !== JSON.stringify(e.areas))
+                        row.append(element('p', '', `Originally inferred ${e.predicted.activity} · ${e.predicted.areas.join(', ')}`));
+                    const edit = element('details'), form = contextFields(e.activity, e.areas.length === 1 ? e.areas[0] : '');
+                    edit.append(element('summary', '', 'Correct this past rating'), form.fields);
+                    const apply = element('button', 'home-den-live-coordinator-button', 'Save corrected context');
+                    apply.type = 'button'; edit.append(apply);
+                    apply.addEventListener('click', async () => {
+                        const corrected = form.read();
+                        if (!corrected) { setText(message, 'Enter the activity and place.'); return; }
+                        apply.disabled = true;
+                        const answer = await post('feedback/correct', { event_id: e.event_id,
+                            expected: { activity: e.activity, areas: e.areas }, corrected }, 'Correcting the saved rating');
+                        if (answer) { setText(message, 'Saved the corrected activity and place.'); await load(); }
+                        else apply.disabled = false;
+                    });
+                    row.append(edit);
+                }
+                rows.push(row);
+            }
+            history.replaceChildren(...rows);
+        } catch {
+            if (ticket === version && root.open) { score.replaceChildren(); history.replaceChildren(); setText(message, 'Household trial records unavailable.'); }
+        }
+    }
+    save.type = refresh.type = 'button';
+    save.addEventListener('click', async () => {
+        if (working || !selected || !decisionId) return;
+        const corrected = correction.read();
+        const details = { ...(corrected ? { corrected } : {}), ...(target.value ? { target: target.value } : {}) };
+        const signature = JSON.stringify([decisionId, selected, note.value, details]);
+        if (retry?.signature !== signature) retry = { signature, id: crypto.randomUUID() };
+        working = true; buttons();
+        const answer = await post('feedback', { event_id: retry.id, decision_id: decisionId, label: selected,
+            note: note.value, ...details }, 'Saving lighting feedback');
+        working = false;
+        if (answer) {
+            selected = decisionId = retry = null; note.value = target.value = correction.task.value = correction.place.value = '';
+            setText(message, 'Household feedback saved.'); await load();
+        }
+        buttons();
+    });
+    refresh.addEventListener('click', load);
+    root.addEventListener('toggle', () => { if (root.open) void load(); else version++; });
+    return { element: root,
+        update(enabled) { allowed = enabled; buttons(); },
+        reset() {
+            version++; root.open = more.open = false; allowed = false; selected = decisionId = retry = currentReport = reportRetry = null;
+            note.value = target.value = correction.task.value = correction.place.value = '';
+            score.replaceChildren(); history.replaceChildren(); setText(message, ''); buttons();
+        } };
+}
+
 /* The section. tick() polls when one is due; pause() stops polling until the next tick. */
-export function createCoordinatorPanel({ url, lookOnly = false, spots, fetchImpl = (...args) => window.fetch(...args), clock = () => performance.now(),
+export function createCoordinatorPanel({ url, lookOnly = false, householdFeedback = false, sofaBrightness = false, installedControls = false, installedWrites = false, sidePanel = false, onChange, spots, fetchImpl = (...args) => window.fetch(...args), clock = () => performance.now(),
     wallClock = () => Date.now() } = {}) {
     let state = null, kind = 'none', lastPoll = -Infinity, pollRequest = null, polls = 0, posts = 0, problem = '', busy = false;
+    let previousRadar = null;
+    let pollDeadline = 0, pollProblem = '', occupancyReadable = false, occupancyBlocked = false, bodyOccupancyRead = null;
     let clearArmedAt = -Infinity, settingsShown = '', dirty = false;
     let paused = false, mount = 0, controlProblem = '';
+    let physicalReadAt = null, physicalRefreshAt = 0, lastPhysical, lastPhysicalKind;
     const controlSerial = { off: 0, stop: 0 };
     const root = element('details', 'home-den-live-coordinator');
     root.dataset.denCoordinator = '1';
     root.hidden = true;
-    const summary = element('summary', 'home-den-live-coordinator-summary', 'Lighting coordinator');
+    const summary = element('summary', 'home-den-live-coordinator-summary', sidePanel ? 'Coordinator controls and settings' : 'Lighting coordinator');
     const body = element('div', 'home-den-live-coordinator-body');
     root.append(summary, body);
 
     const controls = element('div', 'home-den-live-coordinator-controls');
+    const physical = element('section', 'home-den-live-coordinator-physical');
+    physical.dataset.denPhysicalLighting = '1';
+    physical.setAttribute('aria-label', 'Physical den lights');
+    physical.hidden = true;
+    const physicalHead = element('h3', 'home-den-live-coordinator-head', 'Physical den lights');
+    const physicalList = element('ul', 'home-den-live-coordinator-list');
+    physical.append(physicalHead, physicalList);
+    const virtualHead = element('div');
+    virtualHead.append(element('h3', 'home-den-live-coordinator-head', 'Lighting coordinator'));
+    virtualHead.hidden = true;
+    const display = spots && window.HomeApartmentData?.denSpotDisplay;
+    const displayLabel = element('label');
+    const displayToggle = element('input');
+    if (display) {
+        displayToggle.type = 'checkbox';
+        displayToggle.checked = display.visible();
+        displayToggle.addEventListener('change', () => display.setVisible(displayToggle.checked));
+        displayLabel.append(displayToggle, document.createTextNode(' Show virtual spotlights in 3D'));
+    }
     const switchButton = element('button', 'home-den-live-coordinator-button', 'Turn on');
     switchButton.type = 'button'; switchButton.dataset.denCoordinatorSwitch = '1';
     const deskButton = element('button', 'home-den-live-coordinator-button', 'Start desk test (3 h)');
@@ -232,8 +674,22 @@ export function createCoordinatorPanel({ url, lookOnly = false, spots, fetchImpl
     error.setAttribute('role', 'status');
     const whyHead = element('p', 'home-den-live-coordinator-head', 'Why');
     const why = element('ul', 'home-den-live-coordinator-list'); why.dataset.denCoordinatorWhy = '1';
+    const judgment = element('section'), judgmentList = element('ul', 'home-den-live-coordinator-list');
+    const judgmentTitle = element('p', 'home-den-live-coordinator-head'), workerStatus = element('p');
+    judgment.append(element('h3', 'home-den-live-coordinator-head', 'Why the room light'), judgmentTitle, judgmentList, workerStatus);
+    judgment.hidden = true;
+    const readingMap = householdFeedback && !lookOnly ? createReadingMap({ labels: RATING_TARGETS, sceneWords,
+        async readLayout(signal) {
+            const response = await fetchImpl(url + '/hue-sockets', { credentials: 'same-origin', cache: 'no-store', signal });
+            if (!response.ok) throw new Error('Socket map unavailable');
+            return response.json();
+        } }) : null;
+    const trial = householdFeedback && !lookOnly ? householdTrial({ url, fetchImpl, post,
+        current: () => completedJudgment(state?.lighting_judgment) }) : null;
+    const socketMap = householdFeedback && !lookOnly ? hueSocketMap({ url, fetchImpl, post }) : null;
     const planHead = element('p', 'home-den-live-coordinator-head', 'Bulbs');
     const plan = element('ul', 'home-den-live-coordinator-list'); plan.dataset.denCoordinatorPlan = '1';
+    const planBlock = element('section'); planBlock.append(planHead, plan);
     const learnedHead = element('p', 'home-den-live-coordinator-head', 'Learned');
     const clearButton = element('button', 'home-den-live-coordinator-button home-den-live-coordinator-inline', 'Clear');
     clearButton.type = 'button'; clearButton.dataset.denCoordinatorClear = '1';
@@ -253,9 +709,52 @@ export function createCoordinatorPanel({ url, lookOnly = false, spots, fetchImpl
     handBackButton.setAttribute('aria-label', 'Resume: hand the lights back to the coordinator');
     manualRow.append(manualText, manualWarning, handBackButton);
     const wrapper = element('div', 'home-den-live-coordinator-wrap');
+    const installed = sidePanel && householdFeedback && installedControls && !lookOnly
+        ? createInstalledControls({url: url + '/installed-control', fetchImpl, clock, csrf: CSRF_HEADER, writes: installedWrites}) : null;
+    const sofa = !installed && sidePanel && householdFeedback && sofaBrightness && !lookOnly
+        ? createSofaBrightness({ url: url + '/sofa-brightness', fetchImpl, clock, csrf: CSRF_HEADER }) : null;
     wrapper.append(manualRow, root);
-    body.append(...(lookOnly ? [] : [controls]), facts, error, whyHead, why, planHead, plan, learnedHead, learned,
+    body.append(physical, judgment, ...(readingMap ? [readingMap.element] : []), ...(trial ? [trial.element] : []), ...(socketMap ? [socketMap] : []), ...(display ? [displayLabel] : []), virtualHead, ...(lookOnly ? [] : [controls]), facts, error, whyHead, why, planBlock, learnedHead, learned,
         ...(lookOnly ? [] : [settingsHead, settings]));
+
+    const fixtureEffects = sidePanel && !lookOnly ? createFixtureEffects(async signal => {
+        const response = await fetchImpl(url + '/fixture-effects', { credentials: 'same-origin', cache: 'no-store', signal });
+        if (!response.ok) throw Error('Fixture comparison unavailable');
+        return response.json();
+    }, () => card.id) : null;
+    const scenePolicy = installed ? createScenePolicy(async signal => {
+        const response = await fetchImpl(url + '/scene-policy', { credentials: 'same-origin', cache: 'no-store', signal });
+        if (!response.ok) throw Error();
+        return response.json();
+    }, clock) : null;
+    const inspector = sidePanel ? createLightInspector({
+        post, allowFeedback: Boolean(trial), contextFields, ratings: COMFORT,
+        fixtureEffects: fixtureEffects?.element, scenePolicy: scenePolicy?.element,
+        map: readingMap?.element, trial: trial?.element,
+        simulated: [why, ...(display ? [displayLabel] : []), manualRow],
+    }) : null;
+    if (inspector) {
+        // The Controls disclosure keeps mapping and administrative settings. The physical
+        // decision, its history, and virtual controls each have one home in the inspector.
+        judgment.remove(); whyHead.remove();
+    }
+    let card = lightDecision(null), cardState, cardFresh, cardWritable, cardKind;
+    function refreshInspector() {
+        if (!inspector) return;
+        const fresh = freshPhysical(state?.physical_lighting, kind === 'running' && physicalReadAt !== null,
+            physicalReadAt === null ? 0 : (clock() - physicalReadAt) / 1000);
+        const writable = kind === 'running' && !paused && !busy;
+        if (cardState === state && cardFresh === fresh && cardWritable === writable && cardKind === kind) return;
+        cardState = state; cardFresh = fresh; cardWritable = writable; cardKind = kind;
+        const next = lightDecision(state, { fresh });
+        if (kind === 'unreachable' && next.id) next.sub = 'Last reported · ' + next.sub;
+        const changed = next.value !== card.value || next.sub !== card.sub || next.state !== card.state;
+        card = next;
+        fixtureEffects?.decisionChanged(card.id);
+        inspector.update(card, writable);
+        if (changed) onChange?.(card);
+    }
+    refreshInspector();
 
     async function post(path, payload, label) {
         if (lookOnly || busy || paused) return null;
@@ -392,7 +891,47 @@ export function createCoordinatorPanel({ url, lookOnly = false, spots, fetchImpl
         if (save) save.disabled = busy || !dirty;
     }
 
+    function renderPhysical() {
+        const now = clock();
+        if (lastPhysical === state?.physical_lighting && lastPhysicalKind === kind && now < physicalRefreshAt) return;
+        lastPhysical = state?.physical_lighting; lastPhysicalKind = kind;
+        physicalRefreshAt = now + 1000;
+        const lines = physicalLightingLines(state?.physical_lighting, {
+            reachable: kind === 'running', elapsed: physicalReadAt === null ? 0 : Math.max(0, (now - physicalReadAt) / 1000), previousRadar,
+        });
+        physical.hidden = lines.length === 0;
+        virtualHead.hidden = physical.hidden;
+        planBlock.hidden = !!spots && !physical.hidden;
+        fillList(physicalList, lines);
+    }
+
     function render() {
+        sofa?.update(!paused && kind === 'running' && state?.sofa_brightness_supported === true);
+        installed?.update(!paused && kind === 'running');
+        scenePolicy?.update(!paused && kind === 'running' && state.on === true && state.stopped === false
+            && state.proposal_only === true && state.bulbs_on === false);
+        renderPhysical();
+        refreshInspector();
+        const current = state?.lighting_judgment;
+        const completed = completedJudgment(current);
+        const judgments = completed ? judgmentLines({ ...completed,
+            jev_shadow: current.jev_shadow, audit_dropped: current.audit_dropped, trial_problem: current.trial_problem }) : [];
+        const when = completedTime(completed);
+        judgmentTitle.hidden = !completed;
+        if (completed) setText(judgmentTitle, (completed.mode === 'baseline' ? 'Last baseline decision' : 'Last Qwen decision')
+            + (when ? ' · ' + when : ''));
+        const status = current && current.mode !== 'off' && !['disabled', 'judged', 'observed'].includes(current.status)
+            ? (current.status === 'evaluating' ? 'Evaluating a new observation' : current.reason || words(current.status)) : '';
+        workerStatus.hidden = !status;
+        if (status) setText(workerStatus, 'Coordinator now · ' + status);
+        judgment.hidden = !judgments.length && !status;
+        fillList(judgmentList, judgments);
+        readingMap?.update(completed, !paused && kind === 'running' && Boolean(current && current.mode !== 'off'));
+        if (trial) {
+            if (!state && trial.element.open) trial.reset();
+            trial.element.hidden = !current || current.mode === 'off';
+            trial.update(kind === 'running' && !paused);
+        }
         root.hidden = kind === 'none' || kind === 'absent';
         root.dataset.state = kind;
         const controlState = spots?.control();
@@ -406,8 +945,9 @@ export function createCoordinatorPanel({ url, lookOnly = false, spots, fetchImpl
         setText(manualWarning, handWarningWords(manual));
         handBackButton.disabled = manual.some(hold => hold.resuming);
         const shown = state && { ...state, on: shownOn, stopped: shownStop };
-        setText(summary, kind === 'unreachable' && !state ? 'Lighting coordinator · not answering' : summaryWords(shown));
-        setText(error, controlProblem || problem);
+        const heading = sidePanel ? 'Coordinator controls and settings' : summaryWords(shown, !!spots);
+        setText(summary, kind === 'unreachable' && !state ? 'Lighting coordinator · not answering' : heading);
+        setText(error, controlProblem || problem || pollProblem);
         if (spots) {
             fillList(why, applied?.fixtures.map(row => handHeld.has(row.fixture_id) ? `${row.fixture_id} · in your hands`
                 : `${row.fixture_id} · ${reasonWords(row.reason)}${row.target_basis ? ` · ${words(row.target_basis)}` : ''}${row.last_move_trace_id ? ` · Trace ${row.last_move_trace_id}` : ''}`)
@@ -419,7 +959,7 @@ export function createCoordinatorPanel({ url, lookOnly = false, spots, fetchImpl
             switchButton.disabled = !controlState || !shownOn && kind !== 'running';
         }
         if (!state) {
-            setText(facts, kind === 'unreachable' ? problem : '');
+            setText(facts, kind === 'unreachable' ? pollProblem : '');
             return;
         }
         root.dataset.on = shownOn ? '1' : '0';
@@ -453,24 +993,56 @@ export function createCoordinatorPanel({ url, lookOnly = false, spots, fetchImpl
         }
     }
 
+    function unreachable(message, transient) {
+        kind = 'unreachable';
+        pollProblem = state ? '' : message;
+        if (!transient) { occupancyReadable = false; occupancyBlocked = true; bodyOccupancyRead = null; }
+    }
+    function expirePoll(at) {
+        if (!pollRequest || at < pollDeadline) return false;
+        const expired = pollRequest;
+        pollRequest = null;
+        expired.abort();
+        unreachable('The lighting coordinator took too long to answer', true);
+        render();
+        return true;
+    }
     async function poll() {
         if (pollRequest || paused) return;
         const request = pollRequest = new AbortController();
-        lastPoll = clock(); polls += 1;
+        const started = clock();
+        pollDeadline = started + POLL_TIMEOUT_MS;
+        lastPoll = started; polls += 1;
         const version = spots?.controlVersion();
         try {
             const response = await fetchImpl(url, { credentials: 'same-origin', cache: 'no-store', signal: request.signal, headers: { Accept: 'application/json' } });
-            if (request !== pollRequest) return;
-            if (response.status === 404 || response.status === 501) { kind = 'absent'; state = null; return; }
+            if (request !== pollRequest || expirePoll(clock())) return;
+            if (response.status === 404 || response.status === 501) {
+                kind = 'absent'; state = null; occupancyReadable = false; occupancyBlocked = true; bodyOccupancyRead = null;
+                physicalReadAt = null; pollProblem = ''; return;
+            }
+            if (!response.ok) {
+                if (response.status === 401 || response.status === 403) { state = null; physicalReadAt = null; }
+                const message = response.status === 401 ? 'Sign in to view the lighting coordinator' : response.status === 403
+                    ? 'Access to the lighting coordinator was denied' : `The lighting coordinator returned HTTP ${response.status}`;
+                unreachable(message, [408, 429, 500, 502, 503, 504].includes(response.status));
+                return;
+            }
             const answer = await response.json().catch(() => null);
-            if (request !== pollRequest) return;
-            if (!response.ok || !answer || typeof answer !== 'object') throw new Error(`HTTP ${response.status}`);
-            state = answer; kind = 'running';
+            if (request !== pollRequest || expirePoll(clock())) return;
+            if (!answer || typeof answer !== 'object' || Array.isArray(answer)) { unreachable('The lighting coordinator returned an invalid state', false); return; }
+            const prior = state?.physical_lighting?.presence_pro, next = answer.physical_lighting?.presence_pro;
+            if (kind !== 'running' || next?.status !== 'available' || next.targets_complete === true
+                || next.observed_at < prior?.observed_at) previousRadar = null;
+            else if (prior?.targets_complete === true && prior.targets?.length) previousRadar = prior;
+            state = answer; kind = 'running'; physicalReadAt = started; occupancyReadable = true; pollProblem = '';
+            occupancyBlocked = false;
+            bodyOccupancyRead = answer.body_occupancy && Number.isFinite(answer.body_occupancy_server_ts)
+                ? { data: answer.body_occupancy, clock: { started, serverTs: answer.body_occupancy_server_ts, clockReceivedAt: clock() } } : null;
             spots?.observeControl(answer, version);
         } catch (failure) {
             if (request !== pollRequest) return;
-            kind = 'unreachable';
-            if (!state) problem = `den-live didn't answer: ${failure?.message || failure}`;
+            unreachable(`den-live didn't answer: ${failure?.message || failure}`, true);
         } finally {
             if (request === pollRequest) { pollRequest = null; render(); }
         }
@@ -478,23 +1050,52 @@ export function createCoordinatorPanel({ url, lookOnly = false, spots, fetchImpl
 
     return {
         element: wrapper,
+        sofaElement: installed?.element || sofa?.element,
+        decisionElement: inspector?.element,
+        lightCard: () => card,
         tick() {
             paused = false;
-            if (clock() - lastPoll >= (kind === 'absent' ? ABSENT_POLL_MS : POLL_MS)) void poll();
+            if (display) displayToggle.checked = display.visible();
+            const at = clock();
+            expirePoll(at);
+            if (state?.physical_lighting && at >= physicalRefreshAt) { renderPhysical(); refreshInspector(); }
+            if (at - lastPoll >= (kind === 'absent' ? ABSENT_POLL_MS : POLL_MS)) void poll();
             else if (state && !lookOnly) render();
         },
         pause() {
+            sofa?.reset();
+            installed?.reset();
+            scenePolicy?.reset();
+            fixtureEffects?.reset();
             paused = true; mount++; lastPoll = -Infinity; busy = false;
+            readingMap?.update(null, false);
+            trial?.reset();
             pollRequest?.abort(); pollRequest = null;
-            state = null; kind = 'none';
+            occupancyBlocked = false; bodyOccupancyRead = null;
+            state = null; kind = 'none'; physicalReadAt = null; occupancyReadable = false; pollProblem = ''; renderPhysical(); refreshInspector();
         },
         pollNow() {
             pollRequest?.abort(); pollRequest = null; lastPoll = -Infinity;
             void poll();
         },
         refresh: render,
+        bodyOccupancyRead: () => bodyOccupancyRead,
+        presenceProSignal: () => presenceProSignal(state?.physical_lighting, { reachable: occupancyReadable && physicalReadAt !== null,
+            elapsed: (clock() - physicalReadAt) / 1000 }),
+        presenceProRows: () => presenceProRows(state?.physical_lighting, { reachable: occupancyReadable && physicalReadAt !== null, previous: previousRadar,
+            elapsed: (clock() - physicalReadAt) / 1000 }),
+        occupancyBlocked: () => occupancyBlocked,
+        // A previously readable Den sensor can age out while this tab's HTTP requests are queued.
+        // Denied, disabled, invalid, or missing coordinator readbacks cannot authorize a camera fallback.
+        hasOccupancyReceipt: () => occupancyReadable && physicalReadAt !== null
+            && state?.physical_lighting?.occupancy_source === 'binary_sensor.inovelli_vzm32_sn_occupancy'
+            && ['on', 'off'].includes(state.physical_lighting.occupancy)
+            && typeof state.physical_lighting.fresh === 'boolean' && Number.isFinite(state.physical_lighting.age_s)
+            && state.physical_lighting.age_s >= 0,
+        occupancy: () => denOccupancy(state?.physical_lighting, { reachable: occupancyReadable && physicalReadAt !== null,
+            elapsed: (clock() - physicalReadAt) / 1000 }),
         status: () => ({ kind, on: spots ? spots.control()?.on ?? null : state ? state.on === true : null, situation: state ? situationWords(state.situation) : null,
-            polls, posts, problem: controlProblem || problem, hidden: root.hidden, open: root.open, buttons: !lookOnly,
+            polls, posts, problem: controlProblem || problem || pollProblem, hidden: root.hidden, open: root.open, buttons: !lookOnly,
             manual: manualRow.hidden ? null : manualText.textContent, warning: manualWarning.textContent || null }),
     };
 }

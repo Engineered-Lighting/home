@@ -1,7 +1,7 @@
 // Record the visible authored controls, excluding the original room engine and legacy camera contents.
 export async function ownerRules(page) {
   return page.evaluate(() => {
-    const roots = [...document.querySelectorAll('.ds-den-tray[data-open=true],.ds-den-menu,.den-mode,.den-place,.ds-scan-fixture,.ds-scan-rail,.ds-scan-view,.ds-scan-view-popup,.den-scene-mark,.den-chat')];
+    const roots = [...document.querySelectorAll('.ds-den-tray[data-open=true],.ds-den-menu,.ds-den-chat-menu,.den-mode,.den-place,.ds-scan-fixture,.ds-scan-rail,.ds-scan-view,.ds-scan-view-popup,.den-scene-mark,.den-chat')];
     const elements = [...new Set(roots.flatMap(el=>[el,...el.querySelectorAll('*')]))];
     const samples=[], findings=[], clips=[];
     function name(el) {return (el.getAttribute('aria-label')||el.textContent||el.className||el.tagName).trim?.().slice(0,64) || el.tagName;}
@@ -17,8 +17,8 @@ export async function ownerRules(page) {
     for (const el of elements) {
       if (!belongs(el) || !visible(el) || el.namespaceURI?.includes('svg') || typeof el.className!=='string') continue;
       if (el.closest('[class*=visually-hidden],[class$=-sr],.ds-den-sr,[aria-hidden=true]')) continue;
-      const s=getComputedStyle(el),r=el.getBoundingClientRect(),text=[...el.childNodes].some(n=>n.nodeType===3 && n.textContent.trim());
-      const ctl=el.matches('button,a[href],input,[role=slider],[role=switch],[role=tab],[role=menuitem]');
+      const s=getComputedStyle(el),r=el.getBoundingClientRect(),text=el.matches('textarea') || [...el.childNodes].some(n=>n.nodeType===3 && n.textContent.trim());
+      const ctl=el.matches('button,a[href],input,textarea,[role=slider],[role=switch],[role=tab],[role=menuitem]');
       const activeSend=el.closest('[aria-busy=true],[data-state=sending]');
       if (!text && !ctl && !activeSend) continue;
       const id=name(el), color=s.color;

@@ -73,15 +73,31 @@ test("run hands the viewed home to the parser instead of the location", async ()
 
 test("Home passes the chip's home, else the Apartment's, to lighting and the Auto label", () => {
   assert.match(app, /const viewSite = chatAbout\?\.siteId\s*\|\| \(unifiedHome && \["echo", "victoria"\]\.includes\(shellState\?\.siteId\) \? shellState\.siteId : null\);/);
-  assert.match(app, /HomeLightingControl\?\.run\(text, \{addEvent, homeChoice: homeChoiceRef\.current, viewSite: viewSiteRef\.current,/);
+  const call = app.match(/window\.HomeLightingControl\?\.run\(text, (\{[^{}]+\})\)/);
+  assert.ok(call, "the lighting command receives the active conversation's routing options");
+  for (const scoped of [null, ...["echo", "victoria"].map(home => ({ home, session: { receiptScope: home + "-replay", addEvent() {} } }))]) {
+    const current = () => true, addEvent = () => {};
+    const options = vm.runInNewContext("(" + call[1] + ")", {
+      scoped, current, addEvent, homeChoiceRef: { current: "both" }, viewSiteRef: { current: "echo" },
+    });
+    assert.equal(options.homeChoice, scoped ? "auto" : "both");
+    assert.equal(options.viewSite, scoped?.home || "echo");
+    assert.equal(options.receiptScope, scoped?.session.receiptScope);
+    assert.equal(options.receiptOwner, scoped?.session.addEvent);
+    assert.equal(options.addEvent, addEvent);
+    assert.equal(options.isCurrent, current);
+  }
   assert.match(app, /HomeLightingControl\.resolveHome\('auto', \{ viewSite: viewSiteRef\.current \}\)/);
   assert.match(app, /\}, \[homeChoice, viewSite\]\);/);
   // The About chip still claims its message before lighting control.
-  assert.ok(app.indexOf("const chatAbout = chatAboutRef.current;") < app.indexOf("window.HomeLightingControl?.run(text"));
+  const chip = app.indexOf("const chatAbout = chatAboutRef.current;");
+  assert.ok(chip >= 0 && chip < call.index);
 });
 
 
-test("Serve runs the inline card without Agent sign-in and recovers by lookup after reload", async () => {
+const scopedVictoria="a".repeat(64)+".victoria";
+for(const {scope,recreated} of [{},{scope:scopedVictoria},{scope:scopedVictoria,recreated:true}])test(
+  "Serve recovers a lost reply in its originating "+(scope?"Den":"previous")+" conversation after "+(recreated?"session recreation":"reload"), async () => {
   const storage = new Map(), calls = [];
   const id = "11111111-1111-4111-8111-111111111111";
   const statuses = [{site_id:"echo",name:"Kitchen",operation:"off",brightness:null,status:"succeeded"},
@@ -100,7 +116,7 @@ test("Serve runs the inline card without Agent sign-in and recovers by lookup af
       HomeServe: { active: true }, HG_WEB_MODE: true, addEventListener() {},
       document: { createElement: element }, crypto: { randomUUID: () => id },
       sessionStorage: { getItem: key => storage.get(key), setItem: (key, value) => storage.set(key, value) },
-      HomeLightingIntent: { parse: () => ({ request: { version: 1, sites: ["echo","victoria"],
+      HomeLightingIntent: { parse: () => ({ request: { version: 1, sites: scope?["echo"]:["echo","victoria"],
         targets: ["kitchen"], operation: "off", brightness: null } }) },
       fetch: async (url, init) => {
         calls.push({ url, init });
@@ -120,12 +136,27 @@ test("Serve runs the inline card without Agent sign-in and recovers by lookup af
     return { api: window.HomeLightingControl, addEvent, events, element };
   }
   const first = browser();
-  assert.equal(first.api.run("Turn off the kitchen in both homes", { addEvent:first.addEvent, isCurrent: () => true }), true);
+  assert.equal(first.api.run(scope?"Turn off the kitchen in LA":"Turn off the kitchen in both homes",
+    { addEvent:scope ? event=>first.addEvent(event) : first.addEvent, receiptOwner:scope ? first.addEvent : undefined,
+      viewSite:scope?"victoria":null, receiptScope:scope, isCurrent: () => true }), true);
   await flush();
-  const second = browser();
-  second.api.restorePending(second.addEvent);
-  second.api.restorePending(second.addEvent);
+  const initialEvents=first.events.length;
+  first.api.restorePending(first.addEvent,scope);
+  assert.equal(first.events.length,initialEvents,"the sending conversation already has its card");
+  // Before home-scoped Chat, receipts written by the previous layout held only an ID and timestamp.
+  if(!scope){
+    const saved=JSON.parse(storage.get("home.serveLighting.pending.v1"));
+    storage.set("home.serveLighting.pending.v1",JSON.stringify(saved.map(({id,at})=>({id,at}))));
+  }
+  const replacementEvents=[];
+  const second = recreated ? {...first, events:replacementEvents, addEvent:event=>replacementEvents.push(event)} : browser();
+  for(const other of [scope?undefined:scopedVictoria,"a".repeat(64)+".echo","b".repeat(64)+".victoria"])
+    second.api.restorePending(second.addEvent,other);
+  assert.equal(second.events.length,0,"a different layout, home or principal cannot claim the lost receipt");
+  second.api.restorePending(second.addEvent,scope);
+  second.api.restorePending(second.addEvent,scope);
   assert.equal(second.events.length, 1);
+  assert.deepEqual(calls.map(call=>call.url),["/api/home/lighting/action"],"restoration itself sends no request");
   const slot = second.element("div");
   second.events[0].mountReview({ appendChild: card => slot.append(card) });
   const [message, check] = slot.children[0].children;
@@ -136,4 +167,18 @@ test("Serve runs the inline card without Agent sign-in and recovers by lookup af
   assert.equal(check.hidden, true);
   assert.deepEqual(calls.map(call => call.url), ["/api/home/lighting/action", "/api/home/lighting/outcome"]);
   assert.equal(storage.get("home.serveLighting.pending.v1"), "[]");
+});
+
+test("offline Serve eligibility agrees with typed lighting routing for a known conversation home", () => {
+  const window={HG_WEB_MODE:true,HomeServe:{active:true},addEventListener(){}};
+  vm.runInNewContext(fs.readFileSync(path.join(root,"app/src/home-lighting-intent.js"),"utf8"),{window});
+  vm.runInNewContext(source,{window});
+  const eligible=(text,home)=>window.HomeLightingControl.canRunWithoutHA(text,home);
+  assert.equal(eligible("Turn on the reading lamp in both homes","echo"),true);
+  assert.equal(eligible("Turn on the reading lamp in LA","victoria"),true);
+  assert.equal(eligible("Turn on the reading lamp","victoria"),true);
+  assert.equal(eligible("Turn on the reading lamp","echo"),false);
+  assert.equal(eligible("What happened in the den?","victoria"),false);
+  window.HomeServe.active=false;
+  assert.equal(eligible("Turn on the reading lamp in both homes","echo"),false);
 });

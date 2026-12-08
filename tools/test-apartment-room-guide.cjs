@@ -126,7 +126,9 @@ test('"?" is bound by the guide and wired from the toolbar', () => {
   const hook = declarators(guide, 'onKey');
   assert.equal(hook.length, 1);
   assert.deepEqual(keyLiterals(guide, hook[0]), ['?']);
-  assert.match(apartment.source, /Guide\.useHelpShortcut\(!guideDialog, \(\) => openGuide\("help"\)\)/);
+  assert.match(apartment.source, /Guide\.useHelpShortcut\(!guideDialog && !denScan, \(\) => openGuide\("help"\)\)/);
+  assert.match(read('design-system/den-scan-graph.jsx'), /e\.key==='\?'[^\n]+toggleHelp\(true\)/,
+    'the Den scan owns its own help shortcut while the previous shortcut is inactive');
 });
 
 test('gestures list exactly the bound pointer input, pan and pinch included', () => {
@@ -236,7 +238,11 @@ test('toolbar mount passes the single fixture setter and existing facts only', (
   const toolbar = apartment.ast.body.find(node => node.type === 'FunctionDeclaration' && node.id?.name === 'AptUnifiedRoomToolbar');
   const body = text(apartment, toolbar);
   assert.equal((body.match(/onVirtualVisible/g) || []).length, 2, 'the toolbar only forwards the fixture setter as the Layers seam');
-  assert.match(body, /seams=\{\{ \.\.\.\(hasVirtualFixtures \? \{ fixtures: \{ value: virtualVisible, set: onVirtualVisible \} \} : \{\}\), \.\.\.surfaceSeams \}\}/);
+  assert.match(body, /seams=\{\{ \.\.\.\(hasVirtualFixtures \? \{ fixtures: \{ value: virtualVisible, set: onVirtualVisible \} \} : \{\}\),\s+\.\.\.\(oakCoverage \? \{ oakCoverage \} : \{\}\), \.\.\.surfaceSeams \}\}/);
+  const scope = { value: true, set: () => {} };
+  const rows = id => Guide.layerGroups({ homeId: id, seams: { oakCoverage: scope } }).flatMap(group => group.rows);
+  assert.equal(rows('victoria').find(row => row.id === 'oakCoverage').set, scope.set);
+  assert.ok(!rows('echo').some(row => row.id === 'oakCoverage'));
   assert.match(body, /window\.HomeDenLabelsView\?\.layers\?\.\(\)/, 'the den labels view owns the surfaces rows');
   assert.match(body, /"surface-names": \{ value: denLabels\.names, set: \(value\) => setDenLabels\(\{ names: value \}\) \}/);
   assert.doesNotMatch(body, /pinch/i, 'gesture help lives in the guide, not in toolbar copy');

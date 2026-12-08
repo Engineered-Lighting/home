@@ -148,12 +148,15 @@ assert("browsing a semantic device keeps its card closed until explicit open and
 process.stdout.write("\napartment_camera_snap_contract_test\n");
 assert("mobile camera frame helper exists", APT.includes("function aptMobileCameraFrame"));
 assert("camera snap stores the target camera immediately", APT.includes("setLiveCam(dev);") && APT.includes("const hasFeed") && APT.includes("setLiveOn(false);"));
-assert("camera snap keeps feed hidden through mesh load and camera flight", APT.includes("setLiveOn(false);") && APT.indexOf("revealCameraFeedWhenReady(dev, seq)") > APT.indexOf('await eng.modes.setMode("mesh", { duration: 0 });'));
-assert("camera snap still loads mesh before fly-to-camera", APT.includes('await eng.modes.setMode("mesh", { duration: 0 });') && APT.includes("eng.flyToDevice(dev"));
+const cameraFlight = APT.slice(APT.indexOf("const flyToDeviceView ="), APT.indexOf("openPickedCameraRef.current = flyToDeviceView"));
+assert("camera starts the mesh load beside its flight", cameraFlight.includes('eng.modes.setMode("mesh", { duration: 0 }).then(')
+  && !cameraFlight.includes('await eng.modes.setMode') && cameraFlight.includes("eng.flyToDevice(dev"));
+assert("camera snap hides the live image until the flight reveal", cameraFlight.indexOf("setLiveOn(false)") < cameraFlight.indexOf("eng.flyToDevice(dev")
+  && cameraFlight.indexOf("revealCameraFeedWhenReady(dev, seq)") > cameraFlight.indexOf("eng.flyToDevice(dev"));
 assert("camera feed reveal polls until pose is held", APT.includes("const revealCameraFeedWhenReady"));
 assert("feed reveal waits for settled camera pose", APT.includes("rig?.cameraPoseSettled?.()") && APT.includes("setCameraPoseReady(true)"));
 assert("debug snapshot exposes live feed status", APT.includes("liveFeedStatus,"));
-assert("debug snapshot exposes camera frame", APT.includes("cameraFrame: mobile && liveCam"));
+assert("debug snapshot exposes the stage frame or classic mobile frame", APT.includes("cameraFrame: echoCameraFrame || (mobile && liveCam"));
 assert("debug snapshot exposes render mode diagnostics", APT.includes("modes: engineRef.current?.modes?.debugInfo?.() || null"));
 assert("raw camera frame remains visible before warp", APT.includes("opacity: warpedReady ? 0 : 1"));
 assert("warped camera frame appears only after first draw", APT.includes("setWarpedReady(true)") && APT.includes('onStatus?.("warped")'));
@@ -169,7 +172,8 @@ assert("snapshot refresh waits for image load before the next frame", APT.includ
 assert("snapshot refresh has a slow-network retry watchdog", APT.includes("loadWatchdogRef") && APT.includes('onStatus?.("retrying")'));
 assert("camera feed maps pixels into the shared projection frame", APT.includes('objectFit: "fill"') && APT.includes("const liveFeedSettled = aptLiveFeedSettled(liveFeedStatus);"));
 assert("calibrated mobile camera snaps render mesh around uninterrupted video", APT.includes("const cameraSurroundActive") && APT.includes('data-apt-camera-surround={cameraSurroundActive ? "1" : "0"}') && APT.includes("zIndex: 3"));
-assert("mobile camera snap passes video sub-rect into calibrated projection", APT.includes("function aptProjectionFrame") && APT.includes("projectionFrame: calib && mobile ? aptProjectionFrame(viewport, dev) : null"));
+assert("camera snap passes the measured Echo room or classic mobile video rectangle to projection", cameraFlight.includes("aptEchoCameraFrame(hostRef.current?.clientWidth, hostRef.current?.clientHeight, dev)")
+  && cameraFlight.includes("mobile ? aptProjectionFrame(viewport, dev)") && cameraFlight.includes("projectionFrame: calib ? frame : null"));
 assert("camera surround waits for held pose before expanding canvas", APT.includes("cameraPoseReady") && APT.includes("liveCameraExact && cameraPoseReady"));
 assert("mesh is not drawn as a material overlay on top of video", !APT.includes("setCameraOverlay") && !MODES.includes("cameraOverlayOriginals") && !MODES.includes("wireframe: true"));
 assert("3d renderer supports transparent camera compositing", ENGINE.includes("alpha: true") && ENGINE.includes("renderer.setClearColor(0x000000, 0)") && ENGINE.includes("scene.background = null"));
@@ -193,8 +197,8 @@ assert("apartment debug API can open a controllable card for button audits", APT
 process.stdout.write("\nhome_light_state_query_contract_test\n");
 assert("home app detects direct light-state questions", APP.includes("function isDirectLightStateQuestion") && APP.includes("which|what|list|show|tell|are|currently"));
 assert("home app answers light-state questions from fresh HA get_states", APP.includes("const answerDirectLightStateQuestion") && APP.includes('client.call({ type: "get_states" })'));
-assert("direct light-state answer runs before external/local router", APP.indexOf("await answerDirectLightStateQuestion(text)") > 0
-  && APP.indexOf("await answerDirectLightStateQuestion(text)") < APP.indexOf('let route = "local"'));
+const directAnswer=APP.indexOf("await answerDirectLightStateQuestion(text,scoped)");
+assert("direct light-state answer runs before external/local router", directAnswer > 0 && directAnswer < APP.indexOf('let route = "local"'));
 assert("direct light-state answer includes apartment switch-backed lamps", APP.includes("apartmentSwitchIds") && APP.includes("Lights and switch-backed lamps"));
 
 process.stdout.write("\napartment_calibrated_projection_contract_test\n");

@@ -1,5 +1,5 @@
 /* Generated from design-system/tokens.json, revision 5.
- * Source SHA-256 (compact JSON): ec89e1dc9f942deeffec0996d89060859ed9514b7ef023e33a1e0855c5d2bf2c
+ * Source SHA-256 (compact JSON): 4fc43174157fa111d28b049ed2af77101e86e1218d7055f228da83c3686d360d
  * Regenerate with node tools/generate-design-tokens.mjs. */
 :root {
   /* color */
@@ -45,6 +45,9 @@
   --ds-color-scan-line-rest-width: 1.5px;
   --ds-color-scan-line-active: #ffffff;
   --ds-color-scan-line-active-width: 1.5px;
+  --ds-color-scan-line-virtual-rest: #dedede;
+  --ds-color-scan-line-virtual-understroke: rgba(0,0,0,0.94);
+  --ds-color-scan-line-virtual-understroke-width: 4.5px;
   --ds-color-black-dim: rgba(0,0,0,0.45);
   --ds-color-black-understroke: rgba(0,0,0,0.60);
   --ds-color-black-scrim: linear-gradient(rgba(0,0,0,0.60) 0, rgba(0,0,0,0.60) 48px, rgba(0,0,0,0) 112px);

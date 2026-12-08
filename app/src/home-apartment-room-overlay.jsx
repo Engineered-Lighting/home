@@ -87,7 +87,7 @@ function AptSpotPendingDot({ store, siteId, descriptor, tool }) {
   </span>;
 }
 
-function AptRoomOverlay({ presentation, store, siteId, fixtures = [], selectedId = null, hoverId = null,
+function AptRoomOverlay({ engine, presentation, store, siteId, fixtures = [], selectedId = null, hoverId = null,
   pillFixtureId = null, aim = null, onSelect, onHover, onAimStart, onPropose, onSet, onDiscard, onReticleGrab }) {
   const rootRef = useRef(null), reticleRef = useRef(null);
   const scanBus = window.HomeDS?.DenScanBus;
@@ -187,7 +187,7 @@ function AptRoomOverlay({ presentation, store, siteId, fixtures = [], selectedId
     aria-describedby={scanFixtures ? 'den-scan-key-help' : undefined}
     style={{ position: "absolute", inset: 0, pointerEvents: "none", overflow: "hidden", zIndex: 5 }}>
     <style>{APT_ROOM_OVERLAY_CSS}</style>
-    {scanFixtures ? <window.HomeDS.DenScanFixtures presentation={presentation} fixtures={fixtures} scan={scan}/> : fixtures.map(fixture => {
+    {scanFixtures ? <window.HomeDS.DenScanFixtures engine={engine} presentation={presentation} fixtures={fixtures} scan={scan}/> : fixtures.map(fixture => {
       const id = fixture.fixture_id, full = id === selectedId || id === hoverId || !few;
       return <React.Fragment key={id}>
         <span className="apt-room-at apt-room-ring" data-apt-fixture-ring={id} data-state="idle" aria-hidden="true" hidden />

@@ -1,10 +1,12 @@
 (() => {
   const key = 'home.den.scanFirst.v1';
-  const defaultEnabled = false;
+  const defaultEnabled = true;
   function read() {
     try {
       const value = localStorage.getItem(key);
-      return value === null ? defaultEnabled : value === '1';
+      if (value === '0') return false;
+      if (value === '1') return true;
+      return defaultEnabled;
     } catch { return defaultEnabled; }
   }
   function set(enabled) {

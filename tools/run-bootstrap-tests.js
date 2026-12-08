@@ -124,10 +124,6 @@ assert("feature bundles fetch concurrently and execute in declaration order",
   featureLoaderSource.includes("await Promise.all(") &&
     featureLoaderSource.includes("def.files.map((item) => fetchFile") &&
     featureLoaderSource.includes("for (const file of files) executeFile(feature, file)"));
-const apartmentMounts = appSource.match(/<window\.HomeApartmentView[\s\S]*?\/>/g) || [];
-assert("Apartment receives the live Home Assistant connection state",
-  apartmentMounts.length === 2 && apartmentMounts.every((mount) =>
-    (mount.match(/connection=\{connection\}/g) || []).length === 1));
 assert("retry guidance does not require a cache or full-page reload",
   loadingSurfaceSource.includes("retry when the local gateway is available") &&
     !loadingSurfaceSource.includes("/perf lazy off and reload"));
@@ -225,6 +221,29 @@ assert("web runtime provides browser-safe Tauri fallbacks",
 assert("service worker activation does not forcibly navigate booting clients",
   serviceWorkerSource.includes("self.clients.claim()") &&
     !serviceWorkerSource.includes("client.navigate("));
+// Exercise the runtime's real load and controllerchange callbacks, including a later rollout in the same tab.
+function workerReloads(initial, claims) {
+  const baseURI = "https://home.example/";
+  const worker = version => version && { scriptURL: baseURI + "home-service-worker.js?v=" + version };
+  const serviceWorker = new EventTarget(), tab = new EventTarget(), session = new Map();
+  let reloads = 0;
+  serviceWorker.controller = worker(initial);
+  serviceWorker.register = async () => ({ update: async () => {} });
+  tab.__HOME_ASSET_VERSION = "one";
+  tab.location = { hostname: "home.example", protocol: "https:", reload() { reloads++; } };
+  require("node:vm").runInNewContext(runtimeSource, { window: tab, navigator: { serviceWorker },
+    document: { baseURI }, URL, sessionStorage: { getItem: key => session.get(key), setItem: (key, value) => session.set(key, value) } });
+  tab.dispatchEvent(new Event("load"));
+  return claims.map(version => {
+    serviceWorker.controller = worker(version);
+    serviceWorker.dispatchEvent(new Event("controllerchange"));
+    return reloads;
+  });
+}
+assert("a matching first claim keeps Home on screen and a later rollout reloads once",
+  String(workerReloads(null, ["one", "two", "two"])) === "0,1,1");
+assert("an older controlling worker or a mismatched first claim still triggers recovery",
+  workerReloads("old", ["one"])[0] === 1 && workerReloads(null, ["two"])[0] === 1);
 assert("service worker derives its cache name from the per-deploy ?v= version",
   serviceWorkerSource.includes("self.location.href") &&
     serviceWorkerSource.includes('searchParams.get("v")') &&
@@ -550,6 +569,9 @@ assert("connectTo enters model-picking mode for a genuine multi-model choice",
 assert("HA online event cannot collapse an active model picker",
   /state === "online"[\s\S]*setConnection\(\(c\) => c === "picking-model" \? c : "online"\)/.test(haLifecycleBlock),
   haLifecycleBlock.slice(0, 900));
+const roomConnectionCases = homeContracts.apartmentConnectionCases();
+assert("both Apartment views follow the authenticated HA transport across model choice and reconnect",
+  roomConnectionCases.every(row => row.ok), roomConnectionCases.filter(row => !row.ok));
 assert("confirmModel stores the chosen model, clears picker data, and releases chat",
   /if \(name\) setModel\(name\);[\s\S]*setConnection\("online"\);[\s\S]*setAvailableModels\(null\);/.test(confirmModelBlock),
   confirmModelBlock);

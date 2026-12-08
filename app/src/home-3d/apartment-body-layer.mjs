@@ -12,6 +12,9 @@
  * stream calls update(). */
 import * as THREE from 'three';
 import { KIND, decodeBodyFrame, drawBuffers, mergeFrames, mergeJoints, zoomRatio, MAX_POINTS } from './apartment-body-frame.mjs';
+import { SEATED_PELVIS_M } from './apartment-body-annotation-model.mjs';
+
+const { createSwellUniforms, insideSwellRoom, measuredSwellVisibility, swellUniformGLSL, swellBodyGLSL } = await import(`./den-swell-material.mjs${new URL(import.meta.url).search}`);
 
 export const RECORDING = Object.freeze({ tint: [1.0, 0.5, 0.16], core: [1.0, 0.88, 0.62], object: [0x4d / 255, 0x9c / 255, 0xff / 255],
     // No per-dot glow (glowGain 0): the design's glow was one bloom over the figure, and a halo behind every dot read
@@ -19,11 +22,124 @@ export const RECORDING = Object.freeze({ tint: [1.0, 0.5, 0.16], core: [1.0, 0.8
     world: 0.0105, minPx: 1.1, gain: 0.9, glowWorld: 0.05, glowGain: 0, trails: [0.4, 0.18], motes: 22, pool: 0.14 });
 const CAPACITY = MAX_POINTS * 2, GONE_S = 2.5, FADE_S = 0.6;
 
+// The measured sprite stays additive at rest. Its alpha carries transmission during
+// contact, letting the same sprite put a blue crest over an already bright room.
+// A screen-space minimum keeps that crest readable when the room is zoomed out.
+const BODY_SWELL = {
+    transfer: 8.0, minContactCssPx: 4.8, coreFalloff: 7.5, ice: [0.018, 0.44, 1.26],
+    coreLight: [0.20, 0.32, 0.15], absorption: 0.96,
+    blend: { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.SrcAlphaFactor,
+        blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor },
+};
+
+// The return starts at one of the same exposed, plate-facing camera samples
+// used for the blue crest. The cluster's transverse spread sets its width.
+// Points outside the registered room/openings cannot light or seed a return.
+function bodyContactSample(frame, draw, origin, floor, walls, gaps, candidates) {
+    const positions = frame.pos, normals = frame.nrm;
+    let count = 0, sumX = 0, sumY = 0, sumZ = 0;
+    for (let i = 0; i < frame.n; i++) {
+        if (!draw.swellVisible[i] || frame.alpha[i] < .05 || (draw.head[i] > .35 && draw.rand[i] > .45)) continue;
+        const j = 3*i, x = positions[j], y = positions[j+1], z = positions[j+2];
+        if (!insideSwellRoom(x,y,z,floor,walls,gaps)) continue;
+        const dx = origin.x-x, dy = origin.y-y, dz = origin.z-z;
+        const nx = normals[j], ny = normals[j+1], nz = normals[j+2];
+        const normalLength = Math.hypot(nx,ny,nz);
+        if (normalLength < .1 || dx*nx+dy*ny+dz*nz <= .12*normalLength*Math.hypot(dx,dy,dz)) continue;
+        candidates[count++] = i;
+        sumX += x; sumY += y; sumZ += z;
+    }
+    if (!count) return null;
+    const x = sumX/count, y = sumY/count, z = sumZ/count;
+    const dx = x-origin.x, dy = y-origin.y, dz = z-origin.z;
+    const rangeSquared = Math.max(.0001, dx*dx+dy*dy+dz*dz);
+    let nearest = -1, nearestSquared = Infinity, spreadSquared = 0;
+    for (let c = 0; c < count; c++) {
+        const i = candidates[c], j = 3*i;
+        const ox = positions[j]-x, oy = positions[j+1]-y, oz = positions[j+2]-z;
+        const distanceSquared = ox*ox+oy*oy+oz*oz, along = ox*dx+oy*dy+oz*dz;
+        spreadSquared += Math.max(0, distanceSquared-along*along/rangeSquared);
+        if (distanceSquared < nearestSquared) {
+            nearest = i;
+            nearestSquared = distanceSquared;
+        }
+    }
+    const aperture = Math.min(.72, Math.max(.30, .14+2*Math.sqrt(spreadSquared/count)));
+    return { index: nearest, aperture };
+}
+
+// A depth-pixel key identifies a camera ray. It only identifies the same surface across
+// measurements when the new 3D sample is close, including in depth along that ray.
+function measuredTransition(buffers) {
+    const indices = new Uint16Array(buffers.capacity);
+    const fromPosition = new Float32Array(buffers.capacity * 3), fromNormal = new Float32Array(buffers.capacity * 3);
+    let target = null, count = 0, started = 0, duration = 0;
+
+    function near(source, i, destination, j, limitSquared) {
+        const x = source[i] - destination[j], y = source[i + 1] - destination[j + 1], z = source[i + 2] - destination[j + 2];
+        return x * x + y * y + z * z <= limitSquared;
+    }
+    function prepare(frame, at, afterHold, allowMotion) {
+        const previous = target, elapsed = at - started;
+        const sameSurfaceScope = previous && frame.measurementScope && frame.measurementScope === previous.measurementScope
+            && frame.trackId === previous.trackId;
+        if (sameSurfaceScope && (frame.seq <= previous.seq || frame.captureTs < previous.captureTs)) return false;
+        target = frame; started = at; count = 0;
+        if (!allowMotion || !sameSurfaceScope) return true;
+        const interval = frame.captureTs - previous.captureTs;
+        if (interval <= 0 || elapsed < 0) return true;
+        const longGap = Math.max(interval, elapsed) > 1;
+        if (longGap && !afterHold) return true;
+        const limit = longGap ? 0.01 : 0.04;
+        const limitSquared = limit * limit;
+        duration = Math.min(0.12, Math.max(0.04, interval / 2));
+        let i = 0;
+        for (let j = 0; j < frame.n && i < previous.n; j++) {
+            const key = frame.keys[j];
+            while (i < previous.n && previous.keys[i] < key) i++;
+            if (previous.keys[i] !== key || previous.kind[i] !== KIND.measured || frame.kind[j] !== KIND.measured) continue;
+            const a = 3 * i, b = 3 * j;
+            if (!near(previous.pos, a, frame.pos, b, limitSquared) || !near(buffers.pos, a, frame.pos, b, limitSquared)) continue;
+            const compatibleNormal = buffers.nrm[a] * frame.nrm[b] + buffers.nrm[a + 1] * frame.nrm[b + 1]
+                + buffers.nrm[a + 2] * frame.nrm[b + 2] >= 0.5;
+            let changed = false;
+            for (let axis = 0; axis < 3; axis++) {
+                const pos = buffers.pos[a + axis], normal = compatibleNormal ? buffers.nrm[a + axis] : frame.nrm[b + axis];
+                fromPosition[3 * count + axis] = pos;
+                fromNormal[3 * count + axis] = normal;
+                if (pos !== frame.pos[b + axis] || normal !== frame.nrm[b + axis]) changed = true;
+            }
+            if (changed) indices[count++] = j;
+        }
+        return true;
+    }
+    function sample(at, finish = false) {
+        if (!count) return false;
+        const t = finish ? 1 : Math.max(0, Math.min(1, (at - started) / duration));
+        const weight = t * t * (3 - 2 * t);
+        for (let i = 0; i < count; i++) {
+            const source = 3 * i, destination = 3 * indices[i];
+            for (let axis = 0; axis < 3; axis++) {
+                const a = source + axis, b = destination + axis;
+                buffers.pos[b] = fromPosition[a] + (target.pos[b] - fromPosition[a]) * weight;
+                buffers.nrm[b] = fromNormal[a] + (target.nrm[b] - fromNormal[a]) * weight;
+            }
+        }
+        if (t === 1) count = 0;
+        return true;
+    }
+    return { prepare, sample, reset() { target = null; count = 0; } };
+}
+
 const VERT = /* glsl */`
-attribute float aKind, aAlpha, aMotion, aHead, aRand;
-uniform float uScalePx, uWorld, uSizeMul, uMinPx, uMaxPx;
+attribute float aKind, aAlpha, aMotion, aHead, aRand, aSwellVisible;
+uniform float uScalePx, uWorld, uSizeMul, uMinPx, uMaxPx, uContactMinPx;
 uniform vec3 uGlitch;
 uniform bool uMeasuredOnly;
+uniform bool uSwellBodyFresh, uSwellHeldProjection;
+${swellUniformGLSL}
+${swellBodyGLSL}
+varying float vSwellBody;
 varying float vAlpha, vRim, vKind, vMotion, vRand, vHead, vWz;
 void main() {
   vec3 p = position, n = length(normal) > 0.1 ? normalize(normal) : vec3(0.0, 0.0, 1.0);
@@ -34,7 +150,10 @@ void main() {
   vec4 world = modelMatrix * vec4(p, 1.0);
   vec4 mv = viewMatrix * world; float depth = -mv.z;
   float px = uWorld * uSizeMul * (1.0 + aHead * 0.6) * uScalePx / max(depth, 0.2);
-  gl_PointSize = aAlpha < 0.01 ? 0.0 : clamp(px, uMinPx, uMaxPx);
+  float weight = uMeasuredOnly && (uSwellBodyFresh || uSwellHeldProjection) && aSwellVisible>.5 ? homeSwellBodyWeight(position,normal,aKind) : 0.;
+  vSwellBody = 1.0 - exp(-${BODY_SWELL.transfer.toFixed(1)} * weight);
+  float diameter = clamp(px, uMinPx, uMaxPx);
+  gl_PointSize = aAlpha < 0.01 ? 0.0 : mix(diameter, max(diameter, uContactMinPx), vSwellBody);
   vec3 nw = normalize(mat3(modelMatrix) * n);
   vRim = 1.0 - abs(dot(nw, normalize(cameraPosition - world.xyz)));
   vAlpha = aAlpha; vKind = aKind; vMotion = aMotion; vRand = aRand; vHead = aHead; vWz = p.z;
@@ -42,7 +161,9 @@ void main() {
 }`;
 const COMMON = /* glsl */`
 uniform float uTime, uGain, uOpacity, uFlicker;
+uniform float uScan;
 uniform vec3 uTint, uCore;
+varying float vSwellBody;
 varying float vAlpha, vRim, vKind, vMotion, vRand, vHead, vWz;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 float isBack() { return step(0.5, vKind) * (1.0 - step(2.5, vKind)); }
@@ -56,12 +177,24 @@ const HOLO = COMMON + /* glsl */`
 void main() {
   float d = length(gl_PointCoord - vec2(0.5)); if (d > 0.5 || thinHead() || isObj() > 0.5) discard;
   float g = isGuess();
-  float core = exp(-d * d * 18.0);
+  float contact = vSwellBody;
+  float core = exp(-d * d * mix(18.0, ${BODY_SWELL.coreFalloff}, contact))
+    * (1.0 - contact * smoothstep(0.37, 0.5, d));
   float band = 0.62 + 0.38 * pow(0.5 + 0.5 * sin(vWz * 150.0 + uTime * 2.2), 3.0);
   float e = (0.75 + 1.3 * vRim * vRim * (1.0 - vHead) + 1.1 * vMotion) * band * uFlicker * uGain * (1.0 - 0.3 * vHead);
   e *= 1.0 - 0.3 * g - 0.2 * isMem() - 0.35 * isBack();
   vec3 col = mix(uTint, uCore, clamp(vRim * vRim + vMotion * 0.8, 0.0, 1.0));
-  gl_FragColor = vec4(col * e * core * vAlpha * uOpacity * (1.0 - 0.35 * vHead), 1.0);
+  float coverage = core * vAlpha * uOpacity * (1.0 - 0.35 * vHead * (1.0 - contact));
+  float highlight = (0.35 + 0.65 * vRand) * (1.0 - smoothstep(0.05, 0.37, d));
+  vec3 ice = vec3(${BODY_SWELL.ice.join(', ')}) + vec3(${BODY_SWELL.coreLight.join(', ')}) * highlight;
+  vec3 rest = col * e * coverage;
+  if (uScan > 0.5) {
+    float light = mix(0.86, 1.0, smoothstep(0.55, 0.95, vRim));
+    float provenance = 1.0 - 0.3 * g - 0.2 * isMem() - 0.35 * isBack();
+    float dotMask = 1.0 - smoothstep(0.32, 0.5, d);
+    rest = vec3(light * provenance * dotMask * uGain * uOpacity * vAlpha);
+  }
+  gl_FragColor = vec4(mix(rest, ice * coverage, contact), 1.0 - ${BODY_SWELL.absorption} * contact * coverage);
 }`;
 // A wide, faint gaussian of the same points: the glow a bloom pass would give, without one.
 const GLOW = COMMON + /* glsl */`
@@ -100,25 +233,232 @@ function release(root) {
     root.clear();
 }
 
+// Project a world-space circle to build constant-CSS-pixel strokes. The resulting
+// ribbons live back in the scan's depth buffer, so the person and room occlude them.
+function createDenBodyGuide(parent) {
+    const root = new THREE.Group();
+    root.name = 'body-scan-guide';
+    root.visible = false;
+    root.userData.presentation_only = true;
+    parent.add(root);
+    function ribbon(name, steps, width, color, opacity, order) {
+        const geo = new THREE.BufferGeometry(), indices = [];
+        const positions = new THREE.BufferAttribute(new Float32Array((steps + 1) * 6), 3).setUsage(THREE.DynamicDrawUsage);
+        geo.setAttribute('position', positions);
+        for (let i = 0; i < steps; i++) {
+            const k = i * 2;
+            indices.push(k, k + 1, k + 2, k + 1, k + 3, k + 2);
+        }
+        geo.setIndex(indices);
+        const mat = new THREE.MeshBasicMaterial({color, opacity, transparent:true, depthWrite:false,
+            depthTest:true, side:THREE.DoubleSide, toneMapped:false});
+        mat.forceSinglePass = true;
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.name = name;
+        mesh.raycast = () => {};
+        mesh.frustumCulled = false;
+        mesh.renderOrder = order;
+        root.add(mesh);
+        return {mesh, positions, width, steps};
+    }
+    const circle = [ribbon('body-seat-ring-under', 80, 3, 0x000000, .6, 22),
+        ribbon('body-seat-ring', 80, 1, 0xffffff, .3, 23)];
+    const facing = [ribbon('body-facing-arc-under', 16, 3.5, 0x000000, .6, 22),
+        ribbon('body-facing-arc', 16, 1.5, 0xffffff, .6, 23)];
+    const m = new THREE.Matrix4(), inverse = new THREE.Matrix4();
+    const projected = new THREE.Vector3(), tangent = new THREE.Vector3(), q = new THREE.Vector3();
+    let cached = null;
+    function draw(parts, radius, start, end, width, height) {
+        const steps = parts[0].steps;
+        for (let i = 0; i <= steps; i++) {
+            const a = start + (end - start) * i / steps;
+            projected.set(Math.cos(a) * radius, Math.sin(a) * radius, 0).applyMatrix4(m);
+            tangent.set(Math.cos(a + .001) * radius, Math.sin(a + .001) * radius, 0).applyMatrix4(m);
+            const dx = (tangent.x - projected.x) * width, dy = (tangent.y - projected.y) * height;
+            const len = Math.hypot(dx, dy) || 1;
+            for (const {positions, width:stroke} of parts) {
+                const ox = -dy / len * stroke / width, oy = dx / len * stroke / height;
+                q.set(projected.x + ox, projected.y + oy, projected.z).applyMatrix4(inverse);
+                positions.setXYZ(i * 2, q.x, q.y, q.z);
+                q.set(projected.x - ox, projected.y - oy, projected.z).applyMatrix4(inverse);
+                positions.setXYZ(i * 2 + 1, q.x, q.y, q.z);
+            }
+        }
+        for (const part of parts) part.positions.needsUpdate = true;
+    }
+    return {root, update(camera, width, height, center, torso, emphasis) {
+        root.visible = !!(camera && width > 0 && height > 0 && center);
+        if (!root.visible) return;
+        const seated = Number.isFinite(torso?.pelvisZ) && torso.pelvisZ < SEATED_PELVIS_M;
+        const radius = seated ? .42 : .45;
+        const angle = Number.isFinite(torso?.facingDeg) ? Math.PI / 2 - torso.facingDeg * Math.PI / 180 : null;
+        root.position.set(center[0], center[1], seated ? Math.max(.02, torso.pelvisZ - .1) : .01);
+        root.updateWorldMatrix(true, false);
+        m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).multiply(root.matrixWorld);
+        circle[1].mesh.material.opacity = emphasis ? 1 : .3;
+        facing[1].mesh.material.opacity = emphasis ? 1 : .6;
+        for (const part of facing) part.mesh.visible = angle !== null;
+        if (cached && cached.matrix.equals(m) && cached.radius === radius && cached.angle === angle &&
+            cached.width === width && cached.height === height) return;
+        inverse.copy(m).invert();
+        const halfArc = Math.PI / 6;
+        draw(circle, radius, angle === null ? 0 : angle + halfArc,
+            angle === null ? 2 * Math.PI : angle + 2 * Math.PI - halfArc, width, height);
+        if (angle !== null) draw(facing, radius, angle - halfArc, angle + halfArc, width, height);
+        cached = {matrix:m.clone(), radius, angle, width, height};
+    }};
+}
+
+// Framebuffer geometry for the multi-person stream. Position-only rows get a small floor ring in the registered
+// apartment frame. Every cloud owns its buffers and material state across updates to that same association.
+export function attachApartmentBodyRoster(engine, options = {}) {
+    const tracks = new Map();
+    let visible = true, producerTime = 0, scanPalette = false, showGuide = false, guideEmphasis = false;
+    function remove(entry) {
+        entry.layer?.dispose();
+        if (entry.marker) {
+            entry.marker.removeFromParent();
+            entry.marker.geometry.dispose();
+            entry.marker.material.dispose();
+        }
+        tracks.delete(entry.id);
+    }
+    function clear() {
+        for (const entry of tracks.values()) remove(entry);
+    }
+    function location(xy, held = false) {
+        const marker = new THREE.Mesh(new THREE.RingGeometry(.12, .15, 36),
+            new THREE.MeshBasicMaterial({ color: held ? 0xaaaaaa : 0x9dd9f2, transparent: true, opacity: held ? .4 : .75,
+                depthWrite: false, side: THREE.DoubleSide }));
+        marker.name = 'den-measured-person-location';
+        marker.userData.noLightingAuthority = true;
+        marker.userData.excludeFromApartmentCapture = true;
+        marker.position.set(xy[0], xy[1], .035);
+        engine.apartmentRoot.add(marker);
+        return marker;
+    }
+    function update(rows, captured, expires) {
+        const current = new Set(rows.map(row => row.id));
+        for (const entry of tracks.values()) if (!current.has(entry.id)) remove(entry);
+        for (const row of rows) {
+            let entry = tracks.get(row.id);
+            // An unresolved association immediately retires both the figure and its former position. A short depth
+            // failure on the same association may show its last measured floor position until the original lease.
+            const previous = entry?.revision === row.revision ? entry.lastPosition : null;
+            const transient = ['pose_unavailable', 'insufficient_depth'].includes(row.reason);
+            const held = row.status === 'unknown' && transient && previous && producerTime < previous.expires;
+            const status = held ? 'last_location' : row.status;
+            if (entry && (entry.revision !== row.revision || entry.status !== status)) { remove(entry); entry = null; }
+            if (!entry) {
+                entry = { id: row.id, revision: row.revision, status };
+                if (row.status === 'ready') {
+                    entry.layer = attachApartmentBodyLayer(engine, { ...options, measuredOnly: true, animate: false });
+                    entry.layer.setScanPalette(scanPalette);
+                    entry.layer.setScanGuide(showGuide, guideEmphasis);
+                }
+                if (row.status === 'location' || held) entry.marker = location(row.xy ?? previous.xy, !!held);
+                tracks.set(row.id, entry);
+            }
+            let measuredXY = row.status === 'location' ? row.xy : null;
+            if (entry.layer) {
+                entry.layer.root.visible = visible;
+                // A ready row carries the tracker's association coordinate alongside the
+                // depth pixels. Place any later historical ring at the accepted surface.
+                if (entry.layer.updateMeasured(row.decoded)) measuredXY = row.decoded.centroid?.slice(0, 2);
+            }
+            entry.lastPosition = measuredXY ? { xy: measuredXY, captured, expires } : held ? previous : null;
+            if (entry.marker) {
+                entry.marker.visible = visible;
+                const xy = entry.lastPosition.xy;
+                entry.marker.position.set(xy[0], xy[1], .035);
+            }
+        }
+    }
+    function currentMeasurements(read) {
+        const result = [];
+        for (const { id, status, layer, lastPosition } of tracks.values()) {
+            if (status !== 'ready' || !layer?.root.visible || !lastPosition
+                || producerTime < lastPosition.captured || producerTime >= lastPosition.expires) continue;
+            const sample = read(layer);
+            if (sample?.trackId === id) result.push(sample);
+        }
+        return result;
+    }
+    return { update, clear,
+        soleLocation() {
+            let point = null;
+            for (const { status, marker } of tracks.values()) {
+                if (status === 'unknown') continue;
+                if (point || status !== 'location' || !marker?.visible) return null;
+                point = marker.position;
+            }
+            return point;
+        },
+        captionSnapshot(id, revision) {
+            const entry = tracks.get(id);
+            return entry?.revision === revision ? entry?.layer?.captionSnapshot() ?? null : null;
+        },
+        measuredTops: () => currentMeasurements(layer => layer.measuredTop()),
+        swellContacts: () => currentMeasurements(layer => layer.swellContact()),
+        tick(delta, now) {
+            producerTime = now;
+            for (const entry of tracks.values()) {
+                if (entry.status === 'last_location' && now >= entry.lastPosition.expires) {
+                    entry.marker.removeFromParent(); entry.marker.geometry.dispose(); entry.marker.material.dispose();
+                    entry.marker = null; entry.lastPosition = null; entry.status = 'unknown';
+                }
+                entry.layer?.tick(delta);
+            }
+        },
+        setVisible(value) {
+            visible = value;
+            for (const entry of tracks.values()) {
+                if (entry.layer) entry.layer.root.visible = visible;
+                if (entry.marker) entry.marker.visible = visible;
+            }
+        },
+        setScanPalette(active) {
+            if (active === scanPalette) return;
+            scanPalette = active;
+            for (const entry of tracks.values()) entry.layer?.setScanPalette(active);
+        },
+        setScanGuide(active, emphasis) {
+            if (active === showGuide && emphasis === guideEmphasis) return;
+            showGuide = active;
+            guideEmphasis = emphasis;
+            for (const entry of tracks.values()) entry.layer?.setScanGuide(active, emphasis);
+        },
+        status: () => [...tracks.values()].sort((a, b) => a.id.localeCompare(b.id)).map(({ id, revision, status, layer, lastPosition }) =>
+            ({ track_id: id, association_revision: revision, status, points: layer?.status().points ?? 0,
+                last_seen_age_s: lastPosition ? Math.max(0, producerTime - lastPosition.captured) : null })),
+    };
+}
+
 export function attachApartmentBodyLayer(engine, { now = () => performance.now() / 1000, animate = true, reducedMotion = false,
     zoomT = null, look = RECORDING, measuredOnly = false } = {}) {
     const parent = engine?.apartmentRoot;
     if (!parent || typeof parent.add !== 'function') throw Error('apartment_body_root_missing');
-    const reduced = () => (typeof reducedMotion === 'function' ? reducedMotion() : reducedMotion) === true;
+    const motionPreference = measuredOnly && globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
+    const reduced = () => motionPreference?.matches === true || (typeof reducedMotion === 'function' ? reducedMotion() : reducedMotion) === true;
     const root = new THREE.Group();
     root.name = 'home-apartment-body-owned';
     root.userData.noLightingAuthority = true;
     if (measuredOnly) root.userData.excludeFromApartmentCapture = true;
     parent.add(root);
 
-    const shared = { uTime: { value: 0 }, uScalePx: { value: 600 }, uFlicker: { value: 1 }, uGlitch: { value: new THREE.Vector3(9, 9, 0) },
-        uMeasuredOnly: { value: measuredOnly }, uSizeMul: { value: 1 }, uTint: { value: new THREE.Vector3(...look.tint) },
+    const shared = { ...(measuredOnly && engine.denSwellUniforms || createSwellUniforms(THREE)), uSwellBodyFresh: { value: false },
+        uTime: { value: 0 }, uScan: { value: 0 }, uScalePx: { value: 600 }, uFlicker: { value: 1 }, uGlitch: { value: new THREE.Vector3(9, 9, 0) },
+        uMeasuredOnly: { value: measuredOnly }, uContactMinPx: { value: BODY_SWELL.minContactCssPx },
+        uSwellHeldProjection: { value: false },
+        uSizeMul: { value: 1 }, uTint: { value: new THREE.Vector3(...look.tint) },
         uCore: { value: new THREE.Vector3(...look.core) } };
     const material = (fragmentShader, extra, options) => new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader,
         uniforms: { ...shared, uWorld: { value: look.world }, uMinPx: { value: look.minPx }, uMaxPx: { value: 24 }, uGain: { value: look.gain }, uOpacity: { value: 0 }, ...extra },
         transparent: true, depthWrite: false, depthTest: true, blending: THREE.AdditiveBlending, ...options });
     function geometry() {
         const g = new THREE.BufferGeometry(), B = drawBuffers(measuredOnly ? MAX_POINTS : CAPACITY);
+        B.swellVisible = new Float32Array(B.capacity);
+        g.setAttribute('aSwellVisible', new THREE.BufferAttribute(B.swellVisible,1).setUsage(THREE.DynamicDrawUsage));
         g.setAttribute('position', new THREE.BufferAttribute(B.pos, 3).setUsage(THREE.DynamicDrawUsage));
         g.setAttribute('normal', new THREE.BufferAttribute(B.nrm, 3).setUsage(THREE.DynamicDrawUsage));
         for (const [name, array] of [['aKind', B.kind], ['aAlpha', B.alpha], ['aMotion', B.motion], ['aHead', B.head], ['aRand', B.rand]])
@@ -129,7 +469,8 @@ export function attachApartmentBodyLayer(engine, { now = () => performance.now()
     }
     const points = (geo, mat, name, order) => { const o = new THREE.Points(geo.g, mat); o.name = name; o.frustumCulled = false; o.renderOrder = order; root.add(o); return o; };
     const now0 = geometry(), ghostGeo = measuredOnly ? [] : [geometry(), geometry()];
-    const holo = material(HOLO), glow = material(GLOW, { uWorld: { value: look.glowWorld }, uMinPx: { value: 2 }, uMaxPx: { value: 48 }, uGain: { value: look.glowGain } });
+    const holo = material(HOLO, {}, measuredOnly ? BODY_SWELL.blend : {});
+    const glow = material(GLOW, { uWorld: { value: look.glowWorld }, uMinPx: { value: 2 }, uMaxPx: { value: 48 }, uGain: { value: look.glowGain } });
     const halo = material(HALO, { uWorld: { value: 0.07 }, uMinPx: { value: 2 }, uMaxPx: { value: 64 } }, { blending: THREE.NormalBlending });
     const objectMat = material(OBJECT, { uTint: { value: new THREE.Vector3(...look.object) }, uGain: { value: 1 } }, { blending: THREE.NormalBlending, depthWrite: true });
     const ghosts = ghostGeo.map(() => material(HOLO));
@@ -153,6 +494,15 @@ export function attachApartmentBodyLayer(engine, { now = () => performance.now()
     const pool = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.4), poolMat); pool.name = 'body-floor-pool'; pool.position.z = 0.012; pool.renderOrder = 3; root.add(pool);
     // The measured figure: the person's points, and what they hold in the accent blue (steady, no glow), nothing else.
     if (measuredOnly) for (const child of root.children) child.visible = child.name === 'body-recording' || child.name === 'body-held-object';
+    const guide = measuredOnly ? createDenBodyGuide(root) : null;
+    // Keep additive overlap between body samples, then seal just the drawn dots
+    // in depth before the two guide strokes render.
+    const depth = measuredOnly && !engine.renderer?.isWebGPURenderer ? points(now0,
+        material(COMMON + `void main() {
+            if (length(gl_PointCoord - vec2(0.5)) > 0.5 || thinHead() || isObj() > 0.5 || vAlpha < .01) discard;
+            gl_FragColor = vec4(0.0);
+        }`, {}, {colorWrite:false, depthWrite:true}), 'body-guide-depth', 21.5) : null;
+    if (depth) depth.visible = false;
 
     // The WebGPU path (?renderer=webgpu) can't run the GLSL above: there the layer hides it and draws through the TSL
     // twin in apartment-body-webgpu.mjs, from the same buffers and uniforms (the particles and the held object).
@@ -162,22 +512,61 @@ export function attachApartmentBodyLayer(engine, { now = () => performance.now()
         const cb = new URL(import.meta.url).search;
         import(`./apartment-body-webgpu.mjs${cb}`).then(({ createBodySprites }) => {
             if (disposed) return;
-            twin = createBodySprites({ B: now0.B, shared, body: holo.uniforms, held: objectMat.uniforms });
+            twin = createBodySprites({ B: now0.B, shared, body: holo.uniforms, held: objectMat.uniforms,
+                guideDepth: measuredOnly, bodySwell: measuredOnly ? BODY_SWELL : null });
             for (const o of twin.objects) root.add(o);
             twin.update(now0.B.n);
         }).catch(error => console.warn('[home-3d] body layer: WebGPU twin unavailable', error));
     }
 
     let disposed = false, rafId = null, last = null, frames = [], period = 0.15, presence = 0, centroid = null, joints = {}, trackId = null, seen = null, poolOn = true;
-    let speed = 0, prevCentroid = null, object = null, torso = null;
+    let speed = 0, prevCentroid = null, object = null, torso = null, measuredTop = null, measurementSeq = null;
+    let scanPalette = false, showGuide = false, guideEmphasis = false, guideXY = null, positionOnly = false;
+    const transition = measuredOnly ? measuredTransition(now0.B) : null;
     const scratch = new THREE.Vector3(), camWorld = new THREE.Vector3();
+    const clip = new THREE.Matrix4(), lastClip = new THREE.Matrix4();
+    let lastProjectionVersion = -1, screenCrown = null, projectedSpan = 0;
+
+    function measureProjection(camera) {
+        if (!camera || !measuredTop) return;
+        root.updateWorldMatrix(true, false);
+        clip.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).multiply(root.matrixWorld);
+        const version = now0.g.attributes.position.version;
+        if (lastProjectionVersion === version && lastClip.equals(clip)) return;
+        lastClip.copy(clip);
+        lastProjectionVersion = version;
+        // The highest physical sample and the top of the silhouette can be
+        // different on an oblique view. The connector and dot gain use the latter.
+        const m = clip.elements, b = now0.B;
+        let high = -Infinity, low = Infinity, crown = -1;
+        for (let i = 0; i < b.n; i++) {
+            if (b.kind[i] !== KIND.measured || b.alpha[i] < .01 || (b.head[i] > .35 && b.rand[i] > .45)) continue;
+            const j = i * 3, x = b.pos[j], y = b.pos[j+1], z = b.pos[j+2];
+            const w = m[3]*x + m[7]*y + m[11]*z + m[15], depth = m[2]*x + m[6]*y + m[10]*z + m[14];
+            if (w <= 0 || depth < -w || depth > w) continue;
+            const ndc = (m[1]*x + m[5]*y + m[9]*z + m[13]) / w;
+            if (ndc > high) { high = ndc; crown = j; }
+            if (ndc < low) low = ndc;
+        }
+        screenCrown = crown < 0 ? null : Array.from(b.pos.subarray(crown, crown+3));
+        projectedSpan = crown < 0 ? 0 : high-low;
+    }
+
+    // Each measured layer has room for a full packet, but only its current person's live points need uploading.
+    function markWritten(attribute, count) {
+        if (measuredOnly) {
+            attribute.clearUpdateRanges();
+            attribute.addUpdateRange(0, count * attribute.itemSize);
+        }
+        attribute.needsUpdate = true;
+    }
 
     function write(F, geo, fade = 1) {
         const B = geo.B;
         if (!F) { B.n = 0; geo.g.setDrawRange(0, 0); return; }
         mergeFrames(null, F, 1, B);
         if (fade !== 1) for (let i = 0; i < B.n; i++) B.alpha[i] *= fade;
-        for (const name of Object.keys(geo.g.attributes)) geo.g.attributes[name].needsUpdate = true;
+        for (const attribute of Object.values(geo.g.attributes)) markWritten(attribute, B.n);
         geo.g.setDrawRange(0, B.n);
     }
 
@@ -198,23 +587,90 @@ export function attachApartmentBodyLayer(engine, { now = () => performance.now()
         return true;
     }
 
-    function updateMeasured(frame) {
+    let currentMeasurement = null, exposedMeasurement = null;
+    const exposedOrigin = new THREE.Vector3();
+    const contact = new THREE.Vector4(0,0,0,0);
+    const candidates = measuredOnly ? new Uint32Array(MAX_POINTS) : null;
+    const walls = [0,1,2,3].map(i => shared['uSwellWall'+i].value);
+    const gaps = [0,1,2,3].map(i => shared['uSwellGap'+i].value);
+    let contactSample = null;
+    function clearContact() {
+        contact.w = 0;
+    }
+    function updateExposure() {
+        const from = shared.uSwellOrigin.value;
+        if (!root.visible || from.w < .5 || !currentMeasurement || !(shared.uSwellBodyFresh.value || shared.uSwellHeldProjection.value)) {
+            exposedMeasurement = null;
+            clearContact(); return;
+        }
+        if (exposedMeasurement !== currentMeasurement || exposedOrigin.x !== from.x
+            || exposedOrigin.y !== from.y || exposedOrigin.z !== from.z) {
+            measuredSwellVisibility(currentMeasurement, from, now0.B.swellVisible);
+            contactSample = bodyContactSample(currentMeasurement,now0.B,from,shared.uSwellFloor.value,walls,gaps,candidates);
+            markWritten(now0.g.attributes.aSwellVisible, now0.B.n);
+            twin?.updateExposure(now0.B.n);
+            exposedMeasurement = currentMeasurement;
+            exposedOrigin.set(from.x,from.y,from.z);
+        }
+        if (contactSample && shared.uSwellContact) {
+            // Read the chosen key from the displayed, interpolated draw buffer. An
+            // older layer may retire later; it clears only its own contact vector.
+            const j=contactSample.index*3, pos=now0.B.pos;
+            contact.set(pos[j],pos[j+1],pos[j+2],contactSample.aperture);
+            shared.uSwellContact.value=contact;
+        } else clearContact();
+    }
+
+    function updateMeasured(frame, { afterHold = false } = {}) {
         if (disposed || !measuredOnly) return false;
+        const at = now();
+        // Collect starting positions from the last actual draw, even if a newer packet
+        // interrupts a transition. Only the incoming frame's keys enter the draw buffers.
+        if (!transition.prepare(frame, at, afterHold, !reduced())) return false;
+        shared.uSwellHeldProjection.value = false;
+        shared.uSwellBodyFresh.value = true;
+        currentMeasurement = frame;
         write(frame, now0);
+        transition.sample(at);
+        updateExposure();
         twin?.update(now0.B.n);
+        // The graph ends at the top of the visible measured body. A carried object can be higher.
+        let highest = -1;
+        for (let i = 0; i < frame.n; i++) {
+            if (frame.kind[i] !== KIND.measured || frame.alpha[i] <= 0) continue;
+            if (highest < 0 || frame.pos[i*3+2] > frame.pos[highest*3+2]) highest = i;
+        }
+        measuredTop = highest < 0 ? null : Array.from(frame.pos.subarray(highest*3,highest*3+3));
         trackId = frame.trackId;
-        seen = now();
+        seen = at;
         centroid = frame.centroid;
         torso = frame.torso;
+        measurementSeq = frame.seq;
         object = frame.object ?? null;
         presence = 1;
         return true;
     }
 
+    function presentMeasured(at, finish) {
+        if (!transition?.sample(at, finish)) return;
+        markWritten(now0.g.attributes.position, now0.B.n);
+        markWritten(now0.g.attributes.normal, now0.B.n);
+        twin?.update(now0.B.n, true);
+    }
+
     function clear() {
         if (disposed) return;
         frames = []; trackId = null; seen = null; centroid = null; prevCentroid = null; joints = {};
-        torso = null; object = null; speed = 0; presence = 0; period = 0.15;
+        torso = null; measuredTop = null; screenCrown = null; measurementSeq = null; object = null; speed = 0; presence = 0; period = 0.15;
+        if (guide) guide.root.visible = false;
+        if (depth) depth.visible = false;
+        twin?.setGuideDepth(false);
+        transition?.reset();
+        shared.uSwellBodyFresh.value = false;
+        shared.uSwellHeldProjection.value = false;
+        currentMeasurement = exposedMeasurement = null;
+        contactSample = null;
+        clearContact();
         write(null, now0);
         for (const geo of ghostGeo) write(null, geo);
         for (const mat of [holo, objectMat, glow, halo, ...ghosts, moteMat, poolMat]) mat.uniforms.uOpacity.value = 0;
@@ -255,7 +711,8 @@ export function attachApartmentBodyLayer(engine, { now = () => performance.now()
     /* Advance the interpolation, the flicker, the motes and the fades by dt seconds. */
     function tick(dt) {
         if (disposed) return;
-        const at = now(), step = Math.max(0, Math.min(0.1, dt)), still = reduced();
+        // A held measurement keeps its brightness and band phase between camera samples.
+        const at = now(), step = Math.max(0, Math.min(0.1, dt)), still = measuredOnly || reduced();
         shared.uTime.value = still ? 0 : at;
         const camera = engine.camera, renderer = engine.renderer;
         if (camera?.fov) {
@@ -263,8 +720,25 @@ export function attachApartmentBodyLayer(engine, { now = () => performance.now()
             shared.uScalePx.value = h / (2 * Math.tan(camera.fov * Math.PI / 360));
         }
         if (measuredOnly) {
-            shared.uSizeMul.value = 1 + 0.25 * currentZoom();
-            shared.uFlicker.value = still ? 1 : 0.93 + 0.05 * Math.sin(at * 31) + 0.03 * Math.sin(at * 77);
+            shared.uContactMinPx.value = BODY_SWELL.minContactCssPx * (renderer?.getPixelRatio?.() ?? 1);
+            presentMeasured(at, reduced());
+            updateExposure();
+            shared.uSizeMul.value = scanPalette ? 1 : 1 + 0.25 * currentZoom();
+            const minPx = scanPalette ? 1.3 * (renderer?.getPixelRatio?.() || 1) : look.minPx;
+            holo.uniforms.uMinPx.value = minPx;
+            if (depth) depth.material.uniforms.uMinPx.value = minPx;
+            shared.uFlicker.value = still || scanPalette ? 1 : 0.93 + 0.05 * Math.sin(at * 31) + 0.03 * Math.sin(at * 77);
+            const {clientWidth:w, clientHeight:h} = renderer?.domElement || {};
+            if (scanPalette && camera && h > 0 && measuredTop) {
+                shared.uTime.value = 0;
+                measureProjection(camera);
+                const height = projectedSpan * h / 2;
+                holo.uniforms.uGain.value = 1.12 * Math.sqrt(height / 182);
+            }
+            const guided = scanPalette && showGuide && (positionOnly || measuredTop) && root.visible;
+            guide.update(camera, w, h, guided ? guideXY || centroid : null, positionOnly ? null : torso, guideEmphasis);
+            if (depth) depth.visible = guide.root.visible && !positionOnly;
+            twin?.setGuideDepth?.(guide.root.visible && !positionOnly);
             holo.uniforms.uOpacity.value = presence; objectMat.uniforms.uOpacity.value = presence;
             return;
         }
@@ -316,9 +790,34 @@ export function attachApartmentBodyLayer(engine, { now = () => performance.now()
         root,
         update,
         updateMeasured,
+        setLastMeasured(held) {
+            shared.uSwellHeldProjection.value = false;
+            shared.uSwellBodyFresh.value = !held && !disposed && seen != null;
+            if (held && !disposed) presentMeasured(now(), true);
+            if (!disposed && measuredOnly) updateExposure();
+        },
+        setSwellHeldProjection(active) {
+            // Projection only uses the retained camera geometry. Its freshness and lifetime belong to the body stream.
+            shared.uSwellHeldProjection.value = active && !disposed && !!currentMeasurement && !shared.uSwellBodyFresh.value;
+            if (!disposed && measuredOnly) updateExposure();
+        },
         clear,
         tick,
+        measuredTop: () => measuredTop && {trackId,point:measuredTop.slice()},
+        swellContact: () => root.visible && shared.uSwellBodyFresh.value && contact.w > 0
+            ? {trackId, point: contact.clone()} : null,
+        measuredCrown() {
+            if (!measuredTop) return null;
+            measureProjection(engine.camera);
+            return screenCrown && {trackId, point:screenCrown.slice()};
+        },
+        setScanGuide(visible, emphasis, xy = null, floorOnly = false) {
+            showGuide = visible; guideEmphasis = emphasis; guideXY = xy; positionOnly = floorOnly;
+        },
         setScanPalette(enabled) {
+            scanPalette = enabled;
+            shared.uScan.value = enabled ? 1 : 0;
+            holo.uniforms.uGain.value = look.gain;
             shared.uTint.value.set(...(enabled?[1,1,1]:look.tint));
             shared.uCore.value.set(...(enabled?[1,1,1]:look.core));
             objectMat.uniforms.uTint.value.set(...(enabled?[237/255,237/255,237/255]:look.object));
@@ -327,12 +826,15 @@ export function attachApartmentBodyLayer(engine, { now = () => performance.now()
         setPool(on) { poolOn = on !== false; },
         /* What the labels need, in the apartment frame: the interpolated joints, the smoothed centroid, ground speed,
          * the held object's points (every 3rd) and this frame's object label. */
+        captionSnapshot() { return { trackId, presence, centroid, torso }; },
         snapshot() {
             const B = now0.B, objectPoints = [];
             for (let i = 0; i < B.n; i += 3) if (B.kind[i] === KIND.heldObject && B.alpha[i] > 0.3) objectPoints.push([B.pos[i * 3], B.pos[i * 3 + 1], B.pos[i * 3 + 2]]);
             // A located object always gets its marker: unnamed (the labels' "Held object" pill) when the frame names none.
             const held = objectPoints.length > 8 ? object ?? { label: null, confidence: null } : null;
-            if (measuredOnly) return { trackId, presence, centroid: centroid && centroid.slice(), torso, joints: {}, objectPoints, object: held };
+            if (measuredOnly) return { trackId, presence, centroid: centroid && centroid.slice(), torso, measurementSeq,
+                measurementScope: currentMeasurement?.measurementScope, captureTs: currentMeasurement?.captureTs,
+                joints: {}, objectPoints, object: held };
             return { trackId, presence, centroid: centroid && centroid.slice(), joints: { ...joints }, speed, objectPoints, object: held };
         },
         status: () => ({ trackId, frames: measuredOnly ? Number(seen != null) : frames.length, points: now0.B.n, presence, period_s: period, since_s: seen == null ? null : now() - seen,
@@ -340,6 +842,8 @@ export function attachApartmentBodyLayer(engine, { now = () => performance.now()
         dispose() {
             if (disposed) return;
             disposed = true;
+            clearContact();
+            transition?.reset();
             if (rafId != null && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(rafId);
             parent.remove(root);
             if (twin) { root.remove(...twin.objects); twin.dispose(); }   // their quad is three's shared Sprite geometry

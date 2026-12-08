@@ -1,0 +1,9 @@
+sf1-1 Empty room from the explicit Frigate occupancy event
+sf1-2 New same-scan occupied measurement
+sf1-3 1180 px arrival with five stations
+sf1-4 390 px arrival
+sf1-5 Fresh Qwen reading report
+s09-1 Turned off the graph from the five-layer View menu
+s09-2 Room remains operable with graph hidden
+s09-decision Light decision reachable in Controls with graph off
+den-scan-arrive evidence: C:\Claude\home-den-stack-5\.tmp\den-scan-arrive\run-1796425688430\receipt.json

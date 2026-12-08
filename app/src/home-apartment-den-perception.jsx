@@ -81,10 +81,10 @@
   }
   function Glyph({Icon,name,text}){return Icon?<Icon name={name}/>:text;}
 
-  function HomeApartmentDenPerception({engine,active=true,mobile=false,source:injectedSource,
+  function HomeApartmentDenPerception({engine,active=true,mobile=false,autoLiveCamera=false,source:injectedSource,
     loadLayer=defaultLayer,onAimPreviewController,onAimPreviewChange,legacyDeskAimPreview=false,
     capability:suppliedCapability=null,dockState:controlledDock,onDockState,detail:controlledDetail,onDetail,
-    onOpenLab=null,onScanHead=null,Icon=null}){
+    onOpenLab=null,onScanHead=null,onScanPicture=null,scanPictureWanted=false,Icon=null}){
     const source=injectedSource||global.HomeApartmentPerceptionSource;
     const [opened,setOpened]=useState(false),[sessions,setSessions]=useState([]),[sessionId,setSessionId]=useState(''),
       [arm,setArm]=useState('B'),[notice,setNotice]=useState(''),[discovering,setDiscovering]=useState(false),
@@ -112,6 +112,16 @@
     const identityKey=[identity?.siteId,identity?.contentRevision,identity?.frameDigest,identity?.registrationVersion].join('|');
     const capability=model()?.perceptionCapability({siteId:engine?.siteId,capabilities:suppliedCapability})||{variant:'none',cameraId:null,body:{}};
     const siteId=engine?.siteId,cameraId=capability.cameraId;
+    const defaultLive=!!(autoLiveCamera&&active&&siteId==='victoria'&&cameraId==='den'&&global.HomeApartmentOwnerCamera);
+    useEffect(()=>{
+      if(!active||siteId!=='victoria'||cameraId!=='den'||!global.HomeApartmentOwnerCamera)return undefined;
+      const openLive=()=>{
+        if(global.document.hidden||global.HomeLookOnly?.active||global.HomeLiveSceneShadow?.active)return;
+        setDock('expanded');setOpened(true);setFrameSource('live');
+      };
+      global.addEventListener('home-den-open-standalone-camera',openLive);
+      return()=>global.removeEventListener('home-den-open-standalone-camera',openLive);
+    },[active,siteId,cameraId,identityKey,onDockState]);
 
     const releaseAimPreview=useCallback(()=>{
       const controller=aimPreviewRef.current,previewEngine=aimPreviewEngineRef.current;
@@ -134,7 +144,10 @@
         reason==='opened_in_lab'?'Opened in Perception Lab. This view disconnected; Connect again when you are back.':'');
     },[releaseAimPreview]);
     useEffect(()=>()=>{generationRef.current++;loopRef.current?.();releaseAimPreview();discoveryRef.current?.abort();playerRef.current?.destroy();layerRef.current?.dispose();},[releaseAimPreview]);
-    useEffect(()=>{stop('view_identity_changed');setSessionId('');setSessions([]);setOpened(false);},[engine,identityKey,active,source,stop]);
+    useEffect(()=>{
+      stop('view_identity_changed');setSessionId('');setSessions([]);
+      setOpened(defaultLive);setFrameSource(defaultLive?'live':'analyzed');
+    },[engine,identityKey,active,source,stop,defaultLive]);
     // Hidden detaches the viewer (no invisible media). Collapsed keeps it.
     useEffect(()=>{if(dock==='hidden'&&(playerRef.current||loopRef.current))stop('dock_hidden');},[dock,stop]);
     useEffect(()=>source?.watchAnalysis?.(setAnalysis),[source]);
@@ -242,10 +255,10 @@
         layerRef.current=layer;setLayerReady(true);if(lastViewRef.current)layer.draw(roomView(lastViewRef.current));
       }catch(error){if(token===generationRef.current)setNotice(error.message||'Perception view unavailable');}
     }
-    function viewActivityLoop(){
+    function viewActivityLoop({scanOnly=false}={}){
       if(typeof source?.watchActivityLoop!=='function')return;
-      stop('activity_loop_selected');setOpened(true);setLoopState({status:'connecting',reason:null});
-      setFrameSource(global.HomeApartmentOwnerCamera?'live':'analyzed');
+      stop('activity_loop_selected');setLoopState({status:'connecting',reason:null});
+      if(!scanOnly){setOpened(true);setFrameSource(global.HomeApartmentOwnerCamera?'live':'analyzed');}
       const options=analysisOptions();
       loopRef.current=source.watchActivityLoop({...options,onChange:next=>{
         if(!options.isCurrent())return;
@@ -278,6 +291,25 @@
       catch(error){setNotice(error.message||'Owned analysis stop not confirmed. Retry Stop own analysis.');}
     }
     function changeSelection(value,kind){stop('selection_changed');if(kind==='arm')setArm(value);else setSessionId(value);}
+    // Subscribe to the existing loop only. The analysis-start controls remain explicit Lab actions.
+    useEffect(()=>{
+      if(!scanPictureWanted || !active || capability.variant!=='exact-frame' || !engine || playerRef.current || loopRef.current ||
+        typeof source?.watchActivityLoop!=='function')return;
+      viewActivityLoop({scanOnly:true});
+      return ()=>stop('scan_picture_closed');
+    },[scanPictureWanted,active,capability.variant,engine,source,stop]);
+    useEffect(()=>{
+      if(!onScanPicture)return;
+      const v=state?.view,frame=state?.frame;
+      if(!active || siteId!=='victoria' || cameraId!=='den' || !frame || !v?.frame || !state.imageUrl?.startsWith('blob:')){
+        onScanPicture(null);return;
+      }
+      const timing=model().frameTiming(v), phase=model().frameState(v,state,timing), detector=model().detector(v);
+      const description=detector.status==='available'?(detector.count===0?'No one in view':detector.count===1?'1 person':detector.count+' people'):'Analyzed frame';
+      onScanPicture({engine,url:state.imageUrl,frameId:frame.frame_id,phase,description,timing:timing.text,pose:v.pose2d,
+        width:frame.width,height:frame.height});
+      return ()=>onScanPicture(null);
+    },[state,active,siteId,cameraId,onScanPicture,engine]);
     function close(){stop();if(analysisBindingRef.current)source?.releaseAnalysis?.(analysisBindingRef.current);setOpened(false);}
     function toggleAimPreview(){
       const controller=aimPreviewRef.current;if(!controller)return;
@@ -345,7 +377,7 @@
 
     const header=<header className="apt-ui-dock-header" data-collapsed={dock==='collapsed'?'true':'false'}>
       <div className="apt-ui-grow apt-dock-title"><h2 className="apt-ui-heading">Den camera</h2>
-        <DockBadge state={badge.state}>{badge.label}</DockBadge></div>
+        {(!opened||frameSource!=='live')&&<DockBadge state={badge.state}>{badge.label}</DockBadge>}</div>
       <button type="button" className="apt-ui-button is-icon" aria-label={dock==='expanded'?'Restore camera dock size':'Expand camera dock'}
         aria-pressed={dock==='expanded'} onClick={()=>setDock(dock==='expanded'?'default':'expanded')}>
         <Glyph Icon={Icon} name={dock==='expanded'?'collapse':'expand'} text={dock==='expanded'?'Restore':'Expand'}/></button>
@@ -398,13 +430,13 @@
 
     const emptyState=opened&&!discovering&&!sessions.length&&<section className="apt-dock-callout" data-dock-empty="no-session" aria-label="No perception session">
       <h3 className="apt-ui-heading">No perception session</h3>
-      <p className="apt-ui-copy">Home isn't viewing a Den camera session. Sessions are recorded and reviewed in Perception Lab; this dock only shows their analyzed frames.</p>
+      <p className="apt-ui-copy">Choose a Perception Lab session to see its analyzed frames.</p>
       <div className="apt-dock-row"><button type="button" style={button} className="apt-ui-button" disabled={!onOpenLab} onClick={()=>openLab({session_id:null,t_s:null})}>Open in Lab</button>
         <button type="button" style={button} className="apt-ui-button" onClick={discover}>Refresh sessions</button></div>
       {!onOpenLab&&<p style={note}>Perception Lab isn't available from this view.</p>}
     </section>;
 
-    const frameView=opened&&(connected||LiveCamera)&&<section aria-label="Analyzed frame" className="apt-dock-section">
+    const frameView=opened&&(connected||LiveCamera)&&<section aria-label={frameSource==='live'?'Live camera feed':'Analyzed frame'} className="apt-dock-section">
       <div className="apt-dock-row" role="radiogroup" aria-label="Frame source">
         {[['analyzed','Analyzed frame'],['live','Live camera']].map(([value,label])=><button key={value} type="button" role="radio" style={button}
           className="apt-ui-button apt-dock-seg" aria-checked={frameSource===value} disabled={value==='live'&&!LiveCamera}
@@ -597,12 +629,13 @@
         {dock==='collapsed'?<p className="apt-dock-summary" role="status" data-dock-summary="1">{summary}</p>:<div className="apt-ui-dock-body apt-dock-body">
           {!opened&&<section className="apt-dock-callout" data-dock-empty="closed" aria-label="Camera view closed">
             <h3 className="apt-ui-heading">Camera view closed</h3>
-            <p className="apt-ui-copy">Open this view to see analyzed frames from an existing Den session. Live video and analyzed frames are separate sources, and nothing starts by itself.</p>
-            <div className="apt-dock-row"><button type="button" style={button} className="apt-ui-button" onClick={discover}>View perception</button></div>
+            <div className="apt-dock-row">{defaultLive&&<button type="button" className="apt-ui-button" onClick={()=>{setOpened(true);setFrameSource('live');}}>Open live camera</button>}
+              <button type="button" style={button} className="apt-ui-button" onClick={()=>{setFrameSource('analyzed');discover();}}>View perception</button></div>
           </section>}
+          {frameSource==='live'&&frameView}
           {!connected&&sessionControls}
           {emptyState}
-          {frameView}
+          {frameSource!=='live'&&frameView}
           {traceView}
           {inference}
           {roomPlacement}

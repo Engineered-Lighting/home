@@ -29,7 +29,7 @@
     });
   }
   function previewKey(value){return value&&typeof value.jpeg_base64==='string'
-    ?JSON.stringify([value.sequence??null,value.width,value.height,value.jpeg_base64]):null;}
+    ?JSON.stringify([value.sequence??null,value.capture_epoch??null,value.observed_at??null,value.width,value.height,value.jpeg_base64]):null;}
   function contextText(value){if(typeof value?.text==='string')return value.text.slice(0,4000);return 'No saved description supplied.';}
   function metadata(value){try{return JSON.stringify(value,null,2).slice(0,8192);}catch(_){return 'Metadata unavailable';}}
   const factLabels=[['people_visible','People'],['subject_posture','Posture'],['held_object','Held object'],['gaze_target','Gaze'],
@@ -84,70 +84,141 @@
     </section>;
   }
 
-  function HomeApartmentOwnerCamera({active=true,identityKey,source:providedSource,decodeFrame=browserDecode}){
+  function HomeApartmentOwnerCamera({active=true,identityKey,source:providedSource,decodeFrame=browserDecode,renderMedia}){
     const source=providedSource||global.HomeApartmentCameraSource;
+    const acquire=source?.acquireVideo||global.HomeApartmentCameraSource?.acquireVideo;
     const videoRef=useRef(null),generation=useRef(0),renderRef=useRef(null),ownedRef=useRef(null),pendingRef=useRef(null);
+    const retired=useRef([]),admitted=useRef(null);
+    const frameRef=useRef(null);
+    const [fullscreen,setFullscreen]=useState(false);
+    useEffect(()=>{
+      const changed=()=>setFullscreen(!!frameRef.current&&global.document.fullscreenElement===frameRef.current);
+      global.document.addEventListener('fullscreenchange',changed);
+      return()=>global.document.removeEventListener('fullscreenchange',changed);
+    },[]);
     const [snapshot,setSnapshot]=useState(null),[image,setImage]=useState(null),[mediaError,setMediaError]=useState(null);
     const state=snapshot?.identityKey===identityKey&&snapshot?.source===source?snapshot.value:null;
     renderRef.current={active,identityKey,source};
+    React.useLayoutEffect(()=>{
+      // React has committed the replacement src, so its predecessor can now be released.
+      for(const old of retired.current.splice(0)){try{old.dispose();}catch(_){}}
+    },[image]);
     useEffect(()=>{
-      const token=++generation.current;let owner=null,detach=null,last=null;
+      const token=++generation.current;let owner=null,detach=null,last=null,expiry=null,failedKey=null;
       const current=()=>generation.current===token&&renderRef.current.active
         &&renderRef.current.identityKey===identityKey&&renderRef.current.source===source;
       const setState=value=>setSnapshot(value?{identityKey,source,value}:null);
       const release=value=>{try{value?.dispose?.();}catch(_){}};
-      const clearImage=()=>{pendingRef.current?.abort.abort();pendingRef.current=null;release(ownedRef.current?.owned);ownedRef.current=null;setImage(null);};
-      setState(null);setMediaError(null);clearImage();
+      const discardPicture=()=>{global.clearTimeout(expiry);release(ownedRef.current?.owned);ownedRef.current=null;setImage(null);};
+      const clearImage=()=>{
+        const job=pendingRef.current;pendingRef.current=null;
+        if(job){global.clearTimeout(job.timeout);job.abort.abort();}
+        for(const old of retired.current.splice(0))release(old);
+        failedKey=null;discardPicture();
+      };
+      admitted.current=null;setState(null);setMediaError(null);clearImage();
       if(!active)return undefined;
+      let lastVideoGeneration=null,lastVideoUrl=null;
       function update(value){
         if(!current())return;
         if(value?.schema!=='home-apartment-camera-view-1'||value.siteId!=='victoria'||value.cameraId!=='den'
           ||value.rawCamera!==true||value.exactAnalysis!==false){
-          clearImage();setState({status:'refused',reason:'camera_scope_mismatch',context:null});generation.current++;
+          admitted.current=null;last=null;clearImage();setState({status:'refused',reason:'camera_scope_mismatch',context:null});generation.current++;
           try{detach?.();}catch(_){}detach=null;try{owner?.destroy?.();}catch(_){}owner=null;return;
         }
-        last=value;setState(value);
+        const video=acquire?owner?.video:videoRef.current;
+        if(value.status==='live'&&value.mode==='video'&&value.video?.status==='receiving'){
+          lastVideoGeneration=value.video.generation;lastVideoUrl=video?.src;
+        }
+        const buffered=value.status==='unavailable'&&['apartment_camera_media_stale','apartment_camera_catching_up'].includes(value.reason)
+          &&value.mode==='video'&&value.video?.status==='buffering'&&value.video.generation===lastVideoGeneration
+          &&!!lastVideoUrl&&lastVideoUrl===video?.src&&video.currentSrc===lastVideoUrl&&video.readyState>=2;
+        if(value.status!=='live'&&!buffered){lastVideoGeneration=null;lastVideoUrl=null;}
+        last=value;setState(buffered?{...value,displayBufferedVideo:true}:value);
         const key=value.status==='live'&&value.mode==='preview'?previewKey(value.preview):null;
-        if(!key){clearImage();setMediaError(null);return;}
-        if(pendingRef.current?.key===key||ownedRef.current?.key===key)return;
-        clearImage();setMediaError(null);
-        const job={key,abort:new global.AbortController()};pendingRef.current=job;
+        if(!key){
+          if(['refused','disconnected','paused'].includes(value.status))admitted.current=null;
+          clearImage();setMediaError(null);return;
+        }
+        if(pendingRef.current || admitted.current?.key===key || failedKey===key)return;
+        const at=Number.isFinite(value.mediaReadAt)?value.mediaReadAt:Date.now();
+        const job={key,at,abort:new global.AbortController()};pendingRef.current=job;
         const valid=()=>current()&&pendingRef.current===job&&!job.abort.signal.aborted
-          &&last?.status==='live'&&last?.mode==='preview'&&previewKey(last.preview)===key;
-        Promise.resolve().then(()=>{if(!valid())throw fail('camera_decode_aborted');return owner.readFrame();})
-          .then(frame=>{if(!valid())throw fail('camera_decode_aborted');if(!frame)throw fail('camera_preview_unavailable');
+          &&last?.status==='live'&&last?.mode==='preview';
+        const finish=error=>{
+          if(pendingRef.current!==job)return;
+          global.clearTimeout(job.timeout);pendingRef.current=null;failedKey=error?key:null;
+          setMediaError(error?.message||null);
+          if(current() && last?.preview && previewKey(last.preview)!==key)update(last);
+        };
+        const remaining=()=>Math.min(3000,at+3000-Date.now());
+        job.timeout=global.setTimeout(()=>{
+          if(valid()){job.abort.abort();finish(fail('camera_preview_stale'));}
+        },Math.max(0,remaining()));
+        let frame;
+        try{frame=owner.readFrame();}catch(error){finish(error);return;}
+        Promise.resolve(frame).then(frame=>{
+            if(!valid())throw fail('camera_decode_aborted');
+            if(!frame || frame.descriptor?.jpeg_base64!==undefined && previewKey(frame.descriptor)!==key)throw fail('camera_preview_unavailable');
             return decodeFrame(frame,{signal:job.abort.signal,descriptor:value.preview,env:global});})
           .then(owned=>{if(!valid()){release(owned);return;}
             if(typeof owned?.url!=='string'||!owned.url.startsWith('blob:')||typeof owned.dispose!=='function'
               ||owned.width!==undefined&&owned.width!==value.preview.width||owned.height!==undefined&&owned.height!==value.preview.height){
               release(owned);throw fail('camera_preview_decode_invalid');}
-            pendingRef.current=null;ownedRef.current={key,owned};setImage({url:owned.url,identityKey,source});
-          }).catch(error=>{if(!valid())return;pendingRef.current=null;setMediaError(error?.message||'camera_preview_decode_failed');});
+            if(remaining()<=0){release(owned);throw fail('camera_preview_stale');}
+            global.clearTimeout(expiry);
+            if(ownedRef.current)retired.current.push(ownedRef.current.owned);
+            ownedRef.current={owned};admitted.current={key,at,source,identityKey};
+            setImage({url:owned.url,identityKey,source});expiry=global.setTimeout(discardPicture,remaining());finish();
+          }).catch(error=>{if(valid())finish(error);});
       }
       try{
         if(typeof source?.create!=='function')throw fail('camera_source_unavailable');
-        owner=source.create({siteId:'victoria',cameraId:'den',env:global,onUpdate:update});
-        if(typeof owner?.attachVideo!=='function'||typeof owner.start!=='function'||typeof owner.destroy!=='function'
-          ||typeof owner.readFrame!=='function')throw fail('camera_source_invalid');
-        detach=owner.attachVideo(videoRef.current);owner.start();
+        if(acquire){
+          owner=acquire({siteId:'victoria',cameraId:'den',env:global,source,host:videoRef.current});
+          owner.video.setAttribute('aria-label','Live Den camera video');
+          Object.assign(owner.video.style,{width:'100%',height:'100%',objectFit:'contain'});
+          owner.subscribe(update);
+        }else{
+          owner=source.create({siteId:'victoria',cameraId:'den',env:global,onUpdate:update});
+          if(typeof owner?.attachVideo!=='function'||typeof owner.start!=='function'||typeof owner.destroy!=='function'
+            ||typeof owner.readFrame!=='function')throw fail('camera_source_invalid');
+          detach=owner.attachVideo(videoRef.current);owner.start();
+        }
       }catch(error){generation.current++;clearImage();try{detach?.();}catch(_){}detach=null;
         try{owner?.destroy?.();}catch(_){}owner=null;
         setState({status:'unavailable',reason:error?.message||'camera_source_unavailable',context:null});}
       return()=>{generation.current++;last=null;clearImage();try{detach?.();}catch(_){}try{owner?.destroy?.();}catch(_){};};
-    },[active,identityKey,source,decodeFrame]);
+    },[active,identityKey,source,acquire,decodeFrame]);
     if(!active)return null;
     const picture=image?.identityKey===identityKey&&image?.source===source?image:null;
-    const videoVisible=state?.status==='live'&&state.mode==='video';
+    const videoVisible=state?.status==='live'&&state.mode==='video'||state?.displayBufferedVideo===true;
     const context=state?.context;
-    return <section aria-label="Live Den camera" style={{borderBottom:'1px solid #26323d',paddingBottom:12,marginBottom:14}}>
+    if(renderMedia){
+      const shown=admitted.current;
+      const at=shown?.source===source && shown.identityKey===identityKey?shown.at:null;
+      const renderedState=state?.mode==='preview'?{...state,mediaReadAt:at}:state;
+      return renderMedia({state:renderedState,picture,videoVisible,videoRef,sharedVideo:!!acquire,mediaError:picture?null:mediaError});
+    }
+    return <section className="apt-den-owner-camera" aria-label="Live Den camera" style={{borderBottom:'1px solid #26323d',paddingBottom:12,marginBottom:14}}>
+      <style>{`@media (pointer: coarse) {
+        .apt-den-owner-camera summary { box-sizing: border-box; min-height: 44px; padding-block: 14px; }
+      }`}</style>
       <h3 style={{fontSize:12,margin:'0 0 6px'}}>Live camera</h3>
-      <div role="status" style={note}>{words(state?.status||'connecting')}{state?.reason?` · ${words(state.reason)}`:''}
+      <div role="status" style={note}>{state?.displayBufferedVideo?'Buffered video · reconnecting':words(state?.status||'connecting')}
+        {!state?.displayBufferedVideo&&state?.reason?` · ${words(state.reason)}`:''}
         {mediaError?` · ${words(mediaError)}`:''}</div>
-      <div style={{position:'relative',marginTop:8,background:'#05090c',aspectRatio:'16 / 9'}}>
-        <video ref={videoRef} aria-label="Live Den camera video" autoPlay muted playsInline controls hidden={!videoVisible}
-          style={{width:'100%',height:'100%',objectFit:'contain'}}/>
+      <div ref={frameRef} className="apt-den-live-picture" style={{position:'relative',marginTop:8,background:'#05090c',aspectRatio:'16 / 9'}}>
+        {acquire?<div ref={videoRef} hidden={!videoVisible} style={{width:'100%',height:'100%'}}/>:
+          <video ref={videoRef} aria-label="Live Den camera video" autoPlay muted playsInline hidden={!videoVisible}
+            style={{width:'100%',height:'100%',objectFit:'contain'}}/>}
         {picture&&<img src={picture.url} alt="Live Den camera JPEG fallback" style={{width:'100%',height:'100%',objectFit:'contain'}}/>}
-        {!videoVisible&&!picture&&<div style={{...note,padding:12}}>Waiting for a current camera image</div>}
+        {!videoVisible&&!picture&&<div style={{...note,color:'#a8b5c0',padding:12}}>Waiting for a current camera image</div>}
+        {(videoVisible||picture||fullscreen)&&global.document.fullscreenEnabled&&
+          <button type="button" className="apt-ui-button is-small apt-den-live-size"
+            onClick={()=>{const request=fullscreen?global.document.exitFullscreen():frameRef.current?.requestFullscreen();request?.catch(()=>{});}}>
+            {fullscreen?'Exit full screen':'Full screen'}
+          </button>}
       </div>
       <div style={{...note,marginTop:6}}>{state?.mode==='video'?'Video · remux receipt only':'JPEG fallback · decode receipt only'} · exposure timing unverified</div>
       <StructuredFacts key={identityKey} value={state?.structuredContext}/>

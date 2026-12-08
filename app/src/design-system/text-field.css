@@ -88,6 +88,7 @@
 .ds-field-input:disabled { border-color:var(--ds-color-line-subtle) }
 .ds-field-message { display:flex; align-items:center; padding-bottom:var(--ds-space-8) }
 .ds-field[data-variant="field"] .ds-field-message { padding:var(--ds-space-4) 0 0 }
+.ds-field-box > [data-base-ui-portal] { display:contents }
 .ds-field-positioner { width:var(--anchor-width); z-index:3 }
 .ds-field-popup {
   padding:calc(var(--ds-space-4) - var(--ds-elevation-hairline)); border:var(--ds-elevation-hairline) solid var(--ds-color-line-default); border-radius:var(--ds-radius-container); background:var(--ds-color-surface-raised); cursor:default;

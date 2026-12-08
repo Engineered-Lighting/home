@@ -1,0 +1,14 @@
+phase-2 controls-default 1440 baseline
+phase-2 controls-default 1180 baseline
+phase-2 controls-default 390 baseline
+phase-2 fixture-stored-off 1440 baseline
+phase-2 fixture-stored-off 1180 baseline
+phase-2 fixture-stored-off 390 baseline
+den-setting-off-phase-2 evidence: C:\Claude\home-den-stack-5\.tmp\den-setting-off-phase-2\run-1796425570609\receipt.json
+phase-5 controls-default 1440 0
+phase-5 controls-default 1180 0
+phase-5 controls-default 390 0
+phase-5 fixture-stored-off 1440 0
+phase-5 fixture-stored-off 1180 0
+phase-5 fixture-stored-off 390 0
+den-setting-off-phase-5 evidence: C:\Claude\home-den-stack-5\.tmp\den-setting-off-phase-5\run-1796425608607\receipt.json

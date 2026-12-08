@@ -32,12 +32,14 @@ import {
     Fn, If, Loop, Break, Discard, float, vec2, vec3, vec4, attribute, varying, texture, uv, select,
     reference, materialReference, uniform, materialColor, materialOpacity, positionLocal, positionGeometry,
     positionView, modelViewMatrix, modelWorldMatrix, cameraProjectionMatrix,
-    screenUV, screenSize, getViewPosition, instancedBufferAttribute, context, sRGBTransferOETF,
+    screenUV, screenSize, getViewPosition, instancedBufferAttribute, context, sRGBTransferOETF, sRGBTransferEOTF,
     smoothstep, mix, step, sin, cos, fract, dot, length, max, min, clamp, abs, exp, pow, normalize,
-    cross, dFdx, dFdy, instanceIndex,
+    cross, dFdx, dFdy, instanceIndex, uniformArray, output, inverseSqrt,
 } from 'three/tsl';
 
 const cb = new URL(import.meta.url).search;
+const { denCustomLightNode, denDisplayPoolsNode } = await import(`./den-lighting-tsl.mjs${cb}`);
+const { swellSurfaceNode } = await import(`./den-swell-tsl.mjs${cb}`);
 const { homeDollhouseKeepNode } = await import(`./dollhouse-cutaway-tsl.mjs${cb}`);
 const { PORT_FINGERPRINTS, ON_BEFORE_COMPILE_PORTS, shaderMaterialFingerprint, probeOnBeforeCompile } =
     await import(`./webgpu-port-fingerprints.mjs${cb}`);
@@ -133,9 +135,30 @@ function refreshEveryDraw(nodeMaterial) {
  * this sprite child draws it. Same law as the GLSL: gl_PointSize in device
  * pixels, never below the 1 px every GL implementation rasterises.
  */
-export function createPointSpriteMaterial(glMaterial, { positions, intensity, litColor = null }) {
+export function createPointSpriteMaterial(glMaterial, { positions, normal, intensity, litColor = null }) {
     const u = (name, type) => reference('value', type, glMaterial.uniforms[name]);
+    const array = (name, type) => uniformArray(glMaterial.uniforms[name].value, type);
     const position = instancedBufferAttribute(positions, 'vec3');
+    const surfaceNormal = normal ? instancedBufferAttribute(new THREE.InstancedBufferAttribute(normal.array, 3, normal.normalized), 'vec3') : vec3(0);
+    const sources = array('uDenSources','vec4'), axes = array('uDenAxes','vec4'), tints = array('uDenTints','color');
+    const bulbs = array('uDenBulbs','vec4'), colors = array('uDenColors','color');
+    const dim = u('uDenDim','float'), custom = u('uDenCustom','float');
+    const denLight = varying(Fn(() => {
+        const sum = denCustomLightNode(position,surfaceNormal,custom,sources,axes,tints).toVar();
+        If(dim.greaterThan(0), () => {
+            // Classic pointcloud denLight passes a zero normal, hence the constant 0.7 facing.
+            const add = (source, direction, color, outer, inner) => {
+                If(source.w.greaterThan(0), () => {
+                    const ray = position.sub(source.xyz), distance = max(length(ray),.05);
+                    const cone = smoothstep(outer,inner,dot(ray.div(distance),direction));
+                    sum.addAssign(color.mul(source.w).mul(cone).mul(.7).div(distance.mul(distance).mul(.55).add(1)));
+                });
+            };
+            for(let i=0;i<4;i++)add(bulbs.element(i),vec3(0,0,-1),colors.element(i),.207912,.866025);
+            add(u('uDenSpot','vec4'),u('uDenSpotDir','vec3'),vec3(.4793,.6867,1),.956305,.987688);
+        });
+        return sum;
+    })(), 'vDenLight');
     const random = varying(fract(sin(dot(position.xy, vec2(12.9898, 78.233))).mul(43758.5453)), 'vRandom');
     const time = u('uTime', 'float'), jitter = u('uJitterAmp', 'float');
     const shimmered = vec3(
@@ -174,8 +197,24 @@ export function createPointSpriteMaterial(glMaterial, { positions, intensity, li
         const glow = float(1).sub(smoothstep(0.25, 0.5, dist));
         const brightness = depthFactor.mul(0.75).add(0.25).mul(random.mul(0.15).add(0.85))
             .mul(vIntensity.mul(0.45).add(0.55));
-        if (vLitColor) return vec4(vLitColor, glow.mul(u('uOpacity', 'float')).mul(keep));
-        return vec4(u('uGlowColor', 'color').mul(brightness), glow.mul(u('uOpacity', 'float')).mul(keep));
+        const color = (vLitColor || u('uGlowColor', 'color').mul(brightness)).toVar();
+        If(custom.greaterThan(.5), () => { color.mulAssign(denLight.mul(2.5).add(.68)); });
+        if (!vLitColor) {
+            const base = u('uDenScanBase', 'color');
+            If(base.r.greaterThanEqual(0).and(dim.lessThanEqual(0)), () => {
+                const ambient = base.mul(select(custom.greaterThan(.5), .68, 1.));
+                const emission = select(custom.greaterThan(.5), denLight.mul(2.5).mul(u('uGlowColor', 'color')), vec3(0));
+                color.assign(ambient.add(emission).mul(brightness));
+            });
+        }
+        If(dim.greaterThan(0), () => {
+            color.mulAssign(dim);
+            const peak=max(denLight.r,max(denLight.g,denLight.b));
+            If(peak.greaterThan(.0005), () => {
+                color.mulAssign(mix(vec3(1),denLight.mul(1.2).div(peak),clamp(peak.mul(1.6),0,1)).mul(peak.mul(3).add(1)));
+            });
+        });
+        return vec4(swellSurfaceNode(color, dollhouseLocal, u), glow.mul(u('uOpacity', 'float')).mul(keep));
     })();
     return material;
 }
@@ -183,15 +222,49 @@ export function createPointSpriteMaterial(glMaterial, { positions, intensity, li
 // ---- onBeforeCompile ports (converted built-in material + nodes) ------------
 
 /* modes.js meshDisplayMaterial + injectMeshCutaway (+ injectPhotoFloorSupport)
- * + the near-camera melt. Discards only; colour is the material's own. */
-function scanDisplay(photoFloor) {
-    return (nodeMaterial) => {
-        const local = varying(harvestedUniform('uDollhouseWorldToLocal', 'mat4').mul(modelWorldMatrix)
-            .mul(vec4(positionLocal, 1)).xyz, 'vDollhouseLocal');
+ * + the near-camera melt and the Den's untextured Mesh presentation. */
+function scanDisplay(photoFloor, den = false) {
+    return (nodeMaterial, { material }) => {
+        const registered = harvestedUniform('uDollhouseWorldToLocal', 'mat4').mul(modelWorldMatrix);
+        const localPosition = registered.mul(vec4(positionLocal, 1)).xyz;
+        const local = varying(localPosition, 'vDollhouseLocal');
+        let custom, gain, bulbs, colors, spot;
+        if (den) {
+            // Programs are shared. Rebind each array to the room being drawn, just as the scalar uniforms are.
+            const array = (name, type) => uniformArray(harvestOf(material)[name].value, type).onObjectUpdate(({ material: current }, self) => {
+                self.array = harvestOf(current)[name].value;
+            });
+            custom = harvestedUniform('uDenCustom', 'float');
+            const normal = registered.mul(vec4(attribute('normal', 'vec3'), 0)).xyz;
+            const normalized = normal.mul(inverseSqrt(max(dot(normal, normal), 1e-8)));
+            gain = varying(denCustomLightNode(localPosition, normalized, custom,
+                array('uDenSources', 'vec4'), array('uDenAxes', 'vec4'), array('uDenTints', 'color')), 'vFixtureGain');
+            bulbs = array('uDenBulbs', 'vec4');
+            colors = array('uDenColors', 'color');
+            spot = vec4(harvestedUniform('uDenSpotTarget', 'vec3'), harvestedUniform('uDenSpot', 'vec4').w);
+        }
+        nodeMaterial.outputNode = Fn(() => {
+            const result = vec4(output).toVar();
+            // Both display effects run after the base mesh has been shaded.
+            if (den) If(harvestedUniform('uDenMeshLighting', 'float').greaterThan(0.5), () => {
+                const display = min(vec3(1), sRGBTransferOETF(result.rgb).add(denDisplayPoolsNode(local, bulbs, colors, spot)));
+                result.rgb.assign(sRGBTransferEOTF(display));
+            });
+            If(harvestedUniform('uSwellOrigin', 'vec4').w.greaterThan(0.5), () => {
+                result.rgb.assign(sRGBTransferEOTF(swellSurfaceNode(sRGBTransferOETF(result.rgb), local, harvestedUniform)));
+            });
+            return result;
+        })();
         nodeMaterial.colorNode = Fn(() => {
             const color = vec4(materialColor).toVar();
             // Derivatives before any discard, for WGSL's uniformity rules.
-            const floorFace = photoFloor ? cross(dFdx(local), dFdy(local)).toVar() : null;
+            const floorFace = cross(dFdx(local), dFdy(local)).toVar();
+            If(harvestedUniform('uDenNeutralMesh', 'float').greaterThan(0.5), () => {
+                const facing = abs(dot(floorFace, vec3(0.28, 0.38, 0.86))).div(max(length(floorFace), 1e-12));
+                const grey = facing.mul(110).add(48).div(255);
+                color.rgb.assign(vec3(pow(grey.add(0.055).div(1.055), 2.4)));
+            });
+            if (den) If(custom.greaterThan(0.5), () => { color.rgb.mulAssign(gain.mul(2.5).add(0.68)); });
             If(homeDollhouseKeepNode(harvestedUniform, local).lessThan(0.5), () => { Discard(); });
             if (photoFloor) {
                 If(harvestedUniform('uPhotoFloorOnly', 'float').greaterThan(0.5), () => {
@@ -211,13 +284,39 @@ function scanDisplay(photoFloor) {
 function equipmentReceiver(nodeMaterial, { placeholderDepth, material }) {
     const depthTexture = screenDepthNode(placeholderDepth,
         (source) => harvestOf(source).uReceiverSceneDepth?.value, material);
+    const registered = screenDepthNode(placeholderDepth,
+        (source) => harvestOf(source).uRegisteredDepth?.value, material);
     nodeMaterial.opacityNode = Fn(() => {
         const sceneDepth = depthTexture.x.toVar();
         If(harvestedUniform('uReceiverDepthValid', 'float').lessThan(0.5), () => { Discard(); });
         If(sceneDepth.greaterThanEqual(1), () => { Discard(); });
-        const view = getViewPosition(screenUV, sceneDepth, harvestedUniform('uReceiverProjectionInverse', 'mat4'));
+        const projection = harvestedUniform('uReceiverProjectionInverse', 'mat4');
+        const view = getViewPosition(screenUV, sceneDepth, projection);
         const separation = abs(view.z.negate().sub(positionView.z.negate()));
-        return materialOpacity.mul(float(1).sub(smoothstep(0.02, 0.08, separation)));
+        const opacity = materialOpacity.mul(float(1).sub(smoothstep(0.02, 0.08, separation))).toVar();
+        If(harvestedUniform('uFloorOnly', 'float').greaterThan(0.5), () => {
+            If(registered.x.notEqual(sceneDepth), () => { Discard(); });
+            const grid = harvestedUniform('uReceiverViewport', 'vec2');
+            const uv = screenUV.mul(grid).floor().add(0.5).div(grid).toVar();
+            const dx = vec2(grid.x.reciprocal(), 0), dy = vec2(0, grid.y.reciprocal());
+            const floorPoint = (at) => getViewPosition(at, registered.sample(at).x, projection);
+            const point = floorPoint(uv).toVar();
+            const right = floorPoint(uv.add(dx)).sub(point).toVar(), left = point.sub(floorPoint(uv.sub(dx))).toVar();
+            // screenUV has its origin at the top. Keep the same normal orientation as WebGL.
+            const up = floorPoint(uv.sub(dy)).sub(point).toVar(), down = point.sub(floorPoint(uv.add(dy))).toVar();
+            const normal = cross(select(dot(right, right).lessThan(dot(left, left)), right, left),
+                select(dot(up, up).lessThan(dot(down, down)), up, down)).toVar();
+            const area = length(normal), plane = harvestedUniform('uFloorPlane', 'vec4');
+            If(area.lessThanEqual(1e-10).or(dot(normal, plane.xyz).lessThan(area.mul(.88)))
+                .or(abs(dot(vec4(point, 1), plane)).greaterThan(.035))
+                .or(length(point.sub(harvestedUniform('uFloorCenter', 'vec3'))).greaterThan(harvestedUniform('uFloorRadius', 'float'))),
+            () => { Discard(); });
+            // NodeMaterial applies the diffuse map alpha separately.
+            const coverage = materialColor.a;
+            const feather = pow(clamp(coverage, 0, 1), .5);
+            opacity.assign(materialOpacity.mul(smoothstep(0, .92, feather)).div(max(coverage, .00001)));
+        });
+        return opacity;
     })();
     nodeMaterial.alphaTestNode = float(0.0005);
 }
@@ -305,6 +404,8 @@ function directionalFill(nodeMaterial) {
 const ON_BEFORE_COMPILE_BUILDERS = Object.freeze({
     'scan-display-floor-0': scanDisplay(false),
     'scan-display-floor-1': scanDisplay(true),
+    'scan-den-display-floor-0': scanDisplay(false, true),
+    'scan-den-display-floor-1': scanDisplay(true, true),
     'equipment-receiver': equipmentReceiver,
 });
 const SHADER_BUILDERS = Object.freeze({

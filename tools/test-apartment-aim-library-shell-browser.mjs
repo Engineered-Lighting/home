@@ -26,7 +26,9 @@ const BROWSER_DEADLINE_MS = 145000;
 const SPOT = [2, 2.404, 2.453], PAINTING = [2, 3.99, 1.5];
 const LAYOUT = { schema_version: 1, revision: 7, exists: true, site_id: 'echo', zones: [],
   devices: [{ id: 'authored-echo-spot', type: 'light', name: 'Authored spot', ha_entity_id: 'light.authored_spot', pos: SPOT,
-    height_preset: 'ceiling', room_id: null, controllable: true, source: 'manual' }],
+    height_preset: 'ceiling', room_id: null, controllable: true, source: 'manual' },
+    { id: 'authored-tv', type: 'tv', name: 'Authored TV', ha_entity_id: 'media_player.authored_tv',
+      pos: [0.6, 1.5, 1], room_id: null, controllable: true, source: 'manual' }],
   targets: [
     { id: 'authored-painting', name: 'Painting', category: 'art', shape: 'surface', pos: PAINTING, normal: [0, -1, 0], up: [0, 0, 1], size_m: [0.9, 0.65], source: 'authored' },
     { id: 'authored-floor-spot', name: 'Floor spot', category: 'custom', shape: 'point', pos: [2, 2, 0], normal: [0, 0, 1], up: [0, 1, 0], size_m: [0, 0], source: 'authored' }],
@@ -108,7 +110,7 @@ async function proof() {
   await page.locator('.apt-home-shell[data-home-layout="unified"]').waitFor({ timeout: 60000 });
   await page.waitForFunction(() => window.__HOME_APARTMENT_SITE_API?.readback().phase === 'ready' && window.__APT_ENGINE?.siteId === 'echo', null, { timeout: 60000 });
   // Frame the authored 4 × 4 m room; Simulation Mode's bundled frame is the larger synthetic apartment.
-  await page.evaluate(async () => {
+  const frameRoom = () => page.evaluate(async () => {
     const engine = window.__APT_ENGINE; await engine.modes.preload(['collision']);
     let mesh = null; engine.modes.getCollision().traverse(node => { if (!mesh && node.isMesh) mesh = node; });
     mesh.geometry.computeBoundingBox();
@@ -128,6 +130,55 @@ async function proof() {
       await new Promise(resolve => setTimeout(resolve, 250));
     }
   });
+
+  await frameRoom();
+  async function checkRoomPicks() {
+    await page.locator('[data-apt-named-aim-open="authored-painting"]').waitFor();
+    async function pointFor(id) {
+      return page.evaluate(id => {
+        const engine = window.__APT_ENGINE, host = engine.picking.getHost(), rect = host.getBoundingClientRect();
+        const marker = id === 'authored-tv' ? engine.overlay.markersById.get(id)?.group
+          : engine.overlay.targetPickObjects().find(object => object.userData.targetId === id);
+        if (marker) {
+          const at = engine.picking.projectToScreen(marker.getWorldPosition(engine.camera.position.clone()));
+          return { x: rect.left + at.x, y: rect.top + at.y };
+        }
+        if (id !== 'empty') throw Error('Missing authored marker: ' + id);
+        for (let y = rect.top + 30; y < rect.bottom - 30; y += 20) {
+          for (let x = rect.left + 60; x < rect.right - 60; x += 20) {
+            if (document.elementFromPoint(x, y) === engine.renderer.domElement &&
+                !engine.overlay.pickRoomDevice(engine.picking, x, y) &&
+                !engine.picking.pick(engine.overlay.targetPickObjects(), x, y).length) return { x, y };
+          }
+        }
+        throw Error('No uncovered empty room point');
+      }, id);
+    }
+    const named = page.locator('[data-apt-named-aim-inspector="authored-painting"]');
+    const room = page.getByRole('region', { name: 'Room controls' });
+    const clickMarker = async id => { const point = await pointFor(id); await page.mouse.click(point.x, point.y); };
+    await clickMarker('authored-painting'); await named.waitFor();
+    const empty = await pointFor('empty');
+    await page.mouse.move(empty.x, empty.y); await page.mouse.down();
+    await page.mouse.move(empty.x + 24, empty.y, { steps: 4 }); await page.mouse.move(empty.x, empty.y, { steps: 4 });
+    await page.mouse.up(); assert.equal(await named.isVisible(), true);
+    // A press begun during the camera return must still be ignored if its
+    // click lands after the room becomes selectable again.
+    const tv = await pointFor('authored-tv');
+    await page.mouse.move(tv.x, tv.y);
+    await page.evaluate(() => window.__APT_ENGINE.rig.returnToOverview(700));
+    await page.mouse.down();
+    await page.waitForFunction(() => !window.__APT_ENGINE.rig.cameraPoseReturning());
+    await page.mouse.up(); assert.equal(await named.isVisible(), true);
+    await clickMarker('authored-tv');
+    const card = page.locator('.apt-home-card');
+    await card.getByText('Authored TV', { exact: true }).waitFor();
+    await card.getByRole('button', { name: 'close card' }).click();
+    await room.waitFor(); assert.equal(await named.count(), 0);
+    await clickMarker('authored-painting'); await named.waitFor();
+    await clickMarker('empty'); await room.waitFor(); assert.equal(await named.count(), 0);
+    return { selected: ['authored-painting', 'authored-tv'], drag_kept_selection: true, empty_cleared: true };
+  }
 
   await check('The room lists Echo’s named aims and opens the painting’s inspector', async () => {
     await page.locator('[data-apt-named-aim-open="authored-painting"]').click();
@@ -198,6 +249,12 @@ async function proof() {
       'no agent, service or proxy request');
     assert.equal(receipt.websocket_sends.length, before.sends);
     return { card: 'set', dispatches: spy };
+  });
+  await check('Room picks replace a named aim, empty clicks clear it and an orbit keeps it', async () => {
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(() => window.__HOME_APARTMENT_SITE_API?.readback().phase === 'ready' && window.__APT_ENGINE?.siteId === 'echo');
+    await frameRoom();
+    return checkRoomPicks();
   });
   assert.deepEqual(receipt.forbidden, [], 'no forbidden route, other origin or non-GET request');
   assert.equal(receipt.requests.some(request => !['GET', 'HEAD'].includes(request.method)), false, 'zero non-GET requests');

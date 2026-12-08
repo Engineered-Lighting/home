@@ -1,0 +1,81 @@
+[
+  {
+    "part": "view",
+    "differences": [
+      {
+        "label": "voice",
+        "property": "color",
+        "board": "rgb(237, 237, 237)",
+        "live": "rgb(128, 128, 128)",
+        "match": false,
+        "boardSelector": ".tf-btn[aria-label=\"Voice input\"]",
+        "liveSelector": ".ds-den-chat-compose .ds-field-tool:not(.ds-field-send)"
+      }
+    ],
+    "pixels": {
+      "boardSize": [
+        379,
+        64
+      ],
+      "liveSize": [
+        379,
+        64
+      ],
+      "changedPixels": 79,
+      "comparedPixels": 24256,
+      "changedBounds": {
+        "left": 302,
+        "top": 21,
+        "right": 311,
+        "bottom": 34
+      },
+      "samples": []
+    }
+  },
+  {
+    "part": "menu",
+    "differences": [],
+    "pixels": {
+      "boardSize": [
+        200,
+        113
+      ],
+      "liveSize": [
+        200,
+        113
+      ],
+      "changedPixels": 1901,
+      "comparedPixels": 22600,
+      "changedBounds": {
+        "left": 0,
+        "top": 0,
+        "right": 199,
+        "bottom": 112
+      },
+      "samples": []
+    }
+  },
+  {
+    "part": "commands",
+    "differences": [],
+    "pixels": {
+      "boardSize": [
+        348,
+        212
+      ],
+      "liveSize": [
+        348,
+        212
+      ],
+      "changedPixels": 6418,
+      "comparedPixels": 73776,
+      "changedBounds": {
+        "left": 0,
+        "top": 3,
+        "right": 279,
+        "bottom": 201
+      },
+      "samples": []
+    }
+  }
+]

@@ -17,6 +17,43 @@
 .ds-den-link-row { position:relative; }
 .ds-den-link-row .ds-button[data-size=row] { padding-inline-start:var(--ds-den-inset-start,var(--ds-space-16)); }
 .ds-den-detail .ds-den-link-row .ds-button[data-size=row] { border:0; }
+.ds-den-camera-content { margin:var(--ds-space-16); font:var(--ds-type-styles-meta-size)/var(--ds-type-styles-meta-line-height) var(--ds-type-family-sans); }
+.ds-den-camera-content > .ds-segmented { margin-bottom:var(--ds-space-12); }
+.ds-den-camera-frame { position:relative;display:grid;place-items:center;isolation:isolate;box-sizing:border-box;
+  aspect-ratio:16/9;width:100%;overflow:hidden;border-radius:var(--ds-radius-container,12px);background:#000;border:1px solid var(--ds-color-line-default,rgba(255,255,255,.10)); }
+.ds-den-camera-frame > :is(img,video,svg,.ds-den-camera-look,.ds-den-camera-empty) { position:absolute;inset:0;width:100%;height:100%; }
+.ds-den-camera-frame > :is(img,video) { object-fit:contain; }
+.ds-den-camera-frame[data-stale]::after { content:'';position:absolute;inset:0;background:rgba(0,0,0,.45);pointer-events:none; }
+.ds-den-camera-frame svg rect { stroke:rgba(255,255,255,.6);stroke-width:1.5px;vector-effect:non-scaling-stroke;fill:none; }
+.ds-den-camera-frame svg .under { stroke:rgba(0,0,0,.6);stroke-width:3.5px; }
+.ds-den-camera-look { border:0;border-radius:inherit;cursor:pointer;background:transparent;color:inherit;z-index:1; }
+@media(hover:hover) { .ds-den-camera-look:hover { background:rgba(255,255,255,.06); } }
+.ds-den-camera-look:active { background:rgba(255,255,255,.10); }
+.ds-den-camera-look:focus-visible { outline:2px solid #ededed;outline-offset:-4px;box-shadow:inset 0 0 0 2px #000; }
+.ds-den-camera-empty { display:grid;place-items:center; }
+.ds-den-camera-empty .ds-status-slot:empty { display:none; }
+.ds-den-camera-meta { display:flex;min-height:16px;margin-top:var(--ds-space-8);color:var(--ds-color-text-muted); }
+.ds-den-camera-content > .ds-button { margin-top:var(--ds-space-16); }
+.ds-den-camera-view { position:absolute;inset:0;z-index:5;display:grid;place-items:center;background:#000;touch-action:none; }
+.ds-den-camera-view > div { width:min(78%,calc(100dvh * 16/9));transform:translateY(var(--camera-drag-y,0)) scale(var(--camera-drag-scale,1)); }
+.ds-den-camera-view .ds-den-camera-content { position:relative;margin:0;overflow:hidden;border-radius:var(--ds-radius-container,12px); }
+.ds-den-camera-view .ds-den-camera-frame { border:1px solid rgba(255,255,255,.3);border-radius:inherit;box-shadow:inset 0 0 0 1px rgba(0,0,0,.6); }
+.ds-den-camera-view-status { position:absolute;inset:0 0 auto;box-sizing:border-box;height:min(112px,100%);padding:12px 16px;
+  background:linear-gradient(to bottom,rgba(0,0,0,.6) 0 48px,transparent);pointer-events:none; }
+.ds-den-camera-view-status .ds-status { color:var(--ds-color-text-default); }
+.ds-den-camera-view-status .ds-status-slot:has([data-glyph=offline]) { color:var(--ds-color-wrong-9,#ff625f); }
+.apt-home-shell[data-den-drawer=open]:not([data-den-band=phone]) .ds-den-camera-view { right:var(--apt-column-width); }
+@media(max-width:759px),(max-height:499px) {
+  .ds-den-camera-view > div { width:min(100%,calc(100dvh * 16/9)); }
+  .ds-den-camera-view .ds-den-camera-content { border-radius:0; }
+  .ds-den-camera-view-status { padding:8px 12px;height:min(80px,100%);background:linear-gradient(to bottom,rgba(0,0,0,.6) 0 40px,transparent); }
+}
+@media(max-width:759px) and (orientation:portrait) {
+  .ds-den-camera-view .ds-den-camera-frame { border-inline:0;box-shadow:none; }
+}
+.apt-home-shell[data-den-band=phone][data-den-drawer=open] .ds-den-camera-view { top:60px;bottom:var(--den-stage-bottom,0px); }
+.apt-home-shell[data-den-design=on]:has(.ds-den-camera-view) .apt-home-stage {
+  width:var(--den-camera-stage-width)!important;height:var(--den-camera-stage-height)!important;right:auto!important;bottom:auto!important; }
 .ds-den-link-row .ds-button-words > span:first-child { color:var(--ds-color-text-strong); font-weight:var(--ds-type-styles-heading-weight); }
 .ds-den-link-row .ds-button-meta { font-weight:var(--ds-type-weights-regular); letter-spacing:var(--ds-type-styles-meta-tracking); }
 .ds-den-detail .ds-den-link-row::before { content:""; position:absolute; z-index:1; top:0; left:var(--ds-den-inset-start,var(--ds-space-16)); right:var(--ds-space-16);
@@ -29,6 +66,13 @@
 .ds-den-facts[data-copy] > div { min-height:var(--ds-size-control-default-desktop); align-items:center; }
 .ds-den-facts dt, .ds-den-detail-note, .ds-den-device-block [role=status] { color:var(--ds-color-text-muted); }
 .ds-den-facts dd { display:flex; justify-content:space-between; align-items:center; margin:0; min-width:0; overflow-wrap:anywhere; }
+:is(.ds-den-decision-choices,.ds-den-decision-feedback) {
+  margin:var(--ds-space-24) var(--ds-space-16) 0 var(--den-detail-start);
+}
+:is(.ds-den-decision-choices,.ds-den-decision-feedback) .ds-choice-strip {
+  border:0; box-shadow:inset 0 var(--ds-elevation-hairline) var(--ds-color-line-subtle);
+  padding:var(--ds-space-16) 0 0;
+}
 .ds-den-facts dd .ds-button { flex:none; }
 .ds-den-device-block { margin-block-start:var(--ds-space-24); padding:var(--ds-space-16) var(--ds-space-16) 0 var(--den-detail-start);
   border-top:var(--ds-elevation-hairline) solid var(--ds-color-line-subtle); display:grid; gap:var(--ds-space-8); }
@@ -40,10 +84,47 @@
 .ds-den-device-block .ds-den-facts [data-copy-row] dt { align-self:start; padding-top:var(--ds-space-8); }
 .ds-den-device-block .ds-den-peer-actions { margin-top:var(--ds-space-8); }
 .ds-den-facts dt,.ds-den-facts dd { letter-spacing:var(--ds-type-styles-meta-tracking); }
-.ds-den-list-group { padding-inline:0; }
-.ds-den-list-group h3 { padding-inline:var(--den-detail-start) var(--ds-space-16); }
+.ds-den-list-group { margin-block-start:var(--ds-space-16); }
+.ds-den-list-group h3 { margin:0; padding:0 var(--ds-space-16) var(--ds-space-8) var(--den-detail-start);
+  color:var(--ds-color-text-muted); font:var(--ds-type-styles-meta-size)/var(--ds-type-styles-meta-line-height) var(--ds-type-family-sans); }
+.ds-den-list-number { margin-inline-end:var(--ds-space-8); color:var(--ds-color-text-muted); font-variant-numeric:tabular-nums; font-weight:var(--ds-type-weights-regular); }
+.ds-den-history-time { display:inline-block; min-width:36px; margin-inline-end:var(--ds-space-8); color:var(--ds-color-text-muted);
+  font:var(--ds-type-styles-meta-size)/var(--ds-type-styles-meta-line-height) var(--ds-type-family-sans); font-variant-numeric:tabular-nums; }
+.ds-den-list-group .ds-button-words { flex:1; justify-content:space-between; }
+.ds-den-list-group .ds-button-meta { color:var(--ds-color-text-default); }
+.ds-den-list-group [data-meta-tone=muted] .ds-button-meta { color:var(--ds-color-text-muted); }
+.ds-den-list-group [data-meta-tone=wrong] .ds-button-meta { color:var(--ds-color-role-wrong); }
+.ds-den-list-group .ds-button-meta > span[aria-hidden] { display:none; }
 .ds-den-peer-actions { display:flex; flex-wrap:wrap; gap:var(--ds-space-8); }
+/* Optical identification becomes available as soon as its witness finishes. */
+.ds-den-peer-actions .ds-button, .ds-den-peer-actions .ds-button-label {
+  transition-property: background-color, border-color, opacity;
+}
 .ds-den-device-block p:empty { display:none; }
+.ds-den-device-block { padding-bottom:var(--ds-space-16); }
+.ds-den-device-block .ds-den-facts { row-gap:var(--ds-space-8); }
+.ds-den-device-block .ds-den-facts > div { min-height:var(--ds-size-control-default-desktop);align-items:center; }
+.ds-den-device-block .ds-den-facts [data-tone=muted] dd > span { color:var(--ds-color-text-muted); }
+.ds-den-device-block .ds-den-facts dd > span { white-space:pre-line; }
+.ds-den-device-block .ds-den-peer-actions { display:flex;gap:var(--ds-space-8); }
+.ds-den-device-block > .ds-button { justify-self:start; }
+.ds-den-setup { gap:0; }
+.ds-den-setup-complete { margin-block-start:0; }
+.ds-den-setup[data-cancelable] { padding-top:10px; }
+.ds-den-setup > header { display:flex;align-items:center;justify-content:space-between; }
+.ds-den-setup > header > .ds-button { margin-inline-end:calc(-1 * var(--ds-space-12)); }
+.ds-den-setup > header h3:focus-visible { outline:none; }
+.ds-den-setup > header + :is(p,.ds-status,[role=status]) { margin-top:var(--ds-space-4); }
+.ds-den-setup[data-cancelable] > header + .ds-status { margin-top:-2px;min-height:18px; }
+.ds-den-setup > :is(.ds-button,.ds-den-peer-actions, label) { margin-top:var(--ds-space-12); }
+.ds-den-setup select { color:inherit;background:var(--ds-color-surface-panel);font:inherit; }
+.ds-den-replace-position { z-index:calc(var(--ds-elevation-z-panel) + 11); }
+.ds-den-replace-confirm { box-sizing:border-box;width:max-content;max-width:calc(100vw - 32px);padding:var(--ds-space-12);
+  border:1px solid var(--ds-color-line-default);border-radius:12px;background:var(--ds-color-surface-raised);
+  color:var(--ds-color-text-default);font:var(--ds-type-styles-body-size)/var(--ds-type-styles-body-line-height) var(--ds-type-family-sans); }
+.ds-den-replace-confirm p { margin:0; }
+.ds-den-replace-confirm .ds-den-peer-actions { margin-top:var(--ds-space-12);justify-content:flex-end; }
+.ds-den-replace-confirm[data-size=phone] { width:min(358px,calc(100vw - 32px)); }
 .ds-den-disclose { margin-inline:var(--den-detail-start) var(--ds-space-16); border-top:var(--ds-elevation-hairline) solid var(--ds-color-line-subtle); }
 .ds-den-disclose > summary { display:flex; justify-content:space-between; align-items:center; gap:var(--ds-space-8); cursor:pointer; min-height:var(--ds-size-row-list-mouse); }
 .ds-den-disclose[open] > summary svg { transform:rotate(90deg); }
@@ -54,5 +135,11 @@
   .ds-den-device-block .ds-den-facts [data-copy-row] dt { padding-top:calc((var(--ds-size-control-default-phone) - var(--ds-type-styles-meta-line-height))/2); }
   .ds-den-facts[data-copy] { row-gap:var(--ds-space-8); }
   .ds-den-peer-actions .ds-button { flex:1 1 auto; }
+  .ds-den-device-block > .ds-den-peer-actions > .ds-button { flex:1 1 0; }
+  .ds-den-device-block .ds-den-facts > div { min-height:var(--ds-size-control-default-phone); }
+  .ds-den-setup[data-cancelable] { padding-top:var(--ds-space-12); }
+  .ds-den-setup[data-cancelable] > header + .ds-status { margin-top:-8px; }
+  .ds-den-setup > .ds-button { width:100%; }
+  .ds-den-replace-confirm .ds-den-peer-actions .ds-button { flex:0 0 auto; }
   .ds-den-disclose > summary { min-height:var(--ds-size-row-list-phone); }
 }

@@ -3,6 +3,11 @@
   transform:translate(var(--x),var(--y));font-family:var(--ds-font-family-sans,"Geist",sans-serif);
   --edge:var(--lamp);--core:color-mix(in srgb,var(--lamp), white 60%);
 }
+/* Positions and SVG path data are sampled from the current projection.
+   Let those samples paint in the same frame, even when the shell's reduced
+   motion rule puts a nonzero transition duration on every element. */
+.ds-scan-fixture,.ds-scan-rings,.ds-scan-ring,.ds-scan-trail,.ds-scan-handle,.ds-scan-mark,
+.ds-scan-ring path,.ds-scan-trail path,.ds-scan-handle circle {transition-property:none}
 [data-den-scan-room]:focus-visible {outline:2px solid #ededed;outline-offset:-3px}
 /* Edge-aligned Base UI sliders can retain their hidden initial measurement
    after the drawer reopens. The shared slider paints its own measured value. */
@@ -10,6 +15,23 @@
   visibility:visible !important;
 }
 .ds-scan-fixture[data-lit=false] {--core:var(--ds-color-surface-raised,#191919);--edge:var(--ds-color-text-muted,#a1a1a1)}
+.ds-scan-fixture:has([data-hue-anchor]) {z-index:4}
+.ds-vf-float.ds-hue-float {max-width:calc(100vw - 16px);visibility:hidden}
+.ds-vf-float.ds-hue-float[data-placed] {visibility:visible}
+.ds-vf-panel.ds-hue-panel {height:auto;grid-template-rows:var(--vf-hit) auto}
+.ds-hue-panel .ds-vf-family-line {gap:var(--ds-space-8);padding-inline:var(--ds-layout-tray-gutter)}
+.ds-hue-panel .ds-vf-socket {flex:none;font:inherit;font-variant-numeric:tabular-nums}
+.ds-hue-panel .ds-hue-name {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  font-weight:var(--ds-type-weights-semibold);color:var(--ds-color-text-strong)}
+.ds-hue-panel .ds-vf-family-line .ds-vf-done {flex:none;min-width:var(--vf-hit);padding:0;margin-inline-start:auto}
+.ds-hue-panel .ds-vf-lower {padding:var(--ds-space-4) var(--ds-layout-tray-gutter)}
+.ds-hue-panel .ds-slider {--sl-height:var(--vf-hit)}
+.ds-hue-panel .ds-vf-summary {height:var(--vf-hit);column-gap:var(--ds-space-8);padding:0}
+.ds-hue-panel .ds-vf-summary button {display:flex;align-items:center;gap:var(--ds-space-8);padding:0}
+.ds-hue-panel .ds-vf-summary button + button {justify-content:flex-end}
+.ds-hue-panel .ds-vf-summary strong {margin:0}
+.ds-hue-panel .ds-vf-summary [data-op=brightness] strong {color:var(--ds-color-text-default)}
+.ds-hue-panel .ds-vf-summary button:disabled,.ds-hue-panel .ds-vf-summary button:disabled strong {color:var(--ds-color-text-disabled)}
 .ds-scan-fixture[data-offline=true] {--edge:var(--ds-color-wrong-9,#ff625f)}
 .ds-scan-fixture[data-mode=virtual] {--edge:var(--ds-color-virtual-9,#b8d8ff);--core:#e3efff}
 .ds-scan-fixture[data-mode=virtual][data-lit=false] {--core:rgba(184,216,255,.10)}
@@ -20,61 +42,94 @@
 }
 .ds-scan-glow {position:absolute;left:0;top:0;width:var(--glow-size);height:var(--glow-size);
   transform:translate(-50%,-50%);opacity:calc(.2 + .4 * var(--level));mix-blend-mode:plus-lighter;
-  background:radial-gradient(circle,var(--wash),color-mix(in srgb,var(--wash) 30%,transparent) 45%,transparent 72%);}
+  background:radial-gradient(circle closest-side,var(--wash),color-mix(in srgb,var(--wash) 30%,transparent) 45%,transparent 100%);}
 .ds-scan-fixture[data-mode=virtual] .ds-scan-glow {opacity:calc(.1 + .2 * var(--level))}
 .ds-scan-mark,.ds-scan-rings,.ds-scan-glyph {position:absolute;left:0;top:0}
-.ds-scan-mark {width:24px;height:24px;transform:translate(-50%,-50%);pointer-events:auto;touch-action:none;cursor:pointer}
+.ds-scan-mark {width:24px;height:24px;border-radius:50%;transform:translate(-50%,-50%);pointer-events:auto;touch-action:none;cursor:pointer}
 .ds-scan-fixture[data-can-level=true] .ds-scan-mark {cursor:grab}
 .ds-scan-fixture[data-can-level=true] .ds-scan-mark:active {cursor:grabbing}
 .ds-scan-mark > input,.ds-scan-mark > button {position:absolute;inset:0;margin:0;padding:0;width:100%;height:100%;opacity:0;
   border:0;background:transparent;cursor:inherit;pointer-events:none}
 .ds-scan-mark > button {pointer-events:auto}
 .ds-scan-glyph {left:50%;top:50%;transform:translate(-50%,-50%);overflow:visible;pointer-events:none}
-.ds-scan-glyph .under,.ds-scan-ring .under {fill:none;stroke:rgba(0,0,0,.6);stroke-width:3.5}
+.ds-scan-fixture[data-mode=installed] .ds-scan-glyph {left:calc(50% - 4px);top:calc(50% - 6px);transform:none}
+.ds-scan-glyph .under,.ds-scan-ring .under,.ds-scan-trail .under {fill:none;stroke:rgba(0,0,0,.6);stroke-width:3.5}
 .ds-scan-glyph .body {fill:var(--core);stroke:var(--edge);stroke-width:1.5}
 .ds-scan-fixture[data-new=true] .ds-scan-glyph .body {stroke-dasharray:3 2}
-.ds-scan-mark:has(:focus-visible) .ds-scan-glyph {border-radius:5px;outline:2px solid #ededed;outline-offset:0;box-shadow:0 0 0 2px black}
+.ds-scan-mark:has(:focus-visible) .ds-scan-glyph {border-radius:4px;outline:2px solid #ededed;outline-offset:2px;box-shadow:0 0 0 2px black}
 .ds-scan-rings {display:block;width:1px;height:1px;overflow:visible;pointer-events:none}
-.ds-scan-ring .over {fill:none;stroke:var(--ds-color-scan-line-rest);stroke-width:1.5;stroke-linecap:round}
-.ds-scan-fixture[data-holding] .ds-scan-ring:not(.ds-scan-start) .over {
+.ds-scan-ring .over,.ds-scan-trail .over {fill:none;stroke:var(--ds-color-scan-line-rest);stroke-width:1.5;stroke-linecap:round}
+.ds-scan-fixture[data-owned=true] .ds-scan-trail .over {stroke:var(--ds-color-scan-line-active)}
+.ds-scan-fixture[data-holding] .ds-scan-ring:not(.ds-scan-start) path {
   stroke-dasharray:100 100;animation:ds-scan-arm 420ms linear both}
 @keyframes ds-scan-arm { from {stroke-dashoffset:100} to {stroke-dashoffset:0} }
 @media(prefers-reduced-motion:reduce) {
-  .ds-scan-fixture[data-holding] .ds-scan-ring:not(.ds-scan-start) .over {animation:ds-scan-arm-opacity 420ms linear both;stroke-dasharray:none}
+  /* The motion-free opacity cue lasts as long as the hold, including under
+     the legacy shell's blanket reduced-motion duration override. */
+  .ds-scan-fixture[data-holding] .ds-scan-ring:not(.ds-scan-start) path {
+    animation:ds-scan-arm-opacity 420ms linear both;animation-duration:420ms !important;stroke-dasharray:none}
   @keyframes ds-scan-arm-opacity { from {opacity:.30} to {opacity:1} }
 }
 .ds-scan-fixture[data-owned=true] .ds-scan-ring .over {stroke:var(--ds-color-scan-line-active)}
 .ds-scan-fixture[data-detent] .ds-scan-ring .over,.ds-scan-start .over,
 .ds-scan-fixture[data-mode=virtual] .ds-scan-ring .over {stroke-dasharray:6 4}
 .ds-scan-fixture[data-mode=virtual][data-owned=false] .ds-scan-ring .over {stroke:#b8d8ff}
-.ds-scan-handle {fill:rgba(0,0,0,.6);stroke:#fff;stroke-width:1.5}
-.ds-scan-handle[data-caught=true] {fill:#fff;stroke:rgba(0,0,0,.6);stroke-width:1}
+.ds-scan-fixture[data-mode=virtual] :is(.ds-scan-glyph,.ds-scan-ring,.ds-scan-trail) .under {
+  stroke:var(--ds-color-scan-line-virtual-understroke);stroke-width:var(--ds-color-scan-line-virtual-understroke-width)}
+@media(forced-colors:active){
+  .ds-scan-fixture[data-mode=virtual] :is(.ds-scan-glyph,.ds-scan-ring,.ds-scan-trail) .under {stroke:Canvas}
+  .ds-scan-fixture[data-mode=virtual] .ds-scan-rings .over {stroke:CanvasText}
+}
+/* During an optical witness the white outline locates the socket. The black
+   under-stroke, bulb fill and rendered room illumination stay at their readback. */
+.ds-scan-fixture[data-setup-witness=glyph] .ds-witness-outline .over,
+.ds-scan-fixture[data-setup-witness=ring] .ds-scan-ring:not(.ds-scan-start) .over {
+  stroke:#fff;stroke-width:1.5;stroke-dasharray:none;animation:ds-setup-witness 1s ease-in-out infinite alternate;
+}
+@keyframes ds-setup-witness {from{stroke-opacity:.4}to{stroke-opacity:1}}
+@media(prefers-reduced-motion:reduce) {
+  .ds-scan-fixture[data-setup-witness=glyph] .ds-witness-outline .over,
+  .ds-scan-fixture[data-setup-witness=ring] .ds-scan-ring:not(.ds-scan-start) .over {
+    animation-duration:1s !important;animation-iteration-count:infinite !important;
+  }
+}
+.ds-scan-handle circle {fill:rgba(0,0,0,.6)}
+.ds-scan-handle .over {stroke:#fff;stroke-width:1.5}
+.ds-scan-handle[data-caught=true] .over {fill:#fff;stroke:none}
+@media(prefers-reduced-motion:no-preference) {
+  .ds-scan-handle circle {transition:r var(--ds-motion-spring-control-duration) var(--ds-motion-spring-control-easing)}
+}
 .ds-scan-label {position:absolute;left:var(--tag-x);top:var(--tag-y);height:38px;width:0;
   color:#fff;font-family:"Geist",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap;z-index:1;
   text-shadow:var(--ds-color-black-outline),var(--ds-color-black-halo)}
-.ds-scan-label-name {position:absolute;left:0;top:0;transform:translateX(-50%);font-weight:560;font-size:13px;line-height:18px;
+.ds-scan-label[data-placement=hidden] {visibility:hidden;pointer-events:none}
+.ds-scan-label-name {position:absolute;left:var(--name-left,0px);top:0;font-weight:560;font-size:13px;line-height:18px;
   letter-spacing:-.005em;max-width:280px;white-space:nowrap}
 .ds-scan-label-name > span {position:absolute;right:calc(100% + 8px);color:#a1a1a1;font-weight:400}
-.ds-scan-label-sub {position:absolute;left:0;top:22px;font-size:12px;line-height:16px;font-weight:400;letter-spacing:0;color:#ededed}
-.ds-scan-label-words {position:relative;display:inline-block;left:var(--word-start);pointer-events:auto}
-.ds-scan-label[data-tone=wrong] .ds-scan-label-sub {color:#ff625f}
-.ds-scan-label[data-tone=muted] .ds-scan-label-sub {color:#a1a1a1}
-.ds-scan-label[data-tone=virtual] .ds-scan-label-sub {color:#b8d8ff}
-.ds-scan-label[data-tone=you] .ds-scan-label-sub {color:#ffb45f}
-.ds-scan-label-icon {position:absolute;right:calc(100% + 4px);top:2px;display:grid;place-items:center;width:12px;height:12px;
-  filter:drop-shadow(0 0 2px #000)}
-.ds-scan-label-icon svg {width:12px;height:12px;stroke:currentColor}
-.ds-scan-label-sub button {position:absolute;left:calc(100% + 8px);top:-8px;height:24px;display:flex;align-items:flex-end;
+.ds-scan-name-ink {display:block;overflow:hidden;text-overflow:ellipsis;font-weight:inherit;max-width:280px}
+.ds-scan-label-sub {position:absolute;left:0;top:22px;font-size:12px;line-height:16px;font-weight:400;letter-spacing:0;color:var(--scan-label-ink,#ededed)}
+.ds-scan-label-words {position:relative;display:inline-block;left:var(--sub-left,var(--word-start));pointer-events:auto}
+.ds-scan-label[data-tone=wrong] {--scan-label-ink:#ff625f}
+.ds-scan-label[data-tone=muted] {--scan-label-ink:#a1a1a1}
+.ds-scan-label[data-tone=virtual] {--scan-label-ink:#b8d8ff}
+.ds-scan-label[data-tone=you] {--scan-label-ink:#ffb45f}
+.ds-scan-label-icon {position:absolute;right:calc(100% + 4px);top:2px;display:grid;place-items:center;width:12px;height:12px;filter:drop-shadow(0 0 2px #000)}
+.ds-scan-label-icon .ds-status-glyph > svg:not(.ds-status-understroke) {color:var(--scan-label-ink,#ededed);stroke:currentColor}
+.ds-scan-label-icon svg {grid-area:1/1;width:12px;height:12px;overflow:visible}
+.ds-scan-label-icon .ds-status-understroke {color:#000;stroke-width:3.5}
+.ds-scan-label-sub button {position:absolute;left:calc(100% + 8px + var(--hit-x,0px));top:var(--hit-y,-8px);height:var(--hit-h,24px);width:var(--hit-w,auto);
   padding:0;margin:0;border:0;border-radius:0;background:transparent;white-space:nowrap;
-  font:inherit;font-weight:500;color:inherit;text-shadow:inherit;pointer-events:auto;cursor:pointer;
+  font:inherit;font-weight:500;color:inherit;text-shadow:inherit;pointer-events:auto;cursor:pointer}
+.ds-scan-label-sub button > span {position:absolute;left:calc(-1 * var(--hit-x,0px));top:calc(-1 * var(--hit-y,-8px));
   text-decoration:underline;text-underline-offset:3px;text-decoration-color:color-mix(in srgb,currentColor 45%,transparent)}
-.ds-scan-label-sub button:before {content:"";position:absolute;left:-4px;right:-4px;top:0;bottom:0}
 .ds-scan-label-sub button[data-scan-receipt-action=undo] {color:#fff}
 .ds-scan-label-sub button:focus-visible {outline:2px solid #ededed;outline-offset:2px}
+.ds-scan-label:is([data-placement=status],[data-placement=glyph]) .ds-scan-label-name {visibility:hidden}
+.ds-scan-label:is([data-placement=status],[data-placement=glyph]) .ds-scan-label-sub {top:0}
+.ds-scan-label[data-placement=glyph] :is(.ds-scan-status-ink,button) {visibility:hidden}
+.ds-scan-label[data-placement=glyph] .ds-scan-label-icon {left:0;right:auto;top:0}
 .ds-scan-fixture[data-size=phone] .ds-scan-mark {width:44px;height:44px}
-.ds-scan-fixture[data-size=phone] .ds-scan-label-sub button {top:-28px;height:44px;min-width:44px}
-@media (pointer:coarse) {
-  .ds-scan-mark {width:44px;height:44px}
-  .ds-scan-label-sub button {top:-28px;height:44px;min-width:44px}
-}
+@media (pointer:coarse) {.ds-scan-mark {width:44px;height:44px}}
+
 @media (forced-colors:active){.ds-scan-glyph .body{fill:Canvas;stroke:ButtonText}.ds-scan-label{color:CanvasText;text-shadow:none}}
+canvas[data-den-unlit-phone] {filter:brightness(.8)}

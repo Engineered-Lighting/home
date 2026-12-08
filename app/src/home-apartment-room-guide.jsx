@@ -141,6 +141,9 @@
         ? { id: "legend", label: "Legend", detail: "what the room's marks mean", available: true, value: legend, set: (value) => setChoice("legend", value) }
         : { id: "legend", label: "Legend", available: false, reason: `Shown in windows ${LEGEND_MIN_WIDTH} px and wider; Help lists the marks` }] },
       ...room,
+      ...(victoria && seams.oakCoverage ? [{ id: "den-camera", title: "Den camera", rows: [
+        bound("oakCoverage", { label: "OAK-D Pro hover overlays", detail: "Show depth and field of view on hover or keyboard focus" }),
+      ] }] : []),
       { id: "light", title: "Light", rows: [
         fixtures,
         bound("pools", { label: "Light pools", detail: "where light lands" },
@@ -149,7 +152,7 @@
           options: [["selected", "Selected beam"], ["all", "All beams"], ["off", "No beams"]] }, NO_SEAM),
         bound("named-aims", { label: "Named aims always labeled", detail: "else while aiming" }, "Named aims are planned"),
         bound("labels", { label: "All fixture labels", detail: fixtureCount > 6 ? "else on hover" : undefined }, NO_SEAM),
-        bound("cameras", { label: "Camera positions" }, NO_SEAM),
+        ...(!seams.oakCoverage ? [bound("cameras", { label: "Camera positions" }, NO_SEAM)] : []),
       ] },
       { id: "body", title: !victoria || !hasPerception ? "Body · not available here" : "Body · approximate room placement", rows: body },
       { id: "shadows", title: "Shadows and occlusion · planned", rows: [
@@ -184,16 +187,20 @@
   }
 
   /* Rendered inside the toolbar's existing "Room layers" dialog. */
-  function LayersPanel({ homeId, seams, hasPerception, fixtureCount }) {
+  function LayersPanel({ homeId, seams, hasPerception, fixtureCount, denWorkspace = false }) {
     const { legend } = useChoices();
     const wide = useWideEnough();
-    return <div className="apt-room-guide-layers">
+    const groups = <div className="apt-room-guide-layers">
       {layerGroups({ homeId, seams, hasPerception, fixtureCount, wide, legend }).map((group) =>
         <section key={group.id} aria-label={group.title}>
           <h3 className="apt-ui-heading">{group.title}</h3>
           {group.rows.map((row) => <LayerRow key={row.id} row={row} />)}
         </section>)}
     </div>;
+    return denWorkspace ? <details className="apt-den-layer-options"><summary>More room layers</summary>
+      {seams.surfaces && <button className="apt-ui-button is-small" type="button"
+        onClick={() => document.querySelector(".home-den-labels-toggle")?.click()}>Edit room labels</button>}
+      {groups}</details> : groups;
   }
 
   function Swatch({ item }) {
@@ -291,7 +298,8 @@
     }
     // Camera views are room poses. A home without a calibrated pose says why instead of guessing one.
     if (cameraViews?.available) add("authored", "camera-views", "Camera views",
-      "Open a camera's card and choose fly to view. Return to room leaves it.");
+      cameraViews.detail || (homeId === "echo" ? "Select a camera in the room to fly to its view. Choose Return to room to leave."
+        : "Open a camera's card and choose fly to view. Return to room leaves it."));
     else if (cameraViews) add("unavailable", "camera-views", "Camera views", cameraViews.reason || "No camera pose here");
     return facts;
   }

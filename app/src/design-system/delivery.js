@@ -66,7 +66,7 @@
       if (wait > 0) schedule('display', wait, () => show(phase)); else show(phase);
       return true;
     }
-    function send(value, previous = state.confirmed, operation = 'send') {
+    function send(value, previous = state.confirmed, operation = 'send', { waitForResult = false } = {}) {
       const priorGlyph = transferBusy && state.phase === 'sending' && state.busy ? glyphAt : null;
       clearClocks(); answered = false;
       glyphAt = priorGlyph;
@@ -75,12 +75,17 @@
       patch({ value, previous, operation, phase: 'sending', busy: priorGlyph !== null });
       if (priorGlyph === null) schedule('busy', timing.busyDelay, () => { glyphAt = now(); patch({ busy: true }); });
       // A timeout can still receive a genuine late readback until another request supersedes it.
-      schedule('timeout', timing.fail, () => { clear('busy'); show('failed'); });
+      if (!waitForResult) schedule('timeout', timing.fail, () => uncertain(request));
       return request;
+    }
+    function uncertain(request) {
+      if (request !== id || answered || state.phase !== 'sending') return false;
+      clear('busy'); clear('timeout'); show('failed');
+      return true;
     }
     function reset() { retiredThrough = ++id; clearClocks(); answered = false; patch({ ...initial }); }
     return {
-      getState: () => state, send, resolve, reset, pause,
+      getState: () => state, send, resolve, uncertain, reset, pause,
       note(value) { id++; clearClocks(); answered = true; patch({ value }); show('note'); },
       subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
       dispose() { retiredThrough = ++id; clearClocks(); listeners.clear(); pauses.clear(); }
@@ -102,15 +107,19 @@
     useEffect(() => {
       const timing = readTiming();
       let timer;
-      if (active && started.current === null) {
-        timer = setTimeout(() => { started.current = performance.now(); setVisible(true); }, timing.busyDelay);
-      } else if (!active && started.current !== null) {
+      // Measure the hold after React commits the visible indicator. Rendering
+      // a busy room can take a frame after the delay timer fires.
+      if(visible)started.current ??= performance.now();
+      else started.current = null;
+      if (active && !visible) {
+        timer = setTimeout(() => setVisible(true), timing.busyDelay);
+      } else if (!active && visible) {
         const delay = hold ? Math.max(0, started.current + timing.busyHold - performance.now()) : 0;
         const hide = () => { started.current = null; setVisible(false); };
         if (delay) timer = setTimeout(hide, delay); else hide();
       }
       return () => clearTimeout(timer);
-    }, [active, hold]);
+    }, [active, hold, visible]);
     return visible && (active || hold);
   }
   const api = { createDelivery, readTiming, useDelayedBusy };

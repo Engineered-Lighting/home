@@ -159,6 +159,31 @@ class OwnerRouteTests(unittest.TestCase):
         self.assertEqual(self.post(self.packet(channel="power",value=True))[0],409)
         self.assertFalse(self.receiver.calls)
 
+    def test_stale_receiver_get_and_recovery_report_only_current_observations(self):
+        before = self.get()[1]
+        self.receiver.age = 6
+        status, stale = self.get()
+        self.assertEqual((status, stale["available"], stale["reason"]), (200, False, "fresh_receiver_required"))
+        for field in ("mapping_revision", "visit_id", "epoch", "control_revision"):
+            self.assertEqual(stale[field], before[field])
+        sockets = [row for row in stale["targets"] if row["id"] in self.rows]
+        self.assertEqual(len(sockets), 4)
+        for row in sockets:
+            self.assertEqual((row["available"], row["verified"], row["reason"], row["channels"]),
+                             (False, False, "verified_readbacks_required", []))
+            self.assertTrue(all(row[field] is None for field in ("on", "brightness_pct", "kelvin", "min_kelvin", "max_kelvin")))
+
+        # Independent changes while the receiver was silent must come back through a GET.
+        self.receiver.actual[self.entity].update(brightness=143, kelvin=4100)
+        self.receiver.age = 0
+        status, fresh = self.get()
+        self.assertEqual((status, fresh["available"], fresh["reason"]), (200, True, None))
+        recovered = next(row for row in fresh["targets"] if row["id"] == self.socket)
+        self.assertEqual((recovered["on"], recovered["brightness_pct"], recovered["kelvin"]), (True, 56, 4100))
+        self.receiver.pins.clear()
+        self.assertEqual(self.get()[1]["reason"], "owner_control_unconfigured")
+        self.assertEqual(self.receiver.calls, [])
+
     def test_old_receiver_and_unwitnessed_hardware_fail_closed(self):
         self.receiver.manual = False
         self.assertEqual(self.post(self.packet())[0],409)

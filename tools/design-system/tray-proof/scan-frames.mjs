@@ -47,7 +47,7 @@ await withDen('den-scan-'+batch,async ({page,tray,replay,observations})=>{
     const graph=view.getByRole('checkbox',{name:'Inference graph'});await graph.click();assert.ok(!await card('light').isVisible());
     await snapshot('s09-1','Turned off the graph from the five-layer View menu');
     await page.keyboard.press('Escape');await snapshot('s09-2','Room remains operable with graph hidden');
-    await open();await tray.getByRole('button',{name:/^Light,/}).click();await snapshot('s09-decision','Light decision reachable in Controls with graph off');
+    await open();await tray.getByRole('button',{name:/^Latest decision.*open Light/}).click();await snapshot('s09-decision','Light decision reachable in Controls with graph off');
   }
   if(batch==='level'){
     const target=mark(3);await target.locator('..').hover();await snapshot('sf2-1','Projected rear-right label with current readback');
@@ -64,7 +64,7 @@ await withDen('den-scan-'+batch,async ({page,tray,replay,observations})=>{
     await snapshot('sf2-4','Failed request retains last confirmed readback and exposes Try again');
     replay.failures.clear();await confirm(3,()=>page.getByRole('button',{name:'Try again Rear right'}).click());
     await roomOccupied(true);await open();await snapshot('sf7-1','Controls opened on all four fixtures');
-    await tray.getByRole('button',{name:/^Light,/}).click();await snapshot('sf7-2','Light detail shares the confirmed receiver change');
+    await card('light').click();await snapshot('sf7-2','Light detail shares the confirmed receiver change');
   }
   if(batch==='carry'){
     const row=n=>tray.locator('[data-fixture-id="victoria-den-mount-0'+n+'"]');
@@ -86,7 +86,7 @@ await withDen('den-scan-'+batch,async ({page,tray,replay,observations})=>{
       const held=lights(),originalPrefs=prefs(),id=replay.lights[index].id;
       const result=page.waitForResponse(r=>r.request().method()==='POST' && r.url().endsWith('/installed-control') &&
         r.request().postDataJSON().action==='remember');
-      await tray.getByRole('button',{name:'Save for '+task,exact:true}).click();
+      await tray.getByRole('button',{name:new RegExp('^Save for '+task+'(?:$|:)')}).click();
       const response=await result;assert.ok(response.ok());
       const confirmation=await response.json(),body=response.request().postDataJSON();
       assert.equal(confirmation.status,'saved');assert.equal(body.scope,'household');

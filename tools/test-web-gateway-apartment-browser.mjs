@@ -10,7 +10,7 @@ import { spawn, execFileSync } from 'node:child_process';
 import { once } from 'node:events';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
-import { installSetupRooms, browserOptions, homeShell, hash } from './fixtures/apartment-setup-fixtures.mjs';
+import { installSetupRooms, browserOptions, hash } from './fixtures/apartment-setup-fixtures.mjs';
 import { buildPrecompiledJsx } from './lib/precompiled-jsx.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -141,13 +141,20 @@ test('authenticated production gateway executes Apartment modules, renders both 
     receipt.checks.push({ name: 'authenticated browser ES module import', passed: true }); save();
     const moduleResponse = await context.request.get(origin + '/home-3d/adaptive-performance.mjs');
     assert.match(moduleResponse.headers()['content-type'], /^(?:text|application)\/javascript\b/);
-    const shell = homeShell(page, origin);
-    await shell.boot('1', 'victoria');
+    await page.goto(origin + '/?apartmentRedesign=1&worldZoom=off', { waitUntil: 'domcontentloaded' });
+    const place = page.getByRole('button', { name: 'Victoria Den', exact: true });
+    await place.waitFor({ timeout: 45000 });
     assert.equal(await page.evaluate(() => window.HomeCameraQuery.validateAuthority()), true,
       'the mounted camera-context guard accepts the actual gateway owner session before informational Chat');
     receipt.checks.push({ name: 'mounted camera-context guard accepts real gateway authority', passed: true });
     for (const site of ['victoria', 'echo']) {
-      if (site === 'echo') await shell.selectHome(site);
+      if (site === 'echo') {
+        await place.click();
+        await page.getByRole('menuitemradio', { name: 'Echo Park', exact: true }).click();
+        await page.locator('.apt-home-topbar .apt-home-menu[data-setup]').waitFor();
+      }
+      await page.waitForFunction(site => window.__HOME_APARTMENT_SITE_API?.readback().phase === 'ready'
+        && window.__APT_ENGINE?.siteId === site, site, { timeout: 45000 });
       const state = await page.evaluate(async () => { const engine = window.__APT_ENGINE; await engine.pointsPromise; return { site: engine.siteId, mode: engine.modes.mode, hasCanvas: !!window.__APT_CANVAS?.isConnected }; });
       assert.deepEqual(state, { site, mode: 'points', hasCanvas: true });
       receipt.checks.push({ name: 'actual gateway mounted ' + site + ' renderer', passed: true, state }); save();

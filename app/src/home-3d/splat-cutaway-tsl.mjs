@@ -19,13 +19,14 @@
  * length(dot(rowX.xyz, R*S column)) for the world-space Gaussian.
  */
 import { Matrix4, Vector2, Vector3, Vector4 } from 'three';
-import { Fn, float, uniform, vec3, vec4, dot, sqrt, max, select } from 'three/tsl';
+import { Fn, If, float, uniform, uniformArray, reference, vec3, vec4, dot, sqrt, max, min, select } from 'three/tsl';
 
 const cb = new URL(import.meta.url).search;
 const { dollhouseMetricKeepNode } = await import(`./dollhouse-cutaway-tsl.mjs${cb}`);
 const { dollhouseMetricShellVector } = await import(`./dollhouse-cutaway.mjs${cb}`);
 const { normalizeExteriorBounds, SPLAT_EXTERIOR_CENTER_PADDING_M } = await import(`./splat-exterior-cleanup.mjs${cb}`);
 const { validatedSnapshot } = await import(`./splat-cutaway.js${cb}`);
+const { denDisplayPoolsNode } = await import(`./den-lighting-tsl.mjs${cb}`);
 
 /* GLSL homeSplatExteriorKeep(), on a local centre and covariance. NaN
  * evidence compares false everywhere, so it keeps, as the GLSL returns 1. */
@@ -53,7 +54,7 @@ export const splatExteriorKeepNode = Fn(([centre, covA, covB, rowX, rowY, minXY,
  * modifier's update() plus the splat's matrixWorld, and reports whether
  * anything changed.
  */
-export function createSplatCutawayNode() {
+export function createSplatCutawayNode(denUniforms = null) {
     const u = {
         enabled: uniform(0),
         center: uniform(new Vector3()),
@@ -81,19 +82,35 @@ export function createSplatCutawayNode() {
     });
 
     const worldToApartment = new Matrix4(), composed = new Matrix4();
+    const photoLight = uniform(0);
+    let applyLight = null;
+    if (denUniforms?.uDenBulbs) {
+        const bulbs=uniformArray(denUniforms.uDenBulbs.value,'vec4'), colors=uniformArray(denUniforms.uDenColors.value,'color');
+        const target=vec4(reference('value','vec3',denUniforms.uDenSpotTarget),reference('value','vec4',denUniforms.uDenSpot).w);
+        applyLight = Fn(([centre,rgb]) => {
+            const lit=rgb.toVar();
+            If(photoLight.greaterThan(.5), () => {
+                const p=vec4(centre,1),local=vec3(dot(u.rowX,p),dot(u.rowY,p),dot(u.rowZ,p));
+                lit.assign(min(vec3(1),rgb.add(denDisplayPoolsNode(local,bulbs,colors,target))));
+            });
+            return lit;
+        });
+    }
     let previous = null;
     let disposed = false;
     return {
         uniforms: u,
-        keep,
-        update(policy, matrix, exteriorBounds = null, splatMatrixWorld = null) {
+        keep,applyLight,
+        update(policy, matrix, exteriorBounds = null, splatMatrixWorld = null, denScan = false) {
             if (disposed) return false;
             const exterior = normalizeExteriorBounds(exteriorBounds);
             const minXY = exterior?.minXY ?? [0, 0], maxXY = exterior?.maxXY ?? [1, 1];
             const world = splatMatrixWorld ? Array.from(splatMatrixWorld.elements ?? splatMatrixWorld) : null;
-            const next = [...validatedSnapshot(policy, matrix), !!exterior, ...minXY, ...maxXY, ...(world ?? [])];
+            const lit=!!(denScan && applyLight && (denUniforms.uDenBulbs.value.some(bulb=>bulb.w>0)||denUniforms.uDenSpot.value.w>0));
+            const next = [...validatedSnapshot(policy, matrix), !!exterior, ...minXY, ...maxXY, ...(world ?? []), lit];
             if (previous && next.length === previous.length && next.every((value, index) => Object.is(value, previous[index]))) return false;
             u.enabled.value = policy.enabled ? 1 : 0;
+            photoLight.value = lit ? 1 : 0;
             u.center.value.fromArray(policy.center);
             // As the Spark graph: half extent XY, z unused by the keep.
             u.halfExtent.value.set(policy.halfExtent[0], policy.halfExtent[1], 1);

@@ -1,0 +1,13 @@
+✔ draft stays until acknowledgement, failed sends retain words and repeated client IDs dispatch once (4.3353ms)
+✔ queue stops only its active answer, preserves origin and ignores callbacks after authority loss (6.5342ms)
+✔ transport deadlines separate an unaccepted draft from an acknowledged or stalled answer (55.9982ms)
+den-chat-scopes evidence: C:\Claude\home-den-stack-5\.tmp\den-chat-scopes\run-1796425120318\receipt.json
+✔ Home navigation during a real HA reply isolates transcripts and drafts; gateway account changes discard both (23386.0237ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 23673.3426

@@ -82,6 +82,42 @@ function inspectHomeApp(source) {
       }
     return cases;
   }
+  function apartmentConnectionCases() {
+    const mounts = [];
+    let onConnection;
+    walk(controller.body, node => {
+      if (node.type === "CallExpression" && node.callee?.property?.name === "onConnection") onConnection = node.arguments[0];
+      if (node.type === "JSXOpeningElement" && node.name?.property?.name === "HomeApartmentView") {
+        mounts.push(node.attributes.find(attribute => attribute.name?.name === "connection").value.expression);
+      }
+    });
+    if (!onConnection || mounts.length !== 2) throw Error("Expected the HA lifecycle and both Apartment mounts");
+    const socket = { readyState: 1 }, client = { ws: socket, url: "/authored-ha", token: "authored-token" };
+    const bindings = { haClient: client, authenticatedHaSocket: null, endpoint: client.url, token: client.token,
+      connection: "disconnected", sim: { active: false }, WebSocket: { OPEN: 1 } };
+    const event = evaluate(onConnection, { client, window: {},
+      setConnection(next) { bindings.connection = typeof next === "function" ? next(bindings.connection) : next; },
+      setAuthenticatedHaSocket(value) { bindings.authenticatedHaSocket = value; } });
+    const cases = [];
+    const check = (name, expected) => {
+      bindings.apartmentHaOnline = evaluate(declaration("apartmentHaOnline").init, bindings);
+      bindings.apartmentConnection = evaluate(declaration("apartmentConnection").init, bindings);
+      const actual = mounts.map(expression => evaluate(expression, bindings));
+      cases.push({ name, actual, expected, ok: actual.every(value => value === expected) });
+    };
+    event({ state: "connecting" }); check("before auth_ok", "connecting");
+    event({ state: "online" }); bindings.connection = "picking-model"; check("two-model picker after auth", "online");
+    client.ws = { readyState: 1 }; check("new OPEN socket awaiting authentication", "offline");
+    event({ state: "connecting" }); check("automatic reconnect", "connecting");
+    event({ state: "online" }); check("reauthenticated", "online");
+    bindings.endpoint = "/different-ha"; check("changed endpoint", "offline"); bindings.endpoint = client.url;
+    bindings.token = "different-token"; check("changed credentials", "offline"); bindings.token = client.token;
+    client.ws.readyState = 3; check("closed socket", "offline");
+    event({ state: "auth_invalid" }); check("auth rejected", "auth_invalid");
+    bindings.connection = "picking-model"; check("late discovery after rejection", "offline");
+    bindings.connection = "online"; bindings.sim.active = true; check("synthetic simulation status", "online");
+    return cases;
+  }
   function firstRunContract() {
     const mounts = [];
     walk(controller.body, (node, ancestors) => {
@@ -205,7 +241,7 @@ function inspectHomeApp(source) {
       ok: dependencies.length > 0 && dependencies.every(item => item.start > sim.end) };
   }
   return { controllerName: controller.id.name, rehearsalIsolation, priorityCases, initializationCases, firstRunContract,
-    firstRunSubmissionCases, connectPreparationCases, gatewayTokenCases, simulationHookOrder };
+    firstRunSubmissionCases, connectPreparationCases, apartmentConnectionCases, gatewayTokenCases, simulationHookOrder };
 }
 
 module.exports = { inspectHomeApp };

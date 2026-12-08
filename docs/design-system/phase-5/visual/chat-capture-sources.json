@@ -1,0 +1,114 @@
+{
+  "runs": [
+    {
+      "name": "den-chat-composer-plates-1440",
+      "id": "run-1796425371240",
+      "errors": [],
+      "forbidden": []
+    },
+    {
+      "name": "chat-transcript-plate-1440",
+      "id": "run-1796425473698",
+      "errors": [],
+      "forbidden": []
+    },
+    {
+      "name": "den-chat-composer-plates-1180",
+      "id": "run-1796425420789",
+      "errors": [],
+      "forbidden": []
+    },
+    {
+      "name": "chat-transcript-plate-1180",
+      "id": "run-1796425492176",
+      "errors": [],
+      "forbidden": []
+    },
+    {
+      "name": "den-chat-composer-plates-390",
+      "id": "run-1796425449456",
+      "errors": [],
+      "forbidden": []
+    },
+    {
+      "name": "chat-transcript-plate-390",
+      "id": "run-1796425512630",
+      "errors": [],
+      "forbidden": []
+    }
+  ],
+  "sourceSha256": {
+    "home-app.jsx": "28e7dc223553ff54c2cf10352aaec1763f18845f7f467d12189d9256da3d141b",
+    "home-overlay.js": "f00a8b40d79e06deec7d56119c4aeb8fa1a23b0090955b3e17cdcc9b0da0f550",
+    "home-lights.jsx": "c2ca857589eacebfb0c4f9e6517e3599bbdbf291e5b693332961d1883bbabf39",
+    "home-video-labeler.jsx": "721d3493682bfbbcb78ec9f78b89b8aa92e34ae1ceba9ad76338876cc985587a",
+    "home-people.jsx": "eac852587b1b4a410eb27752e569cb96089e3f91361697c431850fda1746abb8",
+    "home-intelligence.jsx": "bc24d957653882006147fa2a976623354dee0af1b20215886b6c571dccb49d30",
+    "home-perception-lab.jsx": "a67d51a63688a28b12aff65905643aa472fdf82a54b46bb9601f9a3598a0d9aa",
+    "home-perception-lab-data.js": "2b77ac2c236fa3f45d0096edd5477459c40852480962ae0a8ffcd21af8f0e578",
+    "home-perception-lab-transport.js": "3c3792767a746c19af919367642e5b9a8678d57375ec5b70cdbcb739e545509f",
+    "home-tokens.css": "8965a689d05d5789263e98cf60678e646ab4b09d40201f004c740ac4e4642a26",
+    "simulation.jsx": "09e5e8a567a8117133573d721b656a150946f0d1f0570b873b1f199299959e1e",
+    "home-video-labeler-data.js": "6a1e8d3c9d4b302499af0da791171f3d6cac3ed29260b1cbed12ca335ad4d964",
+    "home-video-labeler-timeline.jsx": "c6159e72865f3806b9fc15e226277766aba96b0e3d5f6e7e65f57b79f00e1b11",
+    "home-apartment-camera.jsx": "6508434bd25907292e943dd47030e1fedb9fa1e9081ba845ecc3629bac5bc4f0",
+    "home-apartment-camera-source.js": "fa9eb251ce5e0dd5d51ebdcd794e2e633902f03cbfffca0d0e96cb1d3d1f13c9",
+    "home-apartment-den-perception.jsx": "8d17c8de94aa5046b901a4f21ccd4985e34386e3c43ab2b61a98ee82a6cb090d",
+    "home-apartment-perception-source.js": "9901808aca44b8a2417a7f6153f06c76c82f9a23af0c021bcac350594a59df93",
+    "home-apartment-perception-player.js": "749d64422aade33dd26323ee65f12e2687ae844aac9a9e85a1b7bc85c0ab8f2d",
+    "home-apartment-perception-view.js": "656324837b44f5b286ad45ff4a1838043e386c3bab2bc6ba47530a8f2d16808f",
+    "home-apartment-perception-dock-model.js": "93242d23f49bbd021e6bda7a815faaa66c9f5449840d6f07ab9e11c84a53a41a",
+    "home-den-lab-stream.js": "c95fd7f9927e6fbab03c2622ebcedb7938e17d621aaa5e8922174e9c1fc94c24",
+    "home-lighting-brain-client.js": "b735fef28940041cd2f53a37fafb9f3fd363a3678bda7d45d5b32f58530f5790",
+    "home-lighting-brain-follower.js": "55bfb01e17a25c372e66180a3ca82a4c5edd8ae6a29b8dc9ebddf0b1c57d1535"
+  },
+  "additionalSourceSha256": {
+    "design-system/button.css": "a99cc19c5365f6f2c98f0b730dbf142fc3b5f9401a32bc99a35acef341a61b5a",
+    "design-system/button.jsx": "fc2613792aea1b0fce255a4058772b80bcd22beb1c7df6d543ea7451e9f17151",
+    "design-system/choices.css": "1b5af4da4211b23159df34fde44f640368064584a4a7c830d0ab9002fe6c854e",
+    "design-system/choices.jsx": "ea8999d941e0cb0a306e5cd6f3e9e634fc8c20dc87852ca51308f5feb8027ec5",
+    "design-system/controls.css": "3807754d4ea0103897d9c4a16bf36c2e8c7b18ad1cfe6c39bf15bdcbd4b6a566",
+    "design-system/delivery.js": "3867f55ecaf0b5fce7c70910ab6a576afe35a5b017360d95d7db83850575bfa6",
+    "design-system/den-chat-composer.css": "8f058c9a585c7f4202a9896cf9d60449157c1dafecdb0b5b154dee69b30ba109",
+    "design-system/den-chat-composer.jsx": "6422aede83ab278b8aedc963d59e9594a54929921e1098b45b621a59e6960b07",
+    "design-system/den-chat-transcript.css": "1999207e67d9de171a1bff1e750a52ea34f83206ea17316703cf6a90340918f1",
+    "design-system/den-chat-transcript.jsx": "075fb33dadb6332d94a6b57374c0fa7d72ec4f9e5681dfc8682ca72ae2dd7c23",
+    "design-system/den-detail.css": "a69369d0a5caf3926a2d21d8d664f24d96b11f54dd2f190ed1cd5243b24df7be",
+    "design-system/den-detail.jsx": "4d0ac17eb06b84e68537c401719d6746417692610aaa6a575172cbee8aeb3ff7",
+    "design-system/den-fixture-client.js": "ed9de1a026608a97b3725b9aa46184975d325870ac04e254dd83287a591b63a2",
+    "design-system/den-fixtures.css": "03d8215983684c78cf785ca9cf23d4345c00ecaefe4681c012a17b1b695bb0cc",
+    "design-system/den-fixtures.jsx": "c1a5c365ea271bd07aff4635b8991dd569fe37db63ffd36e25406cc95bccd25d",
+    "design-system/den-layout-setting.js": "83c4ddba542e7715679d2502fc3c7ad8a35c2d28fc82ac5da1bc1dfc222405ac",
+    "design-system/den-scan-bus.js": "a3b384fa3fa315c3021779eaef7c91a519fece899f905ad0d63825433dbd12e5",
+    "design-system/den-scan-fixtures.css": "d406d5451ade8eba74c209290eb8f067efa6b9b36cb2ebd04aa69718c0a94e9c",
+    "design-system/den-scan-fixtures.jsx": "e445ab39c1ea70d5a516d5fd7e6032ed82bba616a15a4314adaf6e416151ed97",
+    "design-system/den-scan-graph.css": "14baf6c702f6bb3a0071876a5df60bde95abb21f877c2de8370d881d7bffa938",
+    "design-system/den-scan-graph.jsx": "d52652e08a1220f90a452b3d7950eeac4d1985e3f214ace1c71f1101b363ffe7",
+    "design-system/den-scan-scene.css": "9bff34e7b7f1c493551afb6c1cbf56514af1aaea1a0d8b135dd92d5b424fa533",
+    "design-system/den-scan-scene.jsx": "5806f383cfc83fbb3dc680c7757e7251cca9c440c3915e6466a3be54416c84b7",
+    "design-system/den-tray.css": "c019477e295f4db5a460df68880bfd52e711d7ffd0aee2b322e1e75015e16891",
+    "design-system/den-tray.jsx": "98181ecfc0bf8ad98351d249741453c31c09c731427fdb1880554922517b84e9",
+    "design-system/den-workspace.css": "be1fc8e2ff72a8c35c47bd5f12a5c4c3d0cb0d0c1d5f0e311aa134efc18a2abc",
+    "design-system/den-workspace.jsx": "e421cf26d6e3ea6c8202792b43d1d7ba92e23daae16bbb7e8ea03e78a1c55c47",
+    "design-system/power-range-model.js": "2dddec4adcaff63596fbbe64b14486d1075eac16fcc27bf4751b507f75814f51",
+    "design-system/segmented.css": "cfbf20f2ff1a1a81fd94f3849a68d249b2975fe04a037766d71958496c4d3e0b",
+    "design-system/segmented.jsx": "51c207fbf0189703824706204d9920e41a8b38544ec3cb780b6c90a05fd2c706",
+    "design-system/slider.css": "76abe41dc851b7c9b3349951c3dd4d1bf573b315c917ea5ca15400e37c0874bc",
+    "design-system/slider.jsx": "a6f2b4724c55d62ba71883f8cf1c1636dd061b1b7bb5d605ae01c1768c003bbc",
+    "design-system/status.css": "122a31794f16f3a802f3c2cc5051e97de44565e7f0dc0e0d7f0e30fcef399efa",
+    "design-system/status.jsx": "c309cec68effd18f4b6c73bc6a396b62196e3fa41dcd71c76cf0a6c222a70629",
+    "design-system/switch.css": "42c1bdba9cedc277b3a5a4683b3f48bf08bdfe7dabdd304a598a2e6a104242c0",
+    "design-system/switch.jsx": "08adfbec33da53bbf40ef58615ef031f1da3b3998f10af050e8ac985928802ba",
+    "design-system/text-field.css": "647d889f56b20b97d26be88adb4bd9931190549982609449783a48578a979d4b",
+    "design-system/text-field.jsx": "f86157ed21296c9ec01e87f880efaa45ec7fe53cd4fb0ab983c78f78f354d69a",
+    "home-feature-loader.js": "66888101d45cf85ffa94ba4d8df1990a18da96c8990604b6841c1753f83c7501",
+    "home-camera-query.js": "b74d75165e0c0e39ba31e031812e4d19a6aeea76f20cb27dc092e1e56eef141c",
+    "design-system-tokens.css": "7025c37dfad43cfbae18443f0bc5df46c92ac148a0528099c1b395d9ebb0d46e"
+  },
+  "otherInputsChangedDuringCapture": [
+    {
+      "file": "design-system/den-detail.css",
+      "note": "Only transition-property for buttons in the optical socket setup detail changed. The Chat transcript, composer, menu and Commands do not render this selector."
+    }
+  ]
+}

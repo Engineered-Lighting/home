@@ -36,7 +36,7 @@ function loadCallbacks({ dataAvailable = true, guardOverride } = {}) {
       envelopes.push(envelope); return refuse(envelope);
     };
   }
-  const bindings = { haClientRef: { current: client }, addEvent: event => messages.push(event), window,
+  const bindings = { haClientRef: { current: client }, scopedConversationRef:{current:null}, addEvent: event => messages.push(event), window,
     console: { log() {}, warn() {} } };
   return { client, calls, messages, envelopes, window, bindings, ...Object.fromEntries(Object.entries(callbacks)
     .map(([name, code]) => [name, vm.runInNewContext("(" + code + ")", bindings, { timeout: 1000 })])) };
@@ -78,6 +78,16 @@ test("actual callbacks keep selectors and data separate while refusing", async (
   assert.equal(proof.envelopes[1].target.entity_id, targets);
   assert.deepEqual(Object.keys(proof.envelopes[1].service_data), []);
   assert.deepEqual(proof.calls, []);
+});
+
+test("a scoped Undo refusal is reported only to the originating conversation", async () => {
+  const proof=loadCallbacks(),notices=[];
+  proof.bindings.scopedConversationRef.current={addEvent:event=>notices.push(event)};
+  await assert.rejects(proof.undoAction({id:"restored-action",inverseService:"light.turn_off",
+    target:"entity.light.authored",attrs:{}}), /originating connection is unverified/);
+  assert.equal(notices.length,1);
+  assert.equal(notices[0].tone,"error");
+  assert.deepEqual(proof.messages,[]);assert.deepEqual(proof.calls,[]);
 });
 
 test("a new client, socket, endpoint, credential or epoch cannot qualify an old card or replay its refusal", async () => {

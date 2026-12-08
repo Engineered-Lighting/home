@@ -1,0 +1,1450 @@
+{
+  "unconfirmedNap": {
+    "lighting_judgment": {
+      "mode": "live",
+      "status": "judged",
+      "decision": "adjust",
+      "decision_id": "decision_id-1",
+      "reason": "The sofa lights can soften while the desk stays comfortable.",
+      "evidence": [
+        "mixed_scene"
+      ],
+      "targets": [
+        {
+          "area": "sofa",
+          "on": true,
+          "brightness": 31,
+          "kelvin": 3100
+        }
+      ],
+      "activity": "Desk work and sofa napping",
+      "area_needs": [
+        {
+          "area": "sofa",
+          "direction": "soften",
+          "reason": "Reported nap"
+        },
+        {
+          "area": "desk",
+          "direction": "keep",
+          "reason": "Comfortable for work"
+        }
+      ],
+      "transition_s": 2,
+      "socket_decisions": [
+        {
+          "entity": "light.den_front_left",
+          "socket": "victoria-den-mount-01",
+          "areas": [
+            "desk"
+          ],
+          "disposition": "keep",
+          "reason": "The room decision keeps this socket at its present setting."
+        },
+        {
+          "entity": "light.front_right",
+          "socket": "victoria-den-mount-02",
+          "areas": [
+            "sofa"
+          ],
+          "disposition": "change",
+          "target": {
+            "on": true,
+            "brightness": 31,
+            "kelvin": 3100
+          },
+          "reason": "Reported nap"
+        },
+        {
+          "entity": "light.den_rear_right",
+          "socket": "victoria-den-mount-03",
+          "areas": [
+            "sofa"
+          ],
+          "disposition": "change",
+          "target": {
+            "on": true,
+            "brightness": 31,
+            "kelvin": 3100
+          },
+          "reason": "Reported nap"
+        },
+        {
+          "entity": "light.den_rear_left",
+          "socket": "victoria-den-mount-04",
+          "areas": [
+            "desk"
+          ],
+          "disposition": "keep",
+          "reason": "The room decision keeps this socket at its present setting."
+        }
+      ],
+      "latency_ms": 0,
+      "error": null,
+      "last_completed": {
+        "decision": "adjust",
+        "activity": "Desk work and sofa napping",
+        "evidence": [
+          "mixed_scene"
+        ],
+        "reason": "The sofa lights can soften while the desk stays comfortable.",
+        "area_needs": [
+          {
+            "area": "sofa",
+            "direction": "soften",
+            "reason": "Reported nap"
+          },
+          {
+            "area": "desk",
+            "direction": "keep",
+            "reason": "Comfortable for work"
+          }
+        ],
+        "transition_s": 2,
+        "targets": [
+          {
+            "area": "sofa",
+            "on": true,
+            "brightness": 31,
+            "kelvin": 3100
+          }
+        ],
+        "socket_decisions": [
+          {
+            "entity": "light.den_front_left",
+            "socket": "victoria-den-mount-01",
+            "areas": [
+              "desk"
+            ],
+            "disposition": "keep",
+            "reason": "The room decision keeps this socket at its present setting."
+          },
+          {
+            "entity": "light.front_right",
+            "socket": "victoria-den-mount-02",
+            "areas": [
+              "sofa"
+            ],
+            "disposition": "change",
+            "target": {
+              "on": true,
+              "brightness": 31,
+              "kelvin": 3100
+            },
+            "reason": "Reported nap"
+          },
+          {
+            "entity": "light.den_rear_right",
+            "socket": "victoria-den-mount-03",
+            "areas": [
+              "sofa"
+            ],
+            "disposition": "change",
+            "target": {
+              "on": true,
+              "brightness": 31,
+              "kelvin": 3100
+            },
+            "reason": "Reported nap"
+          },
+          {
+            "entity": "light.den_rear_left",
+            "socket": "victoria-den-mount-04",
+            "areas": [
+              "desk"
+            ],
+            "disposition": "keep",
+            "reason": "The room decision keeps this socket at its present setting."
+          }
+        ],
+        "decision_id": "decision_id-1",
+        "mode": "live",
+        "completed_at": 1700000000,
+        "latency_ms": 0,
+        "receipt": {
+          "decision_id": "decision_id-1",
+          "status": "accepted",
+          "confirmed_count": 0,
+          "bulb_outcomes": {
+            "light.front_right": "pending",
+            "light.den_rear_right": "pending"
+          },
+          "confirmed_entities": {}
+        },
+        "authority": {
+          "epoch": "66b3d2a0b3574f6aafd11cf9784673bb",
+          "visit_id": "visit_id-1",
+          "control_revision": 4
+        },
+        "mixed_scene": {
+          "people": [
+            {
+              "subject": "subject-1",
+              "zone": "desk",
+              "posture": "sitting",
+              "activity": "computer_work",
+              "basis": [
+                "one seated person at the desk",
+                "den PC unlocked",
+                "PC input during this seated episode"
+              ],
+              "evidence_age_s": 0,
+              "association_revision": 1,
+              "position_age_s": 0,
+              "uncertainty_m": 0.03,
+              "observation_ids": [
+                "observation_ids-1"
+              ],
+              "xy_m": [
+                0.65,
+                0.8
+              ],
+              "evidence_source": "desk_work"
+            },
+            {
+              "subject": "subject-2",
+              "zone": "sofa",
+              "posture": "sitting",
+              "activity": "napping",
+              "basis": [
+                "current household report"
+              ],
+              "evidence_age_s": 0,
+              "association_revision": 1,
+              "position_age_s": 0,
+              "uncertainty_m": 0.03,
+              "observation_ids": [
+                "observation_ids-2"
+              ],
+              "xy_m": [
+                2.4,
+                2.15
+              ],
+              "evidence_source": "owner_report"
+            }
+          ],
+          "socket_map": {
+            "light.den_front_left": {
+              "socket": "victoria-den-mount-01",
+              "xy_m": [
+                1,
+                1
+              ]
+            },
+            "light.front_right": {
+              "socket": "victoria-den-mount-02",
+              "xy_m": [
+                2,
+                1
+              ]
+            },
+            "light.den_rear_right": {
+              "socket": "victoria-den-mount-03",
+              "xy_m": [
+                3,
+                3
+              ]
+            },
+            "light.den_rear_left": {
+              "socket": "victoria-den-mount-04",
+              "xy_m": [
+                3,
+                4
+              ]
+            }
+          },
+          "eligible_by_area": {
+            "desk": [
+              "light.den_front_left",
+              "light.den_rear_left"
+            ],
+            "socket_01": [
+              "light.den_front_left"
+            ],
+            "socket_04": [
+              "light.den_rear_left"
+            ],
+            "sofa": [
+              "light.den_rear_right",
+              "light.front_right"
+            ],
+            "socket_03": [
+              "light.den_rear_right"
+            ],
+            "socket_02": [
+              "light.front_right"
+            ]
+          },
+          "affected_areas": {
+            "desk": [
+              "desk"
+            ],
+            "socket_01": [
+              "desk"
+            ],
+            "socket_04": [
+              "desk"
+            ],
+            "sofa": [
+              "sofa"
+            ],
+            "socket_03": [
+              "sofa"
+            ],
+            "socket_02": [
+              "sofa"
+            ]
+          },
+          "socket_influence": {
+            "light.den_front_left": {
+              "desk": "plausible",
+              "sofa": "unknown"
+            },
+            "light.front_right": {
+              "desk": "unknown",
+              "sofa": "plausible"
+            },
+            "light.den_rear_right": {
+              "desk": "unknown",
+              "sofa": "plausible"
+            },
+            "light.den_rear_left": {
+              "desk": "plausible",
+              "sofa": "unknown"
+            }
+          },
+          "mapping_revision": "eefbe6772425abc80b98db3909de4b194bc778be8bfc4366b561c234614a31b3",
+          "area_activities": {
+            "desk": "computer_work",
+            "sofa": "napping"
+          },
+          "receiver_ready": true,
+          "physical_enabled": true,
+          "unresolved_location": false,
+          "coverage_basis": "registered neighboring sockets; spill not measured"
+        },
+        "mixed_timing": {
+          "qualified_at": 1700000000,
+          "evidence_to_model_ms": 0,
+          "evidence_to_decision_ms": 0
+        }
+      },
+      "audit_dropped": 0,
+      "trial_problem": null,
+      "receipt": {
+        "decision_id": "decision_id-1",
+        "status": "accepted",
+        "confirmed_count": 0,
+        "bulb_outcomes": {
+          "light.front_right": "pending",
+          "light.den_rear_right": "pending"
+        },
+        "confirmed_entities": {}
+      },
+      "counts": {
+        "reading_priority": 2,
+        "sent": 2,
+        "valid": 2
+      },
+      "prompt_version": "den-calm-judgment-11",
+      "served_alias": "qwen3-vl-30b"
+    }
+  },
+  "partialNap": {
+    "lighting_judgment": {
+      "mode": "live",
+      "status": "waiting",
+      "decision": null,
+      "decision_id": null,
+      "reason": "Rechecking the room with the latest observations.",
+      "evidence": [],
+      "targets": [],
+      "activity": "Desk work and sofa napping",
+      "area_needs": [
+        {
+          "area": "sofa",
+          "direction": "soften",
+          "reason": "Reported nap"
+        },
+        {
+          "area": "desk",
+          "direction": "keep",
+          "reason": "Comfortable for work"
+        }
+      ],
+      "transition_s": 2,
+      "socket_decisions": [
+        {
+          "entity": "light.den_front_left",
+          "socket": "victoria-den-mount-01",
+          "areas": [
+            "desk"
+          ],
+          "disposition": "keep",
+          "reason": "The room decision keeps this socket at its present setting."
+        },
+        {
+          "entity": "light.front_right",
+          "socket": "victoria-den-mount-02",
+          "areas": [
+            "sofa"
+          ],
+          "disposition": "change",
+          "target": {
+            "on": true,
+            "brightness": 31,
+            "kelvin": 3100
+          },
+          "reason": "Reported nap"
+        },
+        {
+          "entity": "light.den_rear_right",
+          "socket": "victoria-den-mount-03",
+          "areas": [
+            "sofa"
+          ],
+          "disposition": "change",
+          "target": {
+            "on": true,
+            "brightness": 31,
+            "kelvin": 3100
+          },
+          "reason": "Reported nap"
+        },
+        {
+          "entity": "light.den_rear_left",
+          "socket": "victoria-den-mount-04",
+          "areas": [
+            "desk"
+          ],
+          "disposition": "keep",
+          "reason": "The room decision keeps this socket at its present setting."
+        }
+      ],
+      "latency_ms": 0,
+      "error": null,
+      "last_completed": {
+        "decision": "adjust",
+        "activity": "Desk work and sofa napping",
+        "evidence": [
+          "mixed_scene"
+        ],
+        "reason": "The sofa lights can soften while the desk stays comfortable.",
+        "area_needs": [
+          {
+            "area": "sofa",
+            "direction": "soften",
+            "reason": "Reported nap"
+          },
+          {
+            "area": "desk",
+            "direction": "keep",
+            "reason": "Comfortable for work"
+          }
+        ],
+        "transition_s": 2,
+        "targets": [
+          {
+            "area": "sofa",
+            "on": true,
+            "brightness": 31,
+            "kelvin": 3100
+          }
+        ],
+        "socket_decisions": [
+          {
+            "entity": "light.den_front_left",
+            "socket": "victoria-den-mount-01",
+            "areas": [
+              "desk"
+            ],
+            "disposition": "keep",
+            "reason": "The room decision keeps this socket at its present setting."
+          },
+          {
+            "entity": "light.front_right",
+            "socket": "victoria-den-mount-02",
+            "areas": [
+              "sofa"
+            ],
+            "disposition": "change",
+            "target": {
+              "on": true,
+              "brightness": 31,
+              "kelvin": 3100
+            },
+            "reason": "Reported nap"
+          },
+          {
+            "entity": "light.den_rear_right",
+            "socket": "victoria-den-mount-03",
+            "areas": [
+              "sofa"
+            ],
+            "disposition": "change",
+            "target": {
+              "on": true,
+              "brightness": 31,
+              "kelvin": 3100
+            },
+            "reason": "Reported nap"
+          },
+          {
+            "entity": "light.den_rear_left",
+            "socket": "victoria-den-mount-04",
+            "areas": [
+              "desk"
+            ],
+            "disposition": "keep",
+            "reason": "The room decision keeps this socket at its present setting."
+          }
+        ],
+        "decision_id": "decision_id-1",
+        "mode": "live",
+        "completed_at": 1700000000,
+        "latency_ms": 0,
+        "receipt": {
+          "decision_id": "decision_id-1",
+          "status": "accepted",
+          "confirmed_count": 1,
+          "bulb_outcomes": {
+            "light.front_right": "pending",
+            "light.den_rear_right": "confirmed"
+          },
+          "confirmed_entities": {
+            "light.den_rear_right": {
+              "on": true,
+              "brightness": 31,
+              "kelvin": 3100
+            }
+          }
+        },
+        "authority": {
+          "epoch": "66b3d2a0b3574f6aafd11cf9784673bb",
+          "visit_id": "visit_id-1",
+          "control_revision": 4
+        },
+        "mixed_scene": {
+          "people": [
+            {
+              "subject": "subject-1",
+              "zone": "desk",
+              "posture": "sitting",
+              "activity": "computer_work",
+              "basis": [
+                "one seated person at the desk",
+                "den PC unlocked",
+                "PC input during this seated episode"
+              ],
+              "evidence_age_s": 0,
+              "association_revision": 1,
+              "position_age_s": 0,
+              "uncertainty_m": 0.03,
+              "observation_ids": [
+                "observation_ids-1"
+              ],
+              "xy_m": [
+                0.65,
+                0.8
+              ],
+              "evidence_source": "desk_work"
+            },
+            {
+              "subject": "subject-2",
+              "zone": "sofa",
+              "posture": "sitting",
+              "activity": "napping",
+              "basis": [
+                "current household report"
+              ],
+              "evidence_age_s": 0,
+              "association_revision": 1,
+              "position_age_s": 0,
+              "uncertainty_m": 0.03,
+              "observation_ids": [
+                "observation_ids-2"
+              ],
+              "xy_m": [
+                2.4,
+                2.15
+              ],
+              "evidence_source": "owner_report"
+            }
+          ],
+          "socket_map": {
+            "light.den_front_left": {
+              "socket": "victoria-den-mount-01",
+              "xy_m": [
+                1,
+                1
+              ]
+            },
+            "light.front_right": {
+              "socket": "victoria-den-mount-02",
+              "xy_m": [
+                2,
+                1
+              ]
+            },
+            "light.den_rear_right": {
+              "socket": "victoria-den-mount-03",
+              "xy_m": [
+                3,
+                3
+              ]
+            },
+            "light.den_rear_left": {
+              "socket": "victoria-den-mount-04",
+              "xy_m": [
+                3,
+                4
+              ]
+            }
+          },
+          "eligible_by_area": {
+            "desk": [
+              "light.den_front_left",
+              "light.den_rear_left"
+            ],
+            "socket_01": [
+              "light.den_front_left"
+            ],
+            "socket_04": [
+              "light.den_rear_left"
+            ],
+            "sofa": [
+              "light.den_rear_right",
+              "light.front_right"
+            ],
+            "socket_03": [
+              "light.den_rear_right"
+            ],
+            "socket_02": [
+              "light.front_right"
+            ]
+          },
+          "affected_areas": {
+            "desk": [
+              "desk"
+            ],
+            "socket_01": [
+              "desk"
+            ],
+            "socket_04": [
+              "desk"
+            ],
+            "sofa": [
+              "sofa"
+            ],
+            "socket_03": [
+              "sofa"
+            ],
+            "socket_02": [
+              "sofa"
+            ]
+          },
+          "socket_influence": {
+            "light.den_front_left": {
+              "desk": "plausible",
+              "sofa": "unknown"
+            },
+            "light.front_right": {
+              "desk": "unknown",
+              "sofa": "plausible"
+            },
+            "light.den_rear_right": {
+              "desk": "unknown",
+              "sofa": "plausible"
+            },
+            "light.den_rear_left": {
+              "desk": "plausible",
+              "sofa": "unknown"
+            }
+          },
+          "mapping_revision": "eefbe6772425abc80b98db3909de4b194bc778be8bfc4366b561c234614a31b3",
+          "area_activities": {
+            "desk": "computer_work",
+            "sofa": "napping"
+          },
+          "receiver_ready": true,
+          "physical_enabled": true,
+          "unresolved_location": false,
+          "coverage_basis": "registered neighboring sockets; spill not measured"
+        },
+        "mixed_timing": {
+          "qualified_at": 1700000000,
+          "evidence_to_model_ms": 0,
+          "evidence_to_decision_ms": 0
+        }
+      },
+      "audit_dropped": 0,
+      "trial_problem": null,
+      "receipt": {
+        "decision_id": "decision_id-1",
+        "status": "accepted",
+        "confirmed_count": 1,
+        "bulb_outcomes": {
+          "light.front_right": "pending",
+          "light.den_rear_right": "confirmed"
+        },
+        "confirmed_entities": {
+          "light.den_rear_right": {
+            "on": true,
+            "brightness": 31,
+            "kelvin": 3100
+          }
+        }
+      },
+      "counts": {
+        "reading_priority": 2,
+        "sent": 2,
+        "valid": 2
+      },
+      "prompt_version": "den-calm-judgment-11",
+      "served_alias": "qwen3-vl-30b"
+    }
+  },
+  "nap": {
+    "lighting_judgment": {
+      "mode": "live",
+      "status": "waiting",
+      "decision": null,
+      "decision_id": null,
+      "reason": "Rechecking the room with the latest observations.",
+      "evidence": [],
+      "targets": [],
+      "activity": "Desk work and sofa napping",
+      "area_needs": [
+        {
+          "area": "sofa",
+          "direction": "soften",
+          "reason": "Reported nap"
+        },
+        {
+          "area": "desk",
+          "direction": "keep",
+          "reason": "Comfortable for work"
+        }
+      ],
+      "transition_s": 2,
+      "socket_decisions": [
+        {
+          "entity": "light.den_front_left",
+          "socket": "victoria-den-mount-01",
+          "areas": [
+            "desk"
+          ],
+          "disposition": "keep",
+          "reason": "The room decision keeps this socket at its present setting."
+        },
+        {
+          "entity": "light.front_right",
+          "socket": "victoria-den-mount-02",
+          "areas": [
+            "sofa"
+          ],
+          "disposition": "change",
+          "target": {
+            "on": true,
+            "brightness": 31,
+            "kelvin": 3100
+          },
+          "reason": "Reported nap"
+        },
+        {
+          "entity": "light.den_rear_right",
+          "socket": "victoria-den-mount-03",
+          "areas": [
+            "sofa"
+          ],
+          "disposition": "change",
+          "target": {
+            "on": true,
+            "brightness": 31,
+            "kelvin": 3100
+          },
+          "reason": "Reported nap"
+        },
+        {
+          "entity": "light.den_rear_left",
+          "socket": "victoria-den-mount-04",
+          "areas": [
+            "desk"
+          ],
+          "disposition": "keep",
+          "reason": "The room decision keeps this socket at its present setting."
+        }
+      ],
+      "latency_ms": 0,
+      "error": null,
+      "last_completed": {
+        "decision": "adjust",
+        "activity": "Desk work and sofa napping",
+        "evidence": [
+          "mixed_scene"
+        ],
+        "reason": "The sofa lights can soften while the desk stays comfortable.",
+        "area_needs": [
+          {
+            "area": "sofa",
+            "direction": "soften",
+            "reason": "Reported nap"
+          },
+          {
+            "area": "desk",
+            "direction": "keep",
+            "reason": "Comfortable for work"
+          }
+        ],
+        "transition_s": 2,
+        "targets": [
+          {
+            "area": "sofa",
+            "on": true,
+            "brightness": 31,
+            "kelvin": 3100
+          }
+        ],
+        "socket_decisions": [
+          {
+            "entity": "light.den_front_left",
+            "socket": "victoria-den-mount-01",
+            "areas": [
+              "desk"
+            ],
+            "disposition": "keep",
+            "reason": "The room decision keeps this socket at its present setting."
+          },
+          {
+            "entity": "light.front_right",
+            "socket": "victoria-den-mount-02",
+            "areas": [
+              "sofa"
+            ],
+            "disposition": "change",
+            "target": {
+              "on": true,
+              "brightness": 31,
+              "kelvin": 3100
+            },
+            "reason": "Reported nap"
+          },
+          {
+            "entity": "light.den_rear_right",
+            "socket": "victoria-den-mount-03",
+            "areas": [
+              "sofa"
+            ],
+            "disposition": "change",
+            "target": {
+              "on": true,
+              "brightness": 31,
+              "kelvin": 3100
+            },
+            "reason": "Reported nap"
+          },
+          {
+            "entity": "light.den_rear_left",
+            "socket": "victoria-den-mount-04",
+            "areas": [
+              "desk"
+            ],
+            "disposition": "keep",
+            "reason": "The room decision keeps this socket at its present setting."
+          }
+        ],
+        "decision_id": "decision_id-1",
+        "mode": "live",
+        "completed_at": 1700000000,
+        "latency_ms": 0,
+        "receipt": {
+          "decision_id": "decision_id-1",
+          "status": "accepted",
+          "confirmed_count": 2,
+          "bulb_outcomes": {
+            "light.front_right": "confirmed",
+            "light.den_rear_right": "confirmed"
+          },
+          "confirmed_entities": {
+            "light.front_right": {
+              "on": true,
+              "brightness": 31,
+              "kelvin": 3100
+            },
+            "light.den_rear_right": {
+              "on": true,
+              "brightness": 31,
+              "kelvin": 3100
+            }
+          },
+          "evidence_to_readback_ms": 6000
+        },
+        "authority": {
+          "epoch": "66b3d2a0b3574f6aafd11cf9784673bb",
+          "visit_id": "visit_id-1",
+          "control_revision": 4
+        },
+        "mixed_scene": {
+          "people": [
+            {
+              "subject": "subject-1",
+              "zone": "desk",
+              "posture": "sitting",
+              "activity": "computer_work",
+              "basis": [
+                "one seated person at the desk",
+                "den PC unlocked",
+                "PC input during this seated episode"
+              ],
+              "evidence_age_s": 0,
+              "association_revision": 1,
+              "position_age_s": 0,
+              "uncertainty_m": 0.03,
+              "observation_ids": [
+                "observation_ids-1"
+              ],
+              "xy_m": [
+                0.65,
+                0.8
+              ],
+              "evidence_source": "desk_work"
+            },
+            {
+              "subject": "subject-2",
+              "zone": "sofa",
+              "posture": "sitting",
+              "activity": "napping",
+              "basis": [
+                "current household report"
+              ],
+              "evidence_age_s": 0,
+              "association_revision": 1,
+              "position_age_s": 0,
+              "uncertainty_m": 0.03,
+              "observation_ids": [
+                "observation_ids-2"
+              ],
+              "xy_m": [
+                2.4,
+                2.15
+              ],
+              "evidence_source": "owner_report"
+            }
+          ],
+          "socket_map": {
+            "light.den_front_left": {
+              "socket": "victoria-den-mount-01",
+              "xy_m": [
+                1,
+                1
+              ]
+            },
+            "light.front_right": {
+              "socket": "victoria-den-mount-02",
+              "xy_m": [
+                2,
+                1
+              ]
+            },
+            "light.den_rear_right": {
+              "socket": "victoria-den-mount-03",
+              "xy_m": [
+                3,
+                3
+              ]
+            },
+            "light.den_rear_left": {
+              "socket": "victoria-den-mount-04",
+              "xy_m": [
+                3,
+                4
+              ]
+            }
+          },
+          "eligible_by_area": {
+            "desk": [
+              "light.den_front_left",
+              "light.den_rear_left"
+            ],
+            "socket_01": [
+              "light.den_front_left"
+            ],
+            "socket_04": [
+              "light.den_rear_left"
+            ],
+            "sofa": [
+              "light.den_rear_right",
+              "light.front_right"
+            ],
+            "socket_03": [
+              "light.den_rear_right"
+            ],
+            "socket_02": [
+              "light.front_right"
+            ]
+          },
+          "affected_areas": {
+            "desk": [
+              "desk"
+            ],
+            "socket_01": [
+              "desk"
+            ],
+            "socket_04": [
+              "desk"
+            ],
+            "sofa": [
+              "sofa"
+            ],
+            "socket_03": [
+              "sofa"
+            ],
+            "socket_02": [
+              "sofa"
+            ]
+          },
+          "socket_influence": {
+            "light.den_front_left": {
+              "desk": "plausible",
+              "sofa": "unknown"
+            },
+            "light.front_right": {
+              "desk": "unknown",
+              "sofa": "plausible"
+            },
+            "light.den_rear_right": {
+              "desk": "unknown",
+              "sofa": "plausible"
+            },
+            "light.den_rear_left": {
+              "desk": "plausible",
+              "sofa": "unknown"
+            }
+          },
+          "mapping_revision": "eefbe6772425abc80b98db3909de4b194bc778be8bfc4366b561c234614a31b3",
+          "area_activities": {
+            "desk": "computer_work",
+            "sofa": "napping"
+          },
+          "receiver_ready": true,
+          "physical_enabled": true,
+          "unresolved_location": false,
+          "coverage_basis": "registered neighboring sockets; spill not measured"
+        },
+        "mixed_timing": {
+          "qualified_at": 1700000000,
+          "evidence_to_model_ms": 0,
+          "evidence_to_decision_ms": 0
+        }
+      },
+      "audit_dropped": 0,
+      "trial_problem": null,
+      "receipt": {
+        "decision_id": "decision_id-1",
+        "status": "accepted",
+        "confirmed_count": 2,
+        "bulb_outcomes": {
+          "light.front_right": "confirmed",
+          "light.den_rear_right": "confirmed"
+        },
+        "confirmed_entities": {
+          "light.front_right": {
+            "on": true,
+            "brightness": 31,
+            "kelvin": 3100
+          },
+          "light.den_rear_right": {
+            "on": true,
+            "brightness": 31,
+            "kelvin": 3100
+          }
+        },
+        "evidence_to_readback_ms": 6000
+      },
+      "counts": {
+        "reading_priority": 2,
+        "sent": 2,
+        "valid": 2
+      },
+      "prompt_version": "den-calm-judgment-11",
+      "served_alias": "qwen3-vl-30b"
+    }
+  },
+  "reading": {
+    "lighting_judgment": {
+      "mode": "live",
+      "status": "judged",
+      "decision": "adjust",
+      "decision_id": "decision_id-2",
+      "reason": "The open pages need more light.",
+      "evidence": [
+        "mixed_scene"
+      ],
+      "targets": [
+        {
+          "area": "sofa",
+          "on": true,
+          "brightness": 165,
+          "kelvin": 3100
+        }
+      ],
+      "activity": "Desk work and sofa reading",
+      "area_needs": [
+        {
+          "area": "sofa",
+          "direction": "brighten",
+          "reason": "Attention on open pages"
+        },
+        {
+          "area": "desk",
+          "direction": "keep",
+          "reason": "Comfortable for work"
+        }
+      ],
+      "transition_s": 2,
+      "socket_decisions": [
+        {
+          "entity": "light.den_front_left",
+          "socket": "victoria-den-mount-01",
+          "areas": [
+            "desk"
+          ],
+          "disposition": "keep",
+          "reason": "The room decision keeps this socket at its present setting."
+        },
+        {
+          "entity": "light.front_right",
+          "socket": "victoria-den-mount-02",
+          "areas": [
+            "sofa"
+          ],
+          "disposition": "change",
+          "target": {
+            "on": true,
+            "brightness": 165,
+            "kelvin": 3100
+          },
+          "reason": "Attention on open pages"
+        },
+        {
+          "entity": "light.den_rear_right",
+          "socket": "victoria-den-mount-03",
+          "areas": [
+            "sofa"
+          ],
+          "disposition": "change",
+          "target": {
+            "on": true,
+            "brightness": 165,
+            "kelvin": 3100
+          },
+          "reason": "Attention on open pages"
+        },
+        {
+          "entity": "light.den_rear_left",
+          "socket": "victoria-den-mount-04",
+          "areas": [
+            "desk"
+          ],
+          "disposition": "keep",
+          "reason": "The room decision keeps this socket at its present setting."
+        }
+      ],
+      "latency_ms": 0,
+      "error": null,
+      "last_completed": {
+        "decision": "adjust",
+        "activity": "Desk work and sofa reading",
+        "evidence": [
+          "mixed_scene"
+        ],
+        "reason": "The open pages need more light.",
+        "area_needs": [
+          {
+            "area": "sofa",
+            "direction": "brighten",
+            "reason": "Attention on open pages"
+          },
+          {
+            "area": "desk",
+            "direction": "keep",
+            "reason": "Comfortable for work"
+          }
+        ],
+        "transition_s": 2,
+        "targets": [
+          {
+            "area": "sofa",
+            "on": true,
+            "brightness": 165,
+            "kelvin": 3100
+          }
+        ],
+        "socket_decisions": [
+          {
+            "entity": "light.den_front_left",
+            "socket": "victoria-den-mount-01",
+            "areas": [
+              "desk"
+            ],
+            "disposition": "keep",
+            "reason": "The room decision keeps this socket at its present setting."
+          },
+          {
+            "entity": "light.front_right",
+            "socket": "victoria-den-mount-02",
+            "areas": [
+              "sofa"
+            ],
+            "disposition": "change",
+            "target": {
+              "on": true,
+              "brightness": 165,
+              "kelvin": 3100
+            },
+            "reason": "Attention on open pages"
+          },
+          {
+            "entity": "light.den_rear_right",
+            "socket": "victoria-den-mount-03",
+            "areas": [
+              "sofa"
+            ],
+            "disposition": "change",
+            "target": {
+              "on": true,
+              "brightness": 165,
+              "kelvin": 3100
+            },
+            "reason": "Attention on open pages"
+          },
+          {
+            "entity": "light.den_rear_left",
+            "socket": "victoria-den-mount-04",
+            "areas": [
+              "desk"
+            ],
+            "disposition": "keep",
+            "reason": "The room decision keeps this socket at its present setting."
+          }
+        ],
+        "decision_id": "decision_id-2",
+        "mode": "live",
+        "completed_at": 1700000011,
+        "latency_ms": 0,
+        "receipt": {
+          "decision_id": "decision_id-2",
+          "status": "accepted",
+          "confirmed_count": 2,
+          "bulb_outcomes": {
+            "light.front_right": "confirmed",
+            "light.den_rear_right": "confirmed"
+          },
+          "confirmed_entities": {
+            "light.front_right": {
+              "on": true,
+              "brightness": 165,
+              "kelvin": 3100
+            },
+            "light.den_rear_right": {
+              "on": true,
+              "brightness": 165,
+              "kelvin": 3100
+            }
+          },
+          "evidence_to_readback_ms": 2211
+        },
+        "authority": {
+          "epoch": "66b3d2a0b3574f6aafd11cf9784673bb",
+          "visit_id": "visit_id-1",
+          "control_revision": 4
+        },
+        "mixed_scene": {
+          "people": [
+            {
+              "subject": "subject-1",
+              "zone": "desk",
+              "posture": "sitting",
+              "activity": "computer_work",
+              "basis": [
+                "one seated person at the desk",
+                "den PC unlocked",
+                "PC input during this seated episode"
+              ],
+              "evidence_age_s": 10,
+              "association_revision": 1,
+              "position_age_s": 0,
+              "uncertainty_m": 0.03,
+              "observation_ids": [
+                "observation_ids-1"
+              ],
+              "xy_m": [
+                0.65,
+                0.8
+              ],
+              "evidence_source": "desk_work"
+            },
+            {
+              "subject": "subject-2",
+              "zone": "sofa",
+              "posture": "sitting",
+              "activity": "reading",
+              "basis": [
+                "book_in_hands",
+                "book_pages_open"
+              ],
+              "evidence_age_s": 0,
+              "association_revision": 1,
+              "position_age_s": 0,
+              "uncertainty_m": 0.03,
+              "observation_ids": [
+                "observation_ids-2"
+              ],
+              "xy_m": [
+                2.4,
+                2.15
+              ],
+              "evidence_source": "vision"
+            }
+          ],
+          "socket_map": {
+            "light.den_front_left": {
+              "socket": "victoria-den-mount-01",
+              "xy_m": [
+                1,
+                1
+              ]
+            },
+            "light.front_right": {
+              "socket": "victoria-den-mount-02",
+              "xy_m": [
+                2,
+                1
+              ]
+            },
+            "light.den_rear_right": {
+              "socket": "victoria-den-mount-03",
+              "xy_m": [
+                3,
+                3
+              ]
+            },
+            "light.den_rear_left": {
+              "socket": "victoria-den-mount-04",
+              "xy_m": [
+                3,
+                4
+              ]
+            }
+          },
+          "eligible_by_area": {
+            "desk": [
+              "light.den_front_left",
+              "light.den_rear_left"
+            ],
+            "socket_01": [
+              "light.den_front_left"
+            ],
+            "socket_04": [
+              "light.den_rear_left"
+            ],
+            "sofa": [
+              "light.den_rear_right",
+              "light.front_right"
+            ],
+            "socket_03": [
+              "light.den_rear_right"
+            ],
+            "socket_02": [
+              "light.front_right"
+            ]
+          },
+          "affected_areas": {
+            "desk": [
+              "desk"
+            ],
+            "socket_01": [
+              "desk"
+            ],
+            "socket_04": [
+              "desk"
+            ],
+            "sofa": [
+              "sofa"
+            ],
+            "socket_03": [
+              "sofa"
+            ],
+            "socket_02": [
+              "sofa"
+            ]
+          },
+          "socket_influence": {
+            "light.den_front_left": {
+              "desk": "plausible",
+              "sofa": "unknown"
+            },
+            "light.front_right": {
+              "desk": "unknown",
+              "sofa": "plausible"
+            },
+            "light.den_rear_right": {
+              "desk": "unknown",
+              "sofa": "plausible"
+            },
+            "light.den_rear_left": {
+              "desk": "plausible",
+              "sofa": "unknown"
+            }
+          },
+          "mapping_revision": "eefbe6772425abc80b98db3909de4b194bc778be8bfc4366b561c234614a31b3",
+          "area_activities": {
+            "desk": "computer_work",
+            "sofa": "reading"
+          },
+          "receiver_ready": true,
+          "physical_enabled": true,
+          "unresolved_location": false,
+          "coverage_basis": "registered neighboring sockets; spill not measured"
+        },
+        "mixed_timing": {
+          "qualified_at": 1700000011,
+          "evidence_to_model_ms": 0,
+          "evidence_to_decision_ms": 0
+        }
+      },
+      "audit_dropped": 0,
+      "trial_problem": null,
+      "receipt": {
+        "decision_id": "decision_id-2",
+        "status": "accepted",
+        "confirmed_count": 2,
+        "bulb_outcomes": {
+          "light.front_right": "confirmed",
+          "light.den_rear_right": "confirmed"
+        },
+        "confirmed_entities": {
+          "light.front_right": {
+            "on": true,
+            "brightness": 165,
+            "kelvin": 3100
+          },
+          "light.den_rear_right": {
+            "on": true,
+            "brightness": 165,
+            "kelvin": 3100
+          }
+        },
+        "evidence_to_readback_ms": 2211
+      },
+      "counts": {
+        "reading_priority": 3,
+        "sent": 3,
+        "valid": 3
+      },
+      "prompt_version": "den-calm-judgment-11",
+      "served_alias": "qwen3-vl-30b"
+    }
+  },
+  "source": "Synthetic room, identities and clock with the same decision and readback contract cases."
+}

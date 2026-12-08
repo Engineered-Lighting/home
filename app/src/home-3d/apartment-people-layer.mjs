@@ -12,14 +12,34 @@ import * as THREE from 'three';
 export const PEOPLE_SCHEMA = 'den-live-people-1';
 const FADE_S = 2, GRACE_S = .5, TRAIL_S = 10, TRAIL_POINTS = 50, SPRING_W = 3.5, MAX_SPEED = 2.5, COASTING = .45;
 const ICE = new THREE.Color(0xb8d8ff);
+const MEASUREMENT_LEASE_S = 1; // Same producer-monotonic lease as room_position.last_measured.
 const finite = value => typeof value === 'number' && Number.isFinite(value);
 const validId = value => typeof value === 'string' && value.length > 0 && value.length <= 64;
+const validXY = xy => Array.isArray(xy) && xy.length === 2 && xy.every(v => finite(v) && Math.abs(v) <= 100);
+
+function roomPosition(event, track) {
+    if (track.service_run_id !== event.service_run_id || track.camera_epoch !== event.camera_epoch) return null;
+    if (Object.hasOwn(track, 'room_position')) {
+        const p = track.room_position;
+        if (p && Number.isSafeInteger(p.segment) && p.segment > 0 && ['measured', 'last_measured'].includes(p.basis) && validXY(p.xy_m)
+            && finite(p.observed_mono) && p.observed_mono >= 0) return p;
+        return null;
+    }
+    // Earlier projectors include observation provenance beside the diagnostic estimator position.
+    if (Object.hasOwn(event, 'service_run_id') || Object.hasOwn(track, 'position_basis')
+        || Object.hasOwn(track, 'association_status')) {
+        if (track.state !== 'confirmed' || track.association_status !== 'confident' || track.position_basis !== 'stereo'
+            || !Array.isArray(track.current_obs_ids) || !track.current_obs_ids.length
+            || !track.current_obs_ids.every(id => typeof id === 'string' && id.length)) return null;
+    }
+    return { basis: 'measured', xy_m: track.xy_m };
+}
 
 /* The event's own checks: anything else is ignored whole, never drawn in part. */
 export function validPeopleEvent(event) {
     return !!event && event.schema === PEOPLE_SCHEMA && Array.isArray(event.tracks) && event.tracks.length <= 32
         && event.tracks.every(track => track && validId(track.track_id) && ['confirmed', 'coasting'].includes(track.state)
-            && Array.isArray(track.xy_m) && track.xy_m.length === 2 && track.xy_m.every(v => finite(v) && Math.abs(v) <= 100)
+            && validXY(track.xy_m)
             && (track.sigma_m == null || finite(track.sigma_m) && track.sigma_m >= 0)
             && (track.heading_deg == null || finite(track.heading_deg)));
 }
@@ -32,7 +52,8 @@ function release(root) {
     root.clear();
 }
 
-export function attachApartmentPeopleLayer(engine, { now = () => performance.now() / 1000, animate = true, floorMarker = true } = {}) {
+export function attachApartmentPeopleLayer(engine, { now = () => performance.now() / 1000, animate = true, floorMarker = true,
+    showTrail = () => true, sourceNow = () => null } = {}) {
     const parent = engine?.apartmentRoot;
     if (!parent || typeof parent.add !== 'function') throw Error('apartment_people_root_missing');
     const root = new THREE.Group();
@@ -40,7 +61,7 @@ export function attachApartmentPeopleLayer(engine, { now = () => performance.now
     root.userData.noLightingAuthority = true;
     parent.add(root);
     const markers = new Map();
-    let disposed = false, rafId = null, last = null, status = { mode: null, camera: null, health: null, at: null };
+    let disposed = false, rafId = null, last = null, scope = null, status = { mode: null, camera: null, health: null, at: null };
 
     function marker(id, xy, at) {
         const group = new THREE.Group();
@@ -80,17 +101,40 @@ export function attachApartmentPeopleLayer(engine, { now = () => performance.now
     /* One stream event. Returns false, drawing nothing, for one that isn't den-live-people-1. */
     function update(event) {
         if (disposed || !validPeopleEvent(event)) return false;
-        const at = now();
+        const at = now(), producerNow = sourceNow();
         status = { mode: event.mode ?? null, camera: event.camera ?? null, health: event.health ?? null, at };
+        const key = JSON.stringify([event.home, event.service_run_id, event.camera_epoch, event.transform_id, event.content_revision, event.mode]);
+        if (scope !== key) for (const m of markers.values()) remove(m);
+        scope = key;
         for (const track of event.tracks) {
-            const m = markers.get(track.track_id) || marker(track.track_id, track.xy_m, at);
-            m.spring.tx = track.xy_m[0]; m.spring.ty = track.xy_m[1];
+            let m = markers.get(track.track_id);
+            if (m && m.revision !== track.association_revision) { remove(m); m = null; }
+            const position = roomPosition(event, track);
+            const certified = position?.observed_mono !== undefined;
+            const age = certified && finite(producerNow) ? producerNow - position.observed_mono : null;
+            if (!position || certified && !(age !== null && age >= 0 && age < MEASUREMENT_LEASE_S)) {
+                if (m) remove(m);
+                continue;
+            }
+            if (m && m.segment !== position.segment) { remove(m); m = null; }
+            if (position.basis === 'last_measured') {
+                if (m && m.observed === position.observed_mono) m.coasting = true;
+                else if (m) remove(m);
+                continue; // Never extend the last measurement by receiving another prediction.
+            }
+            const xy = position.xy_m;
+            if (!m) m = marker(track.track_id, xy, at);
+            if (position.observed_mono !== undefined && m.observed >= position.observed_mono) continue;
+            m.revision = track.association_revision; m.observed = position.observed_mono;
+            m.segment = position.segment;
+            m.until = certified ? at + (MEASUREMENT_LEASE_S - age) / 1.0001 : Infinity;
+            m.spring.tx = xy[0]; m.spring.ty = xy[1];
             m.sigma = track.sigma_m ?? .3;
             m.heading = track.heading_deg ?? null;
             m.coasting = track.state === 'coasting';
             // What's near them, from the den's labels (den-live's room_labels): words only, at most 160 characters.
             m.near = typeof track.near === 'string' && track.near.length <= 160 ? track.near : null;
-            m.seen = at;
+            m.seen = at - (age ?? 0);
         }
         return true;
     }
@@ -101,7 +145,7 @@ export function attachApartmentPeopleLayer(engine, { now = () => performance.now
         const at = now(), step = Math.max(0, Math.min(.1, dt));
         for (const m of [...markers.values()]) {
             const fade = Math.max(0, Math.min(1, 1 - Math.max(0, at - m.seen - GRACE_S) / FADE_S));
-            if (fade <= 0) { remove(m); continue; }
+            if (fade <= 0 || at >= m.until) { remove(m); continue; }
             const s = m.spring;
             for (const [p, v, t] of [['x', 'vx', 'tx'], ['y', 'vy', 'ty']]) s[v] += (SPRING_W * SPRING_W * (s[t] - s[p]) - 2 * SPRING_W * s[v]) * step;
             const speed = Math.hypot(s.vx, s.vy);
@@ -110,8 +154,9 @@ export function attachApartmentPeopleLayer(engine, { now = () => performance.now
             m.group.position.set(s.x, s.y, 0);
             m.ring.scale.setScalar(Math.max(.18, 2 * m.sigma));
             m.pivot.visible = m.heading != null;
+            m.trail.visible = showTrail();
             if (m.heading != null) m.pivot.rotation.z = -m.heading * Math.PI / 180;   // a bearing runs clockwise from +y
-            const strength = fade * (m.coasting ? COASTING : 1);
+            const strength = fade * (m.coasting || at - m.seen > GRACE_S ? COASTING : 1);
             m.disc.material.opacity = .95 * strength; m.ring.material.opacity = .3 * strength;
             m.pivot.children[0].material.opacity = .9 * strength; m.trail.material.opacity = .5 * strength;
             if (at - m.lastSample >= TRAIL_S / TRAIL_POINTS - 1e-6) {   // the tolerance keeps float steps from skipping one
@@ -136,11 +181,13 @@ export function attachApartmentPeopleLayer(engine, { now = () => performance.now
     }
 
     return {
+        root,
         update,
         tick,
         /* What the page shows beside the markers: the stream's mode and camera status, and how long since an event. */
         status: () => ({ ...status, tracks: markers.size, since_s: status.at == null ? null : now() - status.at }),
-        markers: () => [...markers.values()].map(m => ({ track_id: m.id, xy_m: [m.spring.x, m.spring.y], coasting: m.coasting,
+        markers: () => [...markers.values()].filter(m => now() < m.until).map(m => ({ track_id: m.id, xy_m: [m.spring.x, m.spring.y],
+            segment: m.segment, coasting: m.coasting || now() - m.seen > GRACE_S,
             heading_deg: m.heading, trail: m.points.length, near: m.near ?? null, dot: floorMarker })),
         dispose() {
             if (disposed) return;

@@ -211,3 +211,78 @@ test('interrupted upstream bodies cannot become partial successful JSON', async 
   const result = await f.get('/sessions/s/live'); assert.equal(result.status, 502);
   assert.doesNotMatch(await result.text(), /unfinished/);
 });
+
+test('matching live reads share only in flight and recheck each viewer at delivery', async t => {
+  const responses = [], checked = [], allowed = new Set(['first', 'second']);
+  const f = await fixture(t, (_req, res) => responses.push(res), {
+    maxConcurrent: 1,
+    authenticate(req) { const viewer = req.headers.cookie; checked.push(viewer); return allowed.has(viewer); },
+  });
+  const path = '/cameras/den/video?after_sequence=5&generation=' + 'a'.repeat(32);
+  const get = (cookie, suffix = path) => f.get(suffix, { headers: { Cookie: cookie } });
+  const first = get('first'); await until(() => responses.length === 1);
+  const second = get('second'); await until(() => checked.includes('second'));
+  assert.equal((await get('refused')).status, 401);
+  assert.equal((await get('second', path.replace('sequence=5', 'sequence=6'))).status, 429);
+  assert.equal((await get('second', path.replace('generation=a', 'generation=b'))).status, 429);
+  assert.equal((await get('second', '/cameras/den/video')).status, 429);
+  assert.equal((await get('second', '/cameras/den/context')).status, 429);
+  assert.equal(f.calls.length, 1);
+  allowed.delete('first'); send(responses[0], { observation: 1 });
+  assert.equal((await first).status, 401);
+  const result = await second; assert.equal(result.status, 200);
+  assert.match(result.headers.get('cache-control'), /no-store/);
+  assert.deepEqual(await result.json(), { observation: 1 });
+  const later = get('second'); await until(() => responses.length === 2);
+  send(responses[1], { observation: 2 }); assert.deepEqual(await (await later).json(), { observation: 2 });
+});
+
+test('a bounded live audience releases each viewer independently and cancels an empty read', async t => {
+  let admitted = 0, cancelled = 0;
+  const f = await fixture(t, (_req, res) => res.on('close', () => cancelled++), {
+    maxConcurrent: 1, authenticate: () => { admitted++; return true; },
+  });
+  const path = '/cameras/den/structured-context';
+  const start = () => {
+    const controller = new AbortController();
+    return { controller, promise: f.get(path, { signal: controller.signal }).catch(err => err) };
+  };
+  const first = start(); await until(() => f.calls.length === 1);
+  const others = Array.from({ length: 7 }, start); await until(() => admitted === 8);
+  assert.equal((await f.get(path)).status, 429); assert.equal(f.calls.length, 1);
+  first.controller.abort(); await first.promise;
+  // The first viewer leaving does not take the other seven down.
+  for (const viewer of others) viewer.controller.abort();
+  await Promise.all(others.map(viewer => viewer.promise)); await until(() => cancelled === 1);
+  const next = start(); await until(() => f.calls.length === 2);
+  next.controller.abort(); await next.promise;
+});
+
+test('a surviving joined viewer receives the entire response after the initiating viewer leaves', async t => {
+  const responses = []; let admitted = 0;
+  const f = await fixture(t, (_req, res) => responses.push(res), {
+    maxConcurrent: 1, authenticate: () => { admitted++; return true; },
+  });
+  const path = '/cameras/den/context', controller = new AbortController();
+  const first = f.get(path, { signal: controller.signal }).catch(err => err);
+  await until(() => responses.length === 1);
+  const second = f.get(path); await until(() => admitted === 2);
+  controller.abort(); await first;
+  send(responses[0], { complete: true });
+  assert.deepEqual(await (await second).json(), { complete: true });
+  assert.equal(f.calls.length, 1);
+});
+
+test('a new grant and saved sessions always get distinct upstream reservations', async t => {
+  let grant = 'a'.repeat(40);
+  const responses = [];
+  const f = await fixture(t, (_req, res) => responses.push(res), { credential: () => grant, maxConcurrent: 2 });
+  const path = '/cameras/den/video', first = f.get(path);
+  await until(() => responses.length === 1); grant = 'b'.repeat(40);
+  const second = f.get(path); await until(() => responses.length === 2);
+  send(responses[0], { version: 1 }); send(responses[1], { version: 2 });
+  assert.equal((await (await first).json()).version, 1); assert.equal((await (await second).json()).version, 2);
+  const saved1 = f.get('/sessions/s/live'), saved2 = f.get('/sessions/s/live');
+  await until(() => responses.length === 4); send(responses[2]); send(responses[3]);
+  assert.equal((await saved1).status, 200); assert.equal((await saved2).status, 200);
+});

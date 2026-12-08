@@ -270,9 +270,9 @@
 
   // The Victoria view's one wiring point: a client and its follower, started together.
   function createBrainFollowing({ Client, fetch: fetchFn, EventSource: Source, setTimeout: later, clearTimeout: cancel,
-    nowMs = () => Date.now(), base, getOverlay, onChange, onApplied, diagnostics = false, requestRenderEvidence = null } = {}) {
+    nowMs = () => Date.now(), base, getOverlay, onChange, onApplied, diagnostics = false, requestRenderEvidence = null, ownerMapWindow = null } = {}) {
     let follower = null;
-    const client = Client.createBrainClient({ base, fetch: fetchFn, EventSource: Source, setTimeout: later, clearTimeout: cancel, nowMs,
+    const client = Client.createBrainClient({ base, fetch: fetchFn, EventSource: Source, setTimeout: later, clearTimeout: cancel, nowMs, ownerMapWindow,
       onChange: next => follower?.brainChanged(next) });
     follower = createFollower({ client, getOverlay, setTimeout: later, clearTimeout: cancel, nowMs, onChange, onApplied, diagnostics, requestRenderEvidence });
     client.start();

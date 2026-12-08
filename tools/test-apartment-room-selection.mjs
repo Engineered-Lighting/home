@@ -205,7 +205,7 @@ function fixture(actual, { site = 'victoria', echoVirtualActive = false } = {}) 
   window.HomeContentPacks = { get: id => ({ manifest: { revision: 'authored-' + id + '-r1', registrationVersion: 1,
     assets: { 'frame.json': { sha256: binding.frame_digest } } } }) };
   window.HomeApartmentAiming = { ENGINEERED_KIND: 'engineered_gimbal_v1' };
-  const values = { window, open: true, phase: 'ready', editing: false, calibCam: null, liveOn: false,
+  const values = { window, open: true, phase: 'ready', editing: false, calibCam: null, liveCam: null, liveOn: false,
     virtualSpotlightsVisible: true, spatialScale: 'apartment', rehearsalIsolated: false, unifiedShell: true,
     selectedSiteId: site, selectedContentRevision: 'authored-' + site + '-r1', selectedSiteInterior: true,
     apartmentSceneControlsEnabled: true, apartmentPlacementDisplayEnabled: true, apartmentDeviceControlsEnabled: site === 'echo', echoVirtualActive,
@@ -530,6 +530,24 @@ test('disposing the actual event owners removes keyboard and empty-click listene
   emit(f.canvas, 'pointerdown'); emit(f.canvas, 'pointerup'); emit(f.canvas, 'click'); f.key('n');
   assert.equal(f.state.open, true); assert.equal(f.state.selectedId, f.ids[0]);
   assert.deepEqual(f.state.calls, []); assert.deepEqual(f.state.services, []);
+});
+
+test('the Labels editor owns scan gestures and preserves the previous fixture selection', () => {
+  const f = fixture(current); f.mountPointer(); f.mountKeyboard(); f.select(f.ids[0]);
+  f.window.HomeDenLabelsView = { isOpen: true };
+  const before = f.fingerprint();
+  f.key('n');
+  for (const hit of [f.ids[1], null]) {
+    f.state.hit = hit;
+    emit(f.canvas, 'pointerdown'); emit(f.canvas, 'pointerup'); emit(f.canvas, 'click');
+  }
+  assert.equal(f.state.selectedId, f.ids[0]);
+  assert.equal(f.state.open, true);
+  assert.equal(f.fingerprint(), before);
+  assert.deepEqual(f.state.services, []);
+  f.window.HomeDenLabelsView.isOpen = false;
+  f.key('n'); assert.equal(f.state.selectedId, f.ids[1]);
+  f.dispose();
 });
 
 test('candidate: actual Echo view listener has no dblclick service activation', () => {

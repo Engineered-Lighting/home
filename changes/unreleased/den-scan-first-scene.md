@@ -4,4 +4,4 @@ target: desktop
 type: added
 ---
 
-The opt-in scan-first layout places fixture controls on the registered room scan and opens the related evidence from the graph. The View menu controls scene layers, and local model adjustments use the room’s registered geometry.
+The scan-first layout places fixture controls on the registered room scan and opens the related evidence from the graph. The View menu controls scene layers, and local model adjustments use the room’s registered geometry.

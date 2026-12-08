@@ -25,7 +25,7 @@
   function RangeControl({kind = 'level', role = 'neutral', size = 'desktop', power = 'on',
     disabled: disabledProp, state = 'none', reducedMotion: motionProp, label, ariaLabel, min, max, step,
     value, pending, tracking: trackingProp, width, fill: fillProp, onValueChange, onValueCommitted,
-    onFocus, onBlur, onAnnounce, describedBy, 'aria-label': accessibleName, 'aria-describedby': description,
+    onFocus, onBlur, onAnnounce, describedBy, interaction, 'aria-label': accessibleName, 'aria-describedby': description,
     'on-value-change': boardChange, 'on-value-committed': boardCommit}, forwardedRef) {
     const isVirtual = role === 'virtual';
     const disabled = model.booleanProp(disabledProp), reducedMotion = model.booleanProp(motionProp);
@@ -62,16 +62,18 @@
       if (changed) change?.(next);
     }
     function begin(e) {
-      if (unavailable || e.button !== 0 || !e.isPrimary || gesture.current) return;
+      if (unavailable || e.button !== 0 || !e.isPrimary) return;
+      if (interaction && gesture.current?.kind === 'key') finish();
+      if (gesture.current || interaction?.start() === false) return;
       setKeyFocus(false);
       setAnnouncement('');
       gesture.current = { kind: 'pointer', id: e.pointerId, touch: e.pointerType === 'touch',
         x: e.clientX, y: e.clientY, start: incoming, value: incoming, moved: false };
-      if (!gesture.current.touch) {
+      if (!gesture.current.touch || interaction) {
         e.preventDefault();
         input()?.focus({preventScroll:true});
         control.current.setPointerCapture(e.pointerId);
-        move(e,true);
+        if (!gesture.current.touch) move(e,true);
       }
     }
     function move(e, tap = false) {
@@ -96,17 +98,32 @@
       gesture.current = null;
       setDraft(null);
       if (cancel) {
-        if (isVirtual && g.moved) change?.(g.start);
+        if (interaction) interaction.cancel();
+        else if (isVirtual && g.moved) change?.(g.start);
         if (g.moved) (onAnnounce || setAnnouncement)('Cancelled, nothing sent');
       } else if (!g.scroll && g.moved && (g.value !== g.start || (off && g.value !== 0))) {
         if (value == null) setUncontrolled(g.value);
         commit?.(g.value);
-      }
+      } else interaction?.cancel();
     }
+    const leave = () => finish(gesture.current?.kind === 'pointer' || !!interaction?.cancelKeysOnBlur);
+    const leaveRef = useRef(leave);
+    leaveRef.current = leave;
+    React.useEffect(() => {
+      if (!interaction) return;
+      const blur = () => leaveRef.current();
+      const visibility = () => { if (document.hidden) blur(); };
+      window.addEventListener('blur',blur);
+      document.addEventListener('visibilitychange',visibility);
+      return () => {
+        window.removeEventListener('blur',blur);
+        document.removeEventListener('visibilitychange',visibility);
+      };
+    },[!!interaction]);
     function key(e) {
       if (unavailable) return;
       if (e.key === 'Escape' && gesture.current) {
-        e.preventDefault(); e.stopPropagation(); finish(true); return;
+        e.preventDefault(); e.stopPropagation(); finish(true); interaction?.onEscape?.(); return;
       }
       const next = model.keyValue(e.key, e.shiftKey, gesture.current?.value ?? incoming, range, off);
       if (next == null) return;
@@ -114,7 +131,8 @@
       if (gesture.current?.kind === 'pointer') return;
       setKeyFocus(true);
       setAnnouncement('');
-      gesture.current ||= { kind: 'key', start: incoming, value: incoming, moved: false };
+      if (interaction && ((gesture.current && gesture.current.key !== e.key) || (!gesture.current && interaction.start() === false))) return;
+      gesture.current ||= { kind: 'key', key:e.key, start: incoming, value: incoming, moved: false };
       preview(next, model.fraction(next, range), gesture.current);
     }
     const style = {
@@ -140,19 +158,21 @@
       data-fill={Boolean(fill)} data-state={state} data-empty={!name} data-own={own} data-down={f < c}
       data-held={draft?.held || state === 'pressed' || false} data-follow={trackingHand} data-zero={confirmed === 0 && !range.warmth}
       data-read-off={readOff} data-inactive={unavailable} data-reduced={reducedMotion} data-key-focus={keyFocus}
-      min={off ? 0 : range.min} max={range.max} step={range.step} largeStep={range.step * 10}
-      value={shown} disabled={unavailable} thumbAlignment="edge"
+      min={off ? 0 : range.min} max={range.max} step={range.warmth && (shown-range.min)%range.step!==0 ? 1 : range.step} largeStep={range.step * 10}
+      // Fixture gestures already project onto the padded track, including the
+      // reciprocal warmth scale. Avoid a second edge measurement in a hidden drawer.
+      value={shown} disabled={unavailable} thumbAlignment={interaction?'center':'edge'}
       onValueChange={(raw, details) => {
         // Base UI owns the native AT input, pointer capture and focus. The hand
         // preview uses the projected rail position because Kelvin is non-linear.
         if (details.reason !== 'input-change' || gesture.current) return;
         const next = model.snap(raw, range);
-        if (next !== incoming) change?.(next);
+        if (next !== incoming && (!interaction || interaction.start() !== false)) change?.(next);
       }}
       onValueCommitted={(raw, details) => {
         if (details.reason !== 'input-change' || gesture.current) return;
         const next = model.snap(raw, range);
-        if (next !== incoming) { if (value == null) setUncontrolled(next); commit?.(next); }
+        if (interaction || next !== incoming) { if (value == null) setUncontrolled(next); commit?.(next); }
       }}>
       {name && <Base.Label className="ds-slider-label">{name}</Base.Label>}
       <Base.Control className="ds-slider-control" ref={control}
@@ -163,9 +183,9 @@
         }}
         onPointerCancelCapture={() => finish(true)} onLostPointerCapture={() => { if (gesture.current?.kind === 'pointer') finish(true); }}
         onKeyDownCapture={key} onKeyUpCapture={e => {
-          if (gesture.current?.kind === 'key' && model.keyValue(e.key, false, incoming, range, off) != null) { e.stopPropagation(); finish(); }
+          if (gesture.current?.kind === 'key' && (!interaction || gesture.current.key === e.key) && model.keyValue(e.key, false, incoming, range, off) != null) { e.stopPropagation(); finish(); }
         }}
-        onFocus={onFocus} onBlur={e => { finish(gesture.current?.kind === 'pointer'); setKeyFocus(false); onBlur?.(e); }}>
+        onFocus={onFocus} onBlur={e => { leave(); setKeyFocus(false); onBlur?.(e); }}>
         <Base.Track className="ds-slider-track">
           {range.warmth ? <span className="ds-slider-rail" /> :
             <><span className="ds-slider-ghost" /><Base.Indicator className="ds-slider-fill" /></>}

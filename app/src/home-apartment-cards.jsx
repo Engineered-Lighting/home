@@ -253,11 +253,10 @@ function AptControlCard({ device, state, screen, bounds, onClose, onService, onF
       {device.type === "camera" && (
         <>
           <div style={row}>
-            {btn("fly to view", () => { onFlyTo && onFlyTo(device); onClose(); }, true)}
+            {btn("fly to view", () => { if (onFlyTo?.(device)) onClose(); }, true)}
           </div>
           <div style={{ marginTop: 6, fontFamily: CARD_FONT_MONO, fontSize: 11.5, color: "var(--hg-fg-3)" }}>
-            {device.camera?.extrinsics ? "calibrated pose" : "not calibrated — approximate pose"}
-            {" · live feed needs go2rtc :1984 exposed"}
+            {device.camera?.intrinsics?.K && device.camera?.extrinsics?.q_wxyz ? "Calibrated camera view" : "Estimated camera view"}
           </div>
         </>
       )}

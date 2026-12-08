@@ -1,0 +1,580 @@
+{
+  "phase": "phase-5",
+  "screens": 70,
+  "missingFrames": [],
+  "missingStories": [],
+  "alerts": [],
+  "plates": [
+    {
+      "component": "chat-commands",
+      "file": "visual/chat-commands-1180.json",
+      "measured": 27,
+      "differences": []
+    },
+    {
+      "component": "chat-commands",
+      "file": "visual/chat-commands-1440.json",
+      "measured": 27,
+      "differences": []
+    },
+    {
+      "component": "chat-commands",
+      "file": "visual/chat-commands-390.json",
+      "measured": 27,
+      "differences": []
+    },
+    {
+      "component": "chat-menu",
+      "file": "visual/chat-menu-1180.json",
+      "measured": 16,
+      "differences": []
+    },
+    {
+      "component": "chat-menu",
+      "file": "visual/chat-menu-1440.json",
+      "measured": 16,
+      "differences": []
+    },
+    {
+      "component": "chat-menu",
+      "file": "visual/chat-menu-390.json",
+      "measured": 16,
+      "differences": []
+    },
+    {
+      "component": "chat-transcript",
+      "file": "visual/chat-transcript-1180.json",
+      "measured": 38,
+      "differences": []
+    },
+    {
+      "component": "chat-transcript",
+      "file": "visual/chat-transcript-1440.json",
+      "measured": 38,
+      "differences": []
+    },
+    {
+      "component": "chat-transcript",
+      "file": "visual/chat-transcript-390.json",
+      "measured": 38,
+      "differences": [
+        {
+          "label": "Scroll surface",
+          "property": "height",
+          "board": 294,
+          "live": 328
+        }
+      ]
+    },
+    {
+      "component": "chat-view",
+      "file": "visual/chat-view-1180.json",
+      "measured": 28,
+      "differences": [
+        {
+          "label": "voice",
+          "property": "color",
+          "board": "rgb(237, 237, 237)",
+          "live": "rgb(128, 128, 128)"
+        }
+      ]
+    },
+    {
+      "component": "chat-view",
+      "file": "visual/chat-view-1440.json",
+      "measured": 28,
+      "differences": [
+        {
+          "label": "voice",
+          "property": "color",
+          "board": "rgb(237, 237, 237)",
+          "live": "rgb(128, 128, 128)"
+        }
+      ]
+    },
+    {
+      "component": "chat-view",
+      "file": "visual/chat-view-390.json",
+      "measured": 28,
+      "differences": [
+        {
+          "label": "composer block",
+          "property": "height",
+          "board": 110,
+          "live": 76
+        },
+        {
+          "label": "composer block",
+          "property": "padding-bottom",
+          "board": "50px",
+          "live": "16px"
+        },
+        {
+          "label": "voice",
+          "property": "color",
+          "board": "rgb(237, 237, 237)",
+          "live": "rgb(128, 128, 128)"
+        }
+      ]
+    }
+  ],
+  "index": [
+    {
+      "id": "sf1-1",
+      "outcome": "Empty room from the explicit Frigate occupancy event",
+      "capability": "available",
+      "proof": "frames/sf1-1.png",
+      "record": "frames/arrive.json"
+    },
+    {
+      "id": "sf1-2",
+      "outcome": "New same-scan occupied measurement",
+      "capability": "available",
+      "proof": "frames/sf1-2.png",
+      "record": "frames/arrive.json"
+    },
+    {
+      "id": "sf1-3",
+      "outcome": "1180 px arrival with five stations",
+      "capability": "available",
+      "proof": "frames/sf1-3.png",
+      "record": "frames/arrive.json"
+    },
+    {
+      "id": "sf1-4",
+      "outcome": "390 px arrival",
+      "capability": "available",
+      "proof": "frames/sf1-4.png",
+      "record": "frames/arrive.json"
+    },
+    {
+      "id": "sf1-5",
+      "outcome": "Fresh Qwen reading report",
+      "capability": "available",
+      "proof": "frames/sf1-5.png",
+      "record": "frames/arrive.json"
+    },
+    {
+      "id": "s09-1",
+      "outcome": "Turned off the graph from the five-layer View menu",
+      "capability": "available",
+      "proof": "frames/s09-1.png",
+      "record": "frames/arrive.json"
+    },
+    {
+      "id": "s09-2",
+      "outcome": "Room remains operable with graph hidden",
+      "capability": "available",
+      "proof": "frames/s09-2.png",
+      "record": "frames/arrive.json"
+    },
+    {
+      "id": "s09-decision",
+      "outcome": "Light decision reachable in Controls with graph off",
+      "capability": "available",
+      "proof": "frames/s09-decision.png",
+      "record": "frames/arrive.json"
+    },
+    {
+      "id": "s04-1",
+      "outcome": "Fresh report says Resting before the owner corrects it",
+      "capability": "available",
+      "proof": "frames/s04-1.png",
+      "record": "frames/carry.json"
+    },
+    {
+      "id": "s04-2",
+      "outcome": "Rear-right brightness confirmed, owner selected Reading; no preference stored yet",
+      "capability": "available",
+      "proof": "frames/s04-2.png",
+      "record": "frames/carry.json"
+    },
+    {
+      "id": "s04-3",
+      "outcome": "Saved one Reading brightness lesson for the confirmed rear-right socket",
+      "capability": "available",
+      "proof": "frames/s04-3.png",
+      "record": "frames/carry.json"
+    },
+    {
+      "id": "s04-warmth",
+      "outcome": "Saved a separate Working warmth lesson; the previous Reading lesson and bulb levels were preserved",
+      "capability": "available",
+      "proof": "frames/s04-warmth.png",
+      "record": "frames/carry.json"
+    },
+    {
+      "id": "s11-1",
+      "outcome": "Front-right desk bulb confirmed at 2898 K",
+      "capability": "available",
+      "proof": "frames/s11-1.png",
+      "record": "frames/carry.json"
+    },
+    {
+      "id": "s11-2",
+      "outcome": "Virtual head selected; installed desk warmth retained",
+      "capability": "available",
+      "proof": "frames/s11-2.png",
+      "record": "frames/carry.json"
+    },
+    {
+      "id": "s11-3",
+      "outcome": "Virtual 03 aimed at the registered Floor. This authored scan has no saved sofa surface.",
+      "capability": "available",
+      "proof": "frames/s11-3.png",
+      "record": "frames/carry.json"
+    },
+    {
+      "id": "s11-4",
+      "outcome": "Installed desk warmth still reads 2898 K; all four installed readbacks and both lessons are unchanged",
+      "capability": "available",
+      "proof": "frames/s11-4.png",
+      "record": "frames/carry.json"
+    },
+    {
+      "id": "sf2-1",
+      "outcome": "Projected rear-right label with current readback",
+      "capability": "available",
+      "proof": "frames/sf2-1.png",
+      "record": "frames/level.json"
+    },
+    {
+      "id": "sf2-2",
+      "outcome": "40% to 60% by catching the projected ring. No command before release.",
+      "capability": "available",
+      "proof": "frames/sf2-2.png",
+      "record": "frames/level.json"
+    },
+    {
+      "id": "sf2-3",
+      "outcome": "Independent receipt at the room fixture",
+      "capability": "available",
+      "proof": "frames/sf2-3.png",
+      "record": "frames/level.json"
+    },
+    {
+      "id": "sf2-4",
+      "outcome": "Failed request retains last confirmed readback and exposes Try again",
+      "capability": "available",
+      "proof": "frames/sf2-4.png",
+      "record": "frames/level.json"
+    },
+    {
+      "id": "sf7-1",
+      "outcome": "Controls opened on all four fixtures",
+      "capability": "available",
+      "proof": "frames/sf7-1.png",
+      "record": "frames/level.json"
+    },
+    {
+      "id": "sf7-2",
+      "outcome": "Light detail shares the confirmed receiver change",
+      "capability": "available",
+      "proof": "frames/sf7-2.png",
+      "record": "frames/level.json"
+    },
+    {
+      "id": "sf-phone",
+      "outcome": "Occupied scan-first phone with closed sheet",
+      "capability": "available",
+      "proof": "frames/sf-phone.png",
+      "record": "frames/phone.json"
+    },
+    {
+      "id": "sf8-1",
+      "outcome": "420 ms touch hold, contact zoom and ring pickup. Preview 60% before the lift.",
+      "capability": "available",
+      "proof": "frames/sf8-1.png",
+      "record": "frames/phone.json"
+    },
+    {
+      "id": "sf8-2",
+      "outcome": "Held the registered switch mark",
+      "capability": "available",
+      "proof": "frames/sf8-2.png",
+      "record": "frames/phone.json"
+    },
+    {
+      "id": "sf8-3",
+      "outcome": "Controls sheet half detent",
+      "capability": "available",
+      "proof": "frames/sf8-3.png",
+      "record": "frames/phone.json"
+    },
+    {
+      "id": "sf8-4",
+      "outcome": "Camera observation in the phone sheet; calibrated viewpoint unavailable",
+      "capability": "waiting for certified pose",
+      "proof": "frames/sf8-4.png",
+      "record": "frames/phone.json"
+    },
+    {
+      "id": "sf8-5",
+      "outcome": "Unconfirmed phone change with its local retry",
+      "capability": "available",
+      "proof": "frames/sf8-5.png",
+      "record": "frames/phone.json"
+    },
+    {
+      "id": "sf3-1",
+      "outcome": "Registered modeled fixture 03 selected",
+      "capability": "available",
+      "proof": "frames/sf3-1.png",
+      "record": "frames/scene.json"
+    },
+    {
+      "id": "sf3-2",
+      "outcome": "Fixture 03 previews a reachable horizontal surface on the authored room mesh",
+      "capability": "available",
+      "proof": "frames/sf3-2.png",
+      "record": "frames/scene.json"
+    },
+    {
+      "id": "sf3-3",
+      "outcome": "Fixture 03 accepted registered_mesh at 1.13, 3.25, 0.00 m; no receiver commands",
+      "capability": "available",
+      "proof": "frames/sf3-3.png",
+      "record": "frames/scene.json"
+    },
+    {
+      "id": "sf4-1",
+      "outcome": "Fixture 02 painted zone 1 to 65%, zone 2 to 60% using the projected composer",
+      "capability": "available",
+      "proof": "frames/sf4-1.png",
+      "record": "frames/scene.json"
+    },
+    {
+      "id": "sf5-1",
+      "outcome": "Switch radar at its confirmed registered label",
+      "capability": "available",
+      "proof": "frames/sf5-1.png",
+      "record": "frames/scene.json"
+    },
+    {
+      "id": "sf5-2",
+      "outcome": "Illustrative pulse in the room",
+      "capability": "available",
+      "proof": "frames/sf5-2.png",
+      "record": "frames/scene.json"
+    },
+    {
+      "id": "sf5-3",
+      "outcome": "Presence Pro at its independent saved placement",
+      "capability": "available",
+      "proof": "frames/sf5-3.png",
+      "record": "frames/scene.json"
+    },
+    {
+      "id": "sf6-1",
+      "outcome": "Lens projected from its saved label",
+      "capability": "available",
+      "proof": "frames/sf6-1.png",
+      "record": "frames/scene.json"
+    },
+    {
+      "id": "sf6-2",
+      "outcome": "Picture panel available. Existing Victoria camera-pose guard denies a viewpoint flight.",
+      "capability": "waiting for certified pose",
+      "proof": "frames/sf6-2.png",
+      "record": "frames/scene.json"
+    },
+    {
+      "id": "s08-1",
+      "outcome": "Fresh Victoria conversation opens with a blank transcript and an editable composer",
+      "proof": "stories/s08-1.png",
+      "record": "stories/chat.json"
+    },
+    {
+      "id": "s08-wait",
+      "outcome": "Submitted a question through the existing local text pipeline",
+      "proof": "stories/s08-wait.png",
+      "record": "stories/chat.json"
+    },
+    {
+      "id": "s08-2",
+      "outcome": "Real reply and unsent draft before opening the decision",
+      "proof": "stories/s08-2.png",
+      "record": "stories/chat.json"
+    },
+    {
+      "id": "s08-3",
+      "outcome": "Opened Light from the inference graph while Chat remains the selected tab",
+      "proof": "stories/s08-3.png",
+      "record": "stories/chat.json"
+    },
+    {
+      "id": "s08-4",
+      "outcome": "Back restored the reply, reading position and draft without resubmission",
+      "proof": "stories/s08-4.png",
+      "record": "stories/chat.json"
+    },
+    {
+      "id": "s08-return",
+      "outcome": "Returned to Chat after reopening Controls; the draft survived and no lighting commands were issued",
+      "proof": "stories/s08-return.png",
+      "record": "stories/chat.json"
+    },
+    {
+      "id": "s01-1",
+      "outcome": "Four readbacks visible",
+      "proof": "stories/s01-1.png",
+      "record": "stories/controls.json"
+    },
+    {
+      "id": "s01-2",
+      "outcome": "Front left switched off",
+      "proof": "stories/s01-2.png",
+      "record": "stories/controls.json"
+    },
+    {
+      "id": "s01-3",
+      "outcome": "Rear right confirmed",
+      "proof": "stories/s01-3.png",
+      "record": "stories/controls.json"
+    },
+    {
+      "id": "s01-4",
+      "outcome": "Desk warmth confirmed",
+      "proof": "stories/s01-4.png",
+      "record": "stories/controls.json"
+    },
+    {
+      "id": "s02-1",
+      "outcome": "Confirmed manual change offered under the corrected activity",
+      "proof": "stories/s02-1.png",
+      "record": "stories/controls.json"
+    },
+    {
+      "id": "s02-3",
+      "outcome": "Saved reading preference",
+      "proof": "stories/s02-3.png",
+      "record": "stories/controls.json"
+    },
+    {
+      "id": "s02-4",
+      "outcome": "Preference removed; the fixture retained its level",
+      "proof": "stories/s02-4.png",
+      "record": "stories/controls.json"
+    },
+    {
+      "id": "s03-3",
+      "outcome": "Front-right reading brightness persisted",
+      "proof": "stories/s03-3.png",
+      "record": "stories/controls.json"
+    },
+    {
+      "id": "s12-1",
+      "outcome": "Unconfirmed change left prior readback in place",
+      "proof": "stories/s12-1.png",
+      "record": "stories/controls.json"
+    },
+    {
+      "id": "s12-retry",
+      "outcome": "Retry received an independent confirmation",
+      "proof": "stories/s12-retry.png",
+      "record": "stories/controls.json"
+    },
+    {
+      "id": "s05-1",
+      "outcome": "Rear-left hardware facts from the mapping",
+      "proof": "stories/s05-1.png",
+      "record": "stories/details.json"
+    },
+    {
+      "id": "s05-2",
+      "outcome": "Entity copied from the current map",
+      "proof": "stories/s05-2.png",
+      "record": "stories/details.json"
+    },
+    {
+      "id": "s06-1",
+      "outcome": "Four currently supported Hue targets",
+      "proof": "stories/s06-1.png",
+      "record": "stories/details.json"
+    },
+    {
+      "id": "s06-4",
+      "outcome": "EL-1 installed head channels unavailable under current installed contract",
+      "proof": "stories/s06-4.png",
+      "record": "stories/details.json"
+    },
+    {
+      "id": "s07-2",
+      "outcome": "Latest lighting decision",
+      "proof": "stories/s07-2.png",
+      "record": "stories/details.json"
+    },
+    {
+      "id": "s07-3",
+      "outcome": "Why and reported evidence",
+      "proof": "stories/s07-3.png",
+      "record": "stories/details.json"
+    },
+    {
+      "id": "s07-history",
+      "outcome": "Earlier decision in this visit",
+      "proof": "stories/s07-history.png",
+      "record": "stories/details.json"
+    },
+    {
+      "id": "s07-technical",
+      "outcome": "Technical facts behind a separate page",
+      "proof": "stories/s07-technical.png",
+      "record": "stories/details.json"
+    },
+    {
+      "id": "s10-2",
+      "outcome": "Original camera and analysis panel, with its source availability",
+      "proof": "stories/s10-2.png",
+      "record": "stories/details.json"
+    },
+    {
+      "id": "s14-1",
+      "outcome": "Old mapping removed",
+      "proof": "stories/s14-1.png",
+      "record": "stories/details.json"
+    },
+    {
+      "id": "s14-3",
+      "outcome": "First optical witness required",
+      "proof": "stories/s14-3.png",
+      "record": "stories/details.json"
+    },
+    {
+      "id": "s14-4",
+      "outcome": "Second optical witness verified the mapping. Receiver still requires operator approval.",
+      "proof": "stories/s14-4.png",
+      "record": "stories/details.json"
+    },
+    {
+      "id": "s13-1",
+      "outcome": "Phone sheet at its half detent",
+      "proof": "stories/s13-1.png",
+      "record": "stories/phone.json"
+    },
+    {
+      "id": "s13-2",
+      "outcome": "Warmth confirmed from phone",
+      "proof": "stories/s13-2.png",
+      "record": "stories/phone.json"
+    },
+    {
+      "id": "s13-3",
+      "outcome": "Virtual rows use the local model",
+      "proof": "stories/s13-3.png",
+      "record": "stories/phone.json"
+    },
+    {
+      "id": "s13-4",
+      "outcome": "Confirmed installed readback after returning from Virtual",
+      "proof": "stories/s13-4.png",
+      "record": "stories/phone.json"
+    },
+    {
+      "id": "offline",
+      "outcome": "Single offline notice and disabled installed controls",
+      "proof": "stories/offline.png",
+      "record": "stories/phone.json"
+    }
+  ]
+}

@@ -15,9 +15,23 @@ const ids = ['victoria-den-proposed-fixture-01', 'victoria-den-proposed-fixture-
   'victoria-den-mount-03-virtual-fixture', 'victoria-den-mount-04-virtual-fixture'];
 const digest = value => createHash('sha256').update(Buffer.from(value, 'base64')).digest('hex');
 
+function authoredCameraFragment(sequence) {
+  const {fragments} = fixture.camera, last = fragments.at(-1);
+  if (sequence <= last.sequence) return fragments[sequence - 1];
+  // Repeat the authored final GOP on a contiguous time line. Its 16
+  // samples span 46,240 ticks of the fixture's 30 kHz media clock.
+  const bytes = Buffer.from(last.data_base64,'base64');
+  const header = bytes.indexOf('mfhd') + 8, time = bytes.indexOf('tfdt') + 8;
+  assert.ok(header > 8 && time > 8 && bytes[time - 4] === 1);
+  bytes.writeUInt32BE(sequence,header);
+  bytes.writeBigUInt64BE(bytes.readBigUInt64BE(time) + BigInt(sequence - last.sequence) * 46240n,time);
+  return {sequence,data_base64:bytes.toString('base64')};
+}
+
 test('connected Apartment: actual viewer joins authored body, camera playback, scoped Qwen/JEV and coordinator-driven rendering', { timeout: 145000 }, async () => {
   await runFullUiShell('apartment-connected-view-browser', async ({page, origin, openShell, waitSite, homes, checks, receipt, inViewport, victoria}) => {
-    const calls = [], state = { loop: 'running', qwen: 0, advanceQwen: false, cameraFailed: false, brain: 0 };
+    await page.addInitScript(() => localStorage.setItem('home.den.scanFirst.v1', '0')); // The previous Camera tab hosts the Den dock.
+    const calls = [], state = { loop: 'running', qwen: 0, advanceQwen: false, cameraReleasedAt: null, cameraFailed: false, brain: 0 };
     const layer = authoredLightingLayer(victoria);
     await page.context().route('**/content-packs/**',route=>{
       const request=route.request(),url=new URL(request.url());
@@ -98,10 +112,18 @@ test('connected Apartment: actual viewer joins authored body, camera playback, s
       if (name === 'cameras/den/video') {
         if (state.cameraFailed) return json({error:{code:'authored_camera_unavailable'}},503);
         const cursor = Number(url.searchParams.get('after_sequence') || 0), camera = fixture.camera;
+        const last = state.cameraReleasedAt === null ? camera.fragments.length - 1 :
+          camera.fragments.length + Math.floor((Date.now() - state.cameraReleasedAt) / 1500);
+        // A continuing poll receives its next fragments. A decoder joining
+        // later starts from a fresh buffer with no more than three GOPs.
+        const first = cursor ? cursor + 1 : Math.max(1,last - 2);
+        const fragments = [];
+        for (let sequence = first; sequence <= last && fragments.length < 3; sequence++)
+          fragments.push(authoredCameraFragment(sequence));
         return json({version:1,site_id:'victoria',camera_id:'den',recorded:false,generation:'b'.repeat(32),
           timestamp_semantics:'remux_receipt_only',exposure_timing:'unverified',receipt_age_seconds:0,
           codec_mime:camera.codec_mime,init_base64:cursor === 0 ? camera.init_base64 : null,
-          fragments:camera.fragments.filter(row=>row.sequence>cursor),reset:false});
+          fragments,reset:false});
       }
       if (name === 'cameras/den/structured-context') {
         const value = fixture.qwen[state.qwen];
@@ -118,9 +140,30 @@ test('connected Apartment: actual viewer joins authored body, camera playback, s
     const scene = await page.evaluate(()=>window.__APT_ENGINE.sceneIdentity);
     for (const key of ['siteId','contentRevision','registrationVersion','frameDigest']) assert.equal(scene[key],fixture.scene[key], 'frozen producer fixture matches authored mounted scene ' + key);
     const dock = page.getByRole('complementary',{name:'Den camera dock',exact:true});
-    await dock.getByRole('button',{name:'View perception',exact:true}).click();
+    await dock.getByRole('radio',{name:'Live camera',checked:true,exact:true}).waitFor();
+    const video = dock.getByRole('region',{name:'Live Den camera',exact:true}).getByLabel('Live Den camera video',{exact:true});
+    await page.waitForFunction(()=>{const video=document.querySelector('video[aria-label="Live Den camera video"]');return video?.readyState>=2&&video.videoWidth===320;});
+    assert.ok(!calls.some(row=>row.path.endsWith('/activity-loop')),'opening Victoria shows live video before the owner requests analysis');
+    // The two bootstrap fragments span just over 3.4 seconds of the
+    // authored clip. Wait for both before taking the old buffer's boundary.
+    await page.waitForFunction(()=>{
+      const ranges=document.querySelector('video[aria-label="Live Den camera video"]')?.buffered;
+      return ranges?.length&&ranges.end(ranges.length-1)>3;
+    });
+    const before = await video.evaluate(node=>({
+      time:node.currentTime,source:node.currentSrc,end:node.buffered.end(node.buffered.length-1),
+    }));
     await dock.getByRole('button',{name:'View activity loop',exact:true}).click();
-    await page.locator('[data-apartment-approximate-badge="1"]').waitFor();
+    // Deliver the final contiguous fragment after analysis opens so the
+    // finite authored video cannot run out before the progress assertion.
+    state.cameraReleasedAt = Date.now();
+    await Promise.all([
+      page.waitForFunction(({time,source,end})=>{
+        const node=document.querySelector('video[aria-label="Live Den camera video"]');
+        return node?.currentSrc===source&&!node.seeking&&node.readyState>=2&&node.currentTime>Math.max(time,end)+.1;
+      },before),
+      page.locator('[data-apartment-approximate-badge="1"]').waitFor(),
+    ]);
     const bodyState = await page.evaluate(()=>{
       const group=window.__APT_ENGINE.apartmentRoot.getObjectByName('home-apartment-perception-owned');
       const joints=group?.getObjectByName('perception-supplied-joints');
@@ -130,10 +173,6 @@ test('connected Apartment: actual viewer joins authored body, camera playback, s
     const supplied=body.packet.approximate_pose.joints.flatMap(row=>row.position_m);
     assert.ok(bodyState.positions.every((value,index)=>Math.abs(value-supplied[index])<1e-6),'the mounted body layer retains the actual supplied positions');
     assert.equal(await dock.getByRole('button',{name:'Follow',exact:true}).isDisabled(),true);
-    const video = dock.getByRole('region',{name:'Live Den camera',exact:true}).getByLabel('Live Den camera video',{exact:true});
-    await page.waitForFunction(()=>{const video=document.querySelector('video[aria-label="Live Den camera video"]');return video?.readyState>=2&&video.videoWidth===320;});
-    const before = await video.evaluate(node=>node.currentTime);
-    await page.waitForFunction(before=>document.querySelector('video[aria-label="Live Den camera video"]')?.currentTime>before+.1,before);
     assert.equal(await dock.locator('[data-dock-live="1"] svg[aria-label="Exact-frame pose overlay"]').count(),0,'analyzed pose is never painted on independent video');
     const qwen = dock.getByRole('region',{name:'Structured camera facts',exact:true});
     await qwen.getByText(/Qwen · artifact/).waitFor();

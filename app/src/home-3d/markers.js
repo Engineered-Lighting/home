@@ -243,6 +243,7 @@ export function createOverlay(apartmentRoot, { siteId } = {}) {
 
         // camera devices: a small always-on frustum cone along yaw (40%),
         // landmark + click affordance for the fly-to
+        let frustumPick = null;
         if (device.type === 'camera' && !equipment) {
             const L = 0.7, tan = 0.45, tanV = 0.3;
             const corners = [
@@ -261,16 +262,26 @@ export function createOverlay(apartmentRoot, { siteId } = {}) {
             cone.rotation.z = device.yaw_rad || 0;
             cone.name = 'legacy-camera-frustum';
             group.add(cone);
+            if (siteId === 'echo') {
+                // Match the displayed pyramid, including its far rectangle.
+                // Parenting the proxy to the wireframe keeps its yaw in sync.
+                const faces = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), ...corners]);
+                faces.setIndex([0, 1, 2, 0, 2, 3, 0, 3, 4, 0, 4, 1, 1, 2, 3, 1, 3, 4]);
+                frustumPick = new THREE.Mesh(faces, new THREE.MeshBasicMaterial({ visible: false, side: THREE.DoubleSide }));
+                frustumPick.userData.deviceId = device.id;
+                cone.add(frustumPick);
+            }
         }
-        return { group, body, core, ghost, glow, pick, device, state: null, glyph, tag };
+        return { group, body, core, ghost, glow, pick, frustumPick, device, state: null, glyph, tag };
     }
 
     /* One glyph per fixture (the owner, 2026-11-14). Where a virtual fixture is drawn, the registration markers it
      * stands for, its socket's box and its own record's ball, draw nothing: no body, see-through copy, glow or floor
      * hairline, wherever a measured mount offset puts them. Their picks and tags stay. The survey editor hides the
      * fixtures, so there every marker draws as before. */
+    let scanInstalled = false, virtualFixturesVisible = true;
     function syncOrbPlaces() {
-        const drawn = new Set(virtualFixtures.root.visible
+        const drawn = new Set(virtualFixtures.root.visible || scanInstalled
             ? virtualFixtures.readback().fixtures.flatMap(item => [item.fixture_id, item.mount_id]) : []);
         for (const m of markersById.values()) m.body.visible = !(m.device.equipment_record && drawn.has(m.device.id));
     }
@@ -1197,6 +1208,7 @@ export function createOverlay(apartmentRoot, { siteId } = {}) {
         coordinatorSpotScope: virtualFixtures.coordinatorSpotScope,
         get denSpotSnapshotOwned() { return virtualFixtures.coordinatorSpotScope() !== null; },
         applyCoordinatorSpots: virtualFixtures.applyCoordinatorSpots,
+        walkingFloorReceiver: virtualFixtures.walkingFloorReceiver,
         holdVirtualFixtureForHand: virtualFixtures.holdForHand,
         restoreVirtualFixtureHand: virtualFixtures.restoreHand,
         cancelVirtualFixtureHandReport: virtualFixtures.cancelHandReport,
@@ -1204,13 +1216,31 @@ export function createOverlay(apartmentRoot, { siteId } = {}) {
         releaseVirtualFixtureHands: virtualFixtures.releaseHands,
         virtualFixtureHandHolds: virtualFixtures.handHolds,
         onVirtualFixtureHand: virtualFixtures.onHandChange,
-        setVirtualFixturesVisible(visible) { virtualFixtures.setVisible(visible); syncOrbPlaces(); },
+        setVirtualFixturesVisible(visible) {
+            if (typeof visible !== 'boolean') throw TypeError('equipment_preview_visibility_boolean');
+            virtualFixtures.setVisible(visible && !scanInstalled);
+            virtualFixturesVisible = visible;
+            syncOrbPlaces();
+        },
+        setScanInstalled(active) {
+            if (scanInstalled === active) return;
+            scanInstalled = active;
+            virtualFixtures.setVisible(virtualFixturesVisible && !active);
+            syncOrbPlaces();
+        },
+        scanSpotReceiver() { return scanInstalled && virtualFixturesVisible ? virtualFixtures.scanSpotReceiver() : null; },
         virtualFixturesReadback: virtualFixtures.readback,
         virtualFixturePickObjects: virtualFixtures.pickObjects,
         virtualFixtureAimPickObjects: virtualFixtures.aimPickObjects,
         virtualFixtureBeamPickObjects: virtualFixtures.beamPickObjects,
         visibleSpotlightBeamDistance: virtualFixtures.visibleSpotlightBeamDistance,
         virtualFixtureInteractionDescriptor: virtualFixtures.interactionDescriptor,
+        setVirtualFixtureLayoutPreview: virtualFixtures.setLayoutPreview,
+        setScanLightLayers: virtualFixtures.setScanLightLayers,
+        virtualFixtureLayoutDescriptor: virtualFixtures.layoutDescriptor,
+        setVirtualFixtureLayoutState: virtualFixtures.setLayoutState,
+        aimVirtualFixtureLayoutAtTarget: virtualFixtures.aimLayoutAtTarget,
+        restoreVirtualFixtureLayoutAim: virtualFixtures.restoreLayoutAim,
         aimVirtualFixtureAtTarget: virtualFixtures.aimAtTarget,
         virtualFixturesPresentationActive: () => virtualFixtures.presentationActive?.() === true,
         restoreVirtualFixtureAim: virtualFixtures.restoreAim,
@@ -1224,6 +1254,20 @@ export function createOverlay(apartmentRoot, { siteId } = {}) {
         previewZone, setZoneDraft, setPerson,
         pickObjects() { return [...markersById.values()].map((m) => m.pick); },
         targetPickObjects() { return [...targetsById.values()].map((m) => m.pick); },
+        pickRoomDevice(picking, x, y) {
+            const direct = picking.pick(this.pickObjects(), x, y)[0];
+            if (direct) return direct.object.userData.deviceId;
+            const frustums = [];
+            for (const marker of markersById.values()) {
+                if (marker.frustumPick && marker.group.visible && marker.frustumPick.parent.visible) frustums.push(marker.frustumPick);
+            }
+            if (!frustums.length || !devicesGroup.visible || !overlayRoot.visible) return null;
+            const camera = picking.pick(frustums, x, y)[0];
+            // The wireframe encloses empty space. Let the room picker select
+            // a named aim at that point before using the frustum as a fallback.
+            if (!camera || picking.pick(this.targetPickObjects(), x, y).length) return null;
+            return camera.object.userData.deviceId;
+        },
         aimRadialPickObjects() { return aimRadialPickObjects; },
         zonePickObjects() {
             return [...zonesById.values()].flatMap((z) =>

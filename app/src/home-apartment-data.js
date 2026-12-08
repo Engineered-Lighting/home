@@ -14,6 +14,7 @@
   const DRAFT_KEY = "apartment3d.modelDraft";
   const REMOTE_CACHE_KEY = "apartment3d.remoteCache";
   const VIEW_KEY_PREFIX = "apartment3d.view.";
+  const DEN_SPOT_DISPLAY_KEY = "apartment3d.victoria.virtualSpotlightsVisible";
   const DEFAULT_TRACKER = "ws://192.168.0.100:8098";
   const rehearsalIsolated = () => window.HomeLiveSceneShadow?.active === true || window.HomeMapRehearsalOfflineState?.active === true;
 
@@ -178,6 +179,25 @@
     } catch (_) { /* blocked or malformed preference storage uses normal navigation */ }
     return normalizedView(scope);
   }
+
+  // Shared by the den's Lighting panel and the Apartment layers control. A hidden
+  // group still receives current scene frames, including their normal expiry.
+  let denSpotsVisible = true;
+  try { denSpotsVisible = localStorage.getItem(DEN_SPOT_DISPLAY_KEY) !== "off"; } catch (_) { /* memory only */ }
+  const denSpotListeners = new Set();
+  const denSpotDisplay = {
+    visible: () => denSpotsVisible,
+    setVisible(visible) {
+      if (typeof visible !== "boolean" || denSpotsVisible === visible) return;
+      denSpotsVisible = visible;
+      try { localStorage.setItem(DEN_SPOT_DISPLAY_KEY, visible ? "on" : "off"); } catch (_) { /* memory only */ }
+      for (const listener of denSpotListeners) listener();
+    },
+    subscribe(listener) {
+      denSpotListeners.add(listener);
+      return () => denSpotListeners.delete(listener);
+    },
+  };
 
   function saveViewPreference(input, view) {
     if (window.HomeLiveSceneShadow?.active) return false;
@@ -1138,7 +1158,7 @@
     if (rehearsalIsolated()) return {};
     if (!client || typeof client.call !== "function") return {};
     const wanted = new Set((ids || []).filter(Boolean));
-    const states = await client.call({ type: "get_states" });
+    const states = await client.call({ type: "get_states" }, { timeoutMs: ECHO_HA_READ_DEADLINE_MS });
     const out = {};
     for (const s of states || []) {
       if (!s?.entity_id) continue;
@@ -1172,24 +1192,34 @@
     };
     signal?.addEventListener?.("abort", close, { once: true });
     (async () => {
+      let eventIds = new Set();
       try {
-        const states = await readStates(client, [...ids], { siteId });
+        await Promise.resolve();
         if (!current()) return;
-        publishTravelModeState(states[TRAVEL_MODE_ENTITY]?.state);
-        for (const [entityId, state] of Object.entries(states)) {
-          if (!current()) return;
-          onState(entityId, state);
-        }
-        if (!current()) return;
+        // Attach before taking the snapshot. If an event arrives while the
+        // read is pending, that entity already has a newer observed value.
         const nextUnsub = await client.subscribeEvents("state_changed", (ev) => {
           if (!current()) return;
           const d = ev?.data;
-          if (d?.entity_id === TRAVEL_MODE_ENTITY) publishTravelModeState(d.new_state?.state);
-          if (current() && d && ids.has(d.entity_id) && d.new_state) onState(d.entity_id, d.new_state);
+          if (!d || !ids.has(d.entity_id)) return;
+          eventIds?.add(d.entity_id);
+          if (d.entity_id === TRAVEL_MODE_ENTITY) publishTravelModeState(d.new_state?.state);
+          if (current() && d.new_state) onState(d.entity_id, d.new_state);
         });
-        if (!current()) nextUnsub?.(); else unsub = nextUnsub;
+        if (!current()) { nextUnsub?.(); return; }
+        unsub = nextUnsub;
+        const states = await readStates(client, [...ids], { siteId });
+        if (!current()) { close(); return; }
+        if (!eventIds.has(TRAVEL_MODE_ENTITY)) publishTravelModeState(states[TRAVEL_MODE_ENTITY]?.state);
+        for (const [entityId, state] of Object.entries(states)) {
+          if (!current()) return;
+          if (!eventIds.has(entityId)) onState(entityId, state);
+        }
       } catch (e) {
-        console.warn("[apartment] state binding failed", e);
+        if (!current()) close();
+        else console.warn("[apartment] state binding failed", e);
+      } finally {
+        eventIds = null;
       }
     })();
     return () => { signal?.removeEventListener?.("abort", close); close(); };
@@ -1211,6 +1241,8 @@
 
   const TRAVEL_MODE_ENTITY = "input_boolean.living_lights_travel_mode";
   const TRAVEL_MODE_CACHE_KEY = "home.lights.travelMode.state.v1";
+  const ECHO_HA_READ_DEADLINE_MS = 4000;
+  const ECHO_HA_WRITE_DEADLINE_MS = 8000;
 
   function publishTravelModeState(state) {
     const normalized = state === "on" || state === "off" ? state : null;
@@ -1275,8 +1307,8 @@
       let states;
       try {
         states = await Promise.race([
-          client.call({ type: "get_states" }),
-          new Promise((_, reject) => { timeout = setTimeout(() => reject(new Error("Travel Mode read timed out")), 4000); }),
+          client.call({ type: "get_states" }, { timeoutMs: ECHO_HA_READ_DEADLINE_MS }),
+          new Promise((_, reject) => { timeout = setTimeout(() => reject(new Error("Travel Mode read timed out")), ECHO_HA_READ_DEADLINE_MS); }),
         ]);
       } catch (_) { throw new Error("Travel Mode is unavailable; lighting output is blocked"); }
       requireDispatch();
@@ -1310,9 +1342,10 @@
     }
     try {
       gate?.requireDispatch();
-      if (typeof client.callService === "function") return client.callService(domain, service, submitted);
+      const transport = { timeoutMs: ECHO_HA_WRITE_DEADLINE_MS };
+      if (typeof client.callService === "function") return client.callService(domain, service, submitted, transport);
       if (typeof client.call !== "function") throw new Error("Home Assistant client cannot call services");
-      return client.call(buildServicePayload(domain, service, submitted));
+      return client.call(buildServicePayload(domain, service, submitted), transport);
     } finally { gate?.dispose(); }
   }
 
@@ -1395,6 +1428,6 @@
     getSavedLayoutSnapshot,
     getEquipmentRegistration,
     captureWorkspace, restoreWorkspace, dirtySites, clearWorkspaces, setWorkspaceAuthority, ensureWorkspaceAuthority,
-    readViewPreference, saveViewPreference,
+    readViewPreference, saveViewPreference, denSpotDisplay,
   };
 })();

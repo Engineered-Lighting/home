@@ -235,6 +235,7 @@ export async function runDirectionalBrowserProof({ part }) {
     receipt.runtime = { node: process.version, playwright: require('playwright/package.json').version, module: require.resolve('playwright'), browser: browser.version() };
     await context.addCookies([{ name: 'authored_owner_session', value: '1', url: origin }]);
     await context.addInitScript(() => {
+      localStorage.setItem('home.den.scanFirst.v1', '0'); // The directional composer lives in the previous fixture inspector.
       localStorage.setItem('apartment3d.site', 'echo'); localStorage.setItem('home.perf.backgroundWarmup', 'off'); window.HG_DISABLE_SERVICE_WORKER = true;
       // Source-grounded DOM observation only. Strict scopes, names and native
       // roles avoid Playwright's multiple element-handle protocol turns; no

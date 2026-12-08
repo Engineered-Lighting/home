@@ -6,7 +6,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const { qwenLine, QWEN_ANSWER_S } = await import(pathToFileURL(path.join(ROOT, 'app/src/home-den-live-qwen.mjs')).href);
+const { qwenLine, currentQwenReading, QWEN_ANSWER_S } = await import(pathToFileURL(path.join(ROOT, 'app/src/home-den-live-qwen.mjs')).href);
 
 const event = (qwen, activity = null, emitted = 1000) => ({ schema: 'den-live-people-1', emitted_ts: emitted,
     health: qwen ? { qwen } : {}, tracks: [{ track_id: 'e1-trk-1', state: 'confirmed', xy_m: [1, 1], ...(activity ? { activity } : {}) }] });
@@ -14,6 +14,13 @@ const event = (qwen, activity = null, emitted = 1000) => ({ schema: 'den-live-pe
 test('nothing about Qwen when den-live has no ask', () => {
     assert.equal(qwenLine(event(null)), '');
     assert.equal(qwenLine(null), '');
+});
+
+test('visible evidence comes from the same unexpired answer as the activity', () => {
+    const scene = event({state:'asking'}, {word:'reading', at:998, basis:['seated_posture','book_in_hands']});
+    scene.tracks.push({activity:{word:'resting',at:999,valid_for_s:2,basis:['lying_or_reclined']}});
+    assert.deepEqual(currentQwenReading(scene), {word:'resting', closeUp:false, age:1, basis:['lying_or_reclined']});
+    assert.equal(currentQwenReading(scene,2),null);
 });
 
 test('the newest answer, in plain words, with its age on den-live\'s clock', () => {
@@ -62,4 +69,11 @@ test('a long or odd why is shortened to one line', () => {
     const line = qwenLine(event({ state: 'off', why: 'x\n'.repeat(200) }));
     assert.ok(line.length <= 'Qwen: off ()'.length + 80);
     assert.ok(!line.includes('\n'));
+});
+
+test('fallback chip uses the coordinator activity and never revives its superseded camera word', () => {
+    const e = event({state: 'asking'}, {word: 'resting', at: 1000});
+    e.tracks[0].effective_activity = {word: 'computer_work', source: 'desk_evidence', at: 980, valid_for_s: 2, basis: []};
+    assert.equal(qwenLine(e), 'At a computer · Desk evidence');
+    assert.equal(qwenLine(e, 2), 'Qwen: asking…');
 });

@@ -423,6 +423,7 @@ test(PARTS[part], { timeout: 145000 }, async () => {
     const context = await browser.newContext({ viewport: PROFILES[0].viewport, serviceWorkers: 'block' });
     await context.addCookies([{ name: 'authored_owner_session', value: '1', url: served.origin }]);
     await context.addInitScript(() => {
+      localStorage.setItem('home.den.scanFirst.v1', '0'); // Audit the previous Home tabs and side panel.
       localStorage.setItem('apartment3d.site', 'echo'); localStorage.setItem('home.perf.backgroundWarmup', 'off');
       window.HG_DISABLE_SERVICE_WORKER = true;
     });

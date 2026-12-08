@@ -109,6 +109,22 @@ class StoreTests(unittest.TestCase):
         self.assertEqual((status, current["revision"]), (409, 1))
         self.assertEqual(rl.Store(self.folder).get(), saved)   # a fresh store reads what was saved
 
+    def test_point_placed_pro_keeps_its_label_identity_when_the_owner_sets_its_facing(self):
+        pro = label("Everything Presence Pro", "other", (.6, -.8, 1.2), (.12, .12, .12),
+                    id="l-den-everything-presence-pro")
+        old = doc([label(), pro])
+        code, first = self.store.put(old)
+        self.assertEqual(code, 200)
+        edited = copy.deepcopy(first)
+        edited["labels"][1]["box"].update(centre_m=[.6, -.73, 1.26], yaw_deg=-45)
+        code, second = self.store.put(edited)
+        self.assertEqual(code, 200)
+        self.assertEqual(second["labels"][0], first["labels"][0])
+        pose = second["labels"][1]
+        self.assertEqual(pose["id"], pro["id"])
+        self.assertEqual(pose["box"], {**pro["box"], "centre_m": [.6, -.73, 1.26], "yaw_deg": 315})
+        self.assertEqual(rl.Store(self.folder).get(), second)
+
     def test_an_invalid_save_is_refused_and_changes_nothing(self):
         self.assertEqual(self.store.put({**doc(), "schema": "x"}), (400, {"ok": False, "error": "schema_wrong"}))
         self.assertEqual(self.store.get()["revision"], 0)

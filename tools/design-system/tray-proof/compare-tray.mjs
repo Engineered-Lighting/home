@@ -68,7 +68,7 @@ for(const width of (process.argv[2]?[Number(process.argv[2])]:[1440,1180,390])) 
         sizeChecks('Camera metadata',boardCamera+' .hb-rm',liveCamera+' .ds-button-meta',type)],boardCamera,liveCamera,
         [{label:'row edge',x:4,y:0}]);
     } finally {await controls.close();}
-    await tray.getByRole('button',{name:/^Light(?:,|$| )/}).first().click();
+    await page.locator('.ds-scan-card[data-role="light"]').click();
     const refLight=await openScene(browser,config,'light');
     const liveDetail='.ds-den-detail[data-page=light]';
     try {
@@ -83,12 +83,12 @@ for(const width of (process.argv[2]?[Number(process.argv[2])]:[1440,1180,390])) 
     await tray.getByRole('button',{name:/^Controls.*back|^Back|back to Controls/i}).first().click();
 
     await tray.getByRole('button',{name:/04 Rear left, details/i}).click();
-    await tray.getByRole('button',{name:'Device',exact:true}).click();
+    await tray.getByRole('button',{name:'Copy Entity',exact:true}).waitFor();
     const inner=phone?390:width===1440?379:339;
     const device=await openReference(browser,{...config,board:'UiDeviceBlocks',probe:{width:inner,props:{
       block:'device', layout:phone?'phone':width===1180?'narrow':'desktop','socket-id':'04','socket-name':'Rear left',
       'inset-start':phone?'16':'15',entities:'light.den_rear_left'}}});
-    const liveDevice='.ds-den-detail[data-page=device] .ds-den-device-block';
+    const liveDevice='.ds-den-detail[data-page=fixture] .ds-den-device-block[aria-label=Device]';
     try {
       await device.ready('.db-kvr');
       await compare(device,'device-blocks',[sizeChecks('device region','.db-blk',liveDevice),
@@ -115,7 +115,7 @@ for(const width of (process.argv[2]?[Number(process.argv[2])]:[1440,1180,390])) 
       part:'notice',tone:'wrong',glyph:'offline',text:'Can’t reach Victoria',action:'Try again'}}});
     try {
       await refNotice.ready('.un-nl button');
-      await compare(refNotice,'notices',[sizeChecks('offline words','.un-nl-t','.ds-den-notice > [role=status]',
+      await compare(refNotice,'notices',[sizeChecks('offline words','.un-nl-t','.ds-den-notice-text',
           ['color','font-size','font-weight','line-height','letter-spacing']),
         sizeChecks('offline glyph','.un-nl-g > svg','.ds-den-notice [data-icon=offline]',['width','height','color']),
         sizeChecks('retry','.un-nl button','.ds-den-notice button',['font-size','font-weight','line-height','color'])],

@@ -284,6 +284,7 @@ export async function runLitSplatsBrowserProof({ part, signal, precision='exact'
     const context = await browser.newContext({ viewport: { width: 1280, height: 720 }, serviceWorkers: 'block', reducedMotion: 'reduce' });
     await context.addCookies([{ name: 'authored_owner_session', value: '1', url: origin }]);
     await context.addInitScript(({ site, draft }) => {
+      localStorage.setItem('home.den.scanFirst.v1', '0'); // Exercise Photo and the previous fixture inspector against the same scene.
       localStorage.setItem('apartment3d.site', site); localStorage.setItem('home.perf.backgroundWarmup', 'off'); window.HG_DISABLE_SERVICE_WORKER = true;
       if (site === 'echo') {
         localStorage.setItem('apartment3d.shader.uJitterAmp', '0');

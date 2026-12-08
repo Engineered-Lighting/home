@@ -1,0 +1,128 @@
+{
+  "note": "Authored stale callback burst followed by fresh data over a new subscription. A second stale geometry epoch and a recently projected old camera capture exercise socket recovery without replaying household data.",
+  "run": "authored-delayed-run",
+  "epoch": 3,
+  "revision": "authored-delayed-scan-v1",
+  "transform": "authored-delayed-transform",
+  "browser_origin_ms": 0,
+  "source_mono_at_zero": 400,
+  "body_ts_at_zero": 1701000000,
+  "records": [
+    {
+      "kind": "people",
+      "receipt_ms": 250,
+      "seq": 101,
+      "capture_ts": 1700999991.7,
+      "capture_mono": 391.7,
+      "arrival_mono": 391.82,
+      "available_mono": 392.12,
+      "frame_id": 201,
+      "track_id": "authored-delayed-walker",
+      "xy_m": [
+        1.25,
+        1.5
+      ],
+      "association_revision": 1,
+      "position_basis": "stereo",
+      "association_status": "confident",
+      "current_obs_ids": [
+        "authored-walk-frame-1"
+      ]
+    },
+    {
+      "kind": "body",
+      "receipt_ms": 410,
+      "seq": 21,
+      "capture_ts": 1700999991.5,
+      "track_id": "authored-delayed-walker",
+      "points": 2920
+    },
+    {
+      "kind": "people",
+      "receipt_ms": 1000,
+      "seq": 102,
+      "capture_ts": 1700999992,
+      "capture_mono": 392,
+      "arrival_mono": 392.12,
+      "available_mono": 392.42,
+      "frame_id": 202,
+      "track_id": "authored-delayed-walker",
+      "xy_m": [
+        1.4000000000000001,
+        1.5
+      ],
+      "association_revision": 1,
+      "position_basis": "stereo",
+      "association_status": "confident",
+      "current_obs_ids": [
+        "authored-walk-frame-2"
+      ]
+    },
+    {
+      "kind": "body",
+      "receipt_ms": 1190,
+      "seq": 22,
+      "capture_ts": 1700999991.8,
+      "track_id": "authored-delayed-walker",
+      "points": 2920
+    },
+    {
+      "kind": "people",
+      "receipt_ms": 2350,
+      "seq": 103,
+      "capture_ts": 1700999992.6,
+      "capture_mono": 392.6,
+      "arrival_mono": 392.72,
+      "available_mono": 393.02000000000004,
+      "frame_id": 203,
+      "track_id": "authored-delayed-walker",
+      "xy_m": [
+        1.55,
+        1.5
+      ],
+      "association_revision": 1,
+      "position_basis": "stereo",
+      "association_status": "confident",
+      "current_obs_ids": [
+        "authored-walk-frame-3"
+      ]
+    },
+    {
+      "kind": "body",
+      "receipt_ms": 2620,
+      "seq": 23,
+      "capture_ts": 1700999992,
+      "track_id": "authored-delayed-walker",
+      "points": 2920
+    }
+  ],
+  "recovery": {
+    "body": {
+      "kind": "body",
+      "receipt_ms": 5500,
+      "seq": 32,
+      "capture_ts": 1700999999.35,
+      "track_id": "authored-delayed-walker",
+      "points": 2920
+    },
+    "people": {
+      "kind": "people",
+      "seq": 110,
+      "capture_ts": 1701000000.45,
+      "capture_mono": 400.45,
+      "arrival_mono": 400.57,
+      "available_mono": 400.87,
+      "frame_id": 210,
+      "track_id": "authored-delayed-walker",
+      "xy_m": [
+        1.6,
+        1.5
+      ],
+      "association_revision": 1,
+      "position_basis": "coast",
+      "association_status": "ambiguous",
+      "current_obs_ids": [],
+      "presence": "unknown"
+    }
+  }
+}

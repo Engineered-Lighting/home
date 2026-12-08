@@ -13,7 +13,9 @@
  * which IS the loading UX.
  */
 import * as THREE from 'three';
+const { DEN_DISPLAY_POOLS_GLSL } = await import(`./den-display-pools.mjs${new URL(import.meta.url).search}`);
 
+const { createSwellUniforms, swellUniformGLSL, swellFieldGLSL, swellRoomGLSL } = await import(`./den-swell-material.mjs${new URL(import.meta.url).search}`);
 const { createCutawayUniforms, cutawayVertexDeclarations, cutawayFragmentDeclarations } =
     await import(`./dollhouse-cutaway-material.js${new URL(import.meta.url).search}`);
 
@@ -43,9 +45,111 @@ export const POINT_SIZE_OVERVIEW_MAX_PX = 12;
 export const POINT_SIZE_CLOSE_MAX_CSS_PX = 3.5;
 export const POINT_SIZE_CLOSE_MAX_DEVICE_PX = 6;
 export const POINT_DEPTH_FLOOR_FRACTION = 0.35;
+// Display-space ambient RGB, matched to the approved Graphite scan material.
+export const DEN_VIRTUAL_GRAPHITE = Object.freeze([0.48, 0.49, 0.50]);
+
+// Broad downlights and the display-only modeled spot use the scan baker's
+// room-space cone, surface facing and inverse-square falloff. The uniforms
+// belong to this loaded room; a zero dim value leaves all other views alone.
+const customFixtureLightGLSL = /* glsl */ `
+uniform float uDenCustom;
+uniform vec4 uDenSources[4];
+uniform vec4 uDenAxes[32];
+uniform vec3 uDenTints[32];
+// Relative display response for the eight independent modeled channels.
+vec3 denCustomLight(vec3 point,vec3 normal) {
+    vec3 sum=vec3(0.);
+    if(uDenCustom<.5)return sum;
+    for(int f=0;f<4;f++){
+        if(uDenSources[f].w<.5)continue;
+        vec3 ray=point-uDenSources[f].xyz;
+        float d2=dot(ray,ray);if(d2>100.)continue;
+        vec3 dir=ray*inversesqrt(max(d2,.0001));
+        float gain=(.40+.60*abs(dot(normal,dir)))/(1.+.55*d2);
+        for(int i=0;i<8;i++){
+            int j=f*8+i;
+            if(uDenAxes[j].w<=0.)continue;
+            float alignment=dot(dir,uDenAxes[j].xyz);
+            float lobe=i==7?smoothstep(.978148,.994522,alignment)*2.5:
+                i==6?smoothstep(.208,.866,alignment)*1.8:pow(max(0.,alignment),3.)*.85;
+            sum+=gain*uDenTints[j]*uDenAxes[j].w*lobe;
+        }
+    }
+    return sum;
+}
+`;
+
+// Mesh and point receivers share registered channel directions and preview levels.
+export function installCustomFixtureMeshLight(shader,uniforms,denSurfaceLighting){
+    for(const key of ['uDenCustom','uDenSources','uDenAxes','uDenTints'])shader.uniforms[key]=uniforms[key];
+    shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\n'+customFixtureLightGLSL+'\nvarying vec3 vFixtureGain;')
+        .replace('#include <fog_vertex>',`vec3 fixtureNormal=mat3(uDollhouseWorldToLocal*modelMatrix)*normal;
+fixtureNormal*=inversesqrt(max(dot(fixtureNormal,fixtureNormal),1.e-8));
+vFixtureGain=denCustomLight(vDollhouseLocal,fixtureNormal);
+#include <fog_vertex>`);
+    shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nuniform float uDenCustom;varying vec3 vFixtureGain;')
+        .replace('#include <opaque_fragment>','if(uDenCustom>.5) outgoingLight *= vec3(.68)+2.5*vFixtureGain;\n#include <opaque_fragment>');
+    if (!denSurfaceLighting) return;
+    shader.uniforms.uDenMeshLighting = denSurfaceLighting;
+    for (const key of ['uDenBulbs','uDenColors','uDenSpot','uDenSpotTarget']) shader.uniforms[key]=uniforms[key];
+    // ScanFirst adds its illustrative pools to the display colour. Each
+    // registered receiver supplies its own level, warmth and landing point.
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>
+uniform float uDenMeshLighting;
+uniform vec4 uDenBulbs[4];
+uniform vec3 uDenColors[4];
+uniform vec4 uDenSpot;
+uniform vec3 uDenSpotTarget;
+${DEN_DISPLAY_POOLS_GLSL}
+vec3 denMeshPools(vec3 point) {
+    vec3 light = vec3(0.);
+    for (int i = 0; i < 4; i++) {
+        light += denLampPool(point,uDenBulbs[i],sRGBTransferOETF(vec4(uDenColors[i],1.)).rgb);
+    }
+    return light+denSpotPool(point,vec4(uDenSpotTarget,uDenSpot.w));
+}`).replace('#include <colorspace_fragment>', `#include <colorspace_fragment>
+if (uDenMeshLighting > .5) gl_FragColor.rgb = min(vec3(1.),gl_FragColor.rgb+denMeshPools(vDollhouseLocal));`);
+}
+
+const denLightGLSL=customFixtureLightGLSL + /* glsl */ `
+uniform float uDenDim;
+uniform vec4 uDenBulbs[4];
+uniform vec3 uDenColors[4];
+uniform vec4 uDenSpot;
+uniform vec3 uDenSpotDir;
+float denFalloff(vec3 point, vec3 normal, vec3 source, vec3 dir, float innerCos, float outerCos) {
+    vec3 toLight = source - point;
+    float dist = max(length(toLight), .05);
+    vec3 l = toLight / dist;
+    float cone = smoothstep(outerCos, innerCos, dot(-l, dir));
+    float facing = dot(normal, normal) > .5 ? .25 + .75 * abs(dot(normal, l)) : .7;
+    return cone * facing / (1. + .55 * dist * dist);
+}
+vec3 denLight(vec3 point, vec3 normal) {
+    vec3 sum = vec3(0.);
+    if (uDenDim <= 0.) return sum;
+    for (int i = 0; i < 5; i++) {
+        vec4 source;
+        vec3 dir, color;
+        float innerCos, outerCos;
+        if (i == 4) {
+            source = uDenSpot; dir = uDenSpotDir; color = vec3(.4793, .6867, 1.);
+            innerCos = .987688; outerCos = .956305; // 9 and 17 degrees
+        } else {
+            source = uDenBulbs[i]; dir = vec3(0., 0., -1.); color = uDenColors[i];
+            innerCos = .866025; outerCos = .207912; // 30 and 78 degrees
+        }
+        if (source.w <= 0.) continue;
+        sum += color * source.w * denFalloff(point,normal,source.xyz,dir,innerCos,outerCos);
+    }
+    return sum;
+}
+`;
 
 export const vertexShader = /* glsl */ `
 ${cutawayVertexDeclarations}
+${denLightGLSL}
+varying vec3 vDenLight;
 uniform float uTime;
 uniform float uPixelRatio;
 uniform float uBaseSize;
@@ -66,6 +170,7 @@ varying float vIntensity;
 void main() {
     vRandom = fract(sin(dot(position.xy, vec2(12.9898, 78.233))) * 43758.5453);
     vIntensity = intensity;
+    vDenLight = denLight(position, vec3(0.)) + denCustomLight(position,normal);
 
     vec3 pos = position;
     // object space is Z-up (apartment frame): vertical shimmer on z
@@ -150,7 +255,14 @@ export function pointSizeLimits({ orbitRadius, overviewRadius, closestRadius, pi
 
 export const fragmentShader = /* glsl */ `
 ${cutawayFragmentDeclarations}
+varying vec3 vDenLight;
+uniform float uDenDim;
+uniform float uDenCustom;
+${swellUniformGLSL}
+${swellFieldGLSL}
+${swellRoomGLSL}
 uniform vec3 uGlowColor;
+uniform vec3 uDenScanBase;
 uniform float uOpacity;
 
 varying float vDepthFactor;
@@ -171,6 +283,21 @@ void main() {
     brightness *= 0.55 + 0.45 * vIntensity;   // photographic shading (fill now samples the atlas)
 
     gl_FragColor = vec4(uGlowColor * brightness, glow * uOpacity * cutawayKeep);
+    #ifndef DEN_RELIT_POINTS
+    if (uDenScanBase.r >= 0. && uDenDim <= 0.) {
+        vec3 ambient = uDenScanBase * (uDenCustom > .5 ? .68 : 1.);
+        vec3 emission = uDenCustom > .5 ? 2.5 * uGlowColor * vDenLight : vec3(0.);
+        gl_FragColor.rgb = brightness * (ambient + emission);
+    } else
+    #endif
+    if(uDenCustom>.5) gl_FragColor.rgb *= .68 + 2.5 * vDenLight;
+    if (uDenDim > 0.) {
+        float k = max(vDenLight.r, max(vDenLight.g, vDenLight.b));
+        vec3 base = gl_FragColor.rgb * uDenDim;
+        if (k > .0005) base *= mix(vec3(1.), 1.2 * vDenLight / k, clamp(k * 1.6, 0., 1.)) * (1. + 3. * k);
+        gl_FragColor.rgb = base;
+    }
+    gl_FragColor.rgb = homeSwellSurface(gl_FragColor.rgb,vDollhouseLocal);
 }
 `;
 
@@ -195,6 +322,7 @@ export function createLitPointsMaterial(base, { texture, width }) {
         || !fragment.includes('vec4(vLitColor')) throw new Error('lit_points_shader_changed');
     const mat = new THREE.ShaderMaterial({
         name: 'apartment-points-lit',
+        defines: { DEN_RELIT_POINTS: 1 },
         // Every uniform object is shared but the jitter: the relit cloud holds still, as the Lit frame does while the
         // camera rests. The classic cloud's ±1 cm shimmer kept every lit frame changing (2026-11-15: Echo's relit Cloud
         // never settled once #453 let it draw).
@@ -212,12 +340,24 @@ export function createLitPointsMaterial(base, { texture, width }) {
 
 const TUNABLES_KEY = 'apartment3d.shader';
 
-export function createPointsMaterial() {
+export function createPointsMaterial(swell = createSwellUniforms(THREE)) {
     let saved = {};
     try { saved = JSON.parse(localStorage.getItem(TUNABLES_KEY) || '{}'); } catch (e) { /* */ }
     const mat = new THREE.ShaderMaterial({
         uniforms: {
             ...createCutawayUniforms(),
+            ...swell,
+            uDenDim: { value: 0 },
+            uDenScanBase: { value: new THREE.Color(-1, -1, -1) },
+            uDenCustom: { value: 0 },
+            uDenSources: { value: Array.from({length:4},()=>new THREE.Vector4(0,0,0,0)) },
+            uDenAxes: { value: Array.from({length:32},()=>new THREE.Vector4(0,0,0,0)) },
+            uDenTints: { value: Array.from({length:32},()=>new THREE.Color()) },
+            uDenBulbs: { value: Array.from({length:4}, () => new THREE.Vector4(0,0,0,0)) },
+            uDenColors: { value: Array.from({length:4}, () => new THREE.Color()) },
+            uDenSpot: { value: new THREE.Vector4(0,0,0,0) },
+            uDenSpotDir: { value: new THREE.Vector3(0,0,-1) },
+            uDenSpotTarget: { value: new THREE.Vector3() },
             uTime:       { value: 0.0 },
             uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 2) },
             uBaseSize:   { value: saved.uBaseSize ?? 1.4 },
@@ -320,6 +460,18 @@ const xrayCutGlsl = /* glsl */ `
 
 export const xrayVertexShader = /* glsl */ `
 ${cutawayVertexDeclarations}
+${denLightGLSL}
+varying vec3 vDenCustomGain;
+#ifdef DEN_SCAN_LAYERS
+varying vec4 vDenEnergy;
+varying vec4 vDenTint;
+varying vec2 vDenSpotEnergy;
+#else
+${swellUniformGLSL}
+${swellFieldGLSL}
+${swellRoomGLSL}
+varying vec4 vSwellLight;
+#endif
 uniform float uPixelRatio;
 uniform float uFadeNear;
 uniform float uWallNear;
@@ -358,6 +510,37 @@ void main() {
     float patchPx = spacing * projectionMatrix[1][1] * 0.5 * uViewportPx / max(depth, 0.2) * 0.75;
     float size = max(base, patchPx);
     vLight = (0.12 + intensity) * fade * uXrayGain * (base * base) / (size * size);
+    vDenCustomGain = uDenCustom>.5 ? vec3(.68)+2.5*denCustomLight(p,nO) : vec3(1.);
+    #ifdef DEN_SCAN_LAYERS
+    // The authored room bakes each lamp at full power over a 0.65 night
+    // exposure, then applies the reported level to its difference image.
+    // Accumulate those independent samples together in one geometry pass.
+    vLight *= .65;
+    for (int i = 0; i < 4; i++) {
+        float peak = i == 3 ? .938686 : .964686;
+        float k = uDenBulbs[i].w > 0. ? peak * .85 * denFalloff(p,nO,uDenBulbs[i].xyz,vec3(0.,0.,-1.),.866025,.207912) : 0.;
+        vDenEnergy[i] = vLight * (1. + 4. * k);
+        vDenTint[i] = vDenEnergy[i] * min(k * 1.6, 1.);
+    }
+    float k = uDenSpot.w > 0. ? 1.6 * denFalloff(p,nO,uDenSpot.xyz,uDenSpotDir,.987688,.956305) : 0.;
+    vDenSpotEnergy.x = vLight * (1. + 4. * k);
+    vDenSpotEnergy.y = vDenSpotEnergy.x * min(k * 1.6, 1.);
+    #else
+    vSwellLight = vec4(1.);
+    if (uSwellOrigin.w > .5) {
+        // A copy can reach across an opening. Sample its own rendered surface position.
+        vec3 local = (uDollhouseWorldToLocal * modelMatrix * vec4(p, 1.)).xyz;
+        vec3 wash = homeSwellSurface(vec3(0.), local);
+        float strength = max(wash.r,max(wash.g,wash.b));
+        if (strength > .0001) {
+            // Exposure depends on total energy, while RGB retains the pearl-to-ice crest
+            // after additive overlap with other (possibly unlit) samples on the view ray.
+            vec3 chroma = pow(clamp(wash / strength,0.,1.),vec3(2.2));
+            const float crestGain = 2.8;
+            vSwellLight = mix(vec4(1.),vec4(chroma,1.) * crestGain,strength);
+        }
+    }
+    #endif
     gl_PointSize = size;
     gl_Position = projectionMatrix * mvPosition;
 }
@@ -365,7 +548,18 @@ void main() {
 
 export const xrayFragmentShader = /* glsl */ `
 ${cutawayFragmentDeclarations}
+varying vec3 vDenCustomGain;
 varying float vLight;
+#ifdef DEN_SCAN_LAYERS
+varying vec4 vDenEnergy;
+varying vec4 vDenTint;
+varying vec2 vDenSpotEnergy;
+layout(location = 0) out vec4 denBaseAndSpot;
+layout(location = 1) out vec4 denLampEnergy;
+layout(location = 2) out vec4 denLampTint;
+#else
+varying vec4 vSwellLight;
+#endif
 
 void main() {
     float d = length(gl_PointCoord - vec2(0.5));
@@ -373,7 +567,13 @@ void main() {
     float keep = homeDollhouseKeep();
     if (keep <= 0.001) discard;
     float k = exp(-d * d * 10.0) * keep;
-    gl_FragColor = vec4(vec3(vLight * k), vLight * k);
+    #ifdef DEN_SCAN_LAYERS
+    denBaseAndSpot = vec4(vLight, vDenSpotEnergy, 0.) * k;
+    denLampEnergy = vDenEnergy * k;
+    denLampTint = vDenTint * k;
+    #else
+    gl_FragColor = vec4(vDenCustomGain,1.) * vSwellLight * vLight * k;
+    #endif
 }
 `;
 
@@ -382,12 +582,60 @@ uniform sampler2D tLight;
 uniform float uExposure;
 uniform float uGamma;
 uniform float uOpacity;
+uniform vec3 uDenScanBase;
+uniform float uDenCustom;
 varying vec2 vUv;
+#ifdef DEN_SCAN_LAYERS
+uniform sampler2D tDenEnergy;
+uniform sampler2D tDenTint;
+uniform float uDenDim;
+uniform vec4 uDenBulbs[4];
+uniform vec3 uDenColors[4];
+uniform vec4 uDenSpot;
+float expose(float e) { return pow(1. - exp(-e * uExposure), uGamma); }
+vec3 layer(float energy, float tint, vec3 color, float base) {
+    vec3 chroma = vec3(1.) + (color * 1.15 - 1.) * (tint / max(energy, .00001));
+    return max(vec3(0.), min(vec3(1.), expose(energy) * chroma) - base);
+}
+vec3 displayColor(vec3 linear) {
+    return mix(12.92 * linear, 1.055 * pow(linear,vec3(1./2.4)) - .055, step(vec3(.0031308),linear));
+}
+#endif
 
 void main() {
-    float light = texture2D(tLight, vUv).r;
-    float t = pow(1.0 - exp(-light * uExposure), uGamma) * uOpacity;
-    gl_FragColor = vec4(vec3(t), t);                                   // premultiplied over the page
+    #ifdef DEN_SCAN_LAYERS
+    vec4 scene = texture2D(tLight, vUv);
+    vec4 energy = texture2D(tDenEnergy, vUv), tint = texture2D(tDenTint, vUv);
+    float base = expose(scene.r);
+    vec3 color = vec3(base * uDenDim);
+    for (int i = 0; i < 4; i++) {
+        // Authored warm source used to measure the grayscale single-bulb
+        // response. Paint that luminance with the actual readback's kelvin.
+        vec3 source = i == 3 ? vec3(1.,.574718,.329683) : vec3(1.,.502910,.223762);
+        float luma = dot(layer(energy[i],tint[i],source,base), vec3(.2126,.7152,.0722));
+        color += displayColor(uDenColors[i]) * luma * (uDenBulbs[i].w / .85) * 1.25;
+    }
+    color += layer(scene.g,scene.b,vec3(.4793,.6867,1.),base) * (uDenSpot.w / 1.6) * 1.25;
+    color = clamp(color,0.,1.) * uOpacity;
+    gl_FragColor = vec4(color,max(color.r,max(color.g,color.b)));
+    #else
+    vec4 scan = texture2D(tLight,vUv);
+    if (uDenScanBase.r < 0. && uDenCustom <= .5) {
+        float light = pow(1.0 - exp(-scan.a * uExposure), uGamma) * uOpacity;
+        vec3 chroma = scan.a > 0. ? scan.rgb / scan.a : vec3(1.);
+        gl_FragColor = vec4(chroma * light, light);
+        return;
+    }
+    vec3 t = pow(vec3(1.) - exp(-scan.rgb * uExposure), vec3(uGamma)) * uOpacity;
+    if (uDenScanBase.r >= 0.) {
+        // The accumulation target's alpha holds the original scan energy.
+        // Only the ambient term changes colour; each modeled output retains its own contribution.
+        float energy = scan.a * (uDenCustom > .5 ? .68 : 1.);
+        float ambient = pow(1. - exp(-energy * uExposure), uGamma) * uOpacity;
+        t = clamp(ambient * uDenScanBase + max(vec3(0.), t - ambient), 0., 1.);
+    }
+    gl_FragColor=vec4(t,max(t.r,max(t.g,t.b)));
+    #endif
 }
 `;
 
@@ -407,7 +655,7 @@ export function xrayLookOptedOut(storage = globalThis.localStorage) {
 export function createXrayMaterials(base, { copies = XRAY_COPIES } = {}) {
     const shared = {};
     for (const [name, uniform] of Object.entries(base.uniforms)) {
-        if (name.startsWith('uDollhouse') || ['uPixelRatio', 'uFadeNear', 'uFadeFar', 'uWallNear', 'uOpacity'].includes(name)) shared[name] = uniform;
+        if (/^u(?:Dollhouse|Den|Swell)/.test(name) || ['uPixelRatio', 'uFadeNear', 'uFadeFar', 'uWallNear', 'uOpacity'].includes(name)) shared[name] = uniform;
     }
     const own = {
         uViewportPx: { value: 1080 }, uXrayGain: { value: XRAY_GAIN }, uPlanCut: { value: 0 }, uFloorZ: { value: 0 },
@@ -435,7 +683,8 @@ export function createXrayMaterials(base, { copies = XRAY_COPIES } = {}) {
     }
     const composite = new THREE.ShaderMaterial({
         name: 'apartment-points-xray-composite',
-        uniforms: { tLight: { value: null }, uExposure: { value: XRAY_EXPOSURE }, uGamma: { value: XRAY_GAMMA }, uOpacity: base.uniforms.uOpacity },
+        uniforms: { tLight: { value: null }, uExposure: { value: XRAY_EXPOSURE }, uGamma: { value: XRAY_GAMMA },
+            uOpacity: base.uniforms.uOpacity, uDenScanBase: base.uniforms.uDenScanBase, uDenCustom: base.uniforms.uDenCustom },
         vertexShader: 'varying vec2 vUv;\nvoid main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
         fragmentShader: xrayCompositeFragmentShader,
         transparent: true,
@@ -486,7 +735,7 @@ function computeFeaturesInWorker(geometry, count, signal) {
  *   update({ viewportPx, cssWidth, cssHeight, cameraLocal, targetLocal, cut }) once per frame;
  *   prepass() just before the main render: accumulates the copies into the light target.
  */
-export async function attachXrayLook(points, base, { renderer, scene, camera, signal } = {}) {
+export async function attachXrayLook(points, base, { renderer, scene, camera, signal, hasDepthOccluders } = {}) {
     if (!xraySupported(renderer)) throw new Error('x-ray needs half-float render targets');
     const geometry = points.geometry;
     const count = Math.min(geometry.getAttribute('position').count, geometry.drawRange.count);
@@ -509,7 +758,11 @@ export async function attachXrayLook(points, base, { renderer, scene, camera, si
     points.add(group);
     const size = renderer.getDrawingBufferSize(new THREE.Vector2());
     const target = new THREE.WebGLRenderTarget(Math.max(1, size.x), Math.max(1, size.y), { type: THREE.HalfFloatType, depthBuffer: false });
+    let denTarget = null;
     composite.uniforms.tLight.value = target.texture;
+    for (const name of ['uDenDim','uDenColors','uDenBulbs','uDenSpot']) composite.uniforms[name] = base.uniforms[name];
+    composite.uniforms.tDenEnergy = { value: null };
+    composite.uniforms.tDenTint = { value: null };
     const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), composite);
     quad.name = 'apartment-points-xray-composite';
     quad.frustumCulled = false;
@@ -545,12 +798,42 @@ export async function attachXrayLook(points, base, { renderer, scene, camera, si
             quad.visible = active && points.visible;
             if (!quad.visible) return;
             const buffer = renderer.getDrawingBufferSize(new THREE.Vector2());
-            if (buffer.x !== target.width || buffer.y !== target.height) target.setSize(Math.max(1, buffer.x), Math.max(1, buffer.y));
+            // Allocate the extra half-float attachments only while this room
+            // uses the authored lighting. Other sites and the original room
+            // keep their existing single-target materials and allocation.
+            const den = base.uniforms.uDenDim.value > 0;
+            if (den !== Boolean(denTarget)) {
+                if (den) {
+                    denTarget = new THREE.WebGLRenderTarget(buffer.x,buffer.y,{type:THREE.HalfFloatType,depthBuffer:false,count:3});
+                } else {
+                    denTarget.dispose(); denTarget = null;
+                }
+                for (const material of [...copies,composite]) {
+                    if (den) material.defines.DEN_SCAN_LAYERS = 1;
+                    else delete material.defines.DEN_SCAN_LAYERS;
+                    if (material !== composite) material.glslVersion = den ? THREE.GLSL3 : null;
+                    material.needsUpdate = true;
+                }
+                composite.uniforms.tLight.value = denTarget ? denTarget.textures[0] : target.texture;
+                composite.uniforms.tDenEnergy.value = denTarget?.textures[1] || null;
+                composite.uniforms.tDenTint.value = denTarget?.textures[2] || null;
+            }
+            const activeTarget = denTarget || target;
+            // The scan's additive samples do not occlude each other. A physical
+            // fixture writes its surface depth into this same camera pass first
+            // so that only samples in front of the housing composite over it.
+            const occlude = hasDepthOccluders?.() === true;
+            if (activeTarget.depthBuffer !== occlude) {
+                activeTarget.depthBuffer = occlude;
+                activeTarget.dispose();
+            }
+            for (const material of copies) material.depthTest = occlude;
+            if (buffer.x !== activeTarget.width || buffer.y !== activeTarget.height) activeTarget.setSize(Math.max(1, buffer.x), Math.max(1, buffer.y));
             const previous = renderer.getRenderTarget(), autoClear = renderer.autoClear, mask = camera.layers.mask;
             const clear = renderer.getClearColor(new THREE.Color()), clearAlpha = renderer.getClearAlpha();
             try {
                 camera.layers.set(XRAY_LAYER);
-                renderer.setRenderTarget(target);
+                renderer.setRenderTarget(activeTarget);
                 renderer.setClearColor(0x000000, 0);
                 renderer.autoClear = true;
                 renderer.render(scene, camera);
@@ -568,6 +851,7 @@ export async function attachXrayLook(points, base, { renderer, scene, camera, si
             quad.geometry.dispose();
             for (const material of copies) material.dispose();
             composite.dispose();
+            denTarget?.dispose();
             target.dispose();
         },
     };

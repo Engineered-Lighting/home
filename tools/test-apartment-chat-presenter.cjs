@@ -84,31 +84,40 @@ test("stream updates and inserted siblings preserve keyed rows and the EventCont
   });
 });
 
-test("actual feed callsite keeps controller callbacks, group identity and one stable presenter", () => {
-  let callsite, outerKey;
+test("classic, unified and Den feeds share the presenter, group identity and controller callbacks", () => {
+  let feed, den, outerKey;
   walk(ast, (node, ancestors) => {
     if (node.type === "JSXElement" && node.openingElement.name?.name === "ApartmentChatTurn") {
-      assert.equal(callsite, undefined, "one actual feed callsite"); callsite = node;
+      if (ancestors.some(parent => parent.type === "ObjectProperty" && parent.key.name === "renderRich")) {
+        assert.equal(den, undefined, "one presenter in Den's rich event renderer");
+        den = node;
+        return;
+      }
+      assert.equal(feed, undefined, "one actual classic/unified feed callsite");
+      feed = node;
       const owner = [...ancestors].reverse().find(parent => parent.type === "JSXElement" && parent.openingElement.attributes.some(attr => attr.name?.name === "key"));
       outerKey = owner?.openingElement.attributes.find(attr => attr.name?.name === "key").value.expression;
     }
   });
-  assert.ok(callsite && outerKey);
+  assert.ok(feed && den && outerKey);
   const loaded = loadPresenter();
   const group = { speaker: "home", events: [{ ...events[0], turnKey: "stable-turn" }] }, explained = [];
   const bindings = { React, ApartmentChatTurn: loaded.render, unifiedHome: true, g: group, isSpatialWide: true, density: "normal", confirmAction: callbacks.onConfirmAction, cancelAction: callbacks.onCancelAction,
     undoAction: callbacks.onUndoAction, onControlAction: callbacks.onControlAction, controlLifecycles: new Map(), openRightSlot: (slot, open) => { explained.push(slot); open(); }, setExplainConvId: id => explained.push(id),
     // The Apartment aim bridge Chat aim cards use (APT-C04).
     shellState: { aimBridge: { authored: "aim-bridge" } } };
-  const call = vm.runInNewContext(babel.transform("(" + text(callsite) + ")", { presets: ["react"] }).code, bindings, { timeout: 1000 });
-  const classic = vm.runInNewContext(babel.transform("(" + text(callsite) + ")", { presets: ["react"] }).code, { ...bindings, unifiedHome: false }, { timeout: 1000 });
-  assert.equal(call.type, loaded.render); assert.equal(classic.type, call.type);
-  assert.equal(call.props.unified, true); assert.equal(classic.props.unified, false);
-  assert.equal(call.props.group, group); assert.equal(call.props.density, "compact");
-  for (const [prop, callback] of Object.entries(callbacks)) if (prop !== "onWhy") assert.equal(call.props[prop], callback);
-  assert.equal(call.props.controlLifecycles, bindings.controlLifecycles);
-  assert.equal(call.props.aimBridge, bindings.shellState.aimBridge, "Chat aim cards receive the Apartment aim bridge");
-  call.props.onWhy("authored-conversation"); assert.deepEqual(explained, ["explain", "authored-conversation"]);
+  for (const [callsite, unified] of [[feed, true], [feed, false], [den, true]]) {
+    const code = babel.transform("(" + text(callsite) + ")", { presets: ["react"] }).code;
+    const call = vm.runInNewContext(code, { ...bindings, group, unifiedHome: unified }, { timeout: 1000 });
+    assert.equal(call.type, loaded.render);
+    assert.equal(call.props.unified, unified);
+    assert.equal(call.props.group, group); assert.equal(call.props.density, "compact");
+    for (const [prop, callback] of Object.entries(callbacks)) if (prop !== "onWhy") assert.equal(call.props[prop], callback);
+    assert.equal(call.props.controlLifecycles, bindings.controlLifecycles);
+    assert.equal(call.props.aimBridge, bindings.shellState.aimBridge, "Chat aim cards receive the Apartment aim bridge");
+    call.props.onWhy("authored-conversation");
+    assert.deepEqual(explained.splice(0), ["explain", "authored-conversation"]);
+  }
   const key = (g, i) => vm.runInNewContext("(" + text(outerKey) + ")", { g, i }, { timeout: 1000 });
   assert.equal(key(group, 2), key({ ...group, events: [{ ...group.events[0], text: "stream completed", streaming: false }] }, 99));
   assert.equal(key({ speaker: "home", events: [events[0]] }, 2), key({ speaker: "home", events: [{ ...events[0], text: "stream completed" }] }, 99));

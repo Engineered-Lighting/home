@@ -1,0 +1,7 @@
+s08-1 Fresh Victoria conversation opens with a blank transcript and an editable composer
+s08-wait Submitted a question through the existing local text pipeline
+s08-2 Real reply and unsent draft before opening the decision
+s08-3 Opened Light from the inference graph while Chat remains the selected tab
+s08-4 Back restored the reply, reading position and draft without resubmission
+s08-return Returned to Chat after reopening Controls; the draft survived and no lighting commands were issued
+den-chat-story-08 evidence: C:\Claude\home-den-stack-5\.tmp\den-chat-story-08\run-1796425652740\receipt.json

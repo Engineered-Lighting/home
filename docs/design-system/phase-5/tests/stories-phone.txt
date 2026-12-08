@@ -1,0 +1,6 @@
+s13-1 Phone sheet at its half detent
+s13-2 Warmth confirmed from phone
+s13-3 Virtual rows use the local model
+s13-4 Confirmed installed readback after returning from Virtual
+offline Single offline notice and disabled installed controls
+den-stories-phone evidence: C:\Claude\home-den-stack-5\.tmp\den-stories-phone\run-1796425608643\receipt.json

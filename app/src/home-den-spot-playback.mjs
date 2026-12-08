@@ -10,8 +10,46 @@ const object = value => value != null && typeof value === 'object' && !Array.isA
 const sequence = value => Number.isInteger(value) && value >= 0 && value <= 65535;
 const point = value => Array.isArray(value) && value.length === 3 && value.every(finite);
 
+// Identify the coordinator-owned walking MOVE among the ordinary, already validated fixture rows.
+// Ambiguous ownership leaves the demo instrument idle.
+export function walkingFixture(fixtures) {
+    const walking = fixtures.filter(row => row.reason === 'walking_lead' && row.target_basis === 'walking_floor'
+        && text(row.last_move_trace_id) && text(row.move_decision_id) && sequence(row.move_sequence));
+    return walking.length === 1 ? walking[0] : null;
+}
+
+function walkingFloorPool(value, row, deadline) {
+    const grant = value.walking_floor_pool;
+    if (!row || !object(grant) || grant.output_surface !== 'floor_pool_only'
+        || row.output_surface !== grant.output_surface || row.evidence !== grant.evidence
+        || row.fixture_id !== grant.fixture_id || row.last_move_trace_id !== grant.last_move_trace_id
+        || row.move_decision_id !== grant.move_decision_id || row.move_sequence !== grant.move_sequence
+        || row.on || row.level !== 0 || row.keep_lit_token != null || !point(row.target_m)
+        || !finite(grant.level) || grant.level <= 0 || grant.level > 1 || !finite(grant.radius_m)
+        || grant.radius_m <= 0 || grant.radius_m > .75 || !finite(grant.cct_k) || grant.cct_k < 1500 || grant.cct_k > 6500
+        || !finite(grant.valid_until_mono) || !finite(value.valid_until_mono) || value.valid_until_mono > grant.valid_until_mono
+        || !finite(deadline)) return null;
+    const pool = { fixture_id: row.fixture_id, level: grant.level, cct_k: grant.cct_k, radius_m: grant.radius_m,
+        target_m: row.target_m.slice(), deadline };
+    const path = value.path_lighting;
+    if (path?.fixture_job?.target_mode !== 'follow' && grant.schema === 'den-virtual-floor-pool-1' && grant.evidence === 'registered_stereo_torso_approach') {
+        return row.motion_phase === 'settled' && row.glide == null ? pool : null;
+    }
+    if (grant.schema !== 'den-virtual-floor-follow-1' || grant.evidence !== 'registered_stereo_floor_follow'
+        || path?.schema !== 'den-path-lighting-1' || path.mode !== 'virtual' || path.fixture_job?.target_mode !== 'follow'
+        || grant.motion_model !== 'virtual_optics' || !Array.isArray(grant.optical_aim_deg) || grant.optical_aim_deg.length !== 2
+        || !grant.optical_aim_deg.every(finite) || Math.abs(grant.optical_aim_deg[0]) > 180 || Math.abs(grant.optical_aim_deg[1]) > 90
+        || !point(grant.center_m) || !finite(grant.travel_radius_m) || grant.travel_radius_m < 0 || grant.travel_radius_m > .30
+        || !(row.motion_phase === 'settled' && row.glide == null || row.motion_phase === 'moving' && row.glide && row.glide_local)) return null;
+    const holding = grant.tracking_state === 'holding_last_observation';
+    if (grant.tracking_state != null && (!holding || grant.travel_radius_m !== 0)) return null;
+    return { ...pool, center_m: grant.center_m.slice(), travel_radius_m: grant.travel_radius_m, optical_aim_deg: grant.optical_aim_deg.slice(),
+        ...(grant.placement === 'nearby_clear_floor' ? {placement: grant.placement} : {}),
+        ...(holding ? {tracking_state: grant.tracking_state} : {}) };
+}
+
 function validRow(row) {
-    return object(row) && typeof row.on === 'boolean' && finite(row.level) && row.level >= 0 && row.level <= 1
+    return object(row) && !(row.output_surface === 'floor_pool_only' && row.on) && typeof row.on === 'boolean' && finite(row.level) && row.level >= 0 && row.level <= 1
         && (row.on ? row.level > 0 && finite(row.cct_k) : row.level === 0)
         && finite(row.pan_deg) && finite(row.tilt_deg) && (row.target_m == null || point(row.target_m))
         && text(row.reason) && text(row.motion_phase)
@@ -157,7 +195,7 @@ const eventId = () => 'home-' + (globalThis.crypto?.randomUUID?.() ?? `${Date.no
 
 /* post(path, body) → Promise<{status, answer}>: the coordinator's writes through the gateway (home-den-live-view.mjs),
  * or null when this page sends none (look-only). */
-export function createSpotPlayback({ home, site, clock = () => performance.now(), onChange = () => {},
+export function createSpotPlayback({ home, site, geometryDemo = false, registeredMesh = () => null, clock = () => performance.now(), onChange = () => {},
     later = setTimeout, cancel = clearTimeout, post = null, makeEventId = eventId, clientId = eventId(), onPlayback = null }) {
     let overlay = null, applied = null, candidate = null, control = null, controlVersion = 0;
     let anchor = null, openedAt = null, transform = null, scan = null, highestSeq = -1, stopCounter = -1, timer = null;
@@ -444,15 +482,23 @@ export function createSpotPlayback({ home, site, clock = () => performance.now()
         const fixtures = scope.fixture_ids.map(id => {
             const row = { fixture_id: id, ...value.fixtures[id] };
             const glide = row.glide && renderOffset !== null && localGlideCurve(row.glide, row.glide.start_mono * 1000 + renderOffset);
-            return glide ? { ...row, glide_local: glide } : row;
+            // Only this client can map the coordinator's glide onto its render clock.
+            if (glide) row.glide_local = glide;
+            else delete row.glide_local;
+            return row;
         });
         if (!endHands(value)) { clear(); return; }
-        if (!overlay.applyCoordinatorSpots(fixtures, scope.generation, { ambient: ambientOf(value.ambient) })) {
+        const path = value.path_lighting;
+        const followsPerson = path?.schema === 'den-path-lighting-1' && path.mode === 'virtual' && path.fixture_job?.target_mode === 'follow';
+        const walking = (geometryDemo || followsPerson) && value.on && !value.stopped ? walkingFixture(fixtures) : null;
+        const floorPool = walkingFloorPool(value, walking, deadline);
+        if (!overlay.applyCoordinatorSpots(fixtures, scope.generation, { ambient: ambientOf(value.ambient),
+            walkingFixtureId: walking?.fixture_id ?? null, ...(floorPool ? { floorPool, registeredMesh } : {}) })) {
             overlay.applyCoordinatorSpots(null); clear(); return;
         }
         stampPaint(value.epoch, value.seq, fixtures.some(fixture => fixture.on === true));
         if (timer !== null) cancel(timer);
-        applied = { ...value, fixtures, generation: scope.generation, deadline };
+        applied = { ...value, fixtures, appliedFloorPool: floorPool, generation: scope.generation, deadline };
         observe('applied', applied);
         timer = deadline === Infinity ? null : later(check, Math.ceil(deadline - clock()));
         onChange();

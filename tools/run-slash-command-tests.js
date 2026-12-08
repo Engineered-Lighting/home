@@ -222,9 +222,9 @@ function completionValue(cmd, commands) {
     /<MicButton state=\{voice\.state\} onClick=\{onMicToggle\} mobile=\{mobile\} \/>/.test(inputBlock) &&
     /function MicButton\(\{ state, onClick, mobile = false \}\)[\s\S]*onClick=\{onClick\}/.test(source),
     inputBlock.slice(-700));
-  assert("HomeApp renders InputRow with stopStreaming and visible streaming state",
-    /isStreaming=\{events\.some\(\(e\) => e\.streaming\)\}/.test(renderBlock) &&
-    /onStop=\{stopStreaming\}/.test(renderBlock) &&
+  assert("HomeApp renders InputRow with the visible conversation's streaming state and Stop handler",
+    /isStreaming=\{denScopeEnabled \? denChatSession\.working : events\.some\(\(e\) => e\.streaming\)\}/.test(renderBlock) &&
+    /onStop=\{denScopeEnabled \? denChatSession\.stop : stopStreaming\}/.test(renderBlock) &&
     /focusToken=\{focusToken\}/.test(renderBlock),
     renderBlock.slice(0, 900));
   const sendToHaStart = source.indexOf("const sendToHA = useCallback");

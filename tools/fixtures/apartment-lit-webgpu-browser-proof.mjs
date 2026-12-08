@@ -161,6 +161,7 @@ async function proveOn(backend, part, signal) {
     const context = await browser.newContext({ viewport: { width: 1366, height: 768 }, deviceScaleFactor: 1, serviceWorkers: 'block', reducedMotion: 'reduce' });
     await context.addCookies([{ name: 'authored_owner_session', value: '1', url: origin }]);
     await context.addInitScript(() => {
+      localStorage.setItem('home.den.scanFirst.v1', '0'); // The parity stages use the previous room's Mesh, Cloud and Lighting toolbar.
       localStorage.setItem('apartment3d.site', 'victoria'); localStorage.setItem('home.perf.backgroundWarmup', 'off'); window.HG_DISABLE_SERVICE_WORKER = true;
     });
     await context.route('**/*', route => {

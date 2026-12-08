@@ -1,0 +1,72 @@
+.ds-virtual-scan {position:absolute;inset:0;pointer-events:none;isolation:isolate;color:var(--ds-color-text-default);font:400 13px/18px var(--ds-type-family-sans);}
+.ds-virtual-scan[hidden],.ds-virtual-scan [hidden]{display:none!important;}
+.ds-virtual-scan[data-editing=true]{z-index:2;}
+.ds-virtual-scan[data-painting=true] [data-virtual-panel],.ds-virtual-scan[data-painting=true] [data-virtual-receipt]{opacity:0;visibility:hidden;pointer-events:none;}
+.ds-virtual-geometry {position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;}
+.ds-virtual-geometry path {stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke;}
+/* The camera supplies every projected position. Even the shell's 0.01 ms
+   reduced-motion transition can leave SVG geometry one rendered frame behind. */
+.ds-virtual-scan :is(.ds-virtual-geometry,.ds-virtual-geometry *,.ds-virtual-housing-trace,.ds-virtual-housing-trace *,.ds-virtual-hub,.ds-virtual-target,.ds-virtual-reading) {transition-property:none;}
+.ds-virtual-housing-trace {display:none;position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;}
+.ds-virtual-housing-trace:is([data-state=hover],[data-state=focus]) {display:block;}
+.ds-virtual-housing-trace path {fill:none;stroke-linejoin:round;vector-effect:non-scaling-stroke;}
+.ds-virtual-housing-outline {stroke:var(--ds-color-scan-line-virtual-rest);stroke-width:1.5px;}
+.ds-virtual-housing-under {stroke:var(--ds-color-scan-line-virtual-understroke);stroke-width:var(--ds-color-scan-line-virtual-understroke-width);}
+.ds-virtual-housing-trace[data-state=focus] .ds-virtual-housing-outline {stroke:var(--ds-color-text-default,#ededed);stroke-width:2px;}
+.ds-virtual-housing-trace[data-state=focus] .ds-virtual-housing-under {stroke:#000;stroke-width:6px;}
+.ds-virtual-contour {fill:transparent;stroke:var(--ds-color-text-default,#ededed);stroke-width:1.5px;pointer-events:fill;touch-action:none;}
+.ds-virtual-before {fill:none;stroke:var(--ds-color-role-virtual,#b8d8ff);stroke-width:1px;stroke-dasharray:4 4;pointer-events:none;}
+.ds-virtual-contour-under,.ds-virtual-before-under,.ds-virtual-aim-under,.ds-vf-spoke-under {
+  fill:none;stroke:var(--ds-color-scan-line-virtual-understroke);stroke-width:var(--ds-color-scan-line-virtual-understroke-width);pointer-events:none;}
+.ds-virtual-before-under {stroke-dasharray:4 4;}
+.ds-virtual-ray {fill:none;stroke:#b8d8ff;stroke-dasharray:6 4;stroke-width:1.5px;}
+.ds-virtual-ray.invalid {stroke:var(--ds-color-role-wrong,#ff625f);}
+.ds-virtual-hit {fill:transparent;pointer-events:all;cursor:grab;touch-action:none;}
+.ds-virtual-scan [data-zone] {touch-action:none;}
+.ds-virtual-tip {fill:#93adc9;stroke:rgb(0 0 0/.78);stroke-width:1px;pointer-events:none;}
+.ds-virtual-scan [data-selected=true] .ds-virtual-tip {fill:#e0efff;}
+.ds-virtual-scan [data-inspected=true] .ds-virtual-tip {fill:white;}
+.ds-virtual-scan [data-off=true] .ds-virtual-tip {fill:#090e14;stroke:#8194a8;}
+.ds-virtual-scan [data-off=true][data-selected=true] .ds-virtual-tip {stroke:#d3e8ff;}
+.ds-virtual-hub,.ds-virtual-target,.ds-virtual-reading {position:absolute;left:var(--cx,-100px);top:var(--cy,-100px);transform:translate(-50%,-50%);}
+.ds-virtual-hub,.ds-virtual-target {box-sizing:border-box;pointer-events:auto;touch-action:none;appearance:none;width:24px;height:26px;padding:0;border:0;border-radius:7px;background:transparent;cursor:grab;color:#b8d8ff;}
+.ds-virtual-hub {width:max(24px,var(--housing-w,0px));height:max(26px,var(--housing-h,0px));}
+.ds-virtual-hub:focus-visible {outline:none;box-shadow:none;}
+.ds-virtual-target:focus-visible {outline:2px solid #fff;outline-offset:3px;}
+.ds-virtual-scan :is(.ds-virtual-hub,.ds-virtual-target):active {transform:translate(-50%,-50%);transition:none;}
+.ds-virtual-target > span {display:block;margin:auto;width:5px;height:5px;border-radius:50%;background:currentColor;box-shadow:0 0 0 1px rgb(0 0 0/.6);}
+.ds-virtual-target[data-lit=false] > span {box-sizing:border-box;border:1.5px solid currentColor;background:transparent;box-shadow:0 0 0 1.5px rgb(0 0 0/.94);}
+.ds-virtual-geometry[data-native-spot] {visibility:hidden;}
+.ds-virtual-scan[data-family=spot] .ds-virtual-pool {fill:none;stroke:#b8d8ff;stroke-width:1.5px;stroke-dasharray:6 4;}
+.ds-virtual-target[data-invalid=true]{color:#ff625f;}
+.ds-virtual-pool {fill:rgb(184 216 255/.025);stroke:var(--ds-color-role-virtual);stroke-width:var(--ds-color-scan-line-guide-width);}
+.ds-virtual-reading {z-index:2;transform:none;white-space:nowrap;color:#ededed;font-size:12px;font-weight:400;line-height:16px;pointer-events:none;text-shadow:var(--ds-color-black-outline),var(--ds-color-black-halo);}
+.ds-virtual-source-name {font-size:13px;line-height:18px;font-weight:560;letter-spacing:-.005em;color:white;}
+.ds-virtual-source-name > span {margin-right:6px;color:#a1a1a1;font-weight:400;}
+.ds-virtual-source-name > b {font-weight:inherit;}
+.ds-virtual-zone-value {color:var(--ds-color-role-virtual,#b8d8ff);font-variant-numeric:tabular-nums;}
+.ds-virtual-pool-name {color:var(--ds-color-role-virtual,#b8d8ff);}
+.ds-virtual-pool-name[data-invalid=true] {color:var(--ds-color-role-wrong,#ff625f);}
+@media(pointer:coarse),(max-width:759px){.ds-virtual-hub,.ds-virtual-target{min-width:44px;min-height:44px;}}
+@media(forced-colors:active){.ds-virtual-contour,.ds-virtual-ray,.ds-virtual-before,.ds-virtual-tip{stroke:CanvasText;}.ds-virtual-reading{background:Canvas;color:CanvasText;}}
+/* Single-zone ink follows registered bearings. Broad, transparent round
+   strokes own the whole pull, including the 17 px Off segment. */
+.ds-vf-spoke,.ds-vf-spoke-under,.ds-vf-spoke-hit {stroke-linecap:round;vector-effect:non-scaling-stroke;}
+.ds-vf-spoke {stroke:var(--ds-color-scan-line-virtual-rest);stroke-width:var(--ds-color-scan-line-rest-width);pointer-events:none;}
+.ds-vf-spoke-hit {stroke:transparent;pointer-events:stroke;touch-action:none;cursor:grab;}
+.ds-virtual-scan[data-technique=single] .ds-virtual-tip {opacity:0;}
+.ds-virtual-scan[data-technique=single] [data-inspected=true] .ds-vf-spoke {stroke:var(--ds-color-scan-line-active,#fff);}
+.ds-virtual-scan[data-technique=single] [data-inspected=true] .ds-virtual-tip {opacity:1;fill:#fff;stroke:rgb(0 0 0/.84);stroke-width:1.5px;}
+.ds-virtual-scan[data-technique=single][data-painting=true] [data-inspected=false] {visibility:hidden;}
+@media(forced-colors:active){
+  .ds-virtual-housing-trace {forced-color-adjust:none;}
+  .ds-virtual-housing-trace .ds-virtual-housing-outline,.ds-virtual-housing-trace[data-state=focus] .ds-virtual-housing-outline {stroke:CanvasText;}
+  .ds-virtual-housing-trace .ds-virtual-housing-under,.ds-virtual-housing-trace[data-state=focus] .ds-virtual-housing-under {stroke:Canvas;}
+  .ds-vf-spoke,.ds-virtual-scan[data-technique=single] [data-inspected=true] .ds-vf-spoke {stroke:CanvasText;}
+  .ds-vf-spoke-under,.ds-virtual-contour-under,.ds-virtual-before-under,.ds-virtual-aim-under {stroke:Canvas;}
+  .ds-virtual-scan[data-technique=single] [data-inspected=true] .ds-virtual-tip {fill:CanvasText;stroke:Canvas;}
+}
+@media(forced-colors:active){.ds-virtual-pool,.ds-virtual-scan[data-family=spot] .ds-virtual-pool{stroke:CanvasText;}}
+/* Fixture controls win the shared pixel when a ray crosses a registered sensor.
+   Empty portions of this overlay stay transparent to pointer input. */
+.apt-room-overlay:has(.ds-virtual-scan[data-editing=true]) {z-index:7!important;}

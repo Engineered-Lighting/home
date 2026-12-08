@@ -162,6 +162,7 @@ export async function createNodeRenderer({ canvas, forceWebGL = false, antialias
             for (let i = 0; i < count; i++) intensityValues[i] = intensity.getX(i);
             const material = createPointSpriteMaterial(glMaterial, {
                 positions: new THREE.InstancedBufferAttribute(position.array, 3),
+                normal: points.geometry.getAttribute('normal'),
                 intensity: new THREE.InstancedBufferAttribute(intensityValues, 1),
             });
             const sprite = new THREE.Sprite(material);

@@ -82,7 +82,7 @@ export function bindEquipmentCutawayRegistration({ overlay, sceneIdentity, manif
         if (deepFrozen(value)) hashes.set(value, result);
         return result;
     };
-    let disposed = false, roomShell = null, expected = null, adopted = null, reason = 'registration_unavailable';
+    let disposed = false, references = null, roomShell = null, expected = null, adopted = null, reason = 'registration_unavailable';
     try {
         if (enabled && sceneIdentity?.siteId === 'victoria' && typeof original === 'function'
             && typeof deriveShell === 'function' && typeof core?.digest === 'function'
@@ -97,7 +97,7 @@ export function bindEquipmentCutawayRegistration({ overlay, sceneIdentity, manif
             if (!sha(expected.manifest_digest)) expected = null;
         }
     } catch (_) { expected = null; }
-    function clear(nextReason) { roomShell = null; adopted = null; reason = nextReason; }
+    function clear(nextReason) { references = null; roomShell = null; adopted = null; reason = nextReason; }
     function current() {
         if (disposed || !expected || isCurrent() !== true) return false;
         const value = getManifest();
@@ -119,6 +119,7 @@ export function bindEquipmentCutawayRegistration({ overlay, sceneIdentity, manif
             const shell = deriveShell(copy, expected);
             if (shell && current()) {
                 roomShell = freeze(JSON.parse(core.canonicalJson(shell)));
+                references = freeze(copy.references);
                 adopted = { revision: copy.revision, digest: copy.digest }; reason = null;
             }
         } catch (_) { clear('registration_invalid'); }
@@ -133,6 +134,7 @@ export function bindEquipmentCutawayRegistration({ overlay, sceneIdentity, manif
     }
     return Object.freeze({
         getShell,
+        getReferences() { return getShell() ? references : null; },
         status() {
             getShell();
             return { admitted: !!roomShell, disposed, reason,
@@ -206,12 +208,13 @@ export async function createEngine({ canvas, hostEl, sim = false, siteId = null,
         frameDigest: pinnedPack?.assets?.['frame.json']?.sha256 ?? null,
     });
     const [pointcloudM, rigM, modesM, markersM, pickingM, assetsM, adaptiveM, placeholderM,
-        cutawayM, cutawayMaterialM, lightingEvidenceM] = await Promise.all([
+        cutawayM, cutawayMaterialM, lightingEvidenceM, denHousingM, denGuideM] = await Promise.all([
         sib('pointcloud.js'), sib('rig.js'), sib('modes.js'),
         sib('markers.js'), sib('picking.js'), sib('assets.js'),
         sib('adaptive-performance.mjs'), sib('scene-placeholder.mjs'),
         sib('dollhouse-cutaway.mjs'), sib('dollhouse-cutaway-material.js'),
-        sib('lighting-render-evidence.mjs'),
+        sib('lighting-render-evidence.mjs'), siteId === 'victoria' ? sib('den-el1-housing.mjs') : null,
+        siteId === 'victoria' ? sib('den-spot-guide.mjs') : null,
     ]);
     assertCreationLive();
     const lifetimeController = new AbortController();
@@ -300,17 +303,44 @@ export async function createEngine({ canvas, hostEl, sim = false, siteId = null,
     apartmentRoot.rotation.x = -Math.PI / 2;
     scene.add(apartmentRoot);
     apartmentRoot.updateMatrixWorld(true);
+    const denHousings = denHousingM?.createDenEL1Housings(apartmentRoot, renderer.outputColorSpace, pointcloudM.XRAY_LAYER);
+    const denSpotGuide = denGuideM?.createDenSpotGuide(apartmentRoot);
 
-    const pointsMaterial = pointcloudM.createPointsMaterial();
-    const rig = rigM.createRig(camera);
-    // Victoria's scan needs a two-sided shell cut. Echo keeps its established
-    // presentation; this changes no registered geometry or picking proxy.
+    // Victoria's scan needs a two-sided shell cut. Echo keeps its established presentation.
     const cutawayEligible = siteId === 'victoria' && !sim;
+    const [swellMaterial, swellClock, airEchoModule] = await Promise.all([
+        sib('den-swell-material.mjs'),
+        cutawayEligible ? sib('../home-den-long-swell-clock.mjs').catch(() => null) : null,
+        cutawayEligible ? sib('den-air-echo.mjs').catch(() => null) : null,
+    ]);
+    const swellUniforms = swellMaterial.createSwellUniforms(THREE);
+    const denSwell = swellClock && swellMaterial.createSwellPresentation(swellUniforms, contentRevision,
+        swellClock.createDenSwellClock(), swellClock.DEN_SWELL_PLATE_ID);
+    let airEcho = null, scanSwellLease = null;
+    const stopSwell = () => {
+        const lease = scanSwellLease;
+        scanSwellLease = null;
+        denSwell?.stop();
+        airEcho?.hide();
+        lease?.end();
+    };
+    function activateSwell(document, sourceId, options) {
+        const surface = modes.getCollision() || modes.getMesh();
+        const ceiling = surface ? collisionCutawayFilters(surface)?.ceilingZ : null;
+        if (denSwell.sourceId !== sourceId) airEcho?.hide();
+        const active = denSwell.setHovered(true, document, equipmentCutaway.getReferences(), ceiling, sourceId, options);
+        if (active && airEchoModule) airEcho ??= airEchoModule.createDenAirEcho(THREE, apartmentRoot, swellUniforms, airVisibility);
+        else airEcho?.hide();
+        return active;
+    }
+    const pointsMaterial = pointcloudM.createPointsMaterial(swellUniforms);
+    const rig = rigM.createRig(camera);
     let dollhouseContext = { live: false, calibrating: false };
     const cutawayInverse = new THREE.Matrix4();
     const cutawayCamera = new THREE.Vector3();
     const modes = modesM.createModes({
         apartmentRoot, pointsMaterial, sim, scene, renderer, camera,
+        installCustomFixtureLight:siteId==='victoria'?pointcloudM.installCustomFixtureMeshLight:null,
         performanceController,
         signal: lifetimeController.signal, siteId, contentRevision,
         sceneIdentity,
@@ -453,6 +483,21 @@ export async function createEngine({ canvas, hostEl, sim = false, siteId = null,
     // A view change re-lights the new view while Lighting is on.
     modes.onChange(() => { if (litWanted || litView?.state().active) void applyLit(); });
     const picking = pickingM.createPicking(camera, hostEl);
+    const airPointWorld = new THREE.Vector3(), scanPointWorld = new THREE.Vector3(), cameraWorld = new THREE.Vector3();
+    function airVisibility(localPoint) {
+        if (!modes.getCollision()) return 1;
+        airPointWorld.copy(localPoint).applyMatrix4(apartmentRoot.matrixWorld);
+        const at = picking.projectToScreen(airPointWorld);
+        if (!at.visible) return 0;
+        const rect = picking.getHost().getBoundingClientRect();
+        const hit = engine.displaySurfaceHit(rect.left + at.x, rect.top + at.y);
+        if (!hit) return 1;
+        scanPointWorld.fromArray(hit.point).applyMatrix4(apartmentRoot.matrixWorld);
+        camera.getWorldPosition(cameraWorld);
+        const clearance = cameraWorld.distanceTo(scanPointWorld) - cameraWorld.distanceTo(airPointWorld);
+        // Feather the transition across the proxy's registration tolerance.
+        return THREE.MathUtils.smoothstep(clearance, -.105, -.015);
+    }
     const deskSurfacePicking = pickingM.createRegisteredDeskSurfacePicker({
         apartmentRoot, modes, picking, sceneIdentity,
         getManifest: () => window.HomeContentPacks?.get?.(siteId, contentRevision)?.manifest,
@@ -461,6 +506,8 @@ export async function createEngine({ canvas, hostEl, sim = false, siteId = null,
     });
     let disposed = false, disposing = false;
     const uiLayers = new Set();
+    const scanPulses = new Set();
+    let scanCutaway = null;
     const presentationUiLayers = new Set();
     let presentationRevision = 0;
     const uiCollisionDigest = pinnedPack?.assets?.['collision.glb']?.sha256 ?? null;
@@ -526,6 +573,9 @@ export async function createEngine({ canvas, hostEl, sim = false, siteId = null,
     let fitted = false;
     let lastFitBox = null;
     let lastFitLocalBox = null;
+    let denScanLayout = false, denCameraPicture = null;
+    let denPhone = false;
+    let denSpotEnabled = false;
 
     /* The visible canvas (SPEC Layout > Fitting). The host already sits left
      * of the column and above the phone/tablet sheet; what still covers the
@@ -544,13 +594,24 @@ export async function createEngine({ canvas, hostEl, sim = false, siteId = null,
     let viewSize = { width: 1, height: 1 };
     let appliedViewKey = '';
     let projectionShift = { x: 0, y: 0 };
+    let projectionScale = 1;
+    let denViewFrame = null, virtualEditorFrame=null;
     const plainUpdateProjection = camera.updateProjectionMatrix.bind(camera);
     camera.updateProjectionMatrix = function updateShiftedProjection() {
         plainUpdateProjection();
-        if (!projectionShift.x && !projectionShift.y) return;
+        if (!projectionShift.x && !projectionShift.y && projectionScale === 1 && !virtualEditorFrame) return;
+        this.projectionMatrix.elements[0] *= projectionScale;
+        this.projectionMatrix.elements[5] *= projectionScale;
         // x_ndc' = x_ndc + shift.x for every point: subtract it from the z term.
         this.projectionMatrix.elements[8] -= projectionShift.x;
         this.projectionMatrix.elements[9] -= projectionShift.y;
+        if(virtualEditorFrame){
+            const {scale,dx,dy}=virtualEditorFrame;
+            this.projectionMatrix.elements[0]*=scale;
+            this.projectionMatrix.elements[5]*=scale;
+            this.projectionMatrix.elements[8]=this.projectionMatrix.elements[8]*scale-2*dx/Math.max(1,viewSize.width);
+            this.projectionMatrix.elements[9]=this.projectionMatrix.elements[9]*scale+2*dy/Math.max(1,viewSize.height);
+        }
         this.projectionMatrixInverse.copy(this.projectionMatrix).invert();
     };
 
@@ -587,16 +648,34 @@ export async function createEngine({ canvas, hostEl, sim = false, siteId = null,
         return rig.inCameraPose?.() ? NO_INSETS : normalizedInsets(viewInsets, viewSize.width, viewSize.height);
     }
 
+    // The Den frames one full room. The desktop tray moves its centre left;
+    // the phone sheet lifts that same camera instead of refitting a miniature
+    // room into the short strip above the sheet (ScanFirst.frame / sheetShift).
+    function denFrame() {
+        if (!denScanLayout || rig.inCameraPose?.()) return null;
+        const shell = hostEl?.closest?.('[data-den-design="on"]');
+        if (!shell?.clientHeight) return null;
+        const phone = denPhone, height = shell.clientHeight;
+        const width = phone ? shell.clientWidth : height * 1440 / 900;
+        const top = viewInsets.top > 0 ? (phone ? 124 : 104) * height / (phone ? 844 : 900) : 0;
+        const bottom = phone ? 56 * height / 844 : 0;
+        const lift = phone ? Math.min(236 * height / 844, Math.max(0, 597 * height / 844 - viewSize.height)) : 0;
+        return { width, height, top, bottom, lift };
+    }
+
     function syncViewOffset(force = false) {
         const { width, height } = viewSize;
         const insets = effectiveInsets();
-        const key = [width, height, insets.top, insets.right, insets.bottom, insets.left].join(',');
+        const frame = denFrame();
+        denViewFrame = frame;
+        const key = [width, height, insets.top, insets.right, insets.bottom, insets.left, frame?.height, frame?.lift].join(',');
         if (!force && key === appliedViewKey) return;
         appliedViewKey = key;
         // The visible centre sits dx px right and dy px down of the canvas centre.
         const dx = (insets.left - insets.right) / 2;
-        const dy = (insets.top - insets.bottom) / 2;
+        const dy = frame ? (frame.height - height + frame.top - frame.bottom) / 2 - frame.lift : (insets.top - insets.bottom) / 2;
         projectionShift = { x: (2 * dx) / Math.max(1, width), y: (-2 * dy) / Math.max(1, height) };
+        projectionScale = frame ? frame.height / Math.max(1, height) : 1;
         camera.aspect = width / Math.max(1, height);
         camera.updateProjectionMatrix();
     }
@@ -604,6 +683,12 @@ export async function createEngine({ canvas, hostEl, sim = false, siteId = null,
     /* The fit frame for the visible rect, or null when it is the whole canvas
      * (which keeps the established fit arithmetic bit for bit). */
     function visibleFitFrame() {
+        const frame = denFrame();
+        if (frame) {
+            const visibleHeight = frame.height - frame.top - frame.bottom;
+            const fovV = 2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) * visibleHeight / frame.height);
+            return { fovV, aspect: frame.width / visibleHeight };
+        }
         const { width, height } = viewSize;
         const insets = effectiveInsets();
         if (!insets.top && !insets.right && !insets.bottom && !insets.left) return null;
@@ -620,14 +705,14 @@ export async function createEngine({ canvas, hostEl, sim = false, siteId = null,
         lastFitLocalBox = { min: box.min.toArray(), max: box.max.toArray() };
         box.applyMatrix4(apartmentRoot.matrixWorld);
         lastFitBox = box.clone();
-        rig.fitBounds(box, { ...options, frame: visibleFitFrame() });
+        rig.fitBounds(box, { ...options, frame: visibleFitFrame(), homePose: denScanLayout ? { az: 1, el: 0, zoom: 1 } : null });
     }
 
     /* A layout change (resize, sheet, dock, toolbar inset). Before the owner
      * orbits, tilts, zooms or pans, it refits; after, it keeps the owner's
      * pose and only refreshes the fit the next zoom step uses. */
     function layoutChanged() {
-        if (!points || rig.inCameraPose?.()) return;
+        if (!points || denCameraPicture || rig.inCameraPose?.()) return;
         fitNow({ dur: 0, keepPose: rig.ownerPose?.() === true });
     }
 
@@ -802,7 +887,8 @@ export async function createEngine({ canvas, hostEl, sim = false, siteId = null,
         if (nodeRenderer || pointcloudM.xrayLookOptedOut()) return;
         const tier = adaptiveM.selectClientPerformanceTarget({ navigatorRef, windowRef: window });
         if (tier === 'mobile60' || tier === 'mobile30') return;
-        pointcloudM.attachXrayLook(target, pointsMaterial, { renderer, scene, camera, signal: lifetimeController.signal })
+        pointcloudM.attachXrayLook(target, pointsMaterial, { renderer, scene, camera, signal: lifetimeController.signal,
+            hasDepthOccluders: () => denHousings?.hasHousings() === true })
             .then((look) => { if (disposed) look.detach(); else xrayLook = look; })
             .catch((error) => {
                 if (error?.name !== 'AbortError') console.warn('[home-3d] x-ray cloud unavailable; classic cloud kept', error);
@@ -874,6 +960,15 @@ export async function createEngine({ canvas, hostEl, sim = false, siteId = null,
         last = now;
 
         pointsMaterial.uniforms.uTime.value = now / 1000;
+        const den = pointsMaterial.uniforms;
+        if (denSpotEnabled) {
+            const spot = overlay.scanSpotReceiver();
+            if (spot) {
+                den.uDenSpot.value.set(...spot.origin, spot.level * 1.6 * 1.92);
+                den.uDenSpotDir.value.fromArray(spot.direction);
+                den.uDenSpotTarget.value.fromArray(spot.target);
+            } else den.uDenSpot.value.w = 0;
+        }
         rig.update(dt);
         const inCamPose = rig.inCameraPose && rig.inCameraPose();
         apartmentRoot.updateWorldMatrix(true, false);
@@ -888,6 +983,12 @@ export async function createEngine({ canvas, hostEl, sim = false, siteId = null,
             live: dollhouseContext.live,
             calibrating: dollhouseContext.calibrating,
         });
+        scanCutaway = cutaway;
+        if (denSwell?.active) {
+            denSwell.update(equipmentCutaway.getReferences());
+            if (denSwell.active) airEcho?.update(now, modes.mode === 'splat');
+            else stopSwell();
+        }
         cutawayMaterialM.updateCutawayUniforms(pointsMaterial.uniforms, cutaway, cutawayInverse);
         modes.setDollhouseCutaway(cutaway, cutawayInverse);
         modes.tickSpark && modes.tickSpark(camera, now / 1000);
@@ -927,7 +1028,7 @@ export async function createEngine({ canvas, hostEl, sim = false, siteId = null,
             const viewportPx = renderer.getDrawingBufferSize(xrayBuffer).y;
             const css = renderer.getSize(xrayBuffer);
             xrayLook.update({
-                viewportPx, cssWidth: css.x, cssHeight: css.y,
+                viewportPx, cssWidth: denViewFrame?.width ?? css.x, cssHeight: denViewFrame?.height ?? css.y,
                 cameraLocal: cutawayCamera.toArray(), targetLocal: xrayTarget.toArray(),
                 // the same moments Home's own cutaway stands down: a held camera pose, live view, calibration
                 cut: !inCamPose && !dollhouseContext.live && !dollhouseContext.calibrating,
@@ -953,6 +1054,8 @@ export async function createEngine({ canvas, hostEl, sim = false, siteId = null,
                 catch (_) { retireUiLayer(layer); }
             }
         }
+        denHousings?.frame(camera, viewSize.width, viewSize.height);
+        denSpotGuide?.frame(camera, viewSize.width, viewSize.height);
         xrayLook?.prepass();
         try {
             presenting = true;
@@ -990,14 +1093,151 @@ export async function createEngine({ canvas, hostEl, sim = false, siteId = null,
         }
     }
 
+    const customSources=new Map();
     const engine = {
         scene, camera, renderer, rig, modes, overlay, picking, apartmentRoot,
-        async createScanPulse(origin, options) {
+        holdDenCameraPicture() {
+            if (siteId !== 'victoria' || disposed) return null;
+            const saved = rig.snapshotPose();
+            const original = { ...viewSize, layout: denScanLayout, viewportWidth: innerWidth, viewportHeight: innerHeight };
+            denCameraPicture = saved;
+            return (restore = false) => {
+                if (denCameraPicture !== saved) return;
+                if (!restore || disposed) { denCameraPicture = null; return; }
+                rig.restorePose(saved);
+                // The drawer, renderer ResizeObserver and scene layout commit on separate
+                // frames. A fit against the intermediate full-width canvas visibly jumps.
+                let stableFrames = 0, remaining = 20;
+                const settle = () => {
+                    if (disposed || denCameraPicture !== saved) return;
+                    const rotated = innerWidth !== original.viewportWidth || innerHeight !== original.viewportHeight;
+                    const returned = denScanLayout === original.layout && viewSize.width === original.width && viewSize.height === original.height;
+                    stableFrames = returned ? stableFrames + 1 : 0;
+                    if (!rotated && stableFrames < 2 && --remaining > 0) { requestAnimationFrame(settle); return; }
+                    denCameraPicture = null;
+                    if (rotated) layoutChanged();
+                };
+                requestAnimationFrame(settle);
+            };
+        },
+        setDenScanLayout(active, phone = false) {
+            if (disposed || siteId !== 'victoria' || (denScanLayout === active && denPhone === phone)) return;
+            denScanLayout = active;
+            denPhone = phone;
+            rig.setDenScanGestures(active);
+            modes.setDenScanPresentation(active);
+            syncViewOffset(true);
+            layoutChanged();
+        },
+        setDenScanVirtual(active) {
+            if (siteId !== 'victoria' || disposed) return;
+            modes.setDenScanVirtual(active);
+            const base = pointsMaterial.uniforms.uDenScanBase.value;
+            if (active) base.setRGB(...pointcloudM.DEN_VIRTUAL_GRAPHITE);
+            else base.setScalar(-1);
+        },
+        setDenScanInstalled(active, dim = 0, bridgeOnline = false) {
+            if (siteId !== 'victoria' || disposed) return;
+            overlay.setScanInstalled(active);
+            pointsMaterial.uniforms.uDenDim.value = active ? dim : 0;
+            denSpotEnabled = active && dim > 0 && bridgeOnline;
+            if (!denSpotEnabled) pointsMaterial.uniforms.uDenSpot.value.w = 0;
+        },
+        setDenScanBulb(index, anchor, level, color) {
+            if (siteId !== 'victoria' || disposed || !Number.isInteger(index) || index < 0 || index > 3) return;
+            const uniforms = pointsMaterial.uniforms, bulb = uniforms.uDenBulbs.value[index];
+            if (!anchor || !Number.isFinite(level) || level <= 0) { bulb.w = 0; return; }
+            bulb.set(anchor[0], anchor[1], anchor[2] - .1, level / 100 * .85 * 2.4);
+            uniforms.uDenColors.value[index].set(color);
+        },
+        // A temporary off-axis projection keeps the real room and the selected
+        // fixture registered when its editable perimeter would extend off-screen.
+        setDenVirtualFrame(id,frame){
+            if(disposed || siteId!=='victoria' || (frame&&!denScanLayout))return;
+            if(!frame&&virtualEditorFrame?.id!==id)return;
+            virtualEditorFrame=frame?{id,...frame}:null;camera.updateProjectionMatrix();
+        },
+        denVirtualHousingCenter: denHousingM?.el1HousingCenter,
+        projectDenVirtualHousing(id) {
+            return denHousings?.projected(id,camera,viewSize.width,viewSize.height) || null;
+        },
+        setDenVirtualSpotGuide(id, guide) {
+            if (!disposed) denSpotGuide?.set(id, guide);
+        },
+        setDenVirtualAimPreview(id,direction) {
+            const housing=customSources.get(id)?.housing;
+            if(!disposed && housing)denHousings.set(id,direction?{...housing,direction}:housing);
+        },
+        setDenVirtualSource(id,lighting) {
+            if(disposed || siteId!=='victoria')return;
+            const uniforms=pointsMaterial.uniforms;
+            let slot=customSources.get(id);
+            if(!lighting){
+                denHousings.set(id,null);
+                if(!slot)return;
+                slot.body.visible=slot.wasVisible;
+                uniforms.uDenSources.value[slot.index].w=0;
+                customSources.delete(id);uniforms.uDenCustom.value=uniforms.uDenSources.value.some(p=>p.w>0)?1:0;
+                return;
+            }
+            const body=overlay.virtualFixturesGroup?.children.find(node=>node.userData.fixture_id===id);
+            if(!body || !Array.isArray(lighting.apertures) || lighting.apertures.length!==8)return;
+            if(!slot){
+                const indices=new Set([...customSources.values()].map(v=>v.index));
+                const index=[0,1,2,3].find(i=>!indices.has(i));if(index===undefined)return;
+                slot={index,body,wasVisible:body.visible};customSources.set(id,slot);
+            }else if(slot.body!==body){slot.body.visible=slot.wasVisible;slot.body=body;slot.wasVisible=body.visible;}
+            body.visible=false; // The dimensioned EL-1 and room pools own this socket in Virtual.
+            slot.housing=lighting.housing;
+            denHousings.set(id,slot.housing);
+            uniforms.uDenSources.value[slot.index].set(...lighting.source,lighting.lighting?1:0);
+            uniforms.uDenCustom.value=uniforms.uDenSources.value.some(p=>p.w>0)?1:0;
+            lighting.apertures.forEach((output,i)=>{
+                const j=slot.index*8+i;
+                uniforms.uDenAxes.value[j].set(...output.direction,output.level);
+                uniforms.uDenTints.value[j].setRGB(...output.color.map(c=>c/255));
+            });
+        },
+        async createScanPulse(origin, options = {}) {
             if (disposed || siteId!=='victoria' || !points) return null;
+            const { swellDocument, sourceId, getSwellContact, reducedMotion, once, onEnd } = options;
+            if (!swellDocument || !denSwell || !airEchoModule) return null;
+            if (!reducedMotion) {
+                if (scanSwellLease) stopSwell();
+                if (activateSwell(swellDocument, sourceId, {once, getContact:getSwellContact})) {
+                    const lease = {
+                        end: () => onEnd?.(),
+                        dispose() { if (scanSwellLease === lease) stopSwell(); },
+                    };
+                    scanSwellLease = lease;
+                    return lease;
+                }
+                return null;
+            }
+            // Reduced motion keeps the existing static contours, only for a registered source.
+            if (!swellMaterial.registeredSwellRegion(swellDocument, contentRevision, equipmentCutaway.getReferences(), sourceId)) return null;
             const {createScanPulse}=await sib('apartment-scan-pulse.mjs');
-            return disposed ? null : createScanPulse({siteId,apartmentRoot,residentScanPoints:()=>points},origin,options);
+            if (disposed) return null;
+            const lease=createScanPulse({siteId,apartmentRoot,camera,renderer,scanBounds:engine.scanBounds,
+                residentScanPoints:()=>points,collision:modes.getCollision(),cutawayUniforms:pointsMaterial.uniforms,
+                getCutaway:()=>scanCutaway,cutawayKeep:cutawayM.dollhouseKeep},origin,{
+                ...options,onDispose:()=>scanPulses.delete(lease)
+            });
+            if (lease) scanPulses.add(lease);
+            return lease;
         },
         pointsMaterial, pointsPromise,
+        denSwellUniforms: swellUniforms,
+        denSwellSourceLabel: () => denSwell?.sourceLabel,
+        async setDenSwellHover(hovered, document, sourceId) {
+            if (scanSwellLease && !disposed) return false;
+            if (!hovered || !denSwell || disposed) {
+                if (disposed || sourceId === undefined || sourceId === denSwell?.sourceId) stopSwell();
+                return false;
+            }
+            if (sourceId === undefined) sourceId = swellClock.DEN_SWELL_PLATE_ID;
+            return activateSwell(document, sourceId);
+        },
         requestLightingRenderEvidence(context = {}) {
             return lightingRenderEvidence.request({ ...context,
                 isCurrent: () => overlay.virtualFixturesReadback?.().visible === true && context.isCurrent?.() === true,
@@ -1015,6 +1255,13 @@ export async function createEngine({ canvas, hostEl, sim = false, siteId = null,
         siteId,
         contentRevision,
         sceneIdentity,
+        async mountDenOakMap(options) {
+            if (siteId !== 'victoria' || sim || disposed || options.signal.aborted) return null;
+            const [map, projection, media] = await Promise.all([sib('den-oak-map.mjs'),
+                sib('den-oak-projection.mjs'), sib('../home-den-oak-media.mjs')]);
+            if (disposed || options.signal.aborted) return null;
+            return map.mountDenOakMap({ ...options, engine, THREE, renderer: projection, openOakRgb: media.openOakRgb });
+        },
         async loadEchoVirtualLighting(savedModel) {
             if (siteId !== 'echo' || sim || !pinnedPack?.sceneAvailable || disposed) return null;
             const [source, frame] = await Promise.all([sib('echo-virtual-lighting.mjs'), readSceneFrame()]);
@@ -1292,6 +1539,7 @@ export async function createEngine({ canvas, hostEl, sim = false, siteId = null,
             if (disposed || disposing && v) return false;
             if (v === running) return;
             running = v;
+            if (!v) stopSwell();
             if (v) {
                 performanceController.setSamplingSourceActive(
                     performanceSamplingSource,
@@ -1462,6 +1710,12 @@ export async function createEngine({ canvas, hostEl, sim = false, siteId = null,
             dollhouseContext = { live: !!live, calibrating: !!calibrating };
         },
 
+        setCameraProjectionFrame(device, frame) {
+            if (!rig.inCameraPose() || !frame) return;
+            const intrinsics = device.camera?.intrinsics;
+            const projection = projectionFromIntrinsics(intrinsics, 1, frame);
+            if (projection) rig.updatePoseProjection(projection, fovFromIntrinsics(intrinsics, 1, frame));
+        },
         /* Fly to a camera device's pose. Calibrated extrinsics (P4) when
          * present; else the manual pose (device pos + yaw, slight downward
          * pitch) — honest 'not calibrated' approximation. */
@@ -1512,11 +1766,16 @@ export async function createEngine({ canvas, hostEl, sim = false, siteId = null,
             disposing = true;
             engine.setRunning(false);
             disposed = true;
+            denHousings?.dispose();
+            denSpotGuide?.dispose();
+            for (const pulse of scanPulses) pulse.dispose();
             lightingRenderEvidence.dispose();
             // its light target is not in the scene graph the sweep below disposes
             try { xrayLook?.detach(); } catch (_) { /* the sweep still runs */ }
             xrayLook = null;
             for (const layer of uiLayers) retireUiLayer(layer);
+            stopSwell();
+            airEcho?.dispose();
             equipmentCutaway.dispose();
             unsubscribePerformanceBudget();
             signal?.removeEventListener?.('abort', onExternalAbort);

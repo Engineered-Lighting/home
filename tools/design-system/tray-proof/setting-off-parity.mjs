@@ -9,9 +9,9 @@ import { runFullUiShell } from '../../fixtures/home-full-ui-harness.mjs';
 
 const root = fileURLToPath(new URL('../../../',import.meta.url));
 process.env.M2_FULL_RASTER='1';
-const stage = process.env.DEN_GATE_PHASE || 'phase-3';
-assert.ok(['phase-3','phase-4','phase-5'].includes(stage));
-const out = path.join(root,'docs/design-system',stage,'parity');
+const stage = process.env.DEN_GATE_PHASE || 'rollout';
+assert.ok(['phase-3','phase-4','phase-5','rollout'].includes(stage));
+const out = stage === 'rollout' ? path.join(root,'.tmp','den-rollout-parity') : path.join(root,'docs/design-system',stage,'parity');
 const source = path.join(root,'app/src');
 const baseline = path.resolve(process.argv[2] || '');
 assert.ok(process.argv[2] && (await stat(path.join(baseline,'index.html'))).isFile(),
@@ -71,6 +71,8 @@ for (const revision of ['phase-2',stage]) {
         if(await exists(path.resolve(source,rel))) return route.fulfill({status:404,body:''});
         return route.fallback();
       });
+    } else {
+      await page.addInitScript(key=>localStorage.setItem(key,'0'),settingKey);
     }
     await page.clock.install({time:new Date(fixedTime)});
     await page.emulateMedia({reducedMotion:'reduce'});
@@ -83,7 +85,7 @@ for (const revision of ['phase-2',stage]) {
     await tab('Controls');
     await page.waitForFunction(()=>window.__APT_ENGINE?.overlay.virtualFixturesReadback().fixtures.length===4);
     await page.getByRole('button',{name:'All off',exact:true}).waitFor();
-    assert.equal(await page.evaluate(key=>localStorage.getItem(key),settingKey),null);
+    assert.equal(await page.evaluate(key=>localStorage.getItem(key),settingKey),revision==='phase-2'?null:'0');
     if(revision===stage) assert.equal(await page.evaluate(()=>window.HomeDenLayout.read()),false);
     // The real scan animates even when CSS motion is reduced. Sample identical
     // renderer RAF timestamps in both runs, without masking or replacing the canvas.
@@ -141,8 +143,8 @@ for (const revision of ['phase-2',stage]) {
 }
 const report={baselineRevision:ref,baselineAppTree,fixedTime,deviceScaleFactor:1,reducedMotion:true,
   renderer:'ANGLE SwiftShader; real Home point-cloud shader, synchronized animation frame, full unmasked viewport',
-  states:{'controls-default':'A new browser profile with the setting absent, Victoria selected, legacy Controls open.',
-    'fixture-stored-off':'First authored fixture open in the legacy inspector. Phase 3 has the explicit stored-off preference.'},
+  states:{'controls-default':'Victoria legacy Controls. Phase 2 has no preference, and the candidate starts with the explicit stored-off preference.',
+    'fixture-stored-off':'First authored fixture open in the legacy inspector with the candidate still opted out.'},
   captures,runs};
 for(const [name,data] of files) await writeFile(path.join(out,name),data);
 await writeFile(path.join(out,'setting-off-parity.json'),JSON.stringify(report,null,2)+'\n');

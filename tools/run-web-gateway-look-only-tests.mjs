@@ -27,6 +27,7 @@ const TAILNET_CLIENT = "100.101.102.103";
 const ORIGIN = "https://" + HOST;
 const HA_CREDENTIAL = "synthetic_gateway_ha_token";
 const LIGHTING_CREDENTIAL = "d".repeat(64);
+const SOFA_TEST_KEY = "e".repeat(64);
 const DEN_HOME = DEN_LIVE_PREFIX + "/v1/homes/den";
 
 let passes = 0;
@@ -78,16 +79,50 @@ function unitTests() {
   assert("den-live reads state and stream only", denLiveRouteKind("GET", "/v1/homes/den/stream") === "read"
     && denLiveRouteKind("GET", "/v1/homes/den/events") === null && denLiveRouteKind("POST", "/v1/homes/den/state") === null
     && denLiveRouteKind("HEAD", "/v1/homes/den/stream") === null && denLiveRouteKind("GET", "/v1/homes/den/state?x") === null);
+  const cursor = "/v1/homes/den/state?room_run=sample-1&after_room_revision=42";
+  assert("regular Home admits an exact read-only room history cursor",
+    denLiveRouteKind("GET", cursor) === "read" && denLiveRouteKind("POST", cursor) === null
+    && denLiveRouteKind("GET", cursor + "&extra=1") === null
+    && lookOnlyKind("GET", "/api/den-live" + cursor) === null);
   assert("den-live's body path is its own kind, GET only", denLiveRouteKind("GET", "/v1/homes/den/body") === "body"
     && denLiveRouteKind("HEAD", "/v1/homes/den/body") === null && denLiveRouteKind("GET", "/v1/homes/den/body?x") === null
     && denLiveRouteKind("GET", "/v1/homes/den/body/x") === null);
   assert("the body uses its own trusted ingress dispatch", lookOnlyKind("GET", "/api/den-live/v1/homes/den/stream") === "den-live"
     && lookOnlyKind("GET", "/api/den-live/v1/homes/den/body") === null);
   // The lighting coordinator: its state for anyone who reads the markers, its four writes for a session only.
+  const feedback = "/v1/homes/den/coordinator/feedback";
+  assert("feedback history is outside look-only reads", denLiveRouteKind("GET", feedback) === "private-feedback"
+    && lookOnlyKind("GET", DEN_LIVE_PREFIX + feedback) === null);
+  const sockets = "/v1/homes/den/coordinator/hue-sockets";
+  const sofa = "/v1/homes/den/coordinator/sofa-brightness";
+  const effects = "/v1/homes/den/coordinator/fixture-effects";
+  const ranked = "/v1/homes/den/coordinator/scene-policy", installed = "/v1/homes/den/coordinator/installed-control";
+  assert("rankings and installed readings require a household read",
+    [ranked, installed].every(p => denLiveRouteKind("GET", p) === "private-feedback" && lookOnlyKind("GET", DEN_LIVE_PREFIX + p) === null));
+  assert("only the exact installed control accepts human adjustments", denLiveRouteKind("POST", ranked) === null
+    && denLiveRouteKind("POST", installed) === "coordinator-write" && denLiveRouteKind("POST", installed + "/") === null
+    && denLiveWriteRefusal("POST", installed, {})?.status === 403);
+  assert("fixture predictions allow one private read", denLiveRouteKind("GET", effects) === "private-feedback"
+    && denLiveUpstreamSuffix(effects, "private-feedback", {virtual:true, serve:true}) === effects
+    && denLiveRouteKind("POST", effects) === null && denLiveRouteKind("GET", effects + "?x") === null
+    && lookOnlyKind("GET", DEN_LIVE_PREFIX + effects) === null);
+  assert("the natural-change journal and witness writer stay private to the tracker",
+    ["fixture-events","fixture-witness"].every(path => ["GET","POST"].every(method =>
+      denLiveRouteKind(method, "/v1/homes/den/" + path) === null)));
+  assert("sofa adjustments have one exact private route", denLiveRouteKind("GET", sofa) === "private-feedback"
+    && denLiveRouteKind("POST", sofa) === "coordinator-write" && denLiveRouteKind("POST", sofa + "/") === null
+    && denLiveRouteKind("PUT", sofa) === null && lookOnlyKind("GET", DEN_LIVE_PREFIX + sofa) === null
+    && denLiveWriteRefusal("POST", sofa, {})?.status === 403
+    && denLiveUpstreamSuffix(sofa, "coordinator-write", { virtual: true, serve: true }) === sofa);
+  assert("socket commissioning is private and reaches the physical coordinator", denLiveRouteKind("GET", sockets) === "private-feedback"
+    && lookOnlyKind("GET", DEN_LIVE_PREFIX + sockets) === null
+    && denLiveUpstreamSuffix(sockets, "coordinator-write", { virtual:true, serve:true }) === sockets);
+  assert("household feedback reaches the physical den journal in virtual mode",
+    denLiveUpstreamSuffix(feedback, "coordinator-write", { virtual: true, serve: true }) === feedback);
   assert("den-live's coordinator state is its own kind, GET only", denLiveRouteKind("GET", "/v1/homes/den/coordinator") === "coordinator"
     && denLiveRouteKind("HEAD", "/v1/homes/den/coordinator") === null && denLiveRouteKind("GET", "/v1/homes/den/coordinator?x") === null
     && denLiveRouteKind("POST", "/v1/homes/den/coordinator") === null);
-  for (const write of ["switch", "settings", "learned/clear", "desk", "manual", "manual/resume"]) {
+  for (const write of ["switch", "settings", "learned/clear", "desk", "manual", "manual/resume", "feedback/report", "feedback/correct"]) {
     assert(`the coordinator's ${write} is a POST write`, denLiveRouteKind("POST", `/v1/homes/den/coordinator/${write}`) === "coordinator-write"
       && denLiveRouteKind("GET", `/v1/homes/den/coordinator/${write}`) === null && denLiveRouteKind("PUT", `/v1/homes/den/coordinator/${write}`) === null
       && denLiveRouteKind("POST", `/v1/homes/den/coordinator/${write}?x=1`) === null);
@@ -336,17 +371,21 @@ async function fullServeTests(base, upstream, temp, fake) {
   const lightingCredential = path.join(temp, "fixture-lighting-credential");
   fs.writeFileSync(haCredential, HA_CREDENTIAL, { mode: 0o600 });
   fs.writeFileSync(lightingCredential, LIGHTING_CREDENTIAL, { mode: 0o600 });
+  fs.writeFileSync(path.join(temp, "den-sofa-gateway-key.txt"), SOFA_TEST_KEY, { mode: 0o600 });
   const port = await freePort(), servePort = await freePort();
   const gateway = await startGateway(port, { ...base, HOME_WEB_PORT: String(port), HOME_WEB_SERVE_PORT: String(servePort),
     HOME_WEB_SERVE_ORIGIN: ORIGIN, HOME_WEB_DEN_LIVE: "1", HOME_WEB_LOOK_ONLY: "1", HOME_WEB_DEN_VIRTUAL: "1",
     HOME_WEB_DEN_BODY_V2: "1", HOME_WEB_AGENT_ORIGINS: "https://agent.test", HOME_WEB_NATIVE_AGENT_ORIGIN: "https://native.test",
     HOME_WEB_HA_TARGET: fake, HOME_WEB_HA_TOKEN_FILE: haCredential, HOME_WEB_AGENT_BFF_TARGET: fake + "/api/agent",
-    HOME_WEB_SERVE_LIGHTING_RELAY_CREDENTIAL_FILE: lightingCredential });
+    HOME_WEB_SERVE_LIGHTING_RELAY_CREDENTIAL_FILE: lightingCredential, CREDENTIALS_DIRECTORY: temp,
+    HOME_WEB_DEN_INSTALLED_CONTROLS: "1", HOME_WEB_DEN_INSTALLED_WRITES: "1" });
   try {
     let r = await exchange(servePort, { url: "/" });
     assert("normal Home is served without a cookie or look-only runtime", r.status === 200 &&
       r.body.includes("window.HomeServe=Object.freeze({active:true") && !r.body.includes("window.HomeLookOnly=") &&
       r.body.includes('"bodySchema":"den-live-body-2"') && r.body.includes('"virtual":true') && !/set-cookie:/i.test(r.head));
+    assert("ordinary full Home exposes household feedback at the coordinator", r.body.includes('"householdFeedback":true')
+      && r.body.includes('"coordinator":"' + DEN_HOME + '/coordinator"'));
     r = await exchange(servePort, { url: "/auth/status" });
     const status = json(r);
     assert("Serve reports admission without an account", status?.access === "serve" && status.authenticated &&
@@ -377,6 +416,28 @@ async function fullServeTests(base, upstream, temp, fake) {
     assert("same-origin label write preserves framing and strips cookie", r.status === 200 &&
       upstream.seen.at(-1)?.body === body && upstream.seen.at(-1)?.method === "PUT" && !upstream.seen.at(-1)?.headers.cookie, r.status);
     const controls = { "X-Home-Den-Live-CSRF": "1", "Content-Type": "application/json", Origin: ORIGIN };
+    const sofaUrl = DEN_HOME + "/coordinator/sofa-brightness";
+    const installed = DEN_HOME + "/coordinator/installed-control";
+    for (const method of ["GET", "POST"]) {
+      r = await exchange(servePort, { url: installed, method, headers:controls, ...(method === "POST" ? {body:"{}"} : {}) });
+      const frame = upstream.seen.at(-1);
+      assert("installed " + method + " preserves its exact human capability", r.status === 200 && frame.url === installed
+        && (method === "GET" ? !frame.headers["x-home-sofa-key"] : frame.headers["x-home-sofa-key"] === SOFA_TEST_KEY));
+    }
+    for (const method of ["GET", "POST"]) {
+      r = await exchange(servePort, { method, url: sofaUrl, headers: { ...controls, "x-home-sofa-key": "browser-supplied" },
+        ...(method === "POST" ? { body: '{"action":"undo","preference_id":"fixture"}' } : {}) });
+      const forwarded = upstream.seen.at(-1);
+      assert("admitted full Home forwards only the internal sofa credential for " + method, r.status === 200
+        && forwarded.url === sofaUrl && forwarded.method === method && forwarded.headers["x-home-sofa-key"] === SOFA_TEST_KEY
+        && !r.body.includes(SOFA_TEST_KEY));
+    }
+    upstream.seen.length = 0;
+    r = await exchange(servePort, { method: "POST", url: sofaUrl, headers: { Origin: ORIGIN, "Content-Type": "application/json" }, body: "{}" });
+    assert("full Home never dispatches a sofa request without CSRF", r.status === 403 && !upstream.seen.length);
+    r = await exchange(servePort, { method: "POST", url: DEN_HOME + "/coordinator/feedback", headers: controls, body: '{"label":"comfortable"}' });
+    assert("same-origin full Home feedback routes to the physical trial journal", r.status === 200
+      && upstream.seen.at(-1)?.url === DEN_HOME + "/coordinator/feedback" && !upstream.seen.at(-1).headers["x-home-sofa-key"]);
     for (const action of ["switch", "settings", "learned/clear", "stop", "resume", "manual", "manual/resume"]) {
       r = await exchange(servePort, { method: "POST", url: DEN_HOME + "/coordinator/" + action, headers: controls, body: "{}" });
       assert("virtual Den forwards only the virtual " + action + " route", r.status === 200 &&
@@ -617,17 +678,36 @@ async function integrationTests() {
     const COORDINATOR = `${DEN_LIVE_PREFIX}/v1/homes/den/coordinator`;
     const csrf = { "X-Home-Den-Live-CSRF": "1", "Content-Type": "application/json", Accept: "application/json" };
     upstream.seen.length = 0;
+    const sofaUrl = COORDINATOR + "/sofa-brightness";
+    const installedUrl = COORDINATOR + "/installed-control";
+    r = await exchange(servePort, { method:"POST", url:installedUrl, headers:{...csrf, Authorization:basic}, body:"{}" });
+    assert("disabled installed writer never forwards the gesture", r.status === 503 && !upstream.seen.length);
+    for (const method of ["GET", "POST"]) {
+      r = await exchange(servePort, { method, url: sofaUrl, headers: csrf, ...(method === "POST" ? { body: "{}" } : {}) });
+      assert("look-only cannot use sofa " + method, [401,403].includes(r.status) && !upstream.seen.length);
+      r = await exchange(servePort, { method, url: sofaUrl, headers: { ...csrf, Authorization: basic, "x-home-sofa-key": "browser" },
+        ...(method === "POST" ? { body: "{}" } : {}) });
+      assert("missing installed credential closes sofa " + method, r.status === 503 && !upstream.seen.length);
+    }
+    upstream.seen.length = 0;
     r = await exchange(servePort, { method: "POST", url: `${COORDINATOR}/switch`, headers: { ...csrf, Authorization: basic, Cookie: "home_web_auth=x" }, body: "{\"on\":true}" });
     let reached2 = upstream.seen.at(-1);
     assert("a signed-in device turns the coordinator on through the gateway", r.status === 200 && reached2?.method === "POST"
       && reached2.url === `${COORDINATOR}/switch` && reached2.body === "{\"on\":true}" && reached2.headers["content-type"] === "application/json", reached2);
     assert("den-live gets the write with no credential, cookie or CSRF header", reached2 && !reached2.headers.authorization && !reached2.headers.cookie
       && !reached2.headers["x-home-den-live-csrf"] && reached2.headers.host === new URL(fake).host, reached2?.headers);
-    for (const [path, body] of [["settings", "{\"move_style\":\"dim\"}"], ["learned/clear", "{}"], ["desk", "{\"on\":true}"]]) {
+    for (const [path, body] of [["settings", "{\"move_style\":\"dim\"}"], ["learned/clear", "{}"], ["desk", "{\"on\":true}"],
+      ["feedback", "{\"label\":\"too_cool\"}"], ["feedback/undo", "{\"event_id\":\"one\"}"],
+      ["feedback/report", "{\"reading\":true}"], ["feedback/correct", "{\"event_id\":\"rating\"}"], ["hue-sockets", "{\"action\":\"confirm\"}"]]) {
       upstream.seen.length = 0;
       r = await exchange(servePort, { method: "POST", url: `${COORDINATOR}/${path}`, headers: { ...csrf, Authorization: basic }, body });
       assert(`a signed-in device posts the coordinator's ${path}`, r.status === 200 && upstream.seen.at(-1)?.body === body, r.status);
     }
+    upstream.seen.length = 0;
+    r = await exchange(servePort, { method: "GET", url: COORDINATOR + "/feedback" });
+    assert("look-only access cannot read household trial notes", [401, 403].includes(r.status) && !upstream.seen.length, r.status);
+    r = await exchange(servePort, { method: "GET", url: COORDINATOR + "/feedback", headers: { Authorization: basic } });
+    assert("a signed-in device can review household feedback", r.status === 200 && upstream.seen.at(-1)?.url === COORDINATOR + "/feedback", r.status);
     upstream.seen.length = 0;
     r = await exchange(servePort, { method: "POST", url: `${COORDINATOR}/switch`, headers: { "Content-Type": "application/json", Authorization: basic }, body: "{\"on\":false}" });
     assert("a signed-in write with no CSRF header is refused before den-live", r.status === 403 && json(r)?.error === "den_live_csrf_required"

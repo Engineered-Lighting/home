@@ -1,19 +1,88 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { createSpotPlayback, scurve, localGlide, ambientOf } from '../app/src/home-den-spot-playback.mjs';
+import { createSpotPlayback, scurve, localGlide, ambientOf, walkingFixture } from '../app/src/home-den-spot-playback.mjs';
 
 const { snapshot: lit, stopped_snapshot: stopped } = JSON.parse(readFileSync(
     new URL('./den-live/fixtures/preview-f3.json', import.meta.url), 'utf8'));
 const fixture = 'F3', { binding } = lit;
 
+test('one bound walking MOVE identifies the demo fixture, including the dark approach', () => {
+    const first = {...lit.fixtures[fixture], fixture_id: fixture, reason:'walking_lead', target_basis:'walking_floor'};
+    assert.equal(walkingFixture([first]), first);
+    assert.equal(walkingFixture([{...first,on:false,level:0,keep_lit_token:null}]).fixture_id, fixture);
+    for (const rows of [[], [first, {...first,fixture_id:'F4'}], [{...first,target_basis:'wrists'}],
+        [{...first,reason:'task'}], [{...first,move_sequence:null}], [{...first,move_decision_id:null}]]) {
+        assert.equal(walkingFixture(rows),null);
+    }
+});
+
+test('only opted-in clients accept a live, settled, fully bound floor presentation grant; ordinary power stays off', () => {
+    const row = {...lit.fixtures.F3, on:false,level:0,keep_lit_token:null,reason:'walking_lead',target_basis:'walking_floor',
+        output_surface:'floor_pool_only',evidence:'registered_stereo_torso_approach'};
+    const grant = {schema:'den-virtual-floor-pool-1',fixture_id:'F3',move_sequence:row.move_sequence,move_decision_id:row.move_decision_id,
+        last_move_trace_id:row.last_move_trace_id, output_surface:row.output_surface,evidence:row.evidence,level:.3,cct_k:2700,
+        radius_m:.48,valid_until_mono:lit.valid_until_mono};
+    const sample = {...lit, fixtures:{F3:row}, walking_floor_pool:grant};
+    for (const demo of [false,true]) {
+        const {player,advance,drawn} = setup(binding,demo);
+        player.receive(sample);
+        assert.equal(player.current().fixtures[0].on,false);
+        assert.equal(player.current().appliedFloorPool?.level ?? null,demo ? .3:null);
+        advance(1500);assert.equal(drawn(),null);
+    }
+    for(const patch of [{radius_m:0},{radius_m:.751},{fixture_id:'F9'},{move_sequence:123},{last_move_trace_id:'other'},
+        {move_decision_id:'other'},{level:0},{level:1.1},{evidence:'head'}, {schema:'future'},{valid_until_mono:11}]) {
+        const {player}=setup(binding,true);
+        player.receive({...sample,walking_floor_pool:{...grant,...patch}});
+        assert.equal(player.current().appliedFloorPool,null);
+    }
+    for(const patch of [{output_surface:null},{motion_phase:'moving'},{target_m:null}]) {
+        const {player}=setup(binding,true);player.receive({...sample,fixtures:{F3:{...row,...patch}}});
+        assert.equal(player.current().appliedFloorPool,null);
+    }
+});
+
+test('regular Home accepts a moving floor-follow grant only for its current virtual fixture move', () => {
+    const row = {...lit.fixtures.F3, on:false,level:0,keep_lit_token:null,reason:'walking_lead',target_basis:'walking_floor',
+        output_surface:'floor_pool_only',evidence:'registered_stereo_floor_follow',motion_phase:'moving',
+        glide:{shape:'scurve-7',start_mono:10,from_deg:[0,0],to_deg:[10,5],limits:[4,16,128,16]}};
+    const path = {schema:'den-path-lighting-1',mode:'virtual',fixture_job:{target_mode:'follow'}};
+    const grant = {schema:'den-virtual-floor-follow-1',fixture_id:'F3',move_sequence:row.move_sequence,
+        move_decision_id:row.move_decision_id,last_move_trace_id:row.last_move_trace_id,
+        output_surface:row.output_surface,evidence:row.evidence,level:.3,cct_k:2700,radius_m:.35,
+        center_m:[1,.5,0],travel_radius_m:.20,motion_model:'virtual_optics',optical_aim_deg:[21,43],valid_until_mono:lit.valid_until_mono};
+    const sample = {...lit,fixtures:{F3:row},path_lighting:path,walking_floor_pool:grant};
+    const {player,advance,drawn}=setup();
+    player.receive(sample);
+    assert.deepEqual(player.current().appliedFloorPool?.center_m, grant.center_m);
+    assert.deepEqual(player.current().appliedFloorPool.optical_aim_deg, [21,43]);
+    assert.equal(player.current().fixtures[0].on,false);
+    advance(1500);
+    assert.equal(drawn(),null);
+    for (const change of [
+        {path_lighting:{...path,mode:'shadow'}}, {path_lighting:{...path,fixture_job:{}}},
+        {walking_floor_pool:{...grant,center_m:[0,NaN,0]}}, {walking_floor_pool:{...grant,travel_radius_m:.31}},
+        {walking_floor_pool:{...grant,motion_model:null}}, {walking_floor_pool:{...grant,optical_aim_deg:[Infinity,0]}},
+        {walking_floor_pool:{...grant,tracking_state:'holding_last_observation'}},
+        {walking_floor_pool:{...grant,optical_aim_deg:[20,91]}},
+        {walking_floor_pool:{...grant,move_sequence:400}}, {fixtures:{F3:{...row,glide:null,glide_local:{}}}},
+        {walking_floor_pool:{...grant,schema:'den-virtual-floor-pool-1',evidence:'registered_stereo_torso_approach'},
+            fixtures:{F3:{...row,motion_phase:'settled',glide:null,evidence:'registered_stereo_torso_approach'}}},
+    ]) {
+        const fresh=setup().player;
+        fresh.receive({...sample,...change});
+        assert.equal(fresh.current().appliedFloorPool,null);
+    }
+});
+
 // room: the registered geometry Home holds (its tracking binding and the overlay's scope), the golden fixture's by default.
-function setup(room = binding) {
+function setup(room = binding, geometryDemo = false) {
     let at = 1000, alarm = null, drawn = null;
     const scope = { generation: 1, binding: { content_revision: room.scan_revision },
         equipment_revision: room.equipment_revision, equipment_digest: room.equipment_digest, fixture_ids: [fixture] };
     const overlay = { coordinatorSpotScope: () => scope, applyCoordinatorSpots(rows) { drawn = rows; return true; } };
-    const player = createSpotPlayback({ home: 'den', site: 'victoria', clock: () => at,
+    const player = createSpotPlayback({ home: 'den', site: 'victoria', geometryDemo, clock: () => at,
         later(callback) { alarm = callback; return 1; }, cancel() { alarm = null; } });
     player.attach(overlay);
     const connect = (epoch = lit.epoch) => {

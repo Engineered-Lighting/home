@@ -79,7 +79,7 @@ test('room guide: help equals the key map, layers explain unavailable rows, lege
         for (const name of ['vendor/react-18.3.1/react.production.min.js', 'vendor/react-18.3.1/react-dom.production.min.js', 'home-overlay.js'])
           await page.addScriptTag({ content: read(name) });
         for (const code of [uiSource, guideSource]) await page.addScriptTag({ content: babel.transform(code, { presets: ['react'] }).code });
-        await page.addScriptTag({ content: 'const {useState,useRef,useCallback}=React;\n'
+        await page.addScriptTag({ content: 'const {useState,useRef,useCallback,useEffect}=React;\n'
           + babel.transform(declaration('AptUnifiedIcon') + '\n' + declaration('AptUnifiedRoomToolbar'), { presets: ['react'] }).code });
         await page.addScriptTag({ content: babel.transform(wrapper(scenario.theme), { presets: ['react'] }).code });
         const check = (name, detail = true) => receipt.checks.push({ scenario: label, name, detail });

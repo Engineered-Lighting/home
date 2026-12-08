@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {withDen} from './app-shell.mjs';
 
 await withDen('den-shell-chat',async ({page,tray})=>{
-  await tray.getByRole('button',{name:/^Light,/}).click();
+  await page.locator('.ds-scan-card[data-role="light"]').click();
   await tray.getByRole('tab',{name:/^Chat/}).click();
   await tray.getByRole('button',{name:'Chat menu'}).click();
   await page.getByRole('menuitem',{name:'Explain the last answer'}).waitFor();

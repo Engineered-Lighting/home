@@ -10,6 +10,36 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const M = await import(pathToFileURL(path.join(ROOT, 'app/src/home-3d/apartment-body-annotation-model.mjs')).href);
 const { createBodyAnnotationState, createFacingFilter, captionLines, cardRows, detailFor, formatDuration } = M;
 
+test('the measured Someone anchor stays with the same visible surface through changing shoulder support', () => {
+    const anchor = M.createMeasuredCaptionAnchor();
+    // First four measured surface centroids of the retained Victoria desk clip, in metres.
+    const samples = [[0,5.042,3.986,.829],[.548,5.034,3.986,.816],[1.111,5.044,3.982,.825],[2.005,5.041,3.980,.821]];
+    function frame(t, xyz, shoulder = null, id = 'desk', scope = 'one') {
+        return {measurementScope:scope, trackId:id, captureTs:100+t, centroid:xyz, torso:{shoulder}};
+    }
+    const initial = samples[0].slice(1);
+    for (const [i,[t,...xyz]] of samples.entries()) {
+        const shoulder = i % 2 === 0 ? [4.99,3.92,.87] : null;
+        assert.deepEqual(anchor(frame(t,xyz,shoulder)), initial);
+    }
+    const here = frame(2.005, samples[3].slice(1));
+    assert.deepEqual(anchor(here, null, true), initial);
+    const far = [1.062,.213,.8];
+    const siteAt = (t, xyz) => ({at:100+t, xy:xyz.slice(0,2)});
+    for (const t of [2.2,2.5]) assert.equal(anchor(frame(t,far),siteAt(t,far)), null, 'agreement cannot bypass the travel-time bound');
+    for (const t of [3,6]) assert.equal(anchor(frame(t,far)), null, 'unconfirmed remote geometry cannot promote itself');
+    assert.equal(anchor(frame(6,far), null, true), null);
+    assert.equal(anchor(frame(6,far),siteAt(6,far)), null);
+    assert.equal(anchor(frame(6.1,far),siteAt(6,far)), null, 'one stereo fix twice cannot rebind a person');
+    assert.deepEqual(anchor(frame(6.2,far),siteAt(6.2,far)), far, 'two recent corroborated frames permit a separate reacquisition');
+    assert.equal(anchor(here), null, 'an old frame cannot move the label back');
+    assert.deepEqual(anchor(frame(6.4,[1.3,.21,.8])), [1.3,.21,.8], 'ordinary walking updates immediately');
+    assert.deepEqual(anchor(frame(0,initial,null,'visitor')), initial, 'a different person starts at their own measurement');
+    assert.equal(anchor(frame(0,far,null,'visitor','new'),siteAt(0,initial)), null, 'a conflicting independent position suppresses even a first frame');
+    assert.equal(anchor(frame(0,far,null,'visitor','new')), null, 'losing the site cannot resurrect a contradicted packet');
+    assert.deepEqual(anchor(frame(.2,far,null,'visitor','new')), far, 'a new measurement in this scope starts at its own location');
+});
+
 const DT = 0.1, DEG = Math.PI / 180;
 // A seated person facing +x (pelvis at 0.5 m) unless told otherwise.
 function joints({ az = 0, pelvis = 0.5, at = [0, 0] } = {}) {
@@ -159,6 +189,67 @@ test('the measured figure has no head; its sight line starts at the measured sho
     const noShoulder = createBodyAnnotationState().step({ now: 1, dt: 0.016, joints: {}, torso: { facingDeg: 90, pelvisZ: 0.5 },
         centroid: [0, 0, 1], zoomT: 0 });
     assert.equal(noShoulder.eye, null, 'never a guessed origin');
+});
+
+test('one hand lift or one bad depth frame cannot move the seated ring, even across repeated paints', () => {
+    const s = createBodyAnnotationState();
+    function paint(seq, centroid, shoulder, pelvisZ, hz = 60) {
+        let out;
+        for (let i = 0; i < hz / 2; i++) out = s.step({ now: seq / 2 + i / hz, dt: 1 / hz, measurementSeq: seq,
+            torso: { shoulder, pelvisZ }, centroid, joints: {} });
+        return out;
+    }
+    paint(1, [0, 0, 1], [0, 0, 1.3], 0.69);
+    for (const [seq, displaced] of [[2, true], [3, false], [4, true], [5, false]]) {
+        const arm = displaced ? 0.18 : -0.14;
+        const out = paint(seq, [arm, 0, 1], [0.01, 0, 1.3], displaced ? 0.73 : 0.69);
+        assert.deepEqual(out.ringXY, [0, 0]);
+        assert.equal(out.ringRadius, 0.42, 'a pelvis near the cutoff keeps the seat radius');
+        assert.ok(out.ringZ > 0.57);
+    }
+    const bad = paint(6, [1, 1, 1], [1, 1, 1.3], null);
+    assert.deepEqual(bad.ringXY, [0, 0]);
+    assert.ok(bad.ringZ > 0.57, 'one missing pelvis cannot drop the circle to the floor');
+    assert.deepEqual(paint(7, [0, 0, 1], null, 0.67).ringXY, [0, 0]);
+});
+
+test('the ring follows a sustained walk at camera cadence, settles and resets on a new lease', () => {
+    function walk(hz) {
+        const s = createBodyAnnotationState();
+        let t = 0;
+        function sample(seq, x) {
+            let out;
+            for (let i = 0; i < hz * 0.4; i++) out = s.step({ now: t += 1 / hz, dt: 1 / hz,
+                measurementSeq: seq, centroid: [x, 0, 1], torso: { shoulder: null, pelvisZ: 0.96 }, joints: {} });
+            return out.ringXY[0];
+        }
+        for (let i = 0; i < 8; i++) {
+            const x = i * 0.4, ring = sample(i, x);
+            if (i > 1) assert.ok(x - ring < 0.10 && ring <= x, 'the ring tracks a 1 m/s walker');
+        }
+        const stopped = sample(8, 2.8);
+        assert.ok(stopped <= 2.8 && stopped > 2.77, 'settles without predicting past the person');
+        s.reset();
+        assert.equal(sample(0, -4), -4, 'a new person starts at their own measurement');
+        return stopped;
+    }
+    assert.ok(Math.abs(walk(30) - walk(120)) < 0.01, 'camera votes are independent of display refresh rate');
+});
+
+test('seat height bridges missing hips only while live torso evidence supports it', () => {
+    const s = createBodyAnnotationState();
+    function sample(t, pelvisZ, shoulderZ) {
+        return s.step({ now: t, dt: 0.2, measurementSeq: Math.round(t * 10), centroid: [0, 0, 1],
+            joints: {}, torso: { shoulder: [0, 0, shoulderZ], pelvisZ } });
+    }
+    sample(0, null, 1);
+    for (let i = 1; i <= 12; i++) sample(i / 5, 0.71, 1);
+    assert.equal(sample(2.6, null, 1).ringRadius, 0.42, 'a missing first pelvis does not lock the circle to the floor');
+    assert.ok(sample(4.6, null, 1.02).ringZ > 0.59, 'stable shoulders corroborate the measured seat');
+    assert.equal(sample(4.8, null, 1.45).ringRadius, 0.45, 'rising shoulders release the old seat');
+    sample(5, 0.66, 1.0);
+    assert.equal(sample(9, null, 1.0).ringRadius, 0.42);
+    assert.equal(sample(10.1, null, 1.0).ringRadius, 0.45, 'even steady shoulders cannot preserve an old hip indefinitely');
 });
 
 test('captions say less zoomed out, and name an unknown person "Someone"', () => {

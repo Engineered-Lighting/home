@@ -43,10 +43,11 @@ import {
 import {
     Fn, If, Discard, cos, sin, sqrt, dot, exp, float, max, min, normalize, length, select, bitcast,
     instanceIndex, positionGeometry, cameraProjectionMatrix, screenSize, highpModelViewMatrix,
-    storage, uint, uniform, unpackUnorm4x8, varyingProperty, vec2, vec3, vec4,
+    storage, uint, uniform, reference, unpackUnorm4x8, varyingProperty, vec2, vec3, vec4,
 } from 'three/tsl';
 
 const cb = new URL(import.meta.url).search;
+const { swellSurfaceNode } = await import(`./den-swell-tsl.mjs${cb}`);
 const { createSplatRadixSort } = await import(`./gaussian-splat-radix-sort.mjs${cb}`);
 const { SH_BAND_COMPONENTS, SH_BAND_WORDS } = await import(`./gaussian-splat-parse.mjs${cb}`);
 
@@ -111,7 +112,7 @@ export class HomeGaussianSplat extends Mesh {
      * @param {number} [options.maxShDegree]
      * @param {object} [options.cutaway]  splat-cutaway-tsl.mjs createSplatCutawayNode()
      */
-    constructor(data, { renderer, keyBits = 16, maxShDegree = 3, cutaway = null } = {}) {
+    constructor(data, { renderer, keyBits = 16, maxShDegree = 3, cutaway = null, swellUniforms = null } = {}) {
         const count = data?.count;
         if (!Number.isSafeInteger(count) || count <= 0) throw new Error('splat_data_invalid');
         if (!renderer?.backend) throw new Error('splat_renderer_required');
@@ -142,6 +143,7 @@ export class HomeGaussianSplat extends Mesh {
         this.bounds = data.bounds;
         this._renderer = renderer;
         this._cutaway = cutaway;
+        this._swellUniforms = swellUniforms;
         this._attributes = [];
         this._opacity = uniform(1);
         this._cameraLocal = uniform(new Vector3());
@@ -272,6 +274,7 @@ export class HomeGaussianSplat extends Mesh {
                 const sh = gpu ? this._shRead.element(index).rgb : shContribution(b, index, centre, this._cameraLocal, degree);
                 rgb.addAssign(sh.mul(shWeight));
             }
+            if(this._cutaway?.applyLight)rgb.assign(this._cutaway.applyLight(centre,rgb));
             const alpha = color.a.mul(this._keep(centre, covA, covB)).mul(this._opacity).toVar('splatAlpha');
             splatUv.assign(positionGeometry.xy.mul(SPLAT_RASTER.maxStdDev));
 
@@ -299,7 +302,13 @@ export class HomeGaussianSplat extends Mesh {
             const blurAdjust = sqrt(max(aBase.mul(cBase).sub(bCov.mul(bCov)).div(max(det, 1e-6)), 0));
             const finalAlpha = alpha.mul(blurAdjust).toVar('finalAlpha');
             // Relit colour (L4 + lit-frame.mjs) is scene-referred HDR: kept above 1.
-            splatColor.assign(vec4(relit ? select(this._colorSource.greaterThan(0.5), max(rgb, 0), rgb.clamp(0, 1)) : rgb.clamp(0, 1), finalAlpha));
+            let capture = relit ? select(this._colorSource.greaterThan(0.5), max(rgb,0),rgb.clamp(0,1)) : rgb.clamp(0,1);
+            if (this._swellUniforms && this._cutaway) {
+                const rows=this._cutaway.uniforms, p=vec4(centre,1);
+                const local=vec3(dot(rows.rowX,p),dot(rows.rowY,p),dot(rows.rowZ,p));
+                capture=swellSurfaceNode(capture,local,(name,type) => reference('value',type,this._swellUniforms[name]));
+            }
+            splatColor.assign(vec4(capture,finalAlpha));
 
             const mid = a.add(c).mul(0.5).toVar('mid');
             const delta = sqrt(max(mid.mul(mid).sub(det), 0)).toVar('delta');

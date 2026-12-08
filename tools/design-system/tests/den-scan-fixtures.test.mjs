@@ -150,6 +150,20 @@ test('registered fixture geometry preserves the tilted projection, identity and 
   assert.equal(receipt.hit.right-receipt.hit.left,44);
   assert.equal(receipt.hit.bottom-receipt.hit.top,44);
   assert.ok(receipt.hit.right < 271-22);
+
+  // Crossing a subpixel boundary during a ring redraw must not reject a
+  // mathematically full-size hit and restart the hidden receipt's settle time.
+  for(const bottom of [478.8450869789188,478.8450869978851]) {
+    const projected=placeScanLabel({
+      anchor:{x:195,y:442,left:132,right:258,top:408,bottom},
+      safe:{left:12,right:378,top:68,bottom:832},blocks:[],
+      targets:[{x:53,y:362,radius:22},{x:299,y:384,radius:22}],lines:[],
+      priority:3,coarse:true,statusOnly:false,
+      measure:{id:15,name:53,words:84,action:30,wordStart:-12,glyph:'check'},
+    });
+    assert.ok(projected?.hit);
+    assert.ok(Math.abs(projected.hit.bottom-projected.hit.top-44)<1e-9);
+  }
 });
 
 test('mounted room controls select, preview, cancel, send, recover focus, and retry only the originating socket',async()=>{

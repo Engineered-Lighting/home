@@ -247,7 +247,9 @@
             hit=trims.find(h=>!targetHits(h,t,0));
             if(!hit)return null;
           }
-          if(coarse && (hit.right-hit.left<44 || hit.bottom-hit.top<44))return null;
+          // Projected coordinates can subtract to 43.99999999999994 for a
+          // full 44px hit. Reject actual trims and normalize the CSS size below.
+          if(coarse && (hit.right-hit.left<44-1e-6 || hit.bottom-hit.top<44-1e-6))return null;
         }
         const footprint=hit?union(box,hit):box;
         if(footprint.left<safe.left-.5 || footprint.right>safe.right+.5 || footprint.top<safe.top-.5 || footprint.bottom>safe.bottom+.5 ||
@@ -366,7 +368,8 @@
       if(button && found.hit){
         const hit=found.hit,word=found.word;
         setStyle(button,'--hit-x',(hit.left-word.left)+'px');setStyle(button,'--hit-y',(hit.top-word.top)+'px');
-        setStyle(button,'--hit-w',(hit.right-hit.left)+'px');setStyle(button,'--hit-h',(hit.bottom-hit.top)+'px');
+        setStyle(button,'--hit-w',Math.max(coarse?44:0,hit.right-hit.left)+'px');
+        setStyle(button,'--hit-h',Math.max(coarse?44:0,hit.bottom-hit.top)+'px');
       }
     }
     for(const {node: ring,x:cx,y:cy} of rings) {

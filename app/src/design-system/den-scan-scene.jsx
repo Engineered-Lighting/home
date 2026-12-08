@@ -159,10 +159,12 @@
     {id:'l-oak-d-pro-optical-origin',kind:'lens',name:'OAK-D Pro'},
   ];
   function sceneMarks(engine) {
-    const labels=window.HomeDenLabelsView?.registeredLabels?.(engine) || [];
+    const view=window.HomeDenLabelsView;
+    const labels=view?.registeredLabels?.(engine) || [];
+    const radars=view?.registeredScanRadars?.(engine) || [];
     return types.flatMap(type=>{
-      const label=labels.find(row=>row.id===type.id);
-      if (!label || type.kind==='pro' && (label.made_by!=='owner' || label.kind!=='other')) return [];
+      const label=(type.kind==='lens'?labels:radars).find(row=>row.id===type.id);
+      if (!label) return [];
       return [{...type,box:label.box}];
     });
   }
@@ -653,7 +655,7 @@
     useEffect(()=>{
       if(!scan.active || scan.cameraOpen || scan.view?.surfaces===false)inspection.clear();
     },[scan.active,scan.cameraOpen,scan.view?.surfaces]);
-    const virtualMarks=scan.mode==='virtual' && !scan.cameraOpen;
+    const virtualMarks=scan.mode==='virtual';
     const showSurfaces=scan.view?.surfaces!==false;
     useEffect(()=>{
       if(!scan.active || !engine || engine.siteId!=='victoria') return;
@@ -661,15 +663,17 @@
       const update=()=>{
         const next=sceneMarks(engine), key=JSON.stringify(next);
         const view=window.HomeDenLabelsView;
-        if(virtualMarks && view?.setVirtualScanMarks && (view!==claimedView || key!==saved.current)){
+        if(view?.setScanMarks && (view!==claimedView || key!==saved.current)){
           // Registration and the native scene layer can finish in either order.
-          claimedView=view.setVirtualScanMarks(engine,next.map(mark=>mark.id),showSurfaces) ? view : null;
+          claimedView=view.setScanMarks(engine,next.map(mark=>mark.id),{
+            virtual:virtualMarks,surfaces:showSurfaces,
+          }) ? view : null;
         }
         if(key!==saved.current){saved.current=key;setMarks(next);onSensorLabels(next.filter(mark=>mark.kind!=='lens'));}
       };
       update();
       const timer=setInterval(update,500);
-      return ()=>{clearInterval(timer);claimedView?.setVirtualScanMarks(engine,null);saved.current='';setMarks([]);onSensorLabels([]);};
+      return ()=>{clearInterval(timer);claimedView?.setScanMarks(engine,null);saved.current='';setMarks([]);onSensorLabels([]);};
     },[engine,scan.active,virtualMarks,showSurfaces,onSensorLabels]);
     useEffect(()=>{
       return presentation?.subscribeProjection?.(frame=>{

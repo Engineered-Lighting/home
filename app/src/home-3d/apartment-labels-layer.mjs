@@ -8,7 +8,7 @@
  * tick() eases between them. The fills are what a click or a hover hits to pick a label (meshes()), in both looks. */
 import * as THREE from 'three';
 import { labelEdges, edgeSegments } from '../home-den-labels-core.mjs';
-const { DEN_SWELL_PRO_ID, isConfirmedDenSwellPro } = await import(`../home-den-long-swell-clock.mjs${new URL(import.meta.url).search}`);
+const { DEN_SWELL_PRO_ID, isConfirmedDenSwellPro, isDenSwellSource } = await import(`../home-den-long-swell-clock.mjs${new URL(import.meta.url).search}`);
 
 const COLORS = Object.freeze({ label: 0xb8d8ff, focus: 0xddeaff, selected: 0x45dfff, check: 0xffb224 });
 /* The quiet look: k is how far the ticks are drawn in (0 corners, 1 whole edges), a their opacity, f the fill's. */
@@ -225,7 +225,7 @@ export function attachApartmentLabelsLayer(engine) {
     }
     function paintQuiet(entry) {
         entry.ticks.material.opacity = entry.a;
-        entry.ticks.visible = !virtualMarks && entry.a > .003;
+        entry.ticks.visible = !virtualMarks && !entry.scanOwnsRadar && entry.a > .003;
         entry.ticks.material.color.setHex(entry.focus ? COLORS.focus : COLORS.label);
         const drawStroke = !!virtualMarks && !virtualMarks.has(entry.id) && entry.a > .003;
         if (drawStroke && !entry.stroke) {
@@ -240,7 +240,7 @@ export function attachApartmentLabelsLayer(engine) {
             entry.stroke.material.color.setHex(entry.focus ? 0xffffff : 0xdedede);
         }
         entry.fill.material.opacity = entry.f;
-        entry.fill.material.visible = entry.f > .002;
+        entry.fill.material.visible = !entry.scanOwnsRadar && entry.f > .002;
         if (Math.abs(entry.k - entry.drawnK) > .001) drawTicks(entry);
     }
 
@@ -250,17 +250,18 @@ export function attachApartmentLabelsLayer(engine) {
      *   quiet: a Map of label id → 'rest' | 'use' | 'focus' | 'off' (a label missing from it is 'rest'). The quiet look
      *   eases there in tick(); a label's first look, and every change between the two looks, is drawn at once. */
     function set(labels, { selectedId = null, check = false, faint = false, quiet: states = null, scanMarks = null,
-        proFacingConfirmed = false, isolatePro = false } = {}) {
+        virtualScan = !!scanMarks, proFacingConfirmed = false, isolatePro = false } = {}) {
         if (disposed) return;
         const live = new Set(), wasQuiet = quiet, wasVirtual = !!virtualMarks;
         quiet = states instanceof Map;
-        virtualMarks = quiet ? scanMarks : null;
+        virtualMarks = quiet && virtualScan ? scanMarks : null;
         for (const label of labels || []) {
             const { centre_m: c, size_m: s, yaw_deg: yaw } = label.box;
             live.add(label.id);
             const fresh = !boxes.has(label.id);
             const entry = boxes.get(label.id) || make(label.id);
             boxes.set(label.id, entry);
+            entry.scanOwnsRadar = quiet && !!scanMarks?.has(label.id) && isDenSwellSource(label.id);
             entry.receivesPulse = label.id === DEN_SWELL_PRO_ID
                 ? isConfirmedDenSwellPro(label)
                 : label.on_wall === true;
@@ -271,7 +272,7 @@ export function attachApartmentLabelsLayer(engine) {
             // Preserve the registered pick surfaces while the owner works on the Pro alone.
             entry.group.visible = quiet || !isolatePro || (label.id === DEN_SWELL_PRO_ID && selectedId === label.id);
             if (label.id === DEN_SWELL_PRO_ID) {
-                const show = entry.receivesPulse && (quiet ? proFacingConfirmed && states.get(label.id) === 'focus' : label.id === selectedId);
+                const show = entry.receivesPulse && (quiet ? !entry.scanOwnsRadar && proFacingConfirmed && states.get(label.id) === 'focus' : label.id === selectedId);
                 if (show && !entry.facing) {
                     entry.facing = createProFacingArrow();
                     root.add(entry.facing.arrow);

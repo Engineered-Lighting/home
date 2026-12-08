@@ -19,7 +19,7 @@
  * "Labelled surfaces" (on) and "All surface names" (off); home-apartment.jsx binds them through layers()/setLayers(). */
 import * as THREE from 'three';
 const L = await import(`./home-den-labels-core.mjs${new URL(import.meta.url).search}`);
-const { DEN_SWELL_PRO_ID, DEN_SWELL_SOURCE_LABEL, isConfirmedDenSwellPro, isDenSwellSource } =
+const { DEN_SWELL_PLATE_ID, DEN_SWELL_PRO_ID, DEN_SWELL_SOURCE_LABEL, isConfirmedDenSwellPro, isDenSwellSource } =
     await import(`./home-den-long-swell-clock.mjs${new URL(import.meta.url).search}`);
 
 const config = window.HomeDenLabels;
@@ -55,7 +55,7 @@ function start(attachLayer) {
     const ui = {};
     const tagEls = new Map(), handleEls = new Map(), nearEls = new Map();
     let raf = 0, scan = null, request = null, opener = null;
-    let virtualScanMarks = null, virtualSurfaces = true;
+    let scanMarks = null, virtualScan = false, scanSurfaces = true;
     let lensPreview = false;
     let overLensButton = false;
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -220,7 +220,7 @@ function start(attachLayer) {
         window.removeEventListener('click', onClick, true);
         window.removeEventListener('pointermove', onMove, { capture: true });
         window.removeEventListener('pointerout', onOut, true);
-        S.layer?.dispose(); S.root?.remove(); virtualScanMarks = null;
+        S.layer?.dispose(); S.root?.remove(); scanMarks = null; virtualScan = false;
         tagEls.clear(); handleEls.clear(); nearEls.clear();
         S.engine = S.layer = S.root = S.host = S.view = null;
         S.open = false; S.pending = null; S.drag = null; S.sel = null; S.armed = null; S.undo = [];
@@ -750,7 +750,7 @@ function start(attachLayer) {
     /* ---------------- the quiet look ---------------- */
     // Quiet unless the Labels tool is open, or the labels need checking against a new scan (then they stay amber boxes).
     function quiet() { return !!S.engine && !(S.open && signedIn) && !checkThese(); }
-    function showSurfaces() { return virtualScanMarks ? virtualSurfaces : layers.surfaces; }
+    function showSurfaces() { return scanMarks ? scanSurfaces : layers.surfaces; }
     function quietCameraAccess() {
         return signedIn && !S.open && quiet() && showSurfaces() &&
             !!S.host?.closest('[data-home-apartment-view="1"][data-oak-camera-access="1"]');
@@ -774,7 +774,7 @@ function start(attachLayer) {
         const savedPro = S.saved?.labels.find(l => l.id === DEN_SWELL_PRO_ID), draftPro = byId(DEN_SWELL_PRO_ID);
         const proFacingConfirmed = isConfirmedDenSwellPro(savedPro) && S.saved.content_revision === scan
             && isConfirmedDenSwellPro(draftPro) && samePose(savedPro.box, draftPro.box);
-        S.layer?.set(labels, { quiet: states, scanMarks: virtualScanMarks, proFacingConfirmed });
+        S.layer?.set(labels, { quiet: states, scanMarks, virtualScan, proFacingConfirmed });
         S.lookKey = lookKey();
     }
     /* The labels in use: named by a person's near line, or under a lit spot of the applied snapshot. */
@@ -1208,7 +1208,8 @@ function start(attachLayer) {
             const cameraGuide = oakMap && (l.id === OAK_LENS_LABEL || l.id === OAK_AXIS_LABEL);
             const focusLens = cameraAction && l.id === focus && (!lensCenter || lensCenter.inView);
             if (focusLens && (S.hover === l.id || lensButtonFocused())) preview = true;
-            const mode = !showSurfaces() || (cameraGuide && !focusLens) ? null : l.id === focus ? 'focus' : S.use.has(l.id) ? 'use' : layers.names ? 'all' : null;
+            const scanOwnsRadar = scanMarks?.has(l.id) && isDenSwellSource(l.id);
+            const mode = !showSurfaces() || scanOwnsRadar || (cameraGuide && !focusLens) ? null : l.id === focus ? 'focus' : S.use.has(l.id) ? 'use' : layers.names ? 'all' : null;
             let source = '';
             if (swellHover?.id === l.id) {
                 const status = reducedMotion.matches ? 'Reduced motion' : S.engine.denSwellSourceLabel?.() || DEN_SWELL_SOURCE_LABEL;
@@ -1219,7 +1220,7 @@ function start(attachLayer) {
             }
             const html = `<i class="home-den-labels-dot" aria-hidden="true"></i><span>${esc(l.name)}${source}</span>`;
             if (el._html !== html) { el.innerHTML = html; el._html = html; el._w = 0; }
-            const cls = `home-den-labels-name${virtualScanMarks ? ' is-virtual' : ''}${mode ? ` is-shown is-${mode}` : ''}${S.use.get(l.id)?.lit ? ' is-lit' : ''}`;
+            const cls = `home-den-labels-name${virtualScan ? ' is-virtual' : ''}${mode ? ` is-shown is-${mode}` : ''}${S.use.get(l.id)?.lit ? ' is-lit' : ''}`;
             if (el.className !== cls) { el.className = cls; el._w = 0; }
             if (cameraAction && (mode || lensCenter?.inView)) {
                 if (el.dataset.act !== 'oak-camera') {
@@ -1373,20 +1374,29 @@ function start(attachLayer) {
 
     /* status/labels/looks are read-only, for Home's browser tests; layers/setLayers are the Layers rows' seam (a stable
      * snapshot that changes only with an event, for React's useSyncExternalStore). */
-    function confirmedScanLabels(engine) {
+    function unchangedScanLabels(engine) {
         if (!engine || S.engine!==engine || engine.siteId!=='victoria' || !engine.contentRevision ||
             S.saved?.content_revision!==engine.contentRevision || S.load!=='ok') return [];
-        return S.saved.labels.filter(label => label.status==='confirmed' &&
-            S.labels.some(current => current.id===label.id && current.status===label.status &&
-                JSON.stringify(current.box)===JSON.stringify(label.box)));
+        return S.saved.labels.filter(label => S.labels.some(current => current.id===label.id &&
+            current.status===label.status && current.kind===label.kind && current.made_by===label.made_by &&
+            current.on_wall===label.on_wall && JSON.stringify(current.box)===JSON.stringify(label.box)));
+    }
+    const confirmedScanLabels = engine => unchangedScanLabels(engine).filter(label => label.status==='confirmed');
+    function registeredScanRadars(engine) {
+        return unchangedScanLabels(engine).filter(label => isConfirmedDenSwellPro(label) ||
+            // The legacy built-in plate is a system suggestion in the shipped scan.
+            // It may illustrate a wave from its saved geometry, without gaining device authority.
+            (label.id===DEN_SWELL_PLATE_ID && (label.status==='confirmed' ||
+                label.status==='suggested' && label.made_by==='system' && label.kind==='other' && label.on_wall===true)));
     }
     window.HomeDenLabelsView = Object.freeze({
-        setVirtualScanMarks(engine, ids, surfaces = true) {
+        setScanMarks(engine, ids, { virtual = false, surfaces = true } = {}) {
             if (engine !== S.engine || !S.layer) return false;
-            if (ids == null ? virtualScanMarks === null :
-                virtualSurfaces === surfaces && virtualScanMarks?.size === ids.length && ids.every(id => virtualScanMarks.has(id))) return true;
-            virtualScanMarks = ids == null ? null : new Set(ids);
-            virtualSurfaces = surfaces;
+            if (ids == null ? scanMarks === null : virtualScan === virtual && scanSurfaces === surfaces &&
+                scanMarks?.size === ids.length && ids.every(id => scanMarks.has(id))) return true;
+            scanMarks = ids == null ? null : new Set(ids);
+            virtualScan = ids != null && virtual;
+            scanSurfaces = surfaces;
             if (!showSurfaces()) { endSwellHover(); S.hover = null; S.reveal = null; }
             if (quiet()) applyLook();
             return true;
@@ -1400,8 +1410,9 @@ function start(attachLayer) {
         // Scan marks use saved geometry only. An edited, deleted or unchecked
         // label cannot move a sensor, target or lens until its save succeeds.
         registeredLabels: engine => clone(confirmedScanLabels(engine)),
+        registeredScanRadars: engine => clone(registeredScanRadars(engine)),
         scanSwellDocument(engine, id) {
-            if (S.open || !isDenSwellSource(id) || !confirmedScanLabels(engine).some(label => label.id===id)) return null;
+            if (S.open || !registeredScanRadars(engine).some(label => label.id===id)) return null;
             return clone(S.saved);
         },
         looks: () => S.layer?.looks() ?? {},

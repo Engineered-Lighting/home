@@ -1201,7 +1201,8 @@ export async function createEngine({ canvas, hostEl, sim = false, siteId = null,
         async createScanPulse(origin, options = {}) {
             if (disposed || siteId!=='victoria' || !points) return null;
             const { swellDocument, sourceId, getSwellContact, reducedMotion, once, onEnd } = options;
-            if (swellDocument && denSwell && airEchoModule && !reducedMotion && typeof getSwellContact === 'function') {
+            if (!swellDocument || !denSwell || !airEchoModule) return null;
+            if (!reducedMotion) {
                 if (scanSwellLease) stopSwell();
                 if (activateSwell(swellDocument, sourceId, {once, getContact:getSwellContact})) {
                     const lease = {
@@ -1211,7 +1212,10 @@ export async function createEngine({ canvas, hostEl, sim = false, siteId = null,
                     scanSwellLease = lease;
                     return lease;
                 }
+                return null;
             }
+            // Reduced motion keeps the existing static contours, only for a registered source.
+            if (!swellMaterial.registeredSwellRegion(swellDocument, contentRevision, equipmentCutaway.getReferences(), sourceId)) return null;
             const {createScanPulse}=await sib('apartment-scan-pulse.mjs');
             if (disposed) return null;
             const lease=createScanPulse({siteId,apartmentRoot,camera,renderer,scanBounds:engine.scanBounds,

@@ -123,18 +123,10 @@ test('all six radial grips float clear of the projected fixture outline through 
         engine.rig.stepAzimuth(1);
         for(let i=0;i<5;i++){
           await new Promise(resolve=>requestAnimationFrame(resolve));
-          const {center,hull}=engine.projectDenVirtualHousing(id);
-          const outline=el.querySelector('.ds-virtual-housing-outline');
-          if(!outline?.checkVisibility({checkOpacity:true,checkVisibilityCSS:true}) || !outline.getTotalLength())
+          const {center,hull,outline}=engine.projectDenVirtualHousing(id);
+          if(el.dataset.housingState!=='focus' || outline.state!=='focus' || outline.width!==2)
             throw new Error('Keyboard focus lost its projected housing outline');
-          const stage=el.getBoundingClientRect(),outlineMatrix=outline.getScreenCTM();
-          const outlineLength=outline.getTotalLength();
-          const outlineUnder=outline.previousElementSibling;
-          const outlineHalfWidth=parseFloat(getComputedStyle(outlineUnder).strokeWidth)/2;
-          const outlinePoints=Array.from({length:Math.ceil(outlineLength*2)},(_,i)=>{
-            const p=outline.getPointAtLength(i/2).matrixTransform(outlineMatrix);
-            return {x:p.x-stage.left,y:p.y-stage.top};
-          });
+          const stage=el.getBoundingClientRect();
           const rays=[...el.querySelectorAll('.ds-vf-spoke')].map(line=>{
             const zone=line.closest('[data-zone]'),hit=zone.querySelector('[data-ray]');
             for(const axis of ['x1','y1','x2','y2']){
@@ -151,9 +143,9 @@ test('all six radial grips float clear of the projected fixture outline through 
             const end=new DOMPoint(line.x2.baseVal.value,line.y2.baseVal.value).matrixTransform(transform);
             const dx=end.x-start.x,dy=end.y-start.y,length=Math.hypot(dx,dy);
             const bearingError=Math.abs((x-center.x)*dy-(y-center.y)*dx)/length;
-            const outlineDistance=Math.min(...outlinePoints.map(point=>Math.hypot(x-point.x,y-point.y)));
             const rayHalfWidth=parseFloat(getComputedStyle(zone.querySelector('.ds-vf-spoke-under')).strokeWidth)/2;
-            return {zone:zone.dataset.zone,hullGap,clearGap:outlineDistance-outlineHalfWidth-rayHalfWidth,bearingError,length};
+            const outlineEdge=outline.width+1; // include a CSS pixel for the outline's feather
+            return {zone:zone.dataset.zone,hullGap,clearGap:hullGap-outlineEdge-rayHalfWidth,bearingError,length};
           });
           result.push({x:center.x,y:center.y,rays});
         }
@@ -165,7 +157,7 @@ test('all six radial grips float clear of the projected fixture outline through 
       assert.equal(sample.rays.length,6,'each room-facing bearing has a visible ray');
       for(const ray of sample.rays){
         assert.ok(ray.hullGap>=13.9&&ray.hullGap<=16,'registered 14px offset: '+JSON.stringify(ray));
-        assert.ok(ray.clearGap>=5,'ink clears the hover outline: '+JSON.stringify(ray));
+        assert.ok(ray.clearGap>=5,'ink clears the native outline: '+JSON.stringify(ray));
         assert.ok(ray.bearingError<.1&&ray.length>=16.9,'room-facing line retains its bearing and Off grip: '+JSON.stringify(ray));
       }
     }
@@ -180,10 +172,11 @@ test('mounted Virtual scan on a phone-sized local room',async t=>{
     const scan=page.locator('[data-virtual-fixture="'+id+'"]');
     const hub=scan.locator('[data-den-scan-device]'),panel=scan.locator('[data-virtual-panel]');
     const rays=scan.locator('line[data-ray]');
-    const outlineStyles=()=>scan.locator('.ds-virtual-housing-outline').evaluateAll(nodes=>nodes
-      .filter(node=>node.checkVisibility({checkOpacity:true,checkVisibilityCSS:true})&&node.getTotalLength()>0)
-      .map(node=>({state:node.closest('[data-state]').dataset.state,width:getComputedStyle(node).strokeWidth})));
-    const outlineShown=async()=>(await outlineStyles()).length>0;
+    const outlineStyle=()=>scan.evaluate((el,id)=>window.__APT_ENGINE.projectDenVirtualHousing(id).outline,id);
+    const expectOutline=async(state,color='#ffffff',width=1.5)=>{
+      await scan.and(page.locator(`[data-housing-state="${state}"]`)).waitFor();
+      assert.deepEqual(await outlineStyle(),{state,color,width});
+    };
     await t.test('selection leaves the room clear until a pointer or keyboard engages the socket',async()=>{
       const projectedHousing=()=>hub.evaluate(el=>{
         const id=el.closest('[data-virtual-fixture]').dataset.virtualFixture;
@@ -192,7 +185,7 @@ test('mounted Virtual scan on a phone-sized local room',async t=>{
       assert.equal(await panel.count(),0);
       const unselectedHousing=await projectedHousing();
       await hub.hover();await rays.first().waitFor();
-      assert.deepEqual(await outlineStyles(),[{state:'hover',width:'1.5px'}],'one small ring follows an unselected housing');
+      await expectOutline('hover');
       assert.equal(await panel.count(),0,'hover does not select a fixture');
       assert.deepEqual(await projectedHousing(),unselectedHousing,'the native housing retains its registered silhouette');
       const clearPoint=await emptyRoomPoint(page);
@@ -200,16 +193,16 @@ test('mounted Virtual scan on a phone-sized local room',async t=>{
       // The library opens the initial editor through this same selection path.
       await hub.evaluate(button=>button.click());await panel.waitFor();
       assert.equal(await rays.count(),0);
-      assert.equal(await outlineShown(),false,'selecting from elsewhere does not leave a hover outline');
+      await expectOutline('selected','#ffffff');
       await hub.hover();await rays.first().waitFor();
       assert.equal(await rays.count(),6);
-      assert.equal(await outlineShown(),true,'hover traces the actual housing');
+      await expectOutline('selected','#ffffff');
       await page.keyboard.press('Escape');
       await rays.first().waitFor({state:'detached'});
       await panel.hover();await hub.hover();await rays.first().waitFor();
       await panel.hover();await rays.first().waitFor({state:'detached'});
       assert.ok(await panel.isVisible(),'leaving the rays preserves the selected editor');
-      assert.equal(await outlineShown(),false,'leaving the fixture clears the hover outline');
+      await expectOutline('selected','#ffffff');
       const touch=await page.context().newCDPSession(page);
       async function tap(locator){
         const box=await locator.boundingBox();
@@ -219,7 +212,7 @@ test('mounted Virtual scan on a phone-sized local room',async t=>{
       try{
         await touch.send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:1});
         await tap(hub);await rays.first().waitFor();
-        assert.deepEqual(await outlineStyles(),[{state:'hover',width:'1.5px'}],'touch reveals the small ring');
+        await expectOutline('selected','#ffffff');
         await tap(panel.locator('[data-value=ring]'));await rays.first().waitFor({state:'detached'});
         assert.ok(await panel.isVisible(),'a tap on Ring hides the touch handles and keeps the editor');
         await tap(hub);await rays.first().waitFor();
@@ -228,7 +221,7 @@ test('mounted Virtual scan on a phone-sized local room',async t=>{
         await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
         await panel.waitFor({state:'detached'});await rays.first().waitFor({state:'detached'});
         assert.equal(await hub.getAttribute('aria-pressed'),'false');
-        assert.equal(await outlineShown(),false,'tap outside clears the outline');
+        await expectOutline('rest',null,0);
         await tap(hub);await panel.waitFor();
       }finally{
         await touch.send('Emulation.setTouchEmulationEnabled',{enabled:false});await touch.detach();
@@ -241,7 +234,7 @@ test('mounted Virtual scan on a phone-sized local room',async t=>{
     });
     await hub.focus();await hub.press('Enter');await panel.waitFor();
     assert.equal(await rays.count(),6,'keyboard selection exposes the six directions');
-    assert.deepEqual(await outlineStyles(),[{state:'focus',width:'2px'}],'one stronger silhouette indicates keyboard focus');
+    await expectOutline('focus','#ededed',2);
     assert.equal(await hub.evaluate(el=>getComputedStyle(el).outlineStyle),'none','there is no second rectangular focus outline');
     await t.test('fixed editor and six independent line pulls',async()=>{
       const center=el=>{const r=el.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2};};
@@ -271,7 +264,7 @@ test('mounted Virtual scan on a phone-sized local room',async t=>{
         const owner=await page.evaluate(({x,y})=>document.elementsFromPoint(x,y).slice(0,3).map(el=>[el.tagName,el.getAttribute('class'),el.closest('[data-virtual-fixture]')?.dataset.virtualFixture]),tip);
         await page.mouse.move(tip.x,tip.y,{steps:8});
         assert.equal(await rays.count(),6,'crossing the gap keeps '+ch+' available');
-        assert.equal(await outlineShown(),true,'the hovered '+ch+' ray keeps the housing outlined');
+        assert.ok(['selected','focus'].includes((await outlineStyle()).state),'the hovered '+ch+' ray keeps the housing outlined');
         await page.mouse.down();
         await page.mouse.move(tip.x+dx,tip.y+dy,{steps:4});await page.mouse.up();
         const current=await outputs();
@@ -329,6 +322,7 @@ test('mounted Virtual scan on a phone-sized local room',async t=>{
     const startCamera=await camera(),length=Math.hypot(x-cx,y-cy);
     await page.mouse.down();await page.mouse.move(x+26*(x-cx)/length,y+26*(y-cy)/length,{steps:3});
     await scan.locator('[data-zone="r4"][data-off=false]').waitFor();
+    await expectOutline('rest',null,0);
     assert.equal(await scan.locator('.ds-virtual-before').getAttribute('d'),before);
     assert.equal(await hub.evaluate(el=>getComputedStyle(el).outlineStyle),'none','the pointer stroke shows only the modeled contours');
     assert.deepEqual(await camera(),startCamera);

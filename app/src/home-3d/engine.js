@@ -303,7 +303,7 @@ export async function createEngine({ canvas, hostEl, sim = false, siteId = null,
     apartmentRoot.rotation.x = -Math.PI / 2;
     scene.add(apartmentRoot);
     apartmentRoot.updateMatrixWorld(true);
-    const denHousings = denHousingM?.createDenEL1Housings(apartmentRoot, renderer.outputColorSpace, pointcloudM.XRAY_LAYER);
+    const denHousings = denHousingM?.createDenEL1Housings(apartmentRoot, pointcloudM.XRAY_LAYER);
     const denSpotGuide = denGuideM?.createDenSpotGuide(apartmentRoot);
 
     // Victoria's scan needs a two-sided shell cut. Echo keeps its established presentation.
@@ -1160,6 +1160,9 @@ export async function createEngine({ canvas, hostEl, sim = false, siteId = null,
         denVirtualHousingCenter: denHousingM?.el1HousingCenter,
         projectDenVirtualHousing(id) {
             return denHousings?.projected(id,camera,viewSize.width,viewSize.height) || null;
+        },
+        setDenVirtualHousingInteraction(id,state,ink) {
+            if (!disposed) denHousings?.setInteraction(id,state,ink);
         },
         setDenVirtualSpotGuide(id, guide) {
             if (!disposed) denSpotGuide?.set(id, guide);

@@ -1,15 +1,15 @@
-/* The EL-1 has one unlit material across its entire physical envelope. Its
- * projected outline supplies the material's ice rim; triangles supply depth. */
+/* The EL-1's physical body supplies opacity and depth. One antialiased ribbon
+ * follows its exact projection and changes ink with the interaction state. */
 import * as THREE from 'three';
 
 const INCH = .0254;
 const ICE = [184,216,255], DARK = [18,22,26], LIT = [227,239,255];
+const RIM_COLORS = { rest:null, hover:'#ffffff', selected:'#ffffff', focus:'#ededed' };
+const RIM_FEATHER = .65;
 const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
 const mix = (a, b, t) => a.map((v,i) => v + (b[i]-v)*t);
 const dot = (a,b) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2];
 const unit = v => { const n = Math.hypot(...v) || 1; return v.map(x => x/n); };
-const css = rgb => 'rgb(' + rgb.map(Math.round).join(',') + ')';
-const iceInk = css(ICE);
 
 export const el1HousingCenter = mount => [mount[0], mount[1], mount[2]-2*INCH];
 
@@ -85,24 +85,44 @@ function outline(points) {
     return half(sorted).concat(half(sorted.reverse()));
 }
 
-function texture(colorSpace) {
-    const canvas=document.createElement('canvas'), ctx=canvas.getContext('2d');
-    const map=new THREE.CanvasTexture(canvas);
-    map.colorSpace=colorSpace; map.generateMipmaps=false; map.minFilter=THREE.LinearFilter;
-    return {canvas,ctx,map};
+function coverageMap(width,height,coverage) {
+    const data=new Uint8Array(width*height*4).fill(255);
+    for(let y=0;y<height;y++)for(let x=0;x<width;x++) {
+        const offset=(y*width+x)*4;
+        data[offset+3]=Math.round(255*coverage(x/(width-1),height===1?.5:y/(height-1)));
+    }
+    const map=new THREE.DataTexture(data,width,height);
+    map.minFilter=map.magFilter=THREE.LinearFilter;
+    map.needsUpdate=true;
+    return map;
 }
 
-function createHousing(colorSpace,xrayLayer) {
-    const surface=texture(colorSpace), fringe=texture(colorSpace);
-    const body=new THREE.Mesh(bodyGeometry(),new THREE.MeshBasicMaterial({
-        map:surface.map, fog:false, toneMapped:false,
-    }));
+function rimGeometry(capacity) {
+    const geometry=new THREE.BufferGeometry(), uv=new Float32Array(capacity*4);
+    for(let i=0;i<capacity;i++)uv.set([0,.5,1,.5],i*4);
+    geometry.setAttribute('position',new THREE.BufferAttribute(new Float32Array(capacity*6),3).setUsage(THREE.DynamicDrawUsage));
+    geometry.setAttribute('uv',new THREE.BufferAttribute(uv,2));
+    geometry.setIndex(new THREE.BufferAttribute(new Uint16Array(capacity*6),1).setUsage(THREE.DynamicDrawUsage));
+    geometry.setDrawRange(0,0);
+    return geometry;
+}
+
+function createHousing(maps,xrayLayer) {
+    const body=new THREE.Mesh(bodyGeometry(),new THREE.MeshBasicMaterial({fog:false,toneMapped:false}));
     const halo=new THREE.Sprite(new THREE.SpriteMaterial({
-        map:fringe.map, transparent:true, depthWrite:false, fog:false, toneMapped:false,
+        map:maps.halo, transparent:true, depthWrite:false, fog:false, toneMapped:false,
     }));
+    const rim=new THREE.Mesh(rimGeometry(body.geometry.attributes.position.count),new THREE.MeshBasicMaterial({
+        map:maps.rim, color:RIM_COLORS.hover, side:THREE.DoubleSide, forceSinglePass:true,
+        transparent:true, depthWrite:false, fog:false, toneMapped:false,
+    }));
+    rim.name='EL-1 housing outline';
+    rim.visible=false;
+    rim.frustumCulled=false;
+    rim.renderOrder=1;
     const group=new THREE.Group();
     group.name='Den EL-1 housing';
-    group.add(body,halo);
+    group.add(body,halo,rim);
     // X-ray accumulates point samples in a separate framebuffer. Its private
     // layer needs the same surface depth before adding the visible samples.
     let depthBody=null;
@@ -112,13 +132,12 @@ function createHousing(colorSpace,xrayLayer) {
         depthBody.layers.set(xrayLayer);
         group.add(depthBody);
     }
-    const points=Array.from({length:body.geometry.attributes.position.count},()=>({x:0,y:0}));
-    return {group,body,halo,depthBody,surface,fringe,points,dirty:true,matrix:new THREE.Matrix4(),viewport:[0,0],projection:null};
+    const points=Array.from({length:body.geometry.attributes.position.count},()=>({x:0,y:0,depth:0}));
+    return {group,body,halo,rim,depthBody,points,dirty:true,matrix:new THREE.Matrix4(),inverse:new THREE.Matrix4(),viewport:[0,0],
+        projection:null,outline:{state:'rest',color:null,width:0},drawnWidth:0};
 }
 
-// Project the exact mesh vertices. The artwork is mapped onto the opaque mesh
-// so furniture and other scan geometry can occlude any portion of the body.
-// Only the feathered pixels outside the silhouette use a camera-facing sprite.
+// Project the exact mesh vertices, preserving each silhouette point's depth.
 function projectHousing(h, matrix, camera, width, height) {
     const e=matrix.elements, positions=h.body.geometry.attributes.position;
     const centerW=e[15];
@@ -130,6 +149,7 @@ function projectHousing(h, matrix, camera, width, height) {
         if (w<=0) return null;
         h.points[i].x=(1+(e[0]*x+e[4]*y+e[8]*z+e[12])/w)*width/2;
         h.points[i].y=(1-(e[1]*x+e[5]*y+e[9]*z+e[13])/w)*height/2;
+        h.points[i].depth=(e[2]*x+e[6]*y+e[10]*z+e[14])/w;
     }
     const hull=outline(h.points);
     const left=hull[0].x,right=Math.max(...hull.map(p=>p.x));
@@ -137,68 +157,71 @@ function projectHousing(h, matrix, camera, width, height) {
     const bounds={left,right,top,bottom,width:right-left,height:bottom-top};
     const radius=Math.max(bounds.width,bounds.height)*.83;
     if (!(radius>0)) return null;
-    const uv=h.body.geometry.attributes.uv;
-    h.points.forEach((p,i)=>uv.setXY(i,.5+(p.x-center.x)/(2*radius),.5-(p.y-center.y)/(2*radius)));
-    uv.needsUpdate=true;
     const projection=camera.projectionMatrix.elements;
     h.halo.scale.set(4*radius*centerW/(width*projection[0]),4*radius*centerW/(height*projection[5]),1);
-    return {center,hull,bounds,radius};
+    return {center,hull,bounds};
 }
 
-function paint(h, light) {
-    const {center,hull,bounds,radius}=h.projection;
-    // Oversample the small native-size mark. Texture coordinates and all
-    // line widths below are defined in the room viewport's CSS pixels.
-    const size=clamp(2**Math.ceil(Math.log2(4*radius)),64,1024);
-    const scale=size/(2*radius);
-    for (const layer of [h.surface,h.fringe]) {
-        if (layer.canvas.width!==size || layer.canvas.height!==size) {
-            // The GPU allocation is immutable in WebGL2 and WebGPU. Release
-            // the prior allocation before a zoom crosses a resolution step.
-            layer.map.dispose();
-            layer.canvas.width=size; layer.canvas.height=size;
-        }
-        const ctx=layer.ctx;
-        ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,size,size);
-        ctx.setTransform(scale,0,0,scale,size/2-center.x*scale,size/2-center.y*scale);
-        ctx.beginPath();ctx.moveTo(hull[0].x,hull[0].y);
-        for (let i=1;i<hull.length;i++) ctx.lineTo(hull[i].x,hull[i].y);
-        ctx.closePath();ctx.lineJoin='round';
-    }
-    const ctx=h.surface.ctx, edge=h.fringe.ctx;
-    ctx.fillStyle=iceInk;ctx.fillRect(center.x-radius,center.y-radius,2*radius,2*radius);
-    ctx.fillStyle=css(light.fill);ctx.fill();
-    ctx.lineWidth=2*Math.max(.75,bounds.width*1.5/21);
-    ctx.strokeStyle=iceInk;ctx.stroke();
-    const alpha=.22*light.intensity;
-    if (alpha>0) {
-        const glow=edge.createRadialGradient(center.x,center.y,0,center.x,center.y,radius);
-        glow.addColorStop(0,'rgba(184,216,255,'+alpha+')');
-        glow.addColorStop(.56,'rgba(184,216,255,'+(alpha*.38)+')');
-        glow.addColorStop(1,'rgba(184,216,255,0)');
-        edge.fillStyle=glow;edge.fillRect(center.x-radius,center.y-radius,2*radius,2*radius);
-    }
-    edge.strokeStyle='rgba(0,0,0,.6)';edge.lineWidth=2*Math.max(.65,bounds.width/21);edge.stroke();
-    edge.save();edge.globalCompositeOperation='destination-out';edge.fillStyle='#000';edge.fill();edge.restore();
-    h.surface.map.needsUpdate=true;h.fringe.map.needsUpdate=true;
+function updateRim(h,eye,vertex,toward) {
+    const {hull}=h.projection, [width,height]=h.viewport;
+    const {position}=h.rim.geometry.attributes, index=h.rim.geometry.index;
+    const normals=hull.map((point,i)=>{
+        const next=hull[(i+1)%hull.length],dx=next.x-point.x,dy=next.y-point.y;
+        const length=Math.hypot(dx,dy)||1;
+        return [dy/length,-dx/length];
+    });
+    // The inside feather overlaps the body edge. Unproject each side at the
+    // silhouette's depth, then bias it a few millimetres along the same ray.
+    // The room can still occlude the ribbon and its housing together.
+    const edges=[-RIM_FEATHER,h.outline.width+RIM_FEATHER];
+    hull.forEach((point,i)=>{
+        const next=(i+1)%hull.length, a=normals[(i+hull.length-1)%hull.length],b=normals[i];
+        const miter=Math.max(.35,1+a[0]*b[0]+a[1]*b[1]);
+        edges.forEach((distance,side)=>{
+            const x=point.x+(a[0]+b[0])*distance/miter,y=point.y+(a[1]+b[1])*distance/miter;
+            vertex.set(2*x/width-1,1-2*y/height,point.depth).applyMatrix4(h.inverse);
+            vertex.addScaledVector(toward.subVectors(eye,vertex).normalize(),.005);
+            position.setXYZ(i*2+side,vertex.x,vertex.y,vertex.z);
+        });
+        index.array.set([i*2,i*2+1,next*2,next*2,i*2+1,next*2+1],i*6);
+    });
+    position.needsUpdate=index.needsUpdate=true;
+    h.rim.geometry.setDrawRange(0,hull.length*6);
+    h.drawnWidth=h.outline.width;
 }
 
-export function createDenEL1Housings(apartmentRoot,colorSpace=THREE.SRGBColorSpace,xrayLayer) {
-    const housings=new Map(), mvp=new THREE.Matrix4(), eye=new THREE.Vector3();
+export function createDenEL1Housings(apartmentRoot,xrayLayer) {
+    const housings=new Map(), mvp=new THREE.Matrix4();
+    const eye=new THREE.Vector3(),vertex=new THREE.Vector3(),toward=new THREE.Vector3();
+    const maps={
+        rim:coverageMap(65,1,t=>clamp(Math.min(t,1-t)*4.4,0,1)),
+        halo:coverageMap(64,64,(u,v)=>Math.max(0,1-Math.hypot(2*u-1,2*v-1))**2.6),
+    };
     function remove(id) {
         const h=housings.get(id);
         if (!h) return;
         h.group.removeFromParent();
         h.body.geometry.dispose();h.body.material.dispose();h.halo.material.dispose();
-        h.depthBody?.material.dispose();
-        h.surface.map.dispose();h.fringe.map.dispose();housings.delete(id);
+        h.rim.geometry.dispose();h.rim.material.dispose();h.depthBody?.material.dispose();
+        housings.delete(id);
     }
     function set(id,spec) {
         if (!spec) { remove(id); return; }
         let h=housings.get(id);
-        if (!h) { h=createHousing(colorSpace,xrayLayer);housings.set(id,h);apartmentRoot.add(h.group); }
+        if (!h) { h=createHousing(maps,xrayLayer);housings.set(id,h);apartmentRoot.add(h.group); }
         h.group.position.fromArray(el1HousingCenter(spec.mount));
         h.spec=spec;h.dirty=true;
+    }
+    function setInteraction(id,state,ink) {
+        const h=housings.get(id);
+        if(!h || !Object.hasOwn(RIM_COLORS,state))return;
+        const color=state==='rest'?null:ink||RIM_COLORS[state];
+        if(h.outline.state===state && h.outline.color===color)return;
+        h.outline={state,color,width:color?(state==='focus'?2:1.5):0};
+        h.rim.visible=!!color;
+        if(color)h.rim.material.color.set(color);
+        else h.drawnWidth=0;
+        if(h.projection)h.projection.outline=h.outline;
     }
     function projected(id,camera,width,height) {
         const h=housings.get(id);
@@ -208,19 +231,30 @@ export function createDenEL1Housings(apartmentRoot,colorSpace=THREE.SRGBColorSpa
         const moved=!h.matrix.equals(mvp)||h.viewport[0]!==width||h.viewport[1]!==height;
         if (moved) {
             h.matrix.copy(mvp);h.viewport=[width,height];
+            h.inverse.copy(mvp).invert();
             h.projection=projectHousing(h,mvp,camera,width,height);
             h.group.visible=!!h.projection;
         }
-        if (h.projection && (moved||h.dirty)) {
+        const rebuildRim=h.rim.visible&&(moved||h.drawnWidth!==h.outline.width);
+        if (h.projection && (moved||h.dirty||rebuildRim)) {
             h.group.worldToLocal(camera.getWorldPosition(eye));
-            const light=el1HousingLight(h.spec,eye.toArray());
-            paint(h,light);
-            Object.assign(h.projection,light);
+            if(rebuildRim)updateRim(h,eye,vertex,toward);
+            if(moved||h.dirty) {
+                const light=el1HousingLight(h.spec,eye.toArray());
+                h.body.material.color.setRGB(...light.fill.map(value=>value/255),THREE.SRGBColorSpace);
+                h.halo.material.color.setRGB(...ICE.map(value=>value/255),THREE.SRGBColorSpace);
+                h.halo.material.opacity=.2*light.intensity;
+                h.halo.visible=light.intensity>0;
+                Object.assign(h.projection,light,{outline:h.outline});
+            }
         }
         h.dirty=false;
         return h.projection;
     }
-    return {set,projected,hasHousings:()=>housings.size>0,frame(camera,width,height) {
+    return {set,setInteraction,projected,hasHousings:()=>housings.size>0,frame(camera,width,height) {
         for (const id of housings.keys()) projected(id,camera,width,height);
-    },dispose() { for (const id of housings.keys()) remove(id); }};
+    },dispose() {
+        for (const id of housings.keys()) remove(id);
+        maps.rim.dispose();maps.halo.dispose();
+    }};
 }

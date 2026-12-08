@@ -45,23 +45,19 @@ test('Down, landed Spot, Solo and White preview obey the orbit study material',(
     near(el1HousingLight({...state,solo:'spot'},[.6,0,.8]).intensity,0);
 });
 
-// The real THREE scene, projection and resource lifecycle run in Node. This
-// context records the material inks without requiring a GPU to paint pixels.
-function canvas() {
-    const ctx={setTransform(){},clearRect(){},beginPath(){},moveTo(){},lineTo(){},closePath(){},
-        fillRect(){},fill(){},stroke(){},save(){},restore(){},createRadialGradient(){return {addColorStop(){}};}};
-    return {width:300,height:150,getContext:()=>ctx};
-}
-test('the real housing mesh scales in perspective, preserves depth, and keys its hit projection to the same shape',t=>{
-    const saved=Object.getOwnPropertyDescriptor(globalThis,'document');
-    Object.defineProperty(globalThis,'document',{configurable:true,value:{createElement:canvas}});
-    t.after(()=>{if(saved)Object.defineProperty(globalThis,'document',saved);else delete globalThis.document;});
-    const state=spec(),root=new THREE.Group(), xrayLayer=30, manager=createDenEL1Housings(root,THREE.SRGBColorSpace,xrayLayer);
+test('the housing and its single antialiased outline share perspective and depth',t=>{
+    const state=spec(),root=new THREE.Group(), xrayLayer=30, manager=createDenEL1Housings(root,xrayLayer);
+    t.after(()=>manager.dispose());
     assert.equal(manager.hasHousings(),false);
     root.rotation.x=-Math.PI/2;manager.set('04',state);
-    const [group]=root.children, [mesh,halo,depthBody]=group.children;
+    const [group]=root.children, [mesh,halo,rim,depthBody]=group.children;
     assert.ok(mesh.isMesh);assert.ok(mesh.material.depthTest);assert.ok(mesh.material.depthWrite);
     assert.ok(halo.isSprite);assert.ok(halo.material.depthTest);assert.equal(halo.material.depthWrite,false);
+    assert.equal(mesh.material.map,null,'the physical fill has no painted rim');
+    assert.deepEqual(group.children.filter(child=>child.name==='EL-1 housing outline'),[rim]);
+    assert.ok(rim.isMesh && rim.material.depthTest && rim.material.transparent);
+    const mask=rim.material.map.image.data;
+    assert.equal(mask[3],0);assert.equal(mask.at(-1),0);assert.equal(mask[4*32+3],255);
     assert.ok(manager.hasHousings());
     assert.equal(depthBody.geometry,mesh.geometry);assert.ok(depthBody.layers.isEnabled(xrayLayer));
     assert.equal(depthBody.layers.mask,1<<xrayLayer);assert.equal(mesh.layers.isEnabled(xrayLayer),false);
@@ -85,16 +81,44 @@ test('the real housing mesh scales in perspective, preserves depth, and keys its
     near(far.bounds.width/side.bounds.width,.5,.005);
     near(side.center.x,720);near(side.center.y,450);
     assert.ok(side.hull.length>=32);
+    assert.deepEqual(side.outline,{state:'rest',color:null,width:0});
+    assert.equal(rim.visible,false);
+    assert.equal(rim.geometry.drawRange.count,0);
+    manager.setInteraction('04','hover');
+    assert.deepEqual(manager.projected('04',camera,1440,900).outline,{state:'hover',color:'#ffffff',width:1.5});
+    assert.equal(rim.visible,true);
+    assert.equal(rim.geometry.drawRange.count,below.hull.length*6);
+
+    const projection=manager.projected('04',camera,1440,900),first=projection.hull[0];
+    const edge=side=>{
+        const point=new THREE.Vector3().fromBufferAttribute(rim.geometry.attributes.position,side);
+        group.localToWorld(point).project(camera);
+        return {x:(1+point.x)*720,y:(1-point.y)*450,depth:point.z};
+    };
+    assert.ok(edge(0).depth<first.depth && edge(1).depth<first.depth);
+    const width=()=>Math.hypot(edge(0).x-edge(1).x,edge(0).y-edge(1).y);
+    const normalWidth=width();
+    manager.setInteraction('04','selected');
+    assert.deepEqual(manager.projected('04',camera,1440,900).outline,{state:'selected',color:'#ffffff',width:1.5});
+    assert.equal(rim.material.color.getHexString(),'ffffff');
+    near(width(),normalWidth);
+    manager.setInteraction('04','focus');
+    assert.deepEqual(manager.projected('04',camera,1440,900).outline,{state:'focus',color:'#ededed',width:2});
+    assert.ok(width()>normalWidth+.35);
+    manager.setInteraction('04','rest','magenta');
+    assert.equal(rim.visible,false);
     const attachment=Array.from(group.position);
     state.outputs.down.brightness=75;manager.set('04',state);
     const changed=manager.projected('04',camera,1440,900);
     assert.deepEqual(changed.bounds,below.bounds);assert.deepEqual(Array.from(group.position),attachment);
+    assert.deepEqual(changed.outline,{state:'rest',color:null,width:0});
     near(changed.intensity,.75);
-    let geometryDisposals=0,depthDisposals=0;
+    let geometryDisposals=0,depthDisposals=0,rimDisposals=0;
     mesh.geometry.addEventListener('dispose',()=>geometryDisposals++);
     depthBody.material.addEventListener('dispose',()=>depthDisposals++);
+    rim.geometry.addEventListener('dispose',()=>rimDisposals++);
     manager.set('04',null);assert.equal(depthDisposals,1);assert.equal(geometryDisposals,1);
+    assert.equal(rimDisposals,1);
     assert.equal(manager.hasHousings(),false);assert.equal(root.children.length,0);
     assert.equal(manager.projected('04',camera,1440,900),null);
-    manager.dispose();
 });

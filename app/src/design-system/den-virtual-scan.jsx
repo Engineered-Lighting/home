@@ -151,9 +151,10 @@
   function DenVirtualScanFixture({engine,registered,row,scan,presentation}) {
     const id=row.id,model=scan.fixtures.custom(id);
     const inDrawer=scan.open && scan.page?.kind==='fixture' && scan.page.fixtureId===id;
-    const active=scan.selectedId===id && (!scan.open || inDrawer),compact=active&&!scan.open;
+    const picked=scan.selectedId===id;
+    const active=picked && (!scan.open || inDrawer),compact=active&&!scan.open;
     const selected=model.selected,ring=selected.startsWith('r'),spot=selected==='spot',touch=scan.fixtures.size==='phone';
-    const root=useRef(null),hub=useRef(null),housingTrace=useRef(null),path=useRef(null),prior=useRef(null),handles=useRef(null),target=useRef(null),pool=useRef(null),ray=useRef(null),readout=useRef(null);
+    const root=useRef(null),hub=useRef(null),path=useRef(null),prior=useRef(null),handles=useRef(null),target=useRef(null),pool=useRef(null),ray=useRef(null),readout=useRef(null);
     const running=useRef(null),projection=useRef(null),draw=useRef(null),candidate=useRef(null),anchorKey=useRef(''),lastReadout=useRef(null);
     const frameFit=useRef(null),poolMemo=useRef(null),sourceName=useRef(null),poolName=useRef(null);
     const rayUnder=useRef(null),footprintUnder=useRef(null);
@@ -164,9 +165,9 @@
     const single=ring&&model.technique!=='sweep';
     const [reveal,setReveal]=useState(null),leaveTimer=useRef(0);
     const lastHover=useRef(null),dismissedAt=useRef(null),pointerFocus=useRef(false);
-    const [painting,setPainting]=useState(false);
+    const [painting,setPainting]=useState(false),[pressingHousing,setPressingHousing]=useState(false);
     const radialVisible=ring && (!scan.open || active) && (!!reveal || painting);
-    const showOverlay=active || radialVisible;
+    const showOverlay=picked || pressingHousing || radialVisible || reveal==='hover' || reveal==='keyboard';
     const onSpatialTarget=node=>node instanceof Element &&
       root.current?.contains(node) && (node===hub.current || !!node.closest('.ds-virtual-geometry'));
     function hideRays(){
@@ -263,19 +264,11 @@
       const pos=(element,p)=>{if(element){element.style.setProperty('--cx',p.x+'px');element.style.setProperty('--cy',p.y+'px');}};
       pos(hub.current,center);
       const hull=zoom?housing.hull.map(zoomPoint):housing.hull;
-      const trace=housingTrace.current;
       const focus=!pointerFocus.current && hub.current===document.activeElement && hub.current.matches(':focus-visible');
-      // A touch capture may focus the hub programmatically. The ordinary
-      // small ring stays with that gesture until the user switches to keys.
-      const smallRing=reveal==='hover'||reveal==='touch';
-      const state=painting||running.current?.tool==='orbit'?'':smallRing?'hover':focus?'focus':'';
-      if(trace.dataset.state!==state)trace.dataset.state=state;
-      if(state){
-        const d=stroke(offsetHull(hull,state==='focus'?3:3.75));
-        if(trace.firstElementChild.getAttribute('d')!==d){
-          trace.firstElementChild.setAttribute('d',d);trace.lastElementChild.setAttribute('d',d);
-        }
-      }
+      const hovered=reveal==='hover'||reveal==='touch';
+      const state=painting||running.current?.tool==='orbit'?'rest':focus?'focus':picked||pressingHousing?'selected':hovered?'hover':'rest';
+      if(el.dataset.housingState!==state)el.dataset.housingState=state;
+      engine.setDenVirtualHousingInteraction(id,state,matchMedia('(forced-colors: active)').matches?getComputedStyle(el).color:undefined);
       const scale=zoom?.k||1,bodyWidth=housing.bounds.width*scale,bodyHeight=housing.bounds.height*scale;
       hub.current.style.setProperty('--housing-w',bodyWidth+'px');
       hub.current.style.setProperty('--housing-h',bodyHeight+'px');
@@ -534,7 +527,7 @@
       }
       g.restoreZoom?.(cancelled);
       if(g.capture?.hasPointerCapture(g.pointerId))g.capture.releasePointerCapture(g.pointerId);
-      setPainting(false);setInspect(null);
+      setPainting(false);setPressingHousing(false);setInspect(null);
     }
     useEffect(()=>()=>cancel(),[id]);
     useEffect(()=>{if(!active&&(running.current?.token||running.current?.tool==='aim'))cancel();},[active]);
@@ -549,11 +542,13 @@
       if(!e.isPrimary||e.button!==0||running.current)return;
       e.stopPropagation();e.preventDefault();
       const q=position(e),g=projection.current,isTouch=e.pointerType==='touch';if(!g)return;
+      pointerFocus.current=true;
       const handle=radialVisible&&(tool==='ring'||tool==='hub')?nearest(q,tool==='ring',isTouch):{tool:spot&&tool==='hub'?'spotHub':tool};
       // Capture on the persistent socket so removing temporary ray ink during
       // an orbit cannot cancel the camera gesture or strand a pressed handle.
       const held={...handle,family:ring?'ring':selected,pointerId:e.pointerId,capture:ring?hub.current:e.currentTarget,start:q,last:q,isTouch,time:performance.now(),levels:ringIds.map(key=>model.outputs[key].brightness)};
       clearTimeout(leaveTimer.current);
+      if(handle.tool==='hub'||handle.tool==='spotHub')setPressingHousing(true);
       if(handle.tool==='pull'){
         const ch=ids[handle.index];held.ray=g.spokes[handle.index];held.initial={...model.outputs[ch]};
         setInspect(ch);
@@ -568,14 +563,16 @@
         },420);
       }
       if(handle.tool==='handle')setInspect(ids[handle.index]);
-      if(active){pointerFocus.current=true;hub.current?.focus({preventScroll:true});}
+      if(active)hub.current?.focus({preventScroll:true});
     }
     function move(e){
       const d=running.current,g=projection.current;if(!d||e.pointerId!==d.pointerId||!g)return;
       const q=position(e),travel=distance(q,d.start);
       if(!d.moved){
+        const onHousing=d.tool==='hub'||d.tool==='spotHub';
         if(travel<(d.tool==='pull'?(d.isTouch?5:2):(d.isTouch?6:3)))return;
         d.moved=true;
+        if(onHousing)setPressingHousing(false);
         const held=performance.now()-d.time>=(d.isTouch?420:150);
         clearTimeout(d.timer);
         if(d.tool==='pull'){
@@ -722,9 +719,6 @@
     }
     const inspection=inspect?lastReadout.current||{id:inspect}:null;
     return <div className="ds-virtual-scan" ref={root} data-scan-id={id} data-virtual-fixture={id} data-family={selected} data-technique={model.technique||'single'} data-direction={!!inspect} data-editing={active} data-painting={painting}>
-      <svg ref={housingTrace} className="ds-virtual-housing-trace" aria-hidden="true">
-        <path className="ds-virtual-housing-under"/><path className="ds-virtual-housing-outline"/>
-      </svg>
       {(ring?radialVisible:active) && <svg className="ds-virtual-geometry" data-native-spot={spot&&engine.setDenVirtualSpotGuide?true:undefined} aria-hidden="true" data-apt-input-owner="fixture-scan" data-aim-ignore="true">
         {ring?<>{!single&&<><path ref={priorUnder} className="ds-virtual-before-under"/><path ref={prior} className="ds-virtual-before"/>
           <path ref={contourUnder} className="ds-virtual-contour-under"/><path ref={path} className="ds-virtual-contour" onPointerDown={e=>begin(e,'ring')} {...handlers}
@@ -739,8 +733,8 @@
             {spot&&<><path ref={rayUnder} className="ds-virtual-aim-under"/><path ref={ray} className={'ds-virtual-ray'+(invalid?' invalid':'')}/></>}</>}
       </svg>}
       <button type="button" ref={hub} className="ds-virtual-hub" data-apt-input-owner="fixture-scan" data-aim-ignore="true" data-den-scan-device="" aria-label={row.number+' '+row.name+', modeled fixture'}
-        aria-pressed={active} onKeyDown={keys} onKeyUp={e=>{if(running.current?.key===e.key){e.preventDefault();e.stopPropagation();cancel(false);}}}
-        onFocus={e=>{if(!pointerFocus.current&&!running.current&&e.currentTarget.matches(':focus-visible'))setReveal('keyboard');}}
+        aria-pressed={picked} onKeyDown={keys} onKeyUp={e=>{if(running.current?.key===e.key){e.preventDefault();e.stopPropagation();cancel(false);}}}
+        onFocus={e=>{if(!running.current&&e.currentTarget.matches(':focus-visible')){pointerFocus.current=false;setReveal('keyboard');}}}
         onBlur={()=>{pointerFocus.current=false;if(running.current?.key)cancel();if(reveal==='keyboard')hideRays();}}
         onPointerDown={e=>begin(e,'hub')} {...handlers} onPointerMove={e=>{move(e);hover(e);}} onPointerEnter={hover} onPointerLeave={leave}
         onClick={e=>{e.stopPropagation();if(e.detail===0)scan.selectFixture?.(compact?null:id);}}/>

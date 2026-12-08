@@ -15,48 +15,62 @@ test('cancel settles the ring with its surface light and crossfades in reduced m
       await page.waitForFunction(()=>Math.abs(window.__APT_ENGINE.pointsMaterial.uniforms.uDenBulbs.value[2].w-.60*.85*2.4)<.001);
       const high=await ring.evaluate(el=>el.getBBox().width);
       assert.ok(high>start*1.2,JSON.stringify({high,start,reduced}));
-      // Record inside the browser so a slow screenshot/automation round-trip
-      // cannot miss the first painted return frame.
+      // Drive the real return frames from the browser's native Escape input.
+      // Keep animation timestamps independent of runner compositor throughput.
       await page.evaluate(slow=>{
         window.__scanReturnSamples=[];
         const el=document.querySelector('[data-scan-id="victoria-den-mount-03"]');
         window.addEventListener('keydown',()=>{
-          const began=performance.now();
-          if(slow){
-            // Reproduce a delayed first return frame and sparse frames thereafter.
-            const nativeFrame=window.requestAnimationFrame.bind(window),nativeCancel=window.cancelAnimationFrame.bind(window);
-            const pending=new Map();
-            let ticket=0,scheduled=false,next=began+240;
-            const tick=now=>{
-              if(now>=next){
-                const batch=[...pending];pending.clear();
-                next=now+500;
-                for(const [,callback] of batch)callback(now);
+          const nativeFrame=window.requestAnimationFrame,nativeCancel=window.cancelAnimationFrame;
+          const nowDescriptor=Object.getOwnPropertyDescriptor(performance,'now');
+          const realNow=performance.now.bind(performance),began=realNow();
+          const steps=slow?[0,240,740,1240,1740]:[0,32,80,140,240,350,600,1000,1350];
+          const pending=new Map();
+          let ticket=0,step=0,time=began;
+          Object.defineProperty(performance,'now',{configurable:true,value:()=>time});
+          window.requestAnimationFrame=callback=>{const id=--ticket;pending.set(id,callback);return id;};
+          window.cancelAnimationFrame=id=>{if(id<0)pending.delete(id);else nativeCancel.call(window,id);};
+          const tick=()=>{
+            time=began+steps[step++];
+            const batch=[...pending.keys()];
+            for(const id of batch){
+              const callback=pending.get(id);
+              if(!callback)continue;
+              pending.delete(id);callback(time);
+            }
+            if(step<steps.length){nativeFrame.call(window,tick);return;}
+            setTimeout(()=>{
+              if(nowDescriptor)Object.defineProperty(performance,'now',nowDescriptor);
+              else delete performance.now;
+              window.requestAnimationFrame=nativeFrame;
+              const forwarded=new Map();
+              for(const [id,callback] of pending){
+                forwarded.set(id,nativeFrame.call(window,time=>{forwarded.delete(id);callback(time);}));
               }
-              if(pending.size)nativeFrame(tick);else scheduled=false;
-            };
-            window.requestAnimationFrame=callback=>{
-              const id=--ticket;pending.set(id,callback);
-              if(!scheduled){scheduled=true;nativeFrame(tick);}
-              return id;
-            };
-            window.cancelAnimationFrame=id=>{if(id<0)pending.delete(id);else nativeCancel(id);};
-          }
+              window.cancelAnimationFrame=id=>{
+                const forwardedId=forwarded.get(id);
+                if(id>=0 || forwardedId!==undefined)nativeCancel.call(window,forwardedId??id);
+                forwarded.delete(id);
+              };
+              window.__scanReturnDone=true;
+            },Math.max(0,time-realNow()));
+          };
           const sample=t=>{
             const ring=el.querySelector('.ds-scan-ring:not(.ds-scan-start) .over'),trail=el.querySelector('.ds-scan-trail');
             const w=window.__APT_ENGINE.pointsMaterial.uniforms.uDenBulbs.value[2].w;
             window.__scanReturnSamples.push({ms:t-began,width:ring.getBBox().width,level:w*100/(.85*2.4),
               trail:getComputedStyle(trail).display!=='none',alpha:Number(el.querySelector('.ds-scan-ring:not(.ds-scan-start)').style.opacity)});
-            if(t-began<1300)requestAnimationFrame(sample);else window.__scanReturnDone=true;
+            if(t-began<1300)requestAnimationFrame(sample);
           };
           window.__scanReturnDone=false;requestAnimationFrame(sample);
+          nativeFrame.call(window,tick);
         },{capture:true,once:true});
       },slow);
       await page.keyboard.press('Escape');await page.keyboard.up('PageUp');
       await page.waitForFunction(()=>window.__scanReturnDone);
       const frames=await page.evaluate(()=>window.__scanReturnSamples);
       if(slow){
-        assert.ok(frames.some((f,i)=>i>0 && f.ms-frames[i-1].ms>=450),'the browser delivered a long frame');
+        assert.ok(frames.some((f,i)=>i>0 && f.ms-frames[i-1].ms>=450),'the return receives a long frame interval');
         for(const [index,frame] of frames.entries()){
           assert.ok(frame.level>=40 && frame.level<=60 && frame.width>=start && frame.width<=high);
           if(index)assert.ok(frame.width<=frames[index-1].width && frame.level<=frames[index-1].level,

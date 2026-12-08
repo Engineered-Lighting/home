@@ -1969,29 +1969,40 @@ inPart(1, 'the pipeline runs through the room: camera to perception to Qwen to t
 
 inPart(6, 'Home shows a room revision received through the ordinary tracker stream', {timeout:90000}, async () => {
   fake.modelPipeline = true;
-  const at = performance.now() / 1000;
-  fake.roomSnapshot = {schema:'den-room-state-1', run_id:'browser-room', revision:4, as_of_mono:at,
-    people:[], occupancy:'unknown', workstation_activity:{source:'desk_input', word:'computer_work', basis:[],
-      observed_mono:at, expires_mono:at + 60}};
+  // Each update is a newly produced revision. Time spent booting the browser
+  // must not count against the life of evidence the tracker has yet to issue.
+  function publishRoomRevision(revision, result) {
+    const at = performance.now() / 1000;
+    const observed = {observed_mono:at, expires_mono:at + 60};
+    fake.roomSnapshot = {schema:'den-room-state-1', run_id:'browser-room', revision, as_of_mono:at,
+      people:[], occupancy:'unknown', ...result(observed)};
+  }
   const {page, context} = await openHome(false, {graph:true,previousLayout:true});
   try {
+    publishRoomRevision(4, observed => ({workstation_activity:{...observed, source:'desk_input', word:'computer_work', basis:[]}}));
     const card = page.locator('.home-den-pipeline-card[data-node="qwen"]');
     await card.getByText('Desk input · actor uncertain', {exact:true}).waitFor();
     await card.click();
     await page.locator('[data-den-node-inspector="qwen"] details summary').click();
     await page.getByText('browser-room / 4', {exact:true}).waitFor();
-    const observed = {observed_mono:at, expires_mono:at + 60};
-    const person = {track_id:'p1', association_revision:2, zone:'desk', position_basis:'measured', ...observed,
-      activity:{...observed, word:'other', visible_action:'Turning a small part', source:'qwen_targeted', current_task:true}};
-    fake.roomSnapshot = {...fake.roomSnapshot, revision:5, estimator:'m2_targeted', people:[person], workstation_activity:null};
+    const initialRevision = fake.roomSnapshot;
+    const person = {track_id:'p1', association_revision:2, zone:'desk', position_basis:'measured'};
+    publishRoomRevision(5, observed => ({estimator:'m2_targeted', people:[{...person, ...observed,
+      activity:{...observed, word:'other', visible_action:'Turning a small part', source:'qwen_targeted', current_task:true}}]}));
     await card.getByText('Turning a small part', {exact:true}).waitFor();
     await page.getByRole('definition').filter({hasText:'Turning a small part · Qwen targeted view'}).first().waitFor();
-    fake.roomSnapshot = {...fake.roomSnapshot, revision:6, people:[{...person,
-      activity:{...observed, word:'reading', source:'qwen_targeted', basis:['book_pages_open'], current_task:true}}]};
+    publishRoomRevision(6, observed => ({estimator:'m2_targeted', people:[{...person, ...observed,
+      activity:{...observed, word:'reading', source:'qwen_targeted', basis:['book_pages_open'], current_task:true}}]}));
     await page.getByRole('definition').filter({hasText:'Turning a small part → Reading · Qwen targeted view · pages open'}).first().waitFor();
-    fake.roomSnapshot = {...fake.roomSnapshot, revision:7, people:[], workstation_activity:null};
+    publishRoomRevision(7, () => ({estimator:'m2_targeted'}));
     await card.getByText('Activity unknown', {exact:true}).waitFor();
-    fake.roomSnapshot = {...fake.roomSnapshot, revision:4};
+    const beforeReplay = await page.evaluate(() => window.HomeDenLiveView.status().events);
+    fake.roomSnapshot = initialRevision;
+    assert.ok(fake.streams.size, 'a connected authored room stream is required');
+    for (const stream of fake.streams) emitRoomFrame(stream);
+    // Each packet emits people before room_state. A second people event is
+    // downstream of the replayed room revision on the same stream.
+    await page.waitForFunction(count => window.HomeDenLiveView.status().events >= count + 2, beforeReplay);
     assert.equal(await page.evaluate(() => window.HomeDenLiveView.status().pipeline.room_state_id.revision), 7);
   } finally { await context.close(); fake.roomSnapshot = null; fake.modelPipeline = false; fake.pipelineEvidence = null; }
 });

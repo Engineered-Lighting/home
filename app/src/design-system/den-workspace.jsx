@@ -211,7 +211,7 @@
     const setupId=open && mode==='installed' && ['setup','device','fixture'].includes(page?.kind) ? page.fixtureId : null;
     const hue = useHueMap(window.HomeDenLive,setupId,fixtures);
     const [setupWitness,setSetupWitness]=useState(null);
-    const priorFocus = useRef([]);
+    const priorFocus = useRef([]), backFocus = useRef(null);
     const modeHistory = useRef({});
     const restoredWhileClosed = useRef(false);
     const roomKey = room.chatRoom?.key;
@@ -242,6 +242,7 @@
         modeHistory.current = {};
         restoredWhileClosed.current = false;
         priorFocus.current = [];
+        backFocus.current = null;
         const cameraHere=cameraExpanded || ['camera','picture'].includes(page?.kind);
         const initialWebSession=window.HG_WEB_MODE && !old.session && !!navigationSession;
         const signedInChange=old.session!==navigationSession && !initialWebSession;
@@ -256,6 +257,16 @@
       }
       scope.current = {session:navigationSession, roomKey, visitId:fixtures.visitId || (roomChanged ? null : old.visitId)};
     }, [roomKey,navigationSession,fixtures.visitId]);
+    React.useLayoutEffect(() => {
+      // Restore focus with the Back navigation, before a later keystroke can
+      // enter another control while the room is waiting to paint a frame.
+      const node = backFocus.current;
+      backFocus.current = null;
+      if (node?.isConnected && node !== document.activeElement &&
+          !node.closest('[inert],[hidden]') && node.getClientRects().length) {
+        node.focus({preventScroll:true});
+      }
+    }, [stack]);
     const workspaceRef = useRef(null);
     function positionRoom(layout) {
       setKeyboardOpen(layout.keyboard>0);
@@ -274,10 +285,9 @@
       onOpenChange(true);
     }
     function back() {
-      const prev = priorFocus.current.pop();
+      backFocus.current = priorFocus.current.pop();
       setStack(s => s.slice(0,-1));
       if (page?.from === 'station' && page.fromClosed) onOpenChange(false);
-      requestAnimationFrame(() => { if (prev?.isConnected && prev.getClientRects().length) prev.focus({preventScroll:true}); });
     }
     const liveNodeAction=useRef(null);
     liveNodeAction.current=(id,fromGraph=false)=>{

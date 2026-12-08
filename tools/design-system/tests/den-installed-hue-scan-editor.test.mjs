@@ -14,20 +14,48 @@ function roomLight(page) {
   });
 }
 
+async function phoneSocketPoint(page,target) {
+  await page.locator('.apt-home-shell[data-den-drawer="closed"]').waitFor();
+  await target.waitFor();
+  // Closing the phone sheet changes the viewport before the 3D projection
+  // lands. Wait for the same reachable position across consecutive frames.
+  return target.evaluate(async el=>{
+    const deadline=performance.now()+8000;
+    let previous=null,still=0;
+    while(performance.now()<deadline) {
+      await new Promise(requestAnimationFrame);
+      const box=el.getBoundingClientRect();
+      const x=box.x+box.width/2,y=box.y+box.height/2;
+      const key=box.x+','+box.y+','+box.width+','+box.height;
+      if(box.width>0&&box.height>0&&el.contains(document.elementFromPoint(x,y))) {
+        still=key===previous?still+1:1;
+        if(still>=4)return {x,y};
+        previous=key;
+      } else {
+        still=0;previous=null;
+      }
+    }
+    throw new Error('Phone socket projection did not settle at a reachable position');
+  });
+}
+
 test('a quick Hue brightness tap on phone settles the room light and glow at readback, including Undo', async () => {
   await withDen('hue-phone-tap-readback', async ({page,tray,replay}) => {
     const session=await page.context().newCDPSession(page);
     const id=socket(4);
     const fixture=page.locator('.ds-scan-fixture[data-scan-id="'+id+'"]');
     const panel=fixture.locator('[data-hue-panel]');
+    async function touch({x,y}) {
+      await session.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
+      await session.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+    }
     async function tap(target,fraction=.5) {
       await target.click({trial:true});
-      const {x,y}=await target.evaluate((el,f)=>{
+      const point=await target.evaluate((el,f)=>{
         const b=el.getBoundingClientRect();
         return {x:b.left+b.width*f,y:b.top+b.height/2};
       },fraction);
-      await session.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
-      await session.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+      await touch(point);
     }
     async function verifySettled(level,phase) {
       await page.waitForFunction(({id,level,phase})=>{
@@ -51,7 +79,8 @@ test('a quick Hue brightness tap on phone settles the room light and glow at rea
     try {
       await session.send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:1});
       await tray.getByRole('button',{name:'Close controls'}).click();
-      await tap(fixture.locator('.ds-scan-mark'));
+      await touch(await phoneSocketPoint(page,fixture.locator('.ds-scan-mark')));
+      await panel.waitFor();
       await tap(panel.locator('[data-op=brightness]'));
       await page.emulateMedia({reducedMotion:'no-preference'});
       const before=await roomLight(page);
@@ -91,19 +120,9 @@ for (const [width,height] of [[1440,900],[390,844]]) {
         else await page.mouse.up();
       };
       async function select(n) {
-        // Reclaiming drawer space may still be moving the projected scene.
         const target=hub(n);
-        await target.waitFor();
         if (!session) {await target.click();return;}
-        const p=await target.evaluate(async el=>{
-          let prev='',still=0,box;
-          while(still<4) {
-            await new Promise(requestAnimationFrame);
-            box=el.getBoundingClientRect();const key=box.x+','+box.y;
-            still=prev===key&&box.width>0?still+1:0;prev=key;
-          }
-          return {x:box.x+box.width/2,y:box.y+box.height/2};
-        });
+        const p=await phoneSocketPoint(page,target);
         await press(p.x,p.y);await release();
       }
       try {

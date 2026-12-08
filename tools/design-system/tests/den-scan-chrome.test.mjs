@@ -170,10 +170,35 @@ test('View exposes five actual layers, keyboard help, navigation, and the four p
     await stationKey(perception);await current('perception');
     await tray.getByRole('region',{name:'Perception',exact:true}).waitFor();
     await stationKey(light);await current('light');
-    await page.keyboard.press('Escape');await tray.waitFor({state:'hidden'});
-    await page.waitForFunction(()=>!window.HomeDS.DenScanBus.get().page &&
-      document.activeElement?.getAttribute('aria-label')?.startsWith('Light:'));
-    await stationKey(light);await current('light');
+    // A slow room paint can outlast a close and reopen. Resuming it must
+    // leave focus on the control the owner has reached in the new drawer.
+    const resumeFrames=await page.evaluateHandle(()=>{
+      const nativeFrame=window.requestAnimationFrame, nativeCancel=window.cancelAnimationFrame;
+      const frames=new Map();
+      let ticket=0;
+      window.requestAnimationFrame=callback=>{const id=--ticket;frames.set(id,callback);return id;};
+      window.cancelAnimationFrame=id=>{if(id<0)frames.delete(id);else nativeCancel.call(window,id);};
+      return ()=>{
+        window.requestAnimationFrame=nativeFrame;
+        window.cancelAnimationFrame=nativeCancel;
+        const time=performance.now();
+        for(const callback of frames.values())callback(time);
+      };
+    });
+    const why=tray.getByRole('button',{name:'Why',exact:true});
+    try {
+      await page.keyboard.press('Escape');await tray.waitFor({state:'hidden'});
+      await page.waitForFunction(()=>!window.HomeDS.DenScanBus.get().page &&
+        document.activeElement?.getAttribute('aria-label')?.startsWith('Light:'));
+      await stationKey(light);await current('light');
+      await why.focus();
+      await why.and(page.locator(':focus')).waitFor();
+    } finally {
+      await resumeFrames.evaluate(resume=>resume());
+      await resumeFrames.dispose();
+    }
+    assert.ok(await why.evaluate(button=>document.activeElement===button),'delayed paint must not steal focus from Why');
+    checks.push({stage:'light_focus_retained_after_delayed_paint'});
     for(const label of ['Why','Lights']) {
       await stationKey(tray.getByRole('button',{name:label,exact:true}));await current(label.toLowerCase());
       await stationKey(tray.getByRole('button',{name:'Light, back',exact:true}));await current('light');

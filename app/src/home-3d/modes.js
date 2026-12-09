@@ -155,9 +155,8 @@ export function createModes({ apartmentRoot, pointsMaterial, sim, assetCandidate
     const swellUniforms = pointsMaterial?.uniforms?.uSwellOrigin
         ? Object.fromEntries(swellNames.map(name => [name, pointsMaterial.uniforms[name]])) : createSwellUniforms(THREE);
     const photoFloorUniforms = createPhotoFloorUniforms();
-    const neutralMesh = { value: 0 };
     const denSurfaceLighting = { value: 0 };
-    let denScanPresentation = false, denScanVirtual = false;
+    let denScanPresentation = false;
     let desiredCutaway = { policy: { enabled: false, center: [0, 0, 0], halfExtent: [1, 1, 1],
         direction: [0, 0], threshold: 0.8, feather: 0.03, floorZ: 0.25 },
         inverse: new THREE.Matrix4().toArray() };
@@ -653,27 +652,15 @@ export function createModes({ apartmentRoot, pointsMaterial, sim, assetCandidate
                                 .replace('#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor.rgb = homeSwellSurface(gl_FragColor.rgb,vDollhouseLocal);');
                             if (usePhotoFloor) injectPhotoFloorSupport(sh, photoFloorUniforms);
                             sh.uniforms.uMeshNearCut = state.meshNearCut;
-                            sh.uniforms.uDenNeutralMesh = neutralMesh;
                             sh.vertexShader = sh.vertexShader
                                 .replace('#include <common>', '#include <common>\nvarying float vViewZ;')
                                 .replace('#include <fog_vertex>', '#include <fog_vertex>\nvViewZ = -mvPosition.z;');
                             sh.fragmentShader = sh.fragmentShader
-                                .replace('#include <common>', `#include <common>
-uniform float uMeshNearCut;
-uniform float uDenNeutralMesh;
-varying float vViewZ;
-float denNeutralAlbedo(vec3 local) {
-    // ScanFirst shades each registered Z-up triangle, independently of its atlas.
-    vec3 face = cross(dFdx(local), dFdy(local));
-    float facing = abs(dot(face, vec3(0.28, 0.38, 0.86))) / max(length(face), 1e-12);
-    float grey = (48.0 + 110.0 * facing) / 255.0;
-    return pow((grey + 0.055) / 1.055, 2.4);
-}`)
-                                .replace('#include <color_fragment>', '#include <color_fragment>\nif (uDenNeutralMesh > 0.5) diffuseColor.rgb = vec3(denNeutralAlbedo(vDollhouseLocal));')
+                                .replace('#include <common>', '#include <common>\nuniform float uMeshNearCut;\nvarying float vViewZ;')
                                 .replace('#include <dithering_fragment>',
                                     '#include <dithering_fragment>\nif (uMeshNearCut > 0.0 && vViewZ < uMeshNearCut) discard;');
                         };
-                        mat.customProgramCacheKey = () => `home-scan-${installCustomFixtureLight ? 'den-' : ''}display-floor-${usePhotoFloor ? 1 : 0}-1`;
+                        mat.customProgramCacheKey = () => `home-scan-${installCustomFixtureLight ? 'den-' : ''}display-floor-${usePhotoFloor ? 1 : 0}-2`;
                         o.material = mat;
                     });
                     releaseMaterials(originals, retainedTextures);
@@ -702,7 +689,6 @@ float denNeutralAlbedo(vec3 local) {
     function visibleFor(mode) {
         const splatActive = mode === 'splat' || !!state.fading;
         const floorOnly = usePhotoFloor && splatActive && !photoFloorSuppressed;
-        neutralMesh.value = denScanPresentation && !denScanVirtual && mode === 'mesh' && !floorOnly ? 1 : 0;
         denSurfaceLighting.value = denScanPresentation && (mode === 'mesh' || floorOnly) ? 1 : 0;
         photoFloorUniforms.uPhotoFloorOnly.value = floorOnly ? 1 : 0;
         if (state.splat) {
@@ -901,12 +887,6 @@ float denNeutralAlbedo(vec3 local) {
             const next = siteId === 'victoria' && active === true;
             if (disposed || denScanPresentation === next) return;
             denScanPresentation = next;
-            visibleFor(state.mode);
-        },
-        setDenScanVirtual(active) {
-            const next = siteId === 'victoria' && active === true;
-            if (disposed || denScanVirtual === next) return;
-            denScanVirtual = next;
             visibleFor(state.mode);
         },
         setPhotoFloorSuppressed(on) {

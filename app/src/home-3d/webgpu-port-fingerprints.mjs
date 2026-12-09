@@ -39,7 +39,7 @@ export function shaderMaterialFingerprint(material) {
 
 /** Runs the site's own patch on a probe; never touches a real program. */
 export function probeOnBeforeCompile(material) {
-    // Display meshes also patch neutral albedo and post-encoding display pools at these two includes.
+    // Model the display mesh's material includes around the post-encoding display pools.
     const scanDisplay = /^home-scan-(?:den-)?display-floor-/.test(material.customProgramCacheKey?.());
     const shader = { uniforms: {}, defines: {}, vertexShader: PROBE_SHADER.vertexShader,
         fragmentShader: scanDisplay
@@ -58,10 +58,10 @@ export function probeOnBeforeCompile(material) {
  * fingerprint alone. */
 export const PORT_FINGERPRINTS = Object.freeze({
     'pointcloud': '377eee43',
-    'scan-display-floor-0': '92aa66bf',
-    'scan-display-floor-1': '694c53d0',
-    'scan-den-display-floor-0': '50ecd1e6',
-    'scan-den-display-floor-1': 'd5ac01c5',
+    'scan-display-floor-0': '34e47c90',
+    'scan-display-floor-1': '3e143b3d',
+    'scan-den-display-floor-0': 'c0b6b56d',
+    'scan-den-display-floor-1': 'f9147030',
     'equipment-receiver': 'a9516f71',
     'equipment-beam': 'a35832a8',
     'equipment-glow': '7f6790f3',
@@ -84,9 +84,9 @@ export function splatCutawayStatements(source) {
 }
 
 export const ON_BEFORE_COMPILE_PORTS = Object.freeze({
-    'home-scan-display-floor-0-1': 'scan-display-floor-0',
-    'home-scan-display-floor-1-1': 'scan-display-floor-1',
-    'home-scan-den-display-floor-0-1': 'scan-den-display-floor-0',
-    'home-scan-den-display-floor-1-1': 'scan-den-display-floor-1',
+    'home-scan-display-floor-0-2': 'scan-display-floor-0',
+    'home-scan-display-floor-1-2': 'scan-display-floor-1',
+    'home-scan-den-display-floor-0-2': 'scan-den-display-floor-0',
+    'home-scan-den-display-floor-1-2': 'scan-den-display-floor-1',
     'equipment-visible-receiver-3': 'equipment-receiver',
 });

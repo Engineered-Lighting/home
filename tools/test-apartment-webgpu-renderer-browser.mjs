@@ -307,7 +307,7 @@ async function proofInPage({modes, phase}) {
       await settle();
       await freezeDen();
       const u = e.pointsMaterial.uniforms;
-      result.meshLighting = { neutral: await capture(false) };
+      result.meshLighting = { atlas: await capture(false) };
       e.setDenScanBulb(0, [2, 2, 2.4], 100, '#ffc48a');
       let visibleReceivers=0;
       e.modes.getMesh()?.traverse(o=>{
@@ -315,7 +315,7 @@ async function proofInPage({modes, phase}) {
         const probe={vertexShader:'',fragmentShader:'',uniforms:{}};
         o.material.onBeforeCompile(probe);
         const v=probe.uniforms;
-        if(v.uDenMeshLighting.value===1 && v.uDenNeutralMesh.value===1 && v.uDenBulbs.value[0].w>0)visibleReceivers++;
+        if(o.material.map && v.uDenMeshLighting.value===1 && v.uDenBulbs.value[0].w>0)visibleReceivers++;
       });
       if(!visibleReceivers)throw new Error('the authored lamp must reach a visible Den mesh receiver');
       result.meshLighting.pool = await capture(false);
@@ -565,14 +565,22 @@ test(`WebGPU renderer foundation matches the WebGL engine in ${proofModes.map(mo
         }
       }
       if (reference.meshLighting) {
-        for (const name of ['neutral', 'pool', 'unlit', 'custom']) {
+        for (const name of ['atlas', 'pool', 'unlit', 'custom']) {
           const a = decoded(reference.meshLighting[name]), b = decoded(candidate.meshLighting[name]);
           comparisons.push({ mode: 'mesh', pose: name, ...compareFrames(a, b) });
-          const prior = name === 'custom' ? 'unlit' : 'neutral';
-          if (name === 'pool' || name === 'custom') for (const [renderer, frame, neutral] of [
+          if (name === 'atlas') for (const [renderer, frame] of [['WebGL', a], [backend, b]]) {
+            let warmPixels = 0;
+            const { pixels } = frame;
+            for (let i = 0; i < pixels.length; i += 4) {
+              if (pixels[i + 3] > 220 && pixels[i] - pixels[i + 2] > 24) warmPixels++;
+            }
+            assert.ok(warmPixels >= 1000, renderer + ' shows the photographed wood colors in Installed Mesh: ' + warmPixels);
+          }
+          const prior = name === 'custom' ? 'unlit' : 'atlas';
+          if (name === 'pool' || name === 'custom') for (const [renderer, frame, baseline] of [
             ['WebGL', a, reference.meshLighting[prior]], [backend, b, candidate.meshLighting[prior]],
           ]) {
-            const change = compareFrames(decoded(neutral), frame);
+            const change = compareFrames(decoded(baseline), frame);
             console.log(renderer + ' ' + name + ' changes ' + Math.round(change.covered * change.over16) + ' pixels by more than 16/255');
             assert.ok(change.covered * change.over16 >= 100, renderer + ' visibly renders the ' + name + ' on the Den mesh: ' + JSON.stringify(change));
           }

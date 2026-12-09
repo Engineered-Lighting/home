@@ -1132,7 +1132,6 @@ export async function createEngine({ canvas, hostEl, sim = false, siteId = null,
         },
         setDenScanVirtual(active) {
             if (siteId !== 'victoria' || disposed) return;
-            modes.setDenScanVirtual(active);
             const base = pointsMaterial.uniforms.uDenScanBase.value;
             if (active) base.setRGB(...pointcloudM.DEN_VIRTUAL_GRAPHITE);
             else base.setScalar(-1);

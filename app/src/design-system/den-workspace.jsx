@@ -467,7 +467,10 @@
         coordinator:coordinator.state,fixtures,correction,recording,cameraOpen,cameraHealth,offline});
     }
     React.useLayoutEffect(() => {
-      DS.DenScanBus.publish({active:true,mode,look:room.scanActions?.look,offline,fixtures,view,selectedId:(open && page?.fixtureId) || selectedId,selectFixture:setSelectedId,restoreFixtureEdit,fixtureFocus,
+      const trayFixture = open ? page?.fixtureId : null;
+      const scanFixture = mode === 'installed' ? selectedId || trayFixture : trayFixture || selectedId;
+      DS.DenScanBus.publish({active:true,mode,look:room.scanActions?.look,offline,fixtures,view,selectedId:scanFixture,
+        hueEditorId:mode === 'installed' ? selectedId : null,selectFixture:setSelectedId,restoreFixtureEdit,fixtureFocus,
         setupWitnessId:setupId && setupId===setupWitness && !offline && !bridgeUnavailable ? setupId : null,
         onNavigate:navigate,echo,setEcho,cameraOpen,coordinator:coordinator.state,geometry:room.scanScene,resetView:room.scanActions?.reset,activity,open,page});
     });

@@ -9,24 +9,28 @@ test('cancel settles the ring with its surface light and crossfades in reduced m
     await slider.focus();
     for(const [reduced,slow] of [[false,false],[true,false],[false,true]]){
       await page.emulateMedia({reducedMotion:reduced?'reduce':'no-preference'});
-      // Focus opens the editor and the drawer resize also refits the view.
-      // Compare the return with a baseline from the settled projection.
-      const start=await ring.evaluate(async el=>{
+      // Closing the drawer and measuring the inference graph can independently refit the room.
+      // Compare the return with the same camera fit the owner sees under the graph.
+      const baseline=await ring.evaluate(async el=>{
         const deadline=performance.now()+8000;
         let previous='',since=0,stable=0;
         while(performance.now()<deadline){
           const now=await new Promise(requestAnimationFrame);
-          const {camera,renderer}=window.__APT_ENGINE;
+          const engine=window.__APT_ENGINE,{camera,renderer,rig}=engine;
           const {x,y,width,height}=renderer.domElement.getBoundingClientRect();
+          const rail=el.closest('[data-den-design="on"]')?.querySelector('[data-apt-view-inset="top"]')?.getBoundingClientRect();
+          const topInset=engine.viewInsets().top;
           const ringWidth=el.getBBox().width;
           const matrix=[...camera.projectionMatrix.elements,...camera.matrixWorld.elements].map(value=>value.toFixed(6));
-          const ready=ringWidth>0 && width>0 && height>0 && Math.abs(camera.aspect-width/height)<.01;
-          const key=ready?[ringWidth,x,y,width,height,...matrix].join(','):'';
+          const ready=rail?.width>0 && rail.height>0 && topInset>0 && !rig.isTweening() &&
+            ringWidth>0 && width>0 && height>0 && Math.abs(camera.aspect-width/height)<.01;
+          const key=ready?[ringWidth,x,y,width,height,topInset,...matrix].join(','):'';
           if(!key || key!==previous){previous=key;since=now;stable=0;continue;}
-          if(++stable>=4 && now-since>=120)return ringWidth;
+          if(++stable>=4 && now-since>=120)return {ringWidth,topInset};
         }
         throw Error('The focused scan ring did not settle into one projection');
       });
+      const {ringWidth:start}=baseline;
       await page.keyboard.down('PageUp');await page.keyboard.down('PageUp');
       await fixture.getByText('40 → 60%').waitFor();
       await page.waitForFunction(()=>Math.abs(window.__APT_ENGINE.pointsMaterial.uniforms.uDenBulbs.value[2].w-.60*.85*2.4)<.001);
@@ -74,8 +78,9 @@ test('cancel settles the ring with its surface light and crossfades in reduced m
           };
           const sample=t=>{
             const ring=el.querySelector('.ds-scan-ring:not(.ds-scan-start) .over'),trail=el.querySelector('.ds-scan-trail');
-            const w=window.__APT_ENGINE.pointsMaterial.uniforms.uDenBulbs.value[2].w;
+            const engine=window.__APT_ENGINE,w=engine.pointsMaterial.uniforms.uDenBulbs.value[2].w;
             window.__scanReturnSamples.push({ms:t-began,width:ring.getBBox().width,level:w*100/(.85*2.4),
+              topInset:engine.viewInsets().top,
               trail:getComputedStyle(trail).display!=='none',alpha:Number(el.querySelector('.ds-scan-ring:not(.ds-scan-start)').style.opacity)});
             if(t-began<1300)requestAnimationFrame(sample);
           };
@@ -101,7 +106,7 @@ test('cancel settles the ring with its surface light and crossfades in reduced m
         assert.ok(frames.every(f=>!f.trail));
       }
       assert.ok(Math.abs(frames.at(-1).width-start)<1 && Math.abs(frames.at(-1).level-40)<.1,
-        JSON.stringify({reduced,slow,start,high,first:frames[0],last:frames.at(-1),frameCount:frames.length}));
+        JSON.stringify({reduced,slow,baseline,high,first:frames[0],last:frames.at(-1),frameCount:frames.length}));
       if(slow)console.log('Sparse-frame ring return '+JSON.stringify({start,high,samples:frames}));
       assert.equal(replay.commands.length,0);
     }

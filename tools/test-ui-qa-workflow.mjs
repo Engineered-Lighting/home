@@ -137,6 +137,7 @@ test('all original diagnostics and every worker receipt upload exactly once unde
     receiptPath, ...['overlay-bridge', 'room-selection', 'room-inspector', 'directional', 'aim-theme', 'aim-wiring', 'aim-library-shell', 'composer-comfort', 'setup-rail', 'setup-read-only'].map(name => '.tmp/apartment-' + name + '-browser/run-*/receipt.json'),
     '.tmp/apartment-aim-theme-browser/run-*/*.png', '.tmp/apartment-connected-view-browser/run-*/receipt.json',
     '.tmp/scan-view-keyboard/run-*/receipt.json', '.tmp/den-scan-fixture-input/run-*/receipt.json', '.tmp/den-registered-marks/run-*/receipt.json',
+    '.tmp/hue-in-scan-open-controls-1440/run-*/receipt.json', '.tmp/hue-in-scan-open-controls-390/run-*/receipt.json',
     '.tmp/gateway-apartment-browser-run-*/receipt.json',
     ...['people','intelligence','metrics','lab','lights','connection','simulation','labeler','labeler-editor'].map(name => '.tmp/home-full-ui-' + name + '-browser/run-*/receipt.json')].sort());
 });

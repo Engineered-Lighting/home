@@ -299,10 +299,18 @@ const harnessFileName = name => /\.(?:cjs|mjs|js)$/.test(name) ? name : `${name}
  * 1 s before, as an unmeasured non-browser item. Room selection took 90 to 146 s hosted on #441's runs, and the den
  * Serve suite 166 to 180 s whole, so it runs as two parts of about 100 s each. */
 // Phase 4's three scan proofs measured 31/29/19 s on the workstation. Allow 3.4x for hosted software WebGL.
+// Workflow 48194552544 measured the mounted Den Chat, Hue, camera, replacement,
+// navigation and virtual pointer cases whose `.test.mjs` names had unit-test weights.
 const SHARD_WEIGHT_S = {
   "design-system/tests/den-scan-chrome.test.mjs": 105,
   "design-system/tests/den-scan-fixtures.test.mjs": 100,
   "design-system/tests/den-scan-scene.test.mjs": 65,
+  "design-system/tests/den-camera-fragment.test.mjs": 45,
+  "design-system/tests/den-chat-session.test.mjs": 105,
+  "design-system/tests/den-installed-hue-scan-editor.test.mjs": 165,
+  "design-system/tests/den-replacement-setup.test.mjs": 35,
+  "design-system/tests/den-scan-room-navigation.test.mjs": 35,
+  "design-system/tests/den-virtual-scan-pointer.test.mjs": 125,
   "test-den-model-topology.mjs": 150,
   "test-den-model-pipeline-browser.mjs": 150,
   "test-den-voice-retirement.mjs": 65,

@@ -64,26 +64,46 @@ test('transport deadlines separate an unaccepted draft from an acknowledged or s
   nextDeadline(30000)();assert.equal(scope.events.at(-1).replyPhase,'cutOff');assert.equal(scope.events.at(-1).text,'Partial words');
   resolve();scope.dispose();
 });
-test('a request to dim Victoria Den without a percentage stays in its Chat',async()=>{
-  await withDen('den-chat-room-lighting',async ({page,tray,chatReplay,replay,writes,sockets})=>{
-    const question='dim my lights in my den';
+test('an interrupted Chat dim never offers to send the same relative action again',async()=>{
+  const scope=entry('victoria');
+  let calls=0,cancelled=false,finish;
+  scope.bind(async (_text,ctx)=>{
+    calls++;ctx.setCancel(()=>{cancelled=true;});ctx.markLightingSent();
+    await new Promise(resolve=>{finish=resolve;});
+  },true,true);
+  assert.equal(await scope.submit('dim my lights in my den'),true);
+  scope.stop();
+  assert.ok(cancelled);
+  assert.match(scope.events.at(-1).text,/may still finish/);
+  assert.equal(await scope.retry(scope.events.at(-1)),false);
+  assert.equal(calls,1);
+  finish();scope.dispose();
+});
+for(const width of [1440,390])test(`Den Chat dims only the on lights on ${width===1440?'desktop':'phone'}`,async()=>{
+  await withDen('den-chat-room-lighting-'+width,async ({page,tray,chatReplay,replay,writes,sockets})=>{
+    const question=width===1440?'dim my lights in my den':'dim my ligths in my den';
     const wrongReply='The legacy assistant received the Den lighting request.';
-    const guidance='To adjust the Victoria Den lights, open the Den’s Installed view and use the brightness sliders in Controls. To adjust a light in Chat, name it and include a brightness percentage.';
+    const expected='Dimmed 2 Victoria Den lights by up to 10 percentage points.';
+    replay.lights[1].on=false;replay.lights[2].brightness_pct=1;replay.lights[3].brightness_pct=80;
+    const warmth=replay.lights.map(row=>row.kelvin);
     chatReplay.respond(question,wrongReply);
     await tray.getByRole('tab',{name:/^Chat/}).click();
     const composer=page.locator('[data-den-chat-composer] textarea');
     await composer.fill(question);
     await page.getByRole('button',{name:'Send message'}).click();
     await tray.getByText(question,{exact:true}).waitFor();
-    const expectedReply=tray.getByText(guidance,{exact:true});
+    const expectedReply=tray.getByText(expected,{exact:true});
     await expectedReply.or(tray.getByText(wrongReply,{exact:true})).first().waitFor({timeout:10000});
     assert.deepEqual(chatReplay.runs,[]);
     assert.deepEqual(sockets.filter(({type})=>type==='assist_pipeline/run' || type==='call_service'),[]);
     assert.deepEqual(writes,[]);
-    assert.deepEqual(replay.commands,[]);
+    assert.deepEqual(replay.commands.map(({action,target,channel,value})=>({action,target,channel,value})),
+      [{action:'apply',target:'area:all',channel:'dim',value:10}]);
+    assert.deepEqual(replay.lights.map(row=>[row.on,row.brightness_pct]),[[true,30],[false,40],[true,1],[true,70]]);
+    assert.deepEqual(replay.lights.map(row=>row.kelvin),warmth);
     assert.equal(await expectedReply.count(),1);
     assert.equal(await composer.inputValue(),'');
-  },{width:1440,height:900,chat:true});
+  },{width,height:width===1440?900:844,chat:true,relativeDim:true});
 });
 test('Home navigation during a real HA reply isolates transcripts and drafts; gateway account changes discard both',async()=>{
   await withDen('den-chat-scopes',async ({page,tray,chatReplay,homes,waitSite,tab,receipt})=>{

@@ -3,6 +3,11 @@
   const precompiledJsx = window.HomePrecompiledJsx;
 
   const FEATURES = {
+    denInstalledLighting: {
+      label: "Victoria Den lights",
+      files: [["design-system/den-fixture-client.js", false]],
+      ready: () => !!window.HomeDS?.denFixtures?.installedClient,
+    },
     denWorkspace: {
       label: "Den layout",
       files: [

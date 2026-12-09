@@ -5618,10 +5618,15 @@ function createDenChatSession({home,changed,storage,draftKey,receiptScope=null,c
     if(job!==active)return;
     active=null;job.fault=phase;job.cancelled=true;clearTimer(job.timer);job.cancel?.();
     if(phase && job.landed) {
-      const hasReply=session.events.some(e=>e.turnKey===job.key && ['home','external'].includes(e.kind));
-      setEvents(prev=>[...prev.filter(e=>!(e.turnKey===job.key && e.kind==='thinking')).map(e=>
-        e.turnKey===job.key && ['home','external'].includes(e.kind)?{...e,streaming:false,stopped:phase==='stopped',replyPhase:phase}:e),
-        ...(!hasReply?[{id:nextId(),kind:'home',text:'',time:fmtTime(),turnKey:job.key,replyPhase:phase,stopped:phase==='stopped'}]:[])]);
+      if(job.lightingSent) {
+        addEvent({kind:'home',time:fmtTime(),turnKey:job.key,privateCameraContext:true,
+          text:'The Den lighting change may still finish. Check the current levels in Controls before asking again.'});
+      } else {
+        const hasReply=session.events.some(e=>e.turnKey===job.key && ['home','external'].includes(e.kind));
+        setEvents(prev=>[...prev.filter(e=>!(e.turnKey===job.key && e.kind==='thinking')).map(e=>
+          e.turnKey===job.key && ['home','external'].includes(e.kind)?{...e,streaming:false,stopped:phase==='stopped',replyPhase:phase}:e),
+          ...(!hasReply?[{id:nextId(),kind:'home',text:'',time:fmtTime(),turnKey:job.key,replyPhase:phase,stopped:phase==='stopped'}]:[])]);
+      }
     }
     if(!job.landed) {
       if(phase==='stopped'){session.phase='idle';session.failure='';}
@@ -5650,6 +5655,12 @@ function createDenChatSession({home,changed,storage,draftKey,receiptScope=null,c
     const epoch=generation;
     function output(fn) {if(!retired && !job.cancelled && generation===epoch)fn();}
     const ctx={home,job,session,valid,land:()=>output(()=>land(job)),setCancel:fn=>{job.cancel=fn;},
+      markLightingSent:()=>{
+        if(!valid() || !visible)return false;
+        land(job);job.lightingSent=true;clearTimer(job.timer);
+        job.timer=later(()=>{if(valid()){resetTurn(job,'noReply');pump();}},62000);
+        return true;
+      },
       addEvent:event=>output(()=>{
         if(event.kind==='user')return;
         land(job);addEvent({...event,turnKey:job.key});
@@ -5700,7 +5711,7 @@ function createDenChatSession({home,changed,storage,draftKey,receiptScope=null,c
       if(onScreen)pump();},
     retry(event){if(!previous || retired || event?.turnKey && event.turnKey!==previous.key)return Promise.resolve(false);
       if(!previous.landed)return submit(session.draft);
-      if(!['noReply','cutOff'].includes(previous.fault) || active || !visible || !online)return Promise.resolve(false);
+      if(previous.lightingSent || !['noReply','cutOff'].includes(previous.fault) || active || !visible || !online)return Promise.resolve(false);
       const job={...previous,landed:true,partial:false,cancel:null,cancelled:false,resolve:()=>{}};
       setEvents(prev=>prev.filter(e=>e.turnKey!==job.key || e.kind==='user'));
       queue.push(job);emit();pump();return Promise.resolve(true);},
@@ -10346,6 +10357,7 @@ function HomeNormalApp({ density = "airy", metricsStyle = "ticker", initialEvent
     // default home is Victoria, are handled here; the rest continue below.
     if (await window.HomeLightingControl?.run(text, {addEvent, homeChoice: scoped?'auto':homeChoiceRef.current, viewSite: scoped?.home || viewSiteRef.current,
       receiptScope:scoped?.session.receiptScope, receiptOwner:scoped?.session.addEvent, isCurrent: current,
+      land:scoped?.land, setCancel:scoped?.setCancel, markLightingSent:scoped?.markLightingSent, simulated:sim.active,
     })) {
       window.HomeCameraQuery?.reset();
       return;

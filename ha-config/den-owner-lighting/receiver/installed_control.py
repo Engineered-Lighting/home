@@ -26,7 +26,7 @@ SCHEMA = vol.Schema(
         vol.Required("control_revision"): vol.All(int, vol.Range(min=0)),
         vol.Required("expires_at"): vol.Any(float, int),
         vol.Required("identities"): IDENTITIES,
-        vol.Required("channel"): vol.In(("power", "brightness", "kelvin")),
+        vol.Required("channel"): vol.In(("power", "brightness", "kelvin", "dim")),
         vol.Required("value"): vol.Any(bool, int),
     }
 )
@@ -43,8 +43,9 @@ class InstalledControl(SofaBrightness):
         channel, value = self.operation(data)
         if channel == "power":
             return type(value) is bool
-        low, high = (1, 100) if channel == "brightness" else (1000, 20000)
-        return type(value) is int and low <= value <= high
+        if channel in ("brightness", "dim"):
+            return type(value) is int and 1 <= value <= 100
+        return channel == "kelvin" and type(value) is int and 1000 <= value <= 20000
 
     def mapping_ok(self, identities):
         configured = self.config.get("identities") or {}
@@ -65,7 +66,7 @@ class InstalledControl(SofaBrightness):
             and self.fixture_problem(e) is None
         }
         return {"installed_control_v1": bool(valid), "installed_control_identities": valid,
-                "installed_manual_without_presence_v1": bool(valid)}
+                "installed_manual_without_presence_v1": bool(valid), "installed_relative_dim_v1": bool(valid)}
 
     def channel_problem(self, entity, channel, value):
         problem = self.fixture_problem(entity)
@@ -84,11 +85,25 @@ class InstalledControl(SofaBrightness):
     def target(self, initial, channel, value):
         if channel == "brightness":
             return super().target(initial, channel, value)
+        if channel == "dim":
+            if not initial.scene.on:
+                return initial.scene
+            # A percent step is relative to this socket's physical sample.
+            step = (value * 255 + 50) // 100
+            level = min(initial.scene.brightness, max(3, initial.scene.brightness - step))
+            return Scene(True, level, initial.scene.kelvin)
         if channel == "power":
             if initial.scene.on == value:
                 return initial.scene
             return Scene(True, initial.retained_level) if value else Scene(False)
         return Scene(True, initial.scene.brightness, 1_000_000 // round(1_000_000 / value))
+
+    def off_hold_blocks(self, channel, entity, active_entity):
+        # A room dim can pass a wall-off socket without replacing its hold.
+        return channel != "dim" or entity == active_entity
+
+    def record_unchanged(self, channel):
+        return channel != "dim"
 
     def matches(self, initial, actual, target, channel):
         if channel == "kelvin":
@@ -108,6 +123,21 @@ class InstalledControl(SofaBrightness):
                 )
             )
         return super().matches(initial, actual, target, channel)
+
+    async def write_target(self, entity, identities, channel, value, target):
+        if channel != "dim":
+            return await super().write_target(entity, identities, channel, value, target)
+        try:
+            device, endpoint = zha_endpoint(self.rt.hass, entity, identities)
+            cluster = device.async_get_cluster(endpoint, 0x0008, cluster_type="in")
+            async with asyncio.timeout(2):
+                # Override ExecuteIfOff and CoupleColorTempToLevel to false.
+                await cluster.move_to_level(level=target.brightness, transition_time=0,
+                                            options_mask=0b11, options_override=0,
+                                            expect_reply=False, disable_default_response=True,
+                                            ask_for_ack=True, retries=0)
+        except Exception as exc:
+            raise HomeAssistantError("Installed bulb did not acknowledge dimming") from exc
 
     async def write(self, entity, identities, channel, value):
         if channel == "brightness" or channel == "power" and not value:

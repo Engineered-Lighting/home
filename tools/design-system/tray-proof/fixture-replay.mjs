@@ -2,7 +2,7 @@
 const base = '/api/den-live/v1/homes/den/coordinator';
 const entities = ['light.den_front_left','light.front_right','light.den_rear_right','light.den_rear_left'];
 const names = ['Front left','Front right','Rear right','Rear left'];
-export async function installReplay(page, {stream, body, coordinatorPlayback = false} = {}) {
+export async function installReplay(page, {stream, body, coordinatorPlayback = false, relativeDim = false} = {}) {
   const runtime = {home:'den',site:'victoria',coordinator:base,installedControls:true,installedWrites:true,
     installedControl:base+'/installed-control',householdFeedback:true,...(stream ? {stream} : {}),
     ...(body ? {body} : {}),...(coordinatorPlayback ? {virtual:true} : {})};
@@ -30,7 +30,7 @@ export async function installReplay(page, {stream, body, coordinatorPlayback = f
   const fence = () => ({visit_id:'synthetic-visit',mapping_revision:String(map.revision),epoch:'synthetic-receiver',control_revision:revision});
   function aggregate(id, targets) {
     const same=key=>targets.every(x=>x[key]===targets[0][key])?targets[0][key]:null;
-    return {id,sockets:targets.map(x=>x.id),label:id,channels:id==='area:all'?['power']:['power','brightness','kelvin'],
+    return {id,sockets:targets.map(x=>x.id),label:id,channels:id==='area:all'?(relativeDim?['power','dim']:['power']):['power','brightness','kelvin'],
       available:targets.every(x=>x.available),verified:targets.every(x=>x.verified),on:same('on'),
       brightness_pct:same('brightness_pct'),kelvin:same('kelvin'),min_kelvin:2200,max_kelvin:6500};
   }
@@ -53,10 +53,17 @@ export async function installReplay(page, {stream, body, coordinatorPlayback = f
       const old=JSON.stringify(light);
       if (body.channel==='power') light.on=body.value;
       else if (body.channel==='brightness') {light.on=true; light.brightness_pct=body.value;}
+      else if (body.channel==='dim') {
+        if(light.on) {
+          const measured=Math.min(254,Math.round(light.brightness_pct*255/100));
+          light.brightness_pct=Math.round(Math.min(measured,Math.max(3,measured-Math.floor((body.value*255+50)/100)))*100/255);
+        }
+      }
       else light.kelvin=Math.floor(1000000/Math.round(1000000/body.value));
-      changed ||= old!==JSON.stringify(light);
+      const didChange=old!==JSON.stringify(light);
+      changed ||= didChange;
       return {socket:light.id,status:'confirmed',actual:{on:light.on,brightness:light.on?Math.min(254,Math.round(light.brightness_pct*255/100)):null,
-        kelvin:light.on?light.kelvin:null}};
+        kelvin:light.on?light.kelvin:null},...(body.channel==='dim'?{changed:didChange}:{})};
     });
     revision++;
     const count=rows.filter(r=>r.status==='confirmed').length;

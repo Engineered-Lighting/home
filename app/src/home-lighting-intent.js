@@ -4,6 +4,7 @@
  * parse(text, defaultHome) returns:
  *   null                       not a cross-home lighting command (existing routing continues)
  *   {request[, inferred]}      { sites, targets, operation, brightness } for Core to resolve
+ *   {denDim: true}             relative dimming through the Victoria Den owner controls
  *   {clarify, message}         a question for the owner instead of a guess
  *   {needsHome: true}          a lighting command naming no home, when no defaultHome is given
  * A named home ("in Victoria", "in LA", "in both homes") always wins. With no
@@ -17,7 +18,7 @@
   const HOME = /\s*\b(?:in|at)\s+(?:the\s+|my\s+)?(victoria|los angeles|la|echo|both homes|both houses|both)\s*$/;
   const PREFIX_HOME = /^(?:my\s+)?(victoria|los angeles|la)(?:'s)?\s+/;
   const ALL = /^(?:all(?: of)?(?: the| my)? lights|the lights|lights|my lights|every light|everything)$/;
-  const DEN_LIGHTS = /^(?:(?:the |my )?den lights|(?:all(?: of)? (?:the |my )?|the |my )?lights (?:in|at) (?:the |my )?den)$/;
+  const DEN_LIGHTS = /^(?:(?:the |my )?den (?:lights|ligths)|(?:all(?: of)? (?:the |my )?|the |my )?(?:lights|ligths) (?:in|at) (?:the |my )?den)$/;
   const VICTORIA_DEN = /\b(in|at) (?:the )?victoria den$/;
   const PRONOUN = /^(?:it|them|those|these|that|this|that one|those ones)$/;
   const TARGET = /^[a-z0-9][a-z0-9 '\-]{0,39}$/;
@@ -26,6 +27,7 @@
   const WHICH_HOME = "Which home do you mean: Victoria, Los Angeles, or both homes?";
   const WHICH_LIGHTS = "Which lights do you mean? Name them, for example \"the kitchen light in Victoria\".";
   const DEN_CONTROLS = "To adjust the Victoria Den lights, open the Den’s Installed view and use the brightness sliders in Controls. To adjust a light in Chat, name it and include a brightness percentage.";
+  const WHICH_DEN = "Do you mean Victoria Den? Say “Dim the Victoria Den lights” to choose that room.";
 
   const normalize = text => String(text || "").normalize("NFKC").toLowerCase()
     .replace(/[‘’]/g, "'").replace(/\s+/g, " ").trim()
@@ -45,8 +47,8 @@
     const value = normalize(text);
     if (!value || value.length > 180) return null;
     const absolute = command(value);
-    const relative = absolute ? null : /^(?:dim|brighten) (.+)$/.exec(value);
-    const found = absolute || (relative && {object: relative[1]});
+    const relative = absolute ? null : /^(dim|brighten) (.+)$/.exec(value);
+    const found = absolute || (relative && {object: relative[2]});
     if (!found) return null;
     let object = found.object.trim(), sites = null, inferred = false;
     const suffix = HOME.exec(object);
@@ -66,20 +68,21 @@
     if (prefix) object = unprefixed.slice(prefix[0].length).trim();
     const denBrightness = (relative || found.operation === "brightness") && DEN_LIGHTS.test(object);
     if (relative && !denBrightness) return null;
+    const denDim = relative?.[1] === "dim" && denBrightness;
     if (prefix) {
       if (sites && sites.join() !== SITES[prefix[1]].join()) return {clarify: "which_home", message: WHICH_HOME};
       sites = SITES[prefix[1]];
     }
     if (!sites) {
-      if (defaultHome == null) return {needsHome: true};
+      if (defaultHome == null) return denDim ? {needsHome: true, denDim: true} : {needsHome: true};
       // Unnamed commands for Los Angeles stay on the existing path.
-      if (defaultHome !== "victoria") return null;
+      if (defaultHome !== "victoria") return denDim ? {clarify: "which_den", message: WHICH_DEN} : null;
       sites = ["victoria"];
       inferred = true;
     }
-    // Chat resolves approved individual lights. A room name is never the
-    // whole-home target, and this turn must not fall through to the other home.
-    if (denBrightness && sites.join() === "victoria") return {clarify: "den_controls", message: DEN_CONTROLS};
+    // A room name is never the whole-home target. Only the dedicated Victoria
+    // owner path can take this request, and it never falls through to Echo.
+    if (denBrightness && sites.join() === "victoria") return denDim ? {denDim: true} : {clarify: "den_controls", message: DEN_CONTROLS};
     if (relative) return null;
     const result = request => inferred ? {request, inferred} : {request};
     if (found.operation === "brightness" && !(found.brightness >= 1 && found.brightness <= 100)) {

@@ -55,6 +55,7 @@ async def check_package(source):
             str(unpacked / "custom_components"), *sys.path
         ]):
             import den_lighting as receiver
+            from den_lighting import installed_control
             from den_lighting.sofa_brightness import Sample
 
             fixture = ReceiverTests()
@@ -88,10 +89,25 @@ async def check_package(source):
                 SimpleNamespace(data=fixture.packet(), context=fixture.ctx))
             assert result["status"] == "confirmed" and result["bulbs"][LIGHT]["actual"]["brightness"] == 128
             assert writes == [LIGHT] and policy.occupancy == "off"
+
+            async def move_to_level(**command):
+                nonlocal actual
+                assert command["options_mask"] == 3 and command["options_override"] == 0
+                writes.append(LIGHT)
+                actual = receiver.Scene(True, command["level"], actual.kelvin)
+
+            cluster = SimpleNamespace(move_to_level=move_to_level)
+            device = SimpleNamespace(async_get_cluster=lambda *_args, **_kwargs: cluster)
+            with patch.object(installed_control, "zha_endpoint", return_value=(device, 1)):
+                result = await services["den_lighting", "adjust_installed"](SimpleNamespace(
+                    data=fixture.packet(request_id="relative-dim", channel="dim", value=10), context=fixture.ctx))
+            assert result["status"] == "confirmed"
+            assert result["bulbs"][LIGHT]["actual"] == {"on": True, "brightness": 102, "kelvin": 3000}
+            assert writes == [LIGHT, LIGHT] and policy.occupancy == "off"
             assert services["den_lighting", "set_sofa_brightness"] == fixture.runtime.sofa_brightness.call
             for occupancy in ("off", "unknown", "on"):
                 check_decision(receiver.Controller, occupancy)
-    print("Registered adjust_installed confirmed an empty-room adjustment with one fake write and readback.")
+    print("Registered adjust_installed confirmed absolute brightness and relative dimming in an empty room with mock writes and readbacks.")
     print("The assembled coordinator rejected empty/unknown-room decisions and accepted the same occupied decision.")
 
 

@@ -243,18 +243,47 @@ for (const [width,height] of [[1440,900],[390,844]]) {
           await tray.locator('[data-fixture-id="'+socket(4)+'"]').getByRole('button',{name:/details/}).click();
           await tray.getByRole('heading',{name:'Rear left',exact:true}).waitFor();
         }
-        const exposed=await page.waitForFunction(exclude=>{
-          for(const el of document.querySelectorAll('.ds-scan-fixture[data-mode=installed]:not([hidden]) .ds-scan-mark')){
-            const id=el.closest('[data-scan-id]').dataset.scanId;
-            if(id===exclude)continue;
-            const r=el.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;
-            if(r.width && r.height && el.contains(document.elementFromPoint(x,y)))return {id,x,y};
+        const hit=await page.evaluate(async exclude=>{
+          const deadline=performance.now()+8000;
+          let prior='',still=0;
+          while(performance.now()<deadline){
+            await new Promise(requestAnimationFrame);
+            const tray=document.querySelector('.ds-den-tray[data-open=true]')?.getBoundingClientRect();
+            if(!tray)continue;
+            let reachable=null;
+            for(const el of document.querySelectorAll('.ds-scan-fixture[data-mode=installed][data-can-level=true]:not([hidden]) .ds-scan-mark')){
+              const id=el.closest('[data-scan-id]').dataset.scanId;
+              if(id===exclude)continue;
+              const r=el.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;
+              if(r.width && r.height && el.contains(document.elementFromPoint(x,y))){reachable={id,x,y};break;}
+            }
+            // A ready tray can precede the matching room projection. Require
+            // successive painted hits before sending one real input event.
+            const key=reachable && [reachable.id,reachable.x,reachable.y,tray.left,tray.top].join(',');
+            still=key && key===prior?still+1:1;
+            prior=key;
+            if(reachable && still>=4){
+              const events=[],lifetime=new AbortController();
+              window.__hueScanTap={events,lifetime};
+              const record=event=>events.push({type:event.type,
+                id:event.target.closest?.('[data-scan-id]')?.dataset.scanId || null,pointer:event.pointerType,
+                x:event.clientX,y:event.clientY});
+              for(const event of ['pointerdown','pointerup','pointercancel'])document.addEventListener(event,record,{capture:true,signal:lifetime.signal});
+              return reachable;
+            }
           }
-          return false;
+          throw Error('No reachable Installed Hue socket settled with Controls open');
         },phone?null:socket(4));
-        const hit=await exposed.jsonValue(),bulb=page.locator('.ds-scan-fixture[data-scan-id="'+hit.id+'"]');
+        const bulb=page.locator('.ds-scan-fixture[data-scan-id="'+hit.id+'"]');
         const panel=bulb.locator('[data-hue-panel]');
         await tapPoint(hit);
+        const observed=await page.evaluate(()=>{
+          const {events,lifetime}=window.__hueScanTap;lifetime.abort();delete window.__hueScanTap;return events;
+        });
+        receipt.hueOpenDrawerTap={planned:hit,events:observed};
+        assert.deepEqual(observed.map(e=>[e.type,e.id,e.pointer]),[
+          ['pointerdown',hit.id,phone?'touch':'mouse'],['pointerup',hit.id,phone?'touch':'mouse']]);
+        await page.waitForFunction(id=>window.HomeDS.DenScanBus.get().hueEditorId===id,hit.id);
         await panel.waitFor();
         const drawer=await tray.boundingBox(),editor=await panel.boundingBox();
         assert.ok(phone?editor.y+editor.height<drawer.y:editor.x+editor.width<drawer.x);

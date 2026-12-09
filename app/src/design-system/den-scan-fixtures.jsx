@@ -479,6 +479,7 @@
 
   function Fixture({engine,registered,row,scan,presentation,announce}) {
     const fx=scan.fixtures,id=row.id,virtual=row.mode==='virtual',selected=scan.selectedId===id || scan.selectedId===registered.fixture_id;
+    const hueSelected=scan.hueEditorId===id;
     const [hover,setHover]=useState(false),[focus,setFocus]=useState(false),[gesture,setGesture]=useState(null);
     const node=useRef(null),target=useRef(null),control=useRef(null),current=useRef(null),geo=useRef(null);
     const activeRing=useRef(null),startRing=useRef(null),handle=useRef(null),pool=useRef(null),fresh=useRef(null);
@@ -518,14 +519,15 @@
     const known=!disconnected && row.readback && (usable || row.reason==='read_only');
     const canWarmth=usable && !virtual && row.on && row.channels.includes('kelvin') && Number.isFinite(row.kelvin) &&
       Number.isFinite(row.minKelvin) && row.minKelvin>0 && row.maxKelvin>row.minKelvin;
-    const showEditor=!virtual && selected && !scan.open && row.verified && known && (row.channels.includes('brightness') || canWarmth);
+    const showEditor=!virtual && hueSelected && !scan.cameraOpen && row.verified && known && (row.channels.includes('brightness') || canWarmth);
     const editLive=showEditor && !fx.busy && preview && fx.gestureCurrent(id,editOwner.current);
     const level=clamp(gesture?.value ?? (editLive && preview.field==='brightness'?preview.value:null) ?? asked ?? startLevel ?? 0,0,100);
     const kelvin=(editLive && preview.field==='kelvin'?preview.value:null) ??
       (delivery?.phase==='sending' && entry.channel==='kelvin'?entry.value:null) ?? row.kelvin ?? row.lastKelvin;
     function cancelExact(){editOwner.current=null;setPreview(null);}
+    const editorPlaced=()=>!node.current?.hidden && editor.current?.hasAttribute('data-placed');
     function beginExact(field){
-      if(fx.busy || !(field==='kelvin'?canWarmth:canLevel))return false;
+      if(!editorPlaced() || fx.busy || !(field==='kelvin'?canWarmth:canLevel))return false;
       editOwner.current=fx.captureGesture(id);
       if(!fx.gestureCurrent(id,editOwner.current)){editOwner.current=null;return false;}
       fx.preview(id);return true;
@@ -533,7 +535,9 @@
     function commitExact(field,value){
       const owner=editOwner.current;
       cancelExact();
-      if(!owner || !fx.gestureCurrent(id,owner)){announce(id,'Room changed, nothing sent');return;}
+      if(!editorPlaced() || !owner || !fx.gestureCurrent(id,owner)){
+        announce(id,'Room changed, nothing sent');return;
+      }
       if(field==='brightness')send(value,owner);
       else if(canWarmth && !fx.busy && value!==row.kelvin)fx.change(id,'kelvin',value,'room',owner);
     }
@@ -616,7 +620,7 @@
     }
     const focusControl=()=>control.current?.focus({preventScroll:true});
     const choose=()=>scan.selectFixture?.(id);
-    const toggle=()=>scan.selectFixture?.(selected?null:id);
+    const toggle=()=>scan.selectFixture?.((virtual?selected:hueSelected)?null:id);
     function begin(e) {
       if (e.button!==0 || !e.isPrimary || e.shiftKey || e.ctrlKey || e.altKey || e.metaKey || current.current) return;
       if(virtual)return;
@@ -729,34 +733,46 @@
       const box=editor.current;
       if(box){
         const root=el.parentElement, pad=8, width=box.offsetWidth, height=box.offsetHeight;
-        const minX=Math.max(pad,bounds.left),maxX=Math.max(minX,Math.min(root.clientWidth-pad,bounds.right)-width);
-        const minY=Math.max(pad,bounds.top),maxY=Math.max(minY,Math.min(root.clientHeight-pad,bounds.bottom)-height);
-        const preferredX=clamp(x-width/2,minX,maxX);
         const origin=root.getBoundingClientRect(),shell=root.closest('.apt-home-shell');
-        const chrome=Array.from(shell?.querySelectorAll('.den-place,.ds-den-controls-corner,.ds-scan-rail,.den-mode,.ds-scan-view')||[])
-          .map(n=>n.getBoundingClientRect()).filter(r=>r.width&&r.height)
-          .map(r=>({left:r.left-origin.left,right:r.right-origin.left,top:r.top-origin.top,bottom:r.bottom-origin.top}));
-        const gap=fx.size==='phone'||matchMedia('(pointer:coarse)').matches?28:20;
-        const baseY=y-editorFrameY.current,ideal=baseY-gap-height;
-        // Prefer a small horizontal offset around the place picker to moving the
-        // room. Only translate the registered camera if the panel needs headroom.
-        const xs=[preferredX,...chrome.flatMap(r=>[r.right+pad,r.left-pad-width])];
-        const ys=[ideal,minY,...chrome.flatMap(r=>[r.bottom+pad,r.top-pad-height])];
-        let best=null;
-        for(const candidateX of xs)for(const candidateY of ys){
-          const left=clamp(candidateX,minX,maxX),top=clamp(candidateY,minY,maxY);
-          const dy=Math.max(0,Math.round(top-ideal));
-          const rect={left,right:left+width,top,bottom:top+height};
-          const collisions=chrome.filter(r=>overlaps(rect,r,4)).length;
-          const outside=baseY+dy+gap>bounds.bottom || x<left || x>rect.right;
-          const score=collisions*1e5+(outside?1e4:0)+Math.abs(top-ideal)+dy*2+Math.abs(left-preferredX);
-          if(!best||score<best.score)best={left,top,dy,score};
+        const tray=scan.open && shell?.querySelector('.ds-den-tray[data-open=true]');
+        const trayRect=tray && tray.getBoundingClientRect(), sheet=tray?.dataset?.band==='phone';
+        const right=Math.min(root.clientWidth-pad,bounds.right,trayRect && !sheet?trayRect.left-origin.left-pad:Infinity);
+        const bottom=Math.min(root.clientHeight-pad,bounds.bottom,trayRect && sheet?trayRect.top-origin.top-pad:Infinity);
+        const minX=Math.max(pad,bounds.left),maxX=right-width;
+        const minY=Math.max(pad,bounds.top),maxY=bottom-height;
+        if(maxX<minX || maxY<minY || x>right+pad || y>bottom+pad){
+          if(box.hasAttribute('data-placed')){
+            box.removeAttribute('data-placed');
+            if(editOwner.current)cancelExact();
+          }
+          if(editorFrameY.current){editorFrameY.current=0;engine?.setDenVirtualFrame?.(id,null);}
+        }else{
+          const preferredX=clamp(x-width/2,minX,maxX);
+          const chrome=Array.from(shell?.querySelectorAll('.den-place,.ds-den-controls-corner,.ds-scan-rail,.den-mode,.ds-scan-view')||[])
+            .map(n=>n.getBoundingClientRect()).filter(r=>r.width&&r.height)
+            .map(r=>({left:r.left-origin.left,right:r.right-origin.left,top:r.top-origin.top,bottom:r.bottom-origin.top}));
+          const gap=fx.size==='phone'||matchMedia('(pointer:coarse)').matches?28:20;
+          const baseY=y-editorFrameY.current,ideal=baseY-gap-height;
+          // Prefer a small horizontal offset around the place picker to moving the
+          // room. Only translate the registered camera if the panel needs headroom.
+          const xs=[preferredX,...chrome.flatMap(r=>[r.right+pad,r.left-pad-width])];
+          const ys=[ideal,minY,...chrome.flatMap(r=>[r.bottom+pad,r.top-pad-height])];
+          let best=null;
+          for(const candidateX of xs)for(const candidateY of ys){
+            const left=clamp(candidateX,minX,maxX),top=clamp(candidateY,minY,maxY);
+            const dy=Math.max(0,Math.round(top-ideal));
+            const rect={left,right:left+width,top,bottom:top+height};
+            const collisions=chrome.filter(r=>overlaps(rect,r,4)).length;
+            const outside=baseY+dy+gap>bottom+pad || x<left || x>rect.right;
+            const score=collisions*1e5+(outside?1e4:0)+Math.abs(top-ideal)+dy*2+Math.abs(left-preferredX);
+            if(!best||score<best.score)best={left,top,dy,score};
+          }
+          if(engine?.setDenVirtualFrame && Math.abs(editorFrameY.current-best.dy)>1){
+            editorFrameY.current=best.dy;engine.setDenVirtualFrame(id,best.dy?{scale:1,dx:0,dy:best.dy}:null);return;
+          }
+          setStyle(box,'left',Math.round(best.left-x)+'px');setStyle(box,'top',Math.round(best.top-y)+'px');
+          if(!box.hasAttribute('data-placed'))box.dataset.placed='';
         }
-        if(engine?.setDenVirtualFrame && Math.abs(editorFrameY.current-best.dy)>1){
-          editorFrameY.current=best.dy;engine.setDenVirtualFrame(id,best.dy?{scale:1,dx:0,dy:best.dy}:null);return;
-        }
-        setStyle(box,'left',Math.round(best.left-x)+'px');setStyle(box,'top',Math.round(best.top-y)+'px');
-        if(!box.hasAttribute('data-placed'))box.dataset.placed='';
       }
       const v=visual.current;
       const r=virtual ? .30 : radius(clamp(v.ring??level,0,100));
@@ -901,9 +917,10 @@
       });
     },[]);
     const latest=useRef(scan);latest.current=scan;
+    const dismissibleId=scan.mode==='installed' ? scan.hueEditorId : !scan.open && scan.selectedId;
     useEffect(()=>{
       const canvas=engine?.renderer?.domElement, host=canvas?.parentElement;
-      if(!host || !scan.active || scan.open || !scan.selectedId)return;
+      if(!host || !scan.active || !dismissibleId)return;
       let press=null;
       function down(e){
         if(press || e.target!==canvas || !e.isPrimary || e.button!==0 ||
@@ -938,7 +955,7 @@
         host.removeEventListener('lostpointercapture',cancel,true);
         window.removeEventListener('blur',cancel);
       };
-    },[engine,scan.active,scan.open,scan.selectedId]);
+    },[engine,scan.active,dismissibleId]);
     const phone=scan?.fixtures?.size==='phone';
     useLayoutEffect(()=>{
       if (!engine?.setDenScanLayout || !scan?.active) return;
@@ -988,7 +1005,7 @@
         if(k==='n' || k==='p' || k==='tab') {
           const within=k==='tab'?'[data-den-scan-device],[data-scan-receipt-action],[data-hue-panel] button:enabled,[data-hue-panel] input:enabled':'[data-den-scan-device]';
           const controls=[...stage.querySelectorAll(within),...stage.parentElement.querySelectorAll('[data-scan-mark]')]
-            .filter(el=>el.getBoundingClientRect().width>0);
+            .filter(el=>!el.closest('[hidden],[inert]') && el.getBoundingClientRect().width>0 && getComputedStyle(el).visibility!=='hidden');
           if(!controls.length)return;
           const i=controls.indexOf(t);
           if(k==='tab'){

@@ -23,6 +23,8 @@
   // unconfirmed result to look up, or no answer within REVEAL_MS (for example
   // an expired Home Agent sign-in, which only the card can show).
   const REVEAL_MS=5000;
+  const DEN_DIM_STEP=10, DEN_REQUEST_TIMEOUT=56000;
+  const DEN_DIM_UNKNOWN="I couldn’t confirm the Victoria Den dimming. Check the current levels in Controls before asking again.";
   const HOME={echo:"Los Angeles",victoria:"Victoria"};
   const SITES=["echo","victoria"], OPERATIONS=["on","off","brightness"];
   const RESULTS=["succeeded","failed","not_sent","unknown","pending"];
@@ -236,13 +238,83 @@
     reset();
     if(!parsed) return false;
     if(!parsed.needsHome) return start(text,parsed,options,null);
+    if(parsed.denDim && (options.simulated || !root.HG_WEB_MODE)) return start(text,parsed,options,null);
     if(!root.HG_WEB_MODE) return false;
     return resolveHome(options.homeChoice,{viewSite:options.viewSite}).then(home=>{
       if(!options.isCurrent()) return true;
-      const resolved=root.HomeLightingIntent.parse(text,home.site);
+      // A relative write must use a named, viewed, or live home. The last acted
+      // house and the generic conversation default never authorize Den dimming.
+      const site=parsed.denDim && ["last","default"].includes(home.basis) ? "echo" : home.site;
+      const resolved=root.HomeLightingIntent.parse(text,site);
       if(!resolved) {remember(home.site);return false;}
       return start(text,resolved,options,home);
     });
+  }
+
+  function dimSummary(receipt,packet,sockets) {
+    const rows=receipt?.receipts;
+    if(receipt?.event_id!==packet.event_id || !Array.isArray(rows) || rows.length!==sockets.length ||
+        new Set(rows.map(row=>row?.socket)).size!==rows.length ||
+        !rows.every(row=>sockets.includes(row?.socket) && (row.status==="unconfirmed" ||
+          row.status==="confirmed" && typeof row.changed==="boolean" && typeof row.actual?.on==="boolean" &&
+          (!row.changed || row.actual.on)))) return null;
+    const changed=rows.filter(row=>row.status==="confirmed" && row.changed).length;
+    const unknown=rows.filter(row=>row.status==="unconfirmed").length;
+    const expected=unknown===0 ? "confirmed" : unknown<rows.length ? "partial" : "unconfirmed";
+    if(receipt.status!==expected) return null;
+    if(!changed) return unknown ? DEN_DIM_UNKNOWN : "The Victoria Den lights were already off or at minimum brightness.";
+    const result=`Dimmed ${changed} Victoria Den ${changed===1?"light":"lights"} by up to ${packet.value} percentage points.`;
+    return unknown ? `${result} I couldn’t confirm ${unknown} ${unknown===1?"other light":"other lights"}.` : result;
+  }
+
+  async function runDenDim(options,emit) {
+    const unavailable="The Victoria Den lighting controls are unavailable right now.";
+    options.land?.();
+    if(options.simulated || !root.HG_WEB_MODE) {
+      emit({kind:"home",text:options.simulated ? "Victoria Den dimming is unavailable in Simulation." : unavailable});
+      return true;
+    }
+    const controller=new AbortController();
+    const handle={cancel:()=>controller.abort()};
+    active=handle;
+    options.setCancel?.(handle.cancel);
+    const current=()=>active===handle && options.isCurrent() && !controller.signal.aborted;
+    const reply=text=>{if(active===handle && options.isCurrent()) emit({kind:"home",text});};
+    let timer=setTimeout(handle.cancel,8000), sent=false;
+    try {
+      if(!root.HomeDS?.denFixtures?.installedClient) await root.HomeFeatureLoader?.load("denInstalledLighting","Chat dimming");
+      if(!current()) {reply(unavailable);return true;}
+      const client=root.HomeDS?.denFixtures?.installedClient(root.HomeDenLive,(...args)=>root.fetch(...args));
+      if(!client?.writable) {reply(unavailable);return true;}
+      const state=await client.read(controller.signal);
+      if(!current()) return true;
+      const group=state.targets.find(row=>row?.id==="area:all");
+      const sockets=group?.sockets;
+      const {visit_id,mapping_revision,epoch,control_revision}=state;
+      if(state.available!==true || group?.available!==true || group.verified!==true ||
+          !Array.isArray(group.channels) || !group.channels.includes("dim") ||
+          !Array.isArray(sockets) || sockets.length<1 || sockets.length>4 || new Set(sockets).size!==sockets.length ||
+          !sockets.every(socket=>typeof socket==="string" && !socket.startsWith("area:")) ||
+          ![visit_id,mapping_revision,epoch].every(value=>typeof value==="string" && value) ||
+          !Number.isSafeInteger(control_revision) || control_revision<0) {
+        reply(unavailable);return true;
+      }
+      const packet={action:"apply",event_id:root.crypto.randomUUID(),target:"area:all",channel:"dim",value:DEN_DIM_STEP,
+        visit_id,mapping_revision,epoch,control_revision};
+      if(options.markLightingSent?.()===false) return true;
+      clearTimeout(timer);
+      timer=setTimeout(handle.cancel,DEN_REQUEST_TIMEOUT);
+      sent=true;
+      const receipt=await client.post(packet,controller.signal);
+      reply(dimSummary(receipt,packet,sockets) || DEN_DIM_UNKNOWN);
+    } catch (error) {
+      // A lost response can follow a completed relative action. Never send it again.
+      reply(sent && !error?.rejected ? DEN_DIM_UNKNOWN : unavailable);
+    } finally {
+      clearTimeout(timer);
+      if(active===handle) active=null;
+    }
+    return true;
   }
 
   function start(text,parsed,options,home) {
@@ -250,6 +322,7 @@
     const emit=event=>options.addEvent({...event,privateMemoryContext:true,privateCameraContext:true});
     emit({kind:"user",text});
     if(parsed.clarify) {emit({kind:"home",text:parsed.message});return true;}
+    if(parsed.denDim) return runDenDim(options,emit);
     if(!root.HG_WEB_MODE) {
       emit({kind:"home",text:"Lighting in both homes currently requires authenticated Home web."});return true;
     }

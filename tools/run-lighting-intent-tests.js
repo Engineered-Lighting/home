@@ -40,6 +40,15 @@ const cases = [
   ["what lighting do I prefer in the evening", null, null],
   ["turn on the lights", "victoria", {...request(["victoria"], "all", "on"), inferred: true}],
   ["dim the den lamp to 40%", "victoria", {...request(["victoria"], ["den lamp"], "brightness", 40), inferred: true}],
+  ["dim my lights in my den", null, {needsHome: true, denDim: true}],
+  ["dim my lights in my den", "victoria", {denDim: true}],
+  ["dim my ligths in my den", "victoria", {denDim: true}],
+  ["dim my lights in Victoria Den", "echo", {denDim: true}],
+  ["dim the Victoria Den lights", "echo", {denDim: true}],
+  ["dim the kitchen light", "victoria", null],
+  ["dim the Victoria bedroom in LA", "victoria", null],
+  ["dim the den lights in LA", "victoria", null],
+  ["set the den lights to 35% in LA", "victoria", request(["echo"], ["den lights"], "brightness", 35)],
   ["turn off the kitchen light in LA", "victoria", request(["echo"], ["kitchen light"], "off")], // named beats default
 ];
 for (const [text, viewed, expected] of cases) check(`${text} [${viewed}]`, parse(text, viewed), expected);
@@ -51,10 +60,15 @@ const clarifications = [
   ["set the kitchen light to 0% in victoria", "echo", "brightness_range"],
   ["set the kitchen light to 150% in victoria", "echo", "brightness_range"],
   ["turn off the victoria kitchen light in LA", "echo", "which_home"],
+  ["dim my lights in my den", "echo", "which_den"],
+  ["dim my lights in my den to 35%", "victoria", "den_controls"],
+  ["set the Victoria Den lights to 35%", "echo", "den_controls"],
+  ["brighten all of the lights in the den to 60% in Victoria", "echo", "den_controls"],
+  ["dim the lights in Victoria Den in LA", "echo", "which_home"],
 ];
 for (const [text, viewed, reason] of clarifications) {
   const value = parse(text, viewed);
-  check(`${text} [${viewed}] asks ${reason}`, clarify(reason)(value) && typeof value.message === "string", true);
+  check(`${text} [${viewed}] asks ${reason}`, clarify(reason)(value) && typeof value.message === "string" && !value.request, true);
 }
 
 // Nothing that is not on/off/brightness of named or all lights becomes a request.

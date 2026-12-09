@@ -136,7 +136,16 @@ class SofaBrightness:
     async def write(self, entity, identities, channel, value):
         await set_level(self.rt.hass, entity, identities, min(254, round(value * 255 / 100)))
 
-    def fence(self, data, revision, *, own_pending=None):
+    async def write_target(self, entity, identities, channel, value, target):
+        await self.write(entity, identities, channel, value)
+
+    def off_hold_blocks(self, channel, entity, active_entity):
+        return True
+
+    def record_unchanged(self, channel):
+        return True
+
+    def fence(self, data, revision, *, own_pending=None, active_entity=None):
         rt, p = self.rt, self.rt.policy
         if not math.isfinite(data["expires_at"]) or not 0 < data["expires_at"] - rt.clock() <= 45:
             return "gesture_expired"
@@ -154,7 +163,8 @@ class SofaBrightness:
             if problem:
                 return problem
             hold = p.holds.get(entity)
-            if value and hold and not hold.scene.on and hold is not own_pending:
+            if (value and hold and not hold.scene.on and hold is not own_pending
+                    and self.off_hold_blocks(channel, entity, active_entity)):
                 return "manual_off"
             if entity in rt._paddle_owner or entity in rt._readback:
                 return "bulb_in_motion"
@@ -207,13 +217,16 @@ class SofaBrightness:
             if not all(isinstance(s, Sample) for s in before):
                 return self.result(data, "failed", "initial_readback_failed", rows)
             for entity, initial in zip(entities, before, strict=True):
-                problem = self.fence(data, revision)
+                active_entity = entity if initial.scene.on else None
+                problem = self.fence(data, revision, active_entity=active_entity)
                 if problem:
                     return self.result(data, "superseded", problem, rows)
                 target = self.target(initial, channel, value)
+                changed = target != initial.scene
+                record = changed or self.record_unchanged(channel)
                 row = rows[entity]
                 own_pending = None
-                if target != initial.scene:
+                if changed:
                     rt._provisional.pop(entity, None)
                     rt._pending_corrections.pop(entity, None)
                     rt.policy.manual(entity, initial.scene, rt.clock(), update_normal=False,
@@ -228,12 +241,12 @@ class SofaBrightness:
                         return self.result(data, "partial" if any(r["status"] == "confirmed" for r in rows.values())
                                            else "failed", "manual_hold_storage_unconfirmed", rows)
                     async with rt._paddle_lock:
-                        problem = self.fence(data, revision, own_pending=own_pending)
+                        problem = self.fence(data, revision, own_pending=own_pending, active_entity=active_entity)
                         if problem:
                             return self.result(data, "superseded", problem, rows)
                         row["status"] = "unverified"
                         try:
-                            await self.write(entity, data["identities"], channel, value)
+                            await self.write_target(entity, data["identities"], channel, value, target)
                         except (HomeAssistantError, TimeoutError):
                             # Lost acknowledgement may follow an applied write. Never blindly resend it.
                             pass
@@ -241,7 +254,7 @@ class SofaBrightness:
                     actual = await self.sample(entity)
                 except HomeAssistantError:
                     actual = None
-                problem = self.fence(data, revision, own_pending=own_pending)
+                problem = self.fence(data, revision, own_pending=own_pending, active_entity=active_entity)
                 if problem:
                     row["status"] = "superseded"
                     return self.result(data, "superseded", problem, rows)
@@ -249,22 +262,24 @@ class SofaBrightness:
                     row["actual"] = asdict(actual.scene)
                 if actual is None or not self.matches(initial, actual, target, channel):
                     row["status"] = "unverified"
-                    if actual is not None:
+                    if actual is not None and record:
                         rt.policy.manual(entity, actual.scene, rt.clock(), update_normal=False, plan_now=rt.plan_clock())
                     status = "partial" if any(r["status"] == "confirmed" for r in rows.values()) else "failed"
                     return self.result(data, status, "bulb_readback_unconfirmed", rows)
+                row["status"] = "confirmed"
+                if not record:
+                    continue
                 # Record only a measured outcome. Learning a named preference is a separate owner gesture.
                 rt._provisional.pop(entity, None)
                 rt._pending_corrections.pop(entity, None)
                 rt.policy.manual(entity, actual.scene, rt.clock(), plan_now=rt.plan_clock(), visit_only=True)
                 rt._external[entity] = (owner.id, rt.clock() + 4, True)
-                row["status"] = "confirmed"
                 revision = rt.policy.control_revision
                 try:
                     await rt._persist_holds(rt.policy.dump(), [entity])
                 except Exception:
                     return self.result(data, "failed", "manual_hold_storage_unconfirmed", rows)
-                problem = self.fence(data, revision)
+                problem = self.fence(data, revision, active_entity=active_entity)
                 if problem:
                     return self.result(data, "superseded", problem, rows)
             return self.result(data, "confirmed", "physical_readback", rows)

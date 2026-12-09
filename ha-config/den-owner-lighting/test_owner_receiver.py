@@ -10,6 +10,7 @@ from unittest.mock import AsyncMock, Mock, patch
 
 HERE = Path(__file__).resolve().parent
 LIGHT = "light.den_front_left"
+SECOND_LIGHT = "light.den_rear_right"
 BINDING = {LIGHT: "test-ieee-1"}
 OWNER = "mock-household-writer"
 
@@ -102,6 +103,15 @@ class ReceiverTests(unittest.IsolatedAsyncioTestCase):
         # The unmodified upstream service registers precisely this bound method for adjust_installed.
         return await self.handler.call(SimpleNamespace(data=packet or self.packet(), context=self.ctx))
 
+    def cluster(self, move):
+        cluster = SimpleNamespace(move_to_level=AsyncMock(side_effect=move), move_to_level_with_on_off=AsyncMock())
+        device = SimpleNamespace(async_get_cluster=Mock(return_value=cluster))
+        return cluster, device
+
+    def second_light(self, initial):
+        self.registry[SECOND_LIGHT] = self.handler.config["identities"][SECOND_LIGHT] = "test-ieee-2"
+        self.host.states[SECOND_LIGHT] = SimpleNamespace(state="on" if initial.on else "off", attributes=self.light.attributes)
+
     async def test_empty_and_unknown_room_support_measured_manual_channels(self):
         for occupancy in ("off", "unknown"):
             for channel, value in (("brightness", 50), ("kelvin", 2700), ("power", False)):
@@ -168,8 +178,10 @@ class ReceiverTests(unittest.IsolatedAsyncioTestCase):
 
     def test_capability_requires_current_receiver_pin(self):
         self.assertTrue(self.handler.advertised()["installed_manual_without_presence_v1"])
+        self.assertTrue(self.handler.advertised()["installed_relative_dim_v1"])
         self.registry[LIGHT] = "new-hardware"
         self.assertFalse(self.handler.advertised()["installed_manual_without_presence_v1"])
+        self.assertFalse(self.handler.advertised()["installed_relative_dim_v1"])
 
     def test_legacy_sofa_service_still_requires_occupied_room(self):
         sofa = SHARED.SofaBrightness(self.runtime, self.handler.config)
@@ -177,6 +189,156 @@ class ReceiverTests(unittest.IsolatedAsyncioTestCase):
             self.policy.occupancy = occupancy
             self.assertEqual(sofa.fence(self.packet(brightness_pct=50), self.policy.control_revision),
                              "room_or_control_changed")
+
+    async def test_relative_dim_uses_physical_level_and_sends_one_level_only_command(self):
+        async def move(**command):
+            self.actual = Scene(True, command["level"], self.actual.kelvin)
+
+        cluster, device = self.cluster(move)
+        packet = self.packet(channel="dim", value=10)
+        with patch.object(INSTALLED, "zha_endpoint", return_value=(device, 11)) as endpoint:
+            receipt = await self.invoke(packet)
+            self.assertEqual(await self.invoke(packet), receipt)
+            self.assertEqual((await self.invoke(packet | {"value": 20}))["reason"], "request_id_reused")
+        endpoint.assert_called_once_with(self.host, LIGHT, BINDING)
+        device.async_get_cluster.assert_called_once_with(11, 0x0008, cluster_type="in")
+        cluster.move_to_level.assert_awaited_once_with(level=99, transition_time=0, options_mask=3, options_override=0,
+                                                      expect_reply=False, disable_default_response=True,
+                                                      ask_for_ack=True, retries=0)
+        cluster.move_to_level_with_on_off.assert_not_awaited()
+        self.handler.write.assert_not_awaited()
+        self.assertEqual(receipt["status"], "confirmed")
+        self.assertEqual(receipt["bulbs"][LIGHT]["before"], {"on": True, "brightness": 125, "kelvin": 3000})
+        self.assertEqual(receipt["bulbs"][LIGHT]["actual"], {"on": True, "brightness": 99, "kelvin": 3000})
+
+    async def test_relative_dim_passes_held_off_socket_without_changing_its_hold(self):
+        off = Scene(False)
+        self.second_light(off)
+        self.record_hold(SECOND_LIGHT, off, self.now)
+        existing_hold = self.policy.holds[SECOND_LIGHT]
+
+        async def read(entity):
+            return self.sample(LIGHT) if entity == LIGHT else SHARED.Sample(off, ("ct", 2800), 125)
+
+        async def move(**command):
+            self.actual = Scene(True, command["level"], self.actual.kelvin)
+
+        self.handler.sample.side_effect = read
+        cluster, device = self.cluster(move)
+        with patch.object(INSTALLED, "zha_endpoint", return_value=(device, 11)) as endpoint:
+            result = await self.invoke(self.packet(identities=self.registry, channel="dim", value=10))
+        self.assertEqual(result["status"], "confirmed")
+        self.assertEqual(result["bulbs"][SECOND_LIGHT]["before"], result["bulbs"][SECOND_LIGHT]["actual"])
+        self.assertFalse(result["bulbs"][SECOND_LIGHT]["actual"]["on"])
+        self.assertIs(self.policy.holds[SECOND_LIGHT], existing_hold)
+        self.assertEqual(len(self.runtime._persist_holds.await_args_list), 2)
+        endpoint.assert_called_once_with(self.host, LIGHT, self.registry)
+        cluster.move_to_level.assert_awaited_once()
+
+    async def test_relative_dim_respects_minimum_and_never_raises_a_lower_level(self):
+        for level, expected in ((4, 3), (3, 3), (2, 2), (0, 0)):
+            with self.subTest(level=level):
+                self.setUp()
+                self.actual = Scene(True, level, 3000)
+
+                async def move(**command):
+                    self.actual = Scene(True, command["level"], self.actual.kelvin)
+
+                cluster, device = self.cluster(move)
+                with patch.object(INSTALLED, "zha_endpoint", return_value=(device, 11)):
+                    result = await self.invoke(self.packet(channel="dim", value=100))
+                self.assertEqual(result["status"], "confirmed")
+                self.assertEqual(result["bulbs"][LIGHT]["actual"]["brightness"], expected)
+                self.assertEqual(cluster.move_to_level.await_count, int(expected != level))
+                if expected == level:
+                    self.runtime._persist_holds.assert_not_awaited()
+                    self.assertEqual(self.policy.holds, {})
+
+    async def test_relative_dim_folds_a_manual_off_change_into_the_existing_fence(self):
+        for moment in ("before planning", "while acquiring write"):
+            with self.subTest(moment=moment):
+                self.setUp()
+                if moment == "before planning":
+                    self.record_hold(LIGHT, Scene(False), self.now)
+                else:
+                    async def hold(*_args):
+                        # Even if the competing update has not published its revision yet.
+                        self.policy.holds[LIGHT] = SimpleNamespace(scene=Scene(False))
+
+                    self.runtime._persist_holds.side_effect = hold
+                with patch.object(INSTALLED, "zha_endpoint") as endpoint:
+                    result = await self.invoke(self.packet(channel="dim", value=10))
+                self.assertEqual((result["status"], result["reason"]), ("superseded", "manual_off"))
+                endpoint.assert_not_called()
+
+    async def test_relative_dim_reports_partial_when_another_bulb_goes_off(self):
+        scene = {LIGHT: self.actual, SECOND_LIGHT: Scene(True, 80, 3400)}
+        self.second_light(scene[SECOND_LIGHT])
+
+        async def read(entity):
+            return SHARED.Sample(scene[entity], ("ct", 3000 if entity == LIGHT else 3400))
+
+        async def first_move(**command):
+            scene[LIGHT] = Scene(True, command["level"], 3000)
+
+        async def second_move(**_command):
+            scene[SECOND_LIGHT] = Scene(False)
+
+        self.handler.sample.side_effect = read
+        first, first_device = self.cluster(first_move)
+        second, second_device = self.cluster(second_move)
+        devices = {LIGHT: first_device, SECOND_LIGHT: second_device}
+        with patch.object(INSTALLED, "zha_endpoint", side_effect=lambda _host, entity, _pins: (devices[entity], 11)):
+            result = await self.invoke(self.packet(identities=self.registry, channel="dim", value=10))
+        self.assertEqual(result["status"], "partial")
+        self.assertEqual(result["bulbs"][LIGHT]["status"], "confirmed")
+        self.assertEqual(result["bulbs"][SECOND_LIGHT]["status"], "unverified")
+        self.assertEqual(first.move_to_level.await_args.kwargs["level"], 99)
+        self.assertEqual(second.move_to_level.await_args.kwargs["level"], 54)
+        second.move_to_level_with_on_off.assert_not_awaited()
+
+    async def test_relative_dim_still_rejects_a_stale_revision_or_invalid_input(self):
+        for changes in ({"control_revision": 3}, {"value": 0}, {"value": 101}, {"value": True},
+                        {"value": 0.1}, {"channel": "other"}):
+            with self.subTest(changes=changes), patch.object(INSTALLED, "zha_endpoint") as endpoint:
+                request = self.packet(channel="dim", value=10) | changes
+                self.assertEqual((await self.invoke(request))["status"], "rejected")
+                self.handler.sample.assert_not_awaited()
+                endpoint.assert_not_called()
+
+    async def test_relative_dim_checks_permission_for_the_entire_group_before_sampling(self):
+        self.second_light(Scene(False))
+        self.allowed.side_effect = lambda entity, _operation: entity != SECOND_LIGHT
+        with patch.object(INSTALLED, "zha_endpoint") as endpoint:
+            result = await self.invoke(self.packet(identities=self.registry, channel="dim", value=10))
+        self.assertEqual((result["status"], result["reason"]), ("rejected", "owner_permission_required"))
+        self.handler.sample.assert_not_awaited()
+        endpoint.assert_not_called()
+
+    async def test_relative_dim_cannot_join_another_inflight_owner_adjustment(self):
+        started, resume = asyncio.Event(), asyncio.Event()
+
+        async def sample(entity):
+            started.set()
+            await resume.wait()
+            return self.sample(entity)
+
+        async def move(**command):
+            self.actual = Scene(True, command["level"], self.actual.kelvin)
+
+        self.handler.sample.side_effect = sample
+        cluster, device = self.cluster(move)
+        with patch.object(INSTALLED, "zha_endpoint", return_value=(device, 11)):
+            first = asyncio.create_task(self.invoke(self.packet(channel="dim", value=10)))
+            try:
+                await asyncio.wait_for(started.wait(), timeout=2)
+                second = await self.invoke(self.packet(request_id="other", channel="brightness", value=40))
+                self.assertEqual((second["status"], second["reason"]), ("rejected", "gesture_in_progress"))
+            finally:
+                resume.set()
+                result = await first
+        self.assertEqual(result["status"], "confirmed")
+        cluster.move_to_level.assert_awaited_once()
 
 
 if __name__ == "__main__":

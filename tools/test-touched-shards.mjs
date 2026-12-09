@@ -105,6 +105,8 @@ test('every control test is a separate CI item and each full-room browser gets i
 
 test('the checked JSX fixture and compiler select their source verifier and browser consumers', () => {
   const expected = ['test-authored-precompiled-jsx.mjs', 'test-apartment-aim-wiring-keys-browser.mjs',
+    'test-apartment-aim-library-shell-browser.mjs',
+    ...['den-chat-session', 'den-installed-hue-scan-editor', 'den-scan-gesture'].map(name => 'design-system/tests/' + name + '.test.mjs'),
     ...['chrome', 'fixtures', 'scene'].map(part => 'design-system/tests/den-scan-' + part + '.test.mjs')];
   for (const file of ['tools/fixtures/authored-precompiled-jsx.mjs', 'tools/test-authored-precompiled-jsx.mjs', 'tools/lib/precompiled-jsx.mjs']) {
     const plan = planOf(['--files', file]);

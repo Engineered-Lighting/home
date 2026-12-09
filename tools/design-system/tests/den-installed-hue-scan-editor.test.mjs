@@ -221,3 +221,153 @@ for (const [width,height] of [[1440,900],[390,844]]) {
     },{width,height,scene:true});
   });
 }
+
+for (const [width,height] of [[1440,900],[390,844]]) {
+  test('Installed Hue editor accepts real input with the Controls drawer open at ' + width, async () => {
+    await withDen('hue-in-scan-open-controls-' + width, async ({page,tray,replay,receipt}) => {
+      const phone=width===390;
+      const session=phone ? await page.context().newCDPSession(page) : null;
+      const tapPoint=async ({x,y})=>{
+        if(!session){await page.mouse.click(x,y);return;}
+        await session.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
+        await session.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+      };
+      const pointOf=(el,fraction=.5)=>el.evaluate((node,f)=>{
+        const rect=node.getBoundingClientRect();
+        return {x:rect.left+rect.width*f,y:rect.top+rect.height/2};
+      },fraction);
+      try {
+        if(session)await session.send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:1});
+        if(!phone){
+          // A detail in the open right drawer must not own other scan sockets.
+          await tray.locator('[data-fixture-id="'+socket(4)+'"]').getByRole('button',{name:/details/}).click();
+          await tray.getByRole('heading',{name:'Rear left',exact:true}).waitFor();
+        }
+        const hit=await page.evaluate(async exclude=>{
+          const deadline=performance.now()+8000;
+          let prior='',still=0;
+          while(performance.now()<deadline){
+            await new Promise(requestAnimationFrame);
+            const tray=document.querySelector('.ds-den-tray[data-open=true]')?.getBoundingClientRect();
+            if(!tray)continue;
+            let reachable=null;
+            for(const el of document.querySelectorAll('.ds-scan-fixture[data-mode=installed][data-can-level=true]:not([hidden]) .ds-scan-mark')){
+              const id=el.closest('[data-scan-id]').dataset.scanId;
+              if(id===exclude)continue;
+              const r=el.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;
+              if(r.width && r.height && el.contains(document.elementFromPoint(x,y))){reachable={id,x,y};break;}
+            }
+            // A ready tray can precede the matching room projection. Require
+            // successive painted hits before sending one real input event.
+            const key=reachable && [reachable.id,reachable.x,reachable.y,tray.left,tray.top].join(',');
+            still=key && key===prior?still+1:1;
+            prior=key;
+            if(reachable && still>=4){
+              const events=[],lifetime=new AbortController();
+              window.__hueScanTap={events,lifetime};
+              const record=event=>events.push({type:event.type,
+                id:event.target.closest?.('[data-scan-id]')?.dataset.scanId || null,pointer:event.pointerType,
+                x:event.clientX,y:event.clientY});
+              for(const event of ['pointerdown','pointerup','pointercancel'])document.addEventListener(event,record,{capture:true,signal:lifetime.signal});
+              return reachable;
+            }
+          }
+          throw Error('No reachable Installed Hue socket settled with Controls open');
+        },phone?null:socket(4));
+        const bulb=page.locator('.ds-scan-fixture[data-scan-id="'+hit.id+'"]');
+        const panel=bulb.locator('[data-hue-panel]');
+        await tapPoint(hit);
+        const observed=await page.evaluate(()=>{
+          const {events,lifetime}=window.__hueScanTap;lifetime.abort();delete window.__hueScanTap;return events;
+        });
+        receipt.hueOpenDrawerTap={planned:hit,events:observed};
+        assert.deepEqual(observed.map(e=>[e.type,e.id,e.pointer]),[
+          ['pointerdown',hit.id,phone?'touch':'mouse'],['pointerup',hit.id,phone?'touch':'mouse']]);
+        await page.waitForFunction(id=>window.HomeDS.DenScanBus.get().hueEditorId===id,hit.id);
+        await panel.waitFor();
+        const drawer=await tray.boundingBox(),editor=await panel.boundingBox();
+        assert.ok(phone?editor.y+editor.height<drawer.y:editor.x+editor.width<drawer.x);
+        if(!phone)assert.equal(await tray.getByRole('heading',{name:'Rear left',exact:true}).isVisible(),true);
+
+        await tapPoint(await pointOf(panel.locator('[data-op=brightness]')));
+        const track=panel.locator('.ds-slider-control');await track.waitFor();
+        await tapPoint(await pointOf(track,.7));
+        await page.waitForFunction(id=>window.HomeDS.DenScanBus.get().fixtures.byId(id)?.brightness>40,hit.id);
+        assert.equal(replay.commands.length,1);
+        assert.equal(replay.commands[0].target,hit.id);
+        assert.equal(replay.commands[0].channel,'brightness');
+        const changed=replay.lights.find(light=>light.id===hit.id);
+        assert.equal(changed.brightness_pct,replay.commands[0].value);
+        assert.ok(replay.lights.filter(light=>light.id!==hit.id).every(light=>light.brightness_pct===40));
+        assert.equal(await tray.isVisible(),true);
+
+        const slider=panel.getByRole('slider');await slider.focus();await slider.press('Escape');
+        await panel.locator('[data-op=kelvin]').waitFor();
+        assert.equal(await tray.isVisible(),true);
+        if(phone){
+          const grip=tray.getByRole('slider',{name:'Sheet height'});
+          await grip.press('End');
+          await page.locator('.ds-den-tray[data-open=true][data-detent=full]').waitFor();
+          await panel.waitFor({state:'hidden'});
+          assert.equal(replay.commands.length,1);
+          await grip.press('Home');
+          await page.locator('.ds-den-tray[data-open=true][data-detent=half]').waitFor();
+          await panel.waitFor();
+        }
+        await tapPoint(await pointOf(panel.locator('[data-op=kelvin]')));
+        await panel.getByRole('slider').waitFor();
+        await tapPoint(await pointOf(panel.locator('.ds-slider-control'),.5));
+        await page.waitForFunction(id=>window.HomeDS.DenScanBus.get().fixtures.byId(id)?.kelvin!==3000,hit.id);
+        assert.deepEqual(replay.commands.map(c=>[c.target,c.channel]),[[hit.id,'brightness'],[hit.id,'kelvin']]);
+        assert.equal(await tray.isVisible(),true);
+        if(!phone){
+          // A physical drawer click still belongs to the drawer while a room
+          // slider is open. Same-tab selection returns the tray to its list.
+          await tapPoint(await pointOf(tray.getByRole('tab',{name:'Controls'})));
+          await tray.locator('[data-fixture-id="'+socket(1)+'"]').waitFor();
+          assert.equal(replay.commands.length,2);
+          await panel.getByRole('slider').press('Escape');
+          await panel.locator('[data-op=brightness]').press('Escape');
+          await panel.waitFor({state:'hidden'});
+
+          const trayEdge=(await tray.boundingBox()).x;
+          const visible=await page.evaluate(edge=>[...document.querySelectorAll('.ds-scan-fixture[data-mode=installed]:not([hidden]) .ds-scan-mark')]
+            .flatMap(el=>{
+              const rect=el.getBoundingClientRect(),x=rect.left+rect.width/2,y=rect.top+rect.height/2;
+              return x>0 && y>0 && x<edge && rect.width && rect.height ? [{id:el.closest('[data-scan-id]').dataset.scanId,x}] : [];
+            }).sort((a,b)=>a.x-b.x),trayEdge);
+          assert.ok(visible.length>=2,'fixtures are exposed on both sides of the scan');
+          for(const [index,{id}] of visible.entries()){
+            const item=page.locator('.ds-scan-fixture[data-scan-id="'+id+'"]');
+            const openPanel=item.locator('[data-hue-panel]');
+            const reachable=await page.waitForFunction(key=>{
+              const el=document.querySelector('[data-scan-id="'+key+'"] .ds-scan-mark');
+              const r=el.getBoundingClientRect();
+              for(const ox of [.5,.25,.75])for(const oy of [.5,.25,.75]){
+                const x=r.left+ox*r.width,y=r.top+oy*r.height;
+                if(el.contains(document.elementFromPoint(x,y)))return {x,y};
+              }
+              return false;
+            },id);
+            await tapPoint(await reachable.jsonValue());
+            await openPanel.waitFor();
+            const bounds=await openPanel.boundingBox();assert.ok(bounds.x+bounds.width<trayEdge);
+            if(index===visible.length-1){
+              await tapPoint(await pointOf(openPanel.locator('[data-op=brightness]')));
+              const rightmostTrack=openPanel.locator('.ds-slider-control');await rightmostTrack.waitFor();
+              await tapPoint(await pointOf(rightmostTrack,.85));
+              await page.waitForFunction(key=>window.HomeDS.DenScanBus.get().fixtures.byId(key)?.brightness>=82,id);
+              assert.equal(replay.commands.at(-1).target,id);
+              assert.equal(replay.commands.at(-1).channel,'brightness');
+              await openPanel.getByRole('slider').press('Escape');
+            }
+            await openPanel.locator('[data-op=brightness]').press('Escape');
+            await openPanel.waitFor({state:'hidden'});
+            assert.equal(await tray.isVisible(),true);
+          }
+          receipt.hueFixturesReachableWithDrawer=visible;
+        }
+      }finally{await session?.detach();}
+    },{width,height,scene:true});
+  });
+}

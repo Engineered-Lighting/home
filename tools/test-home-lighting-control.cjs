@@ -78,7 +78,7 @@ test("Home passes the chip's home, else the Apartment's, to lighting and the Aut
   for (const scoped of [null, ...["echo", "victoria"].map(home => ({ home, session: { receiptScope: home + "-replay", addEvent() {} } }))]) {
     const current = () => true, addEvent = () => {};
     const options = vm.runInNewContext("(" + call[1] + ")", {
-      scoped, current, addEvent, homeChoiceRef: { current: "both" }, viewSiteRef: { current: "echo" },
+      scoped, current, addEvent, sim: {active: false}, homeChoiceRef: { current: "both" }, viewSiteRef: { current: "echo" },
     });
     assert.equal(options.homeChoice, scoped ? "auto" : "both");
     assert.equal(options.viewSite, scoped?.home || "echo");
@@ -178,7 +178,91 @@ test("offline Serve eligibility agrees with typed lighting routing for a known c
   assert.equal(eligible("Turn on the reading lamp in LA","victoria"),true);
   assert.equal(eligible("Turn on the reading lamp","victoria"),true);
   assert.equal(eligible("Turn on the reading lamp","echo"),false);
+  assert.equal(eligible("Dim my lights in my den","victoria"),true);
+  assert.equal(eligible("Dim my lights in my den","echo"),true,"Echo can clarify without dispatching");
   assert.equal(eligible("What happened in the den?","victoria"),false);
   window.HomeServe.active=false;
   assert.equal(eligible("Turn on the reading lamp in both homes","echo"),false);
+});
+
+const denPath="/api/den-live/v1/homes/den/coordinator/installed-control";
+const denQuestion="dim my lights in my den";
+const denFence={visit_id:"test-visit",mapping_revision:"test-map",epoch:"test-owner",control_revision:8};
+const denSocket="fixture-01";
+const denId="11111111-1111-4111-8111-111111111111";
+function denMock({location=null,last=null,available=true,writable=true,reply,afterRead,sockets=[denSocket]}={}) {
+  const calls=[], events=[];
+  const window={HG_WEB_MODE:true, HomeServe:{active:true},crypto:{randomUUID:()=>denId},addEventListener(){},
+    HomeDenLive:{installedControls:true,installedWrites:writable,installedControl:denPath},
+    localStorage:{getItem:()=>last},fetch:async (url,init)=>{
+      calls.push({url,init});
+      if(url==="/api/home/location") return {ok:true,json:async()=>location};
+      assert.equal(url,denPath);
+      assert.equal(init.credentials,"same-origin");
+      if(init.method==="GET") {
+        afterRead?.();
+        return {ok:true,json:async()=>({schema:"den-installed-control-1",available:true,...denFence,
+          targets:[{id:"area:all",verified:true,available,channels:["power","dim"],sockets}]})};
+      }
+      assert.equal(init.headers["x-home-den-live-csrf"],"1");
+      return {ok:true,json:reply || (async()=>({event_id:denId,status:"confirmed",receipts:[
+        {socket:denSocket,status:"confirmed",changed:true,actual:{on:true}}]}))};
+    }};
+  const ctx=vm.createContext({window,globalThis:window,AbortController,setTimeout,clearTimeout});
+  for(const file of ["home-lighting-intent.js","design-system/den-fixture-client.js","home-lighting-control.js"]) {
+    vm.runInContext(fs.readFileSync(path.join(root,"app/src",file),"utf8"),ctx);
+  }
+  return {calls,events,run:(text=denQuestion,options={})=>window.HomeLightingControl.run(text,
+    {addEvent:event=>events.push(event),isCurrent:()=>true,...options})};
+}
+
+test("Den dim uses one fenced owner write for a viewed or phone-located Victoria Den",async()=>{
+  for(const setup of [{location:LA_PHONE,viewSite:"victoria"},
+    {location:{version:1,site:"victoria",basis:"phone",label:"your phone is in Victoria"}}]) {
+    const f=denMock(setup);
+    assert.equal(await f.run(denQuestion,{viewSite:setup.viewSite}),true);
+    assert.deepEqual(f.calls.map(({url,init})=>[url,init.method||"GET"]),[
+      ...(setup.viewSite?[]:[["/api/home/location","GET"]]),[denPath,"GET"],[denPath,"POST"]]);
+    assert.deepEqual(JSON.parse(f.calls.at(-1).init.body),{action:"apply",event_id:denId,target:"area:all",
+      channel:"dim",value:10,...denFence});
+    assert.match(f.events.at(-1).text,/Dimmed 1 Victoria Den light/);
+  }
+});
+
+test("ambiguous Den, stale last-home, Simulation and unavailable owner controls never post",async()=>{
+  for(const [setup,options] of [[{location:VICTORIA_NETWORK},{viewSite:"echo"}],[{last:"victoria"},{}],
+    [{location:LA_PHONE},{}],[{},{simulated:true,viewSite:"victoria"}],[{writable:false},{viewSite:"victoria"}],
+    [{available:false},{viewSite:"victoria"}]]) {
+    const f=denMock(setup);
+    assert.equal(await f.run(denQuestion,options),true);
+    assert.equal(f.calls.filter(({init})=>init.method==="POST").length,0);
+    assert.doesNotMatch(f.events.at(-1).text,/^Dimmed/);
+  }
+  let active=true;
+  const f=denMock({afterRead:()=>{active=false;}});
+  await f.run(denQuestion,{viewSite:"victoria",isCurrent:()=>active});
+  assert.equal(f.calls.filter(({init})=>init.method==="POST").length,0);
+});
+
+test("a lost or mismatched Den dim receipt never resends or claims success",async()=>{
+  for(const reply of [async()=>{throw new Error("response lost");},async()=>({event_id:"other-turn",status:"confirmed"})]) {
+    const f=denMock({reply});
+    assert.equal(await f.run(denQuestion,{viewSite:"victoria"}),true);
+    assert.equal(f.calls.filter(({init})=>init.method==="POST").length,1);
+    assert.match(f.events.at(-1).text,/couldn’t confirm/);
+  }
+});
+
+test("Den dim distinguishes a partial result from bulbs that were already off or at minimum",async()=>{
+  const other="fixture-02";
+  const receipt={event_id:denId,status:"partial",receipts:[
+    {socket:denSocket,status:"confirmed",changed:true,actual:{on:true}},
+    {socket:other,status:"unconfirmed",actual:null}]};
+  const partial=denMock({sockets:[denSocket,other],reply:async()=>receipt});
+  await partial.run(denQuestion,{viewSite:"victoria"});
+  assert.match(partial.events.at(-1).text,/Dimmed 1 Victoria Den light.*couldn’t confirm 1 other light/);
+  const already=denMock({reply:async()=>({event_id:denId,status:"confirmed",receipts:[
+    {socket:denSocket,status:"confirmed",changed:false,actual:{on:false}}]})});
+  await already.run(denQuestion,{viewSite:"victoria"});
+  assert.match(already.events.at(-1).text,/already off or at minimum brightness/);
 });

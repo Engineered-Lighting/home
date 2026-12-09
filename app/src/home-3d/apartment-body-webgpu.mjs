@@ -89,10 +89,10 @@ export function createBodySprites({ B, shared, body, held, guideDepth = false, b
             const colour = mix(tint, ref(shared.uCore, 'vec3'), clamp(rim.mul(rim).add(motion.mul(0.8)), 0, 1));
             const coverage = core.mul(alpha).mul(opacity).mul(float(1).sub(head.mul(.35).mul(float(1).sub(crest))));
             const classic = colour.mul(energy).mul(coverage);
-            const white = smoothstep(0.55, 0.95, rim).mul(0.14).add(0.86);
-            const scan = white.mul(float(1).sub(guess.mul(0.3)).sub(remembered.mul(0.2)).sub(back.mul(0.35)))
+            const light = smoothstep(0.55, 0.95, rim).mul(0.14).add(0.86);
+            const scan = light.mul(float(1).sub(guess.mul(0.3)).sub(remembered.mul(0.2)).sub(back.mul(0.35)))
                 .mul(float(1).sub(smoothstep(0.32, 0.5, d))).mul(gain).mul(alpha).mul(opacity);
-            const rest = mix(classic, vec3(scan), ref(shared.uScan, 'float'));
+            const rest = mix(classic, colour.mul(scan), ref(shared.uScan, 'float'));
             if (!bodySwell) return vec4(rest, 1);
             const highlight = rand.mul(.65).add(.35).mul(float(1).sub(smoothstep(.05,.37,d)));
             const ice = vec3(...bodySwell.ice).add(vec3(...bodySwell.coreLight).mul(highlight));

@@ -9,7 +9,7 @@ const src = fileURLToPath(new URL('../app/src/', import.meta.url));
 const origin = 'http://127.0.0.1:8787';
 
 for (const backend of ['webgl', 'webgpu']) {
-    test(`a measured blue contact and depth-tested airborne return are visible on ${backend}`, async t => {
+    test(`the orange Scan body, blue radar contact and depth-tested airborne return are visible on ${backend}`, async t => {
         const args = ['--disable-background-networking', '--enable-unsafe-webgpu', '--ignore-gpu-blocklist'];
         if (process.platform === 'win32') args.push('--use-angle=d3d11');
         if (process.platform === 'linux') args.push('--use-angle=swiftshader', '--enable-unsafe-swiftshader');
@@ -89,6 +89,34 @@ for (const backend of ['webgl', 'webgpu']) {
                     renderer.readRenderTargetPixels(target, 0, 0, size, size, data);
                     return data;
                 }
+                // Isolate the Scan body's color from the room's own warm pixels.
+                renderer.setClearColor(0x252525, 1);
+                layer.setScanPalette(true);
+                layer.root.visible = false;
+                const emptyScan = await renderPixels();
+                layer.root.visible = true;
+                const idleScan = await read();
+                u.uSwellOrigin.value.w = 1;
+                u.uSwellRadii.value.x = 1.17;
+                const crestScan = await read();
+                u.uSwellOrigin.value.w = 0;
+                u.uSwellRadii.value.x = .7;
+                const cooledScan = await read();
+                let scanPixels = 0, orangeScanPixels = 0, blueScanPixels = 0;
+                for (let i = 0; i < idleScan.length; i += 4) {
+                    const red = idleScan[i] - emptyScan[i];
+                    const green = idleScan[i + 1] - emptyScan[i + 1];
+                    const blue = idleScan[i + 2] - emptyScan[i + 2];
+                    if (red > 12) {
+                        scanPixels++;
+                        if (red - green > 12 && green - blue > 6) orangeScanPixels++;
+                    }
+                    const litBlue = crestScan[i + 2] - crestScan[i];
+                    if (litBlue > 10 && litBlue - (idleScan[i + 2] - idleScan[i]) > 10) blueScanPixels++;
+                }
+                // Preserve the original Recording and airborne return coverage.
+                layer.setScanPalette(false);
+                renderer.setClearColor(0xd59965, 1);
                 const idle = await read();
                 const blend = material.blending;
                 material.blending = T.AdditiveBlending;
@@ -174,7 +202,9 @@ for (const backend of ['webgl', 'webgpu']) {
                 const afterExit = await renderPixels();
                 air.dispose(); blocker.material.dispose(); blocker.geometry.dispose();
                 target.dispose(); renderer.dispose();
-                return { blue, wrongSide, changedAtRest, changedWhenHeld, releaseFraction: releasingShift / crestShift,
+                return { scanPixels, orangeScanPixels, blueScanPixels,
+                    scanColorRestored: cooledScan.every((v, i) => v === idleScan[i]),
+                    blue, wrongSide, changedAtRest, changedWhenHeld, releaseFraction: releasingShift / crestShift,
                     positions,midpoint,photoOccluded,returnsInMesh,
                     depthOccluded:behind.every((v,i)=>v===blockerOnly[i]),
                     restoresAir:afterExit.every((v,i)=>v===background[i]),
@@ -188,6 +218,8 @@ for (const backend of ['webgl', 'webgpu']) {
             }, backend);
             if (!result) return t.skip('Native WebGPU adapter unavailable');
             assert.deepEqual(errors, []);
+            assert.ok(result.scanPixels >= 240 && result.orangeScanPixels > .75 * result.scanPixels, JSON.stringify(result));
+            assert.ok(result.blueScanPixels >= 3 * 120 && result.scanColorRestored, JSON.stringify(result));
             // The switch-facing patch has 120 points. A crest with only isolated
             // single blue pixels disappears at room scale on both renderers.
             assert.ok(result.blue >= 3 * 120, JSON.stringify(result));

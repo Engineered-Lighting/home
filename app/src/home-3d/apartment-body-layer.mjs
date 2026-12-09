@@ -192,7 +192,7 @@ void main() {
     float light = mix(0.86, 1.0, smoothstep(0.55, 0.95, vRim));
     float provenance = 1.0 - 0.3 * g - 0.2 * isMem() - 0.35 * isBack();
     float dotMask = 1.0 - smoothstep(0.32, 0.5, d);
-    rest = vec3(light * provenance * dotMask * uGain * uOpacity * vAlpha);
+    rest = col * light * provenance * dotMask * uGain * uOpacity * vAlpha;
   }
   gl_FragColor = vec4(mix(rest, ice * coverage, contact), 1.0 - ${BODY_SWELL.absorption} * contact * coverage);
 }`;
@@ -818,8 +818,6 @@ export function attachApartmentBodyLayer(engine, { now = () => performance.now()
             scanPalette = enabled;
             shared.uScan.value = enabled ? 1 : 0;
             holo.uniforms.uGain.value = look.gain;
-            shared.uTint.value.set(...(enabled?[1,1,1]:look.tint));
-            shared.uCore.value.set(...(enabled?[1,1,1]:look.core));
             objectMat.uniforms.uTint.value.set(...(enabled?[237/255,237/255,237/255]:look.object));
         },
         /* The floor pool off (the Lighting view: a warm glow on the floor could read as a lamp's). */

@@ -7,9 +7,26 @@ test('cancel settles the ring with its surface light and crossfades in reduced m
   await withDen('den-scan-return-motion',async({page,tray,replay})=>{
     const {fixture,slider,ring}=await inspectThirdSocket(page,tray);
     await slider.focus();
-    const start=await ring.evaluate(el=>el.getBBox().width);
     for(const [reduced,slow] of [[false,false],[true,false],[false,true]]){
       await page.emulateMedia({reducedMotion:reduced?'reduce':'no-preference'});
+      // Focus opens the editor and the drawer resize also refits the view.
+      // Compare the return with a baseline from the settled projection.
+      const start=await ring.evaluate(async el=>{
+        const deadline=performance.now()+8000;
+        let previous='',since=0,stable=0;
+        while(performance.now()<deadline){
+          const now=await new Promise(requestAnimationFrame);
+          const {camera,renderer}=window.__APT_ENGINE;
+          const {x,y,width,height}=renderer.domElement.getBoundingClientRect();
+          const ringWidth=el.getBBox().width;
+          const matrix=[...camera.projectionMatrix.elements,...camera.matrixWorld.elements].map(value=>value.toFixed(6));
+          const ready=ringWidth>0 && width>0 && height>0 && Math.abs(camera.aspect-width/height)<.01;
+          const key=ready?[ringWidth,x,y,width,height,...matrix].join(','):'';
+          if(!key || key!==previous){previous=key;since=now;stable=0;continue;}
+          if(++stable>=4 && now-since>=120)return ringWidth;
+        }
+        throw Error('The focused scan ring did not settle into one projection');
+      });
       await page.keyboard.down('PageUp');await page.keyboard.down('PageUp');
       await fixture.getByText('40 → 60%').waitFor();
       await page.waitForFunction(()=>Math.abs(window.__APT_ENGINE.pointsMaterial.uniforms.uDenBulbs.value[2].w-.60*.85*2.4)<.001);

@@ -14,6 +14,7 @@ import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { installPack } from './fixtures/apartment-home-shell-fixtures.mjs';
+import { authoredPrecompiledJsx } from './fixtures/authored-precompiled-jsx.mjs';
 
 const require = createRequire(import.meta.url), { chromium } = require('playwright');
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), SRC = path.join(ROOT, 'app/src');
@@ -35,7 +36,7 @@ const LAYOUT = { schema_version: 1, revision: 7, exists: true, site_id: 'echo', 
   meta: { frame: 'z_up_metric_floor0', site_id: 'echo', authored_test: true } };
 
 function sources(root) {
-  const result = new Map(), excluded = new Set(['node_modules', 'data', 'artifacts', 'private', 'recordings', 'logs']);
+  const result = new Map(), excluded = new Set(['node_modules', 'data', 'artifacts', 'private', 'recordings', 'logs', 'precompiled']);
   (function visit(directory) {
     for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
       if (entry.name.startsWith('.') || excluded.has(entry.name)) continue;
@@ -53,6 +54,8 @@ fs.mkdirSync(run, { recursive: true });
 const packs = path.join(run, 'packs'), echo = installPack(packs, 'echo'), victoria = installPack(packs, 'victoria');
 const index = Buffer.from(JSON.stringify({ schemaVersion: 1, packs: [echo, victoria].map(item => ({ manifest: item.manifest, active: true, baseUrl: item.base })) }));
 const files = sources(SRC);
+const compiled = authoredPrecompiledJsx(SRC);
+for (const [url, file] of compiled) files.set(url, file);
 // Simulation Mode's bundled synthetic Echo fixtures, exactly the tracked four.
 for (const name of ['frame.json', 'manifest.json', 'points.sim.ply', 'seed-model.json']) files.set('/assets/apartment/' + name, path.join(SRC, 'assets/apartment', name));
 const receipt = { schema: 'home-apartment-aim-library-shell-browser-1', authored_room: true, simulation_mode: true, household_data: false,
@@ -256,6 +259,13 @@ async function proof() {
     await frameRoom();
     return checkRoomPicks();
   });
+  if (compiled.size) {
+    for (const file of ['home-app.js', 'home-apartment.js']) {
+      assert.ok(receipt.requests.filter(request => request.path === '/precompiled/' + file).length >= 2,
+        file + ' used the source-verified build on the initial load and reload');
+    }
+    receipt.precompiled = true;
+  }
   assert.deepEqual(receipt.forbidden, [], 'no forbidden route, other origin or non-GET request');
   assert.equal(receipt.requests.some(request => !['GET', 'HEAD'].includes(request.method)), false, 'zero non-GET requests');
   assert.deepEqual(receipt.websocket_sends, []); assert.deepEqual(receipt.errors, []);

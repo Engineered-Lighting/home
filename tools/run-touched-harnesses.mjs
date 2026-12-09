@@ -48,6 +48,8 @@ const SCAN_BROWSER_TESTS = [
 ];
 const PRECOMPILED_TESTS = new Set([
   ...SCAN_BROWSER_TESTS, "design-system/tests/den-layout-startup.test.mjs",
+  "design-system/tests/den-chat-session.test.mjs", "design-system/tests/den-installed-hue-scan-editor.test.mjs",
+  "design-system/tests/den-scan-gesture.test.mjs",
   "test-apartment-aim-wiring-keys-browser.mjs", "test-apartment-aim-library-shell-browser.mjs",
   "test-apartment-room-selection-browser.mjs",
 ]);

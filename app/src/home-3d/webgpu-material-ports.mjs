@@ -259,11 +259,6 @@ function scanDisplay(photoFloor, den = false) {
             const color = vec4(materialColor).toVar();
             // Derivatives before any discard, for WGSL's uniformity rules.
             const floorFace = cross(dFdx(local), dFdy(local)).toVar();
-            If(harvestedUniform('uDenNeutralMesh', 'float').greaterThan(0.5), () => {
-                const facing = abs(dot(floorFace, vec3(0.28, 0.38, 0.86))).div(max(length(floorFace), 1e-12));
-                const grey = facing.mul(110).add(48).div(255);
-                color.rgb.assign(vec3(pow(grey.add(0.055).div(1.055), 2.4)));
-            });
             if (den) If(custom.greaterThan(0.5), () => { color.rgb.mulAssign(gain.mul(2.5).add(0.68)); });
             If(homeDollhouseKeepNode(harvestedUniform, local).lessThan(0.5), () => { Discard(); });
             if (photoFloor) {

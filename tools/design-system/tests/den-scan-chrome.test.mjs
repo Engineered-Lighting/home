@@ -357,46 +357,59 @@ test('scan looks keep the owner’s framing and Reset restores only the camera o
   },{width:1440,height:900,scene:true,coldLooks:true});
 });
 
-test('Den Mesh shades geometry, Photo and the classic room retain the registered scan colors',async ()=>{
+function sampleRoomColors(page) {
+  return page.evaluate(async()=>{
+    const engine=window.__APT_ENGINE;
+    const {meshSource,meshFallback}=engine.modes.debugInfo();
+    let mappedMeshes=0;
+    engine.modes.getMesh()?.traverse(node=>{if(node.isMesh && node.material.map)mappedMeshes++;});
+    const {pixels}=await engine.captureFrame({scale:0.35});
+    let visible=0,colored=0;
+    for(let i=0;i<pixels.length;i+=4) {
+      const hi=Math.max(pixels[i],pixels[i+1],pixels[i+2]);
+      if(hi<40)continue;
+      visible++;
+      if(hi-Math.min(pixels[i],pixels[i+1],pixels[i+2])>12)colored++;
+    }
+    return {meshSource,meshFallback,mappedMeshes,visible,colored,fraction:colored/visible};
+  });
+}
+
+function assertPhotographedMesh(sample) {
+  assert.ok(!sample.meshFallback && sample.mappedMeshes>0 && sample.visible>300 && sample.fraction>0.25,
+    JSON.stringify(sample));
+}
+
+test('Installed Mesh, Photo and the classic room retain the registered scan colors',async ()=>{
   await withDen('scan-view-mesh-material',async ({page,tray,replay,receipt})=>{
     await tray.getByRole('button',{name:'Close controls'}).click();
     await tray.waitFor({state:'hidden'});
     await page.getByRole('button',{name:'View',exact:true}).click();
     const menu=page.getByRole('dialog',{name:'View',exact:true});
     await menu.getByRole('checkbox',{name:'Lighting',exact:true}).click();
-    const sample=()=>page.evaluate(async()=>{
-      const {pixels}=await window.__APT_ENGINE.captureFrame({scale:0.35});
-      let visible=0,colored=0;
-      for(let i=0;i<pixels.length;i+=4) {
-        const hi=Math.max(pixels[i],pixels[i+1],pixels[i+2]);
-        if(hi<40)continue;
-        visible++;
-        if(hi-Math.min(pixels[i],pixels[i+1],pixels[i+2])>12)colored++;
-      }
-      return {visible,colored,fraction:colored/visible};
-    });
     async function choose(label,mode) {
       await menu.getByRole('button',{name:label,exact:true}).click();
       await page.waitForFunction(value=>window.__APT_ENGINE.modes.mode===value,mode);
       await menu.locator('[data-value="'+mode+'"][aria-pressed=true]').waitFor();
     }
     await choose('Photo','splat');
-    const photo=await sample();
+    const photo=await sampleRoomColors(page);
     await choose('Mesh','mesh');
-    const mesh=await sample();
+    const mesh=await sampleRoomColors(page);
     await page.evaluate(()=>window.HomeDenLayout.set(false));
     await menu.waitFor({state:'hidden'});
     await page.waitForFunction(()=>!document.querySelector('.apt-home-shell[data-den-design=on]') && window.__APT_ENGINE.modes.mode==='mesh');
-    const classic=await sample();
+    const classic=await sampleRoomColors(page);
     receipt.meshMaterial={photo,mesh,classic};
-    assert.ok(mesh.visible>300 && mesh.fraction<0.05,JSON.stringify(mesh));
-    for(const look of [photo,classic]) assert.ok(look.visible>300 && look.fraction>mesh.fraction+0.25,JSON.stringify(look));
+    assertPhotographedMesh(mesh);
+    assertPhotographedMesh(classic);
+    assert.ok(photo.visible>300 && photo.fraction>0.25,JSON.stringify(photo));
     assert.deepEqual(replay.commands,[]);
   },{width:1440,height:900,scene:true});
 });
 
 for (const {width,height} of [{width:1440,height:900},{width:390,height:844}]) {
-  test('Virtual Mesh keeps recorded surface colors and responds to simulated lights at '+width,async()=>{
+  test('Installed and Virtual Mesh keep recorded colors and Virtual lights still relight the room at '+width,async()=>{
     await withDen('scan-virtual-mesh-'+width,async({page,tray,replay,receipt})=>{
       const close = async () => {
         await tray.getByRole('button',{name:'Close controls'}).click();
@@ -412,28 +425,23 @@ for (const {width,height} of [{width:1440,height:900},{width:390,height:844}]) {
         await menu.waitFor({state:'hidden'});
       };
       await close();
-      await page.getByRole('button',{name:'Virtual',exact:true}).click();
       await opened();
-      await menu.getByRole('button',{name:'Mesh',exact:true}).click();
+      const mesh=menu.getByRole('button',{name:'Mesh',exact:true});
+      await mesh.click();
       await page.waitForFunction(()=>window.__APT_ENGINE.modes.mode==='mesh');
       const lighting=menu.getByRole('checkbox',{name:'Lighting',exact:true});
       if(await lighting.isChecked())await lighting.click();
       await dismiss();
-      const texture=await page.evaluate(async()=>{
-        const engine=window.__APT_ENGINE;
-        let mappedFaces=0;
-        engine.modes.getMesh().traverse(node=>{if(node.isMesh && node.material.map)mappedFaces++;});
-        const {pixels}=await engine.captureFrame({scale:0.35});
-        let visible=0,colored=0;
-        for(let i=0;i<pixels.length;i+=4){
-          const max=Math.max(pixels[i],pixels[i+1],pixels[i+2]);
-          if(max<40)continue;
-          visible++;
-          if(max-Math.min(pixels[i],pixels[i+1],pixels[i+2])>12)colored++;
-        }
-        return {mappedFaces,visible,colored,fraction:colored/visible};
-      });
-      assert.ok(texture.mappedFaces>0 && texture.visible>300 && texture.fraction>0.25,JSON.stringify(texture));
+      const installed=await sampleRoomColors(page);
+      assertPhotographedMesh(installed);
+      await page.getByRole('button',{name:'Virtual',exact:true}).click();
+      await opened();
+      assert.equal(await mesh.getAttribute('aria-pressed'),'true');
+      assert.equal(await lighting.isChecked(),false);
+      await dismiss();
+      const virtual=await sampleRoomColors(page);
+      assertPhotographedMesh(virtual);
+      assert.equal(virtual.meshSource,installed.meshSource);
       await opened();
       await lighting.click();
       await dismiss();
@@ -474,7 +482,7 @@ for (const {width,height} of [{width:1440,height:900},{width:390,height:844}]) {
         }
         return {sampled,brightened,fraction:brightened/sampled,drift};
       });
-      receipt.virtualMesh={texture,response};
+      receipt.meshMaterial={installed,virtual,response};
       assert.ok(response.drift<1e-3 && response.sampled>300 && response.fraction>0.03,JSON.stringify(response));
       await close();
       assert.deepEqual(replay.commands,[]);
